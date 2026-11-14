@@ -44,7 +44,7 @@ Read it like this:
 
 1. **Install the extension.** Search for **alphabet of thought** in VS Code's Extensions view, or run `code --install-extension Jakus.alphabet-of-thought`. To build the current source instead, `python install.py` packages it, installs it and tells you to reload the window. You get syntax colouring, the linter, crosslinks, and the table editor.
 2. **Create a file.** Name it after the subject: `Human.aot`, `Sales.aot`. The **file name is the root Concept** — do not repeat it as the first line; the file's top-level lines are already its children.
-3. **Pick a real subject.** Take something you currently explain badly in a document — your team's metrics, a domain model, a process with a known bottleneck — and pick the matching [rationale](why.md#the-four-rationales) as a skeleton.
+3. **Pick a real subject.** Take something your organisation explains in documents and an AI agent keeps getting wrong — a product's terms, your team's metrics, a domain model, a process with a known bottleneck — and pick the matching [rationale](why.md#the-four-rationales) as a skeleton.
 4. **Write indented plain text using only four kinds of line** (see the [language reference](#language-reference)). Start with natural Concepts and build up from facts, or normalise an existing data structure and derive relations from it. Either way, the move is the same: generate the facts first, then branch out.
 5. **Fix squiggles until `V = 0`.** The places where you can't decide on a parent are the places where you didn't actually know what you meant — which is the point. (The same check runs from the terminal: `node verify.js <file.aot>`. `node check.js` also calculates every formula and rule.)
 6. **Ask an AI to explain what you wrote.** Paste the file into an LLM and ask for an explanation. You may learn something about a subject you thought you knew. (See [Using Alphabet of Thought with an LLM](llm.md).)
@@ -322,6 +322,25 @@ There are two ways in, and they meet in the middle:
   - **The Alphabet of Thought rationales.** Motivation, Graph, Function, Factor. All real knowledge straddles all four; if you cannot produce them all, you do not yet fully understand the subject.
 
 Whichever you use, the move is the same: generate the facts first, then branch out from there.
+
+## Coming from OWL, RDF or a data catalogue
+
+| Elsewhere | Here |
+|---|---|
+| A class and a subclass | A Concept, and a Concept under it, with [one parent each](#one-parent-per-idea-the-parentchild-chain) |
+| An individual | An Example: `- Acme`, or a table row |
+| A datatype property | An attribute and its value: `segment: Enterprise` |
+| An object property | An attribute named after a Concept, such as `customer`, whose values are that Concept's Examples: a [crosslink](#crosslinks) |
+| A relation with attributes of its own | A Concept of its own, such as `Employment`, whose attributes name the Concepts it joins |
+| A SHACL constraint | A [rule](formulas.md#constraints) on the attribute: `discount <=@max discount`, `segment =("Enterprise", "Standard")` |
+| A glossary term | A Concept. [Written in two files](#concepts-across-files), its values have to agree |
+| A SPARQL query | A formula over `@Contract`, or a [`verify.js` query](cli.md) |
+
+It isn't a standards format. It doesn't read or write RDF or OWL, and it has no IRIs or namespaces: a name is the words on the line, and one name means one thing across the repository. A Concept has one parent, and everything else it takes part in is a relation. The checks look for contradiction, never for coverage, so [a model may be incomplete](why.md#incompleteness-is-a-feature) and still pass. If you exchange ontologies with other tools, or query a triple store, keep those.
+
+A data catalogue describes the tables you have. This holds the definitions and rules themselves and checks values against them, and it reads your data only through a formula.
+
+If your ontology is straightforward, [you don't need any of it](why.md#when-you-dont-need-it).
 
 ## Style rules
 

@@ -1367,9 +1367,16 @@ function plainError(message) {
   return m;
 }
 
-function spawnMessage(e, python) {
+function spawnMessage(e, python, platform) {
   if (e && e.code === "ENOENT") {
     return `'${python || "python"}' was not found — install Python 3.10 or later, or set aot.python.path to its executable`;
+  }
+  // Windows refusing the program outright has no name in Node, which calls it
+  // UNKNOWN. Smart App Control is the usual one: it blocks unsigned programs,
+  // and the python.exe uv puts in an environment built on uv's own download of
+  // Python is unsigned, where python.org's is signed.
+  if (e && e.code === "UNKNOWN" && (platform || process.platform) === "win32") {
+    return `Windows would not start '${python || "python"}' — most often Smart App Control (or antivirus) blocking an unsigned program. A uv environment built on uv's own download of Python has an unsigned python.exe; one built on the python.org installer's Python is signed`;
   }
   return `could not start Python — ${e && e.message ? e.message : e}`;
 }

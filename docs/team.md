@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-Alphabet of Thought's discipline pays off most when more than one mind works the same model:
+What an enterprise knows has many authors, agents among them, and Alphabet of Thought's discipline pays off most when more than one mind works the same model:
 
 - **One subject per file, and the file name is the root Concept** — so ownership maps cleanly onto files, and a model's scope is visible in the repository tree.
 - **Models are reviewed like code.** A `.aot` file diffs line by line, so a pull request shows exactly which idea changed, and a review comment lands on a specific parent, attribute, or value — the "disagreements become locatable" promise, operationalised.

@@ -1030,7 +1030,10 @@ const listed = [
     "    Ollie | 5 | brown",
   ].join("\n");
   const doc5 = makeDoc("c:\repo\World.aot", text);
-  const { tokens } = semanticProvider.provideDocumentSemanticTokens(doc5);
+  // called as VS Code calls it: the document, then a cancellation token —
+  // read as a range, that token threw on every call (1.14.3)
+  const cancel = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) };
+  const { tokens } = semanticProvider.provideDocumentSemanticTokens(doc5, cancel);
   const has = (t) => tokens.some((x) => x.join(",") === t.join(","));
   const tokensOk = has([2, 11, 4, 0])   // header 'size' as attribute
     && has([2, 17, 6, 0])               // header alias 'length' as attribute
@@ -1041,6 +1044,12 @@ const listed = [
   console.log(tokensOk
     ? "PASS (table: cells coloured as attribute / Example / value)"
     : "UNEXPECTED semantic tokens " + JSON.stringify(tokens));
+
+  // the lines on screen: only the range's own lines come back
+  const onScreen = rangeSemanticProvider.provideDocumentRangeSemanticTokens(doc5, new vscode.Range(3, 0, 3, 30), cancel).tokens;
+  console.log(onScreen.length && onScreen.every((t) => t[0] === 3) && onScreen.some((t) => t.join(",") === "3,4,5,1")
+    ? "PASS (table: a range colours only its own lines)"
+    : "UNEXPECTED range semantic tokens " + JSON.stringify(onScreen));
 
   const t6 = lint(text, "World");
   const aliasLink = resolve(text, t6.root, t6.nodes).find((l) =>

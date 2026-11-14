@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-Alphabet of Thought was designed so that a language model can read, extend, and critique a model, with checks that don't depend on the model. The workflow:
+An agent works from what it is given. Alphabet of Thought is an ontology language designed so that what your organisation knows is something a language model can read, extend, and critique, with checks that don't depend on the model. The workflow:
 
 1. Give the model [the rules below](#the-rules-to-give-an-llm) as its instructions. For everything, add the [language reference](language.md#language-reference), [formulas](formulas.md) and [checks](checks.md).
 2. Paste your `.aot` file and ask it to extend, critique, or explain the model. Have it edit the model file itself: a rule governs the file it is written in, so rows it puts in a file of its own are not held to your rules.
@@ -14,10 +14,10 @@ Alphabet of Thought was designed so that a language model can read, extend, and 
 Write the values an LLM must not change in a file it is told not to edit, and repeat them in the model. If one changes in the model, both files go red, each naming the other, until someone decides.
 
 ```aot
-Standard Deal
+Standard Contract
     max discount: 20%
     ...
-Enterprise Deal
+Enterprise Contract
     max discount: 35%
     ...
 ```
@@ -33,14 +33,14 @@ This repo's models are Alphabet of Thought files (.aot). Indent 4 spaces, never 
 The file name is the root, so never repeat it as a line.
 Capitalised line = a kind of thing. lowercase line = a column. "- Name" = a row.
 "column: value" = a cell.
-Table: the first row names the kind and its columns, as "Deal|list price|discount".
+Table: the first row names the kind and its columns, as "Contract|annual value|discount".
 Each later row starts with its name. No pipes at either end. What no row says goes one
 level under the table, as "    max discount: 20%".
 Numbers: 30%, $100,000, (1,000), 120 km. Not 1.2M or 1.204,50, which are text.
-Formula: the value, a space, then =python, as "net: $35,000 =@list price*(1-@discount)".
+Formula: the value, a space, then =python, as "net: $35,000 =@annual value*(1-@discount)".
 @price is this row's column. @Order@price is a pandas Series. @Order is a DataFrame that
 includes the rows of its sub-kinds. @Order@price@Acme is one cell.
-Defined column: "net =@list price*(1-@discount)" on the parent or in the header.
+Defined column: "net =@annual value*(1-@discount)" on the parent or in the header.
 Rule: "discount <=@max discount" or "status =("draft", "sent")".
 Never define a kind twice. Never restate an assumption with a different value.
 Mark what you don't know with an indented "... why".

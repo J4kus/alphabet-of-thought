@@ -41,7 +41,7 @@
 | [`docs/features-1.1-1.2.md`](features-1.1-1.2.md) | Per-feature reference for the 1.1 → 1.2 line: what changed, a snippet to exercise it, and its edge cases |
 | [`docs/features-1.3-1.5.md`](features-1.3-1.5.md) | The same for 1.3 → 1.5: how each feature worked *before*, a snippet for the case that works and the neighbouring one that does not, and the test that holds it |
 | [`docs/features-1.6.md`](features-1.6.md) | The same for 1.6: tables and free text as one notation — the unified registry, the outer scope, the union CSV mirror, chained constraints |
-| [`docs/features-1.14.md`](features-1.14.md) | The same for 1.14: numbers as an analyst writes them, units of measure, roll-ups, and the check that can fail on a number |
+| [`docs/features-1.14.md`](features-1.14.md) | The same for 1.14: numbers as people write them, units of measure, roll-ups, and the check that can fail on a number |
 | [`docs/features-1.13.md`](features-1.13.md) | The same for 1.13: flat tables and the parent column, dividers, the flip that keeps your place, the CSV mirror's last-save rule, rename by typing, findings that wait while you write, Concept defaults, `=` and `==` |
 | [`docs/godel-numbers.md`](godel-numbers.md) | How the Gödel numbers are computed as exponent vectors: the method, the measurements, and the alternatives turned down |
 | [`docs/features-1.12.md`](features-1.12.md) | The same for 1.12: Python across sub-Examples, table rows and bare `=` lines; the column keys; stable Gödel numbers, the hover, the Gödel warnings, the rename-aware diff and the git merge driver — with a merge walkthrough |

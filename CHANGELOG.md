@@ -39,6 +39,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - **The notice that formulas "came from outside this editor"** could appear after picking from the `@` list and saving. A save that VS Code's will-save step missed now counts as yours, and code that really arrives from outside is still asked about.
 - **Picking `list price` from the `@` list after typing `@list p`** wrote `@list list price`. It now replaces what you typed.
 - **The README** has two ways to work with the four rationales: deep in one, or one Concept across all four. [The full version](docs/why.md#two-ways-to-work) is in Why.
+- **Alphabet of Thought is presented as an ontology language**, for digitising what an enterprise knows so that AI works. The README is rewritten for people putting agents to work, around a `Customer` and `Contract` model, and says [when you don't need it](README.md#when-you-dont-need-it): when the ontology is straightforward.
+  - The Excel translations moved to [Formulas](docs/formulas.md#coming-from-excel-notebooks-or-dbt), and [The language](docs/language.md#coming-from-owl-rdf-or-a-data-catalogue) maps OWL, RDF and SHACL onto the notation.
+  - *Consequence:* the Marketplace description and keywords change with the next upload. Nothing in the language or the checks changed.
 - See [docs/features-1.15.md](docs/features-1.15.md).
 
 ## [1.14.0] - 2026-11-05

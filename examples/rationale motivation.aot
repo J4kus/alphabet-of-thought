@@ -41,8 +41,9 @@
                 - Fahrenheit to Celsius
                 - ...
                 multiplier: 1
-                offset scaling magnitude: 0
+                offset: 0
                 exponent (power): 1
+                format: CHF #
             - Formula
                 - Arithmetic
                     - Addition (Sum)

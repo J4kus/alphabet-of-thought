@@ -125,6 +125,12 @@ function check(name, ok) {
   check("path: a WSL with only python3 on PATH still finds a Python", found === "/usr/bin/python3");
   check("path: the message for none found names every name tried",
     /^'python3' or 'python' was not found/.test(python.spawnMessage({ code: "ENOENT" }, "python3' or 'python")));
+  // Smart App Control blocking an unsigned python.exe reaches Node as UNKNOWN
+  const blocked = { code: "UNKNOWN", message: "spawn UNKNOWN" };
+  check("path: Windows blocking the program is said in words, naming the program",
+    /^Windows would not start 'C:\\r\\\.venv\\Scripts\\python\.exe' — most often Smart App Control/.test(python.spawnMessage(blocked, "C:\\r\\.venv\\Scripts\\python.exe", "win32")));
+  check("path: UNKNOWN off Windows is passed on as it came",
+    python.spawnMessage(blocked, "/usr/bin/python3", "linux") === "could not start Python — spawn UNKNOWN");
   // numpy's BLAS is held to four threads unless the user said otherwise
   check("threads: BLAS capped at four, a user's own setting kept",
     python.blasThreads({}).OPENBLAS_NUM_THREADS === "4" && python.blasThreads({}).OMP_NUM_THREADS === "4"

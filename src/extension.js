@@ -6269,11 +6269,16 @@ const semanticLegend = new vscode.SemanticTokensLegend(TOKEN_TYPES, []);
 // 50,000-row table is coloured where you are looking before the rest is read.
 const semanticRangeProvider = {
   provideDocumentRangeSemanticTokens(doc, range) {
-    return semanticProvider.provideDocumentSemanticTokens(doc, range);
+    return semanticProvider.colour(doc, range);
   },
 };
 const semanticProvider = {
-  provideDocumentSemanticTokens(doc, range) {
+  // VS Code calls this as (document, cancellation token): its second
+  // argument is never a range, and read as one it threw on every call
+  provideDocumentSemanticTokens(doc) {
+    return semanticProvider.colour(doc);
+  },
+  colour(doc, range) {
     const { root, nodes: all } = parsedDoc(doc);
     // within a range, only the nodes on its lines (1-based node lines)
     const nodes = range ? all.filter((n) => n.line - 1 >= range.start.line && n.line - 1 <= range.end.line) : all;

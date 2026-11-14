@@ -402,6 +402,8 @@ a	staff	2741
 a	sum	2749
 a	terms	2753
 a	total effort	2767
+a	privacy screen.aot	2777
+a	offset	2789
 v	active	2	No
 v	actual	2	9
 v	actual	3	average
@@ -1844,3 +1846,4 @@ v	sum	2	3,584
 v	terms	2	net 30
 v	terms	3	net 60
 v	total effort	2	3 FTE
+v	offset	2	0

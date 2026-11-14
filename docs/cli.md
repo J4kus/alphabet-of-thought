@@ -41,17 +41,17 @@ Two views are CLI-exclusive: `--suggest`'s `confirmed` line (the lattice agreein
 
 ## The calculating check
 
-`verify.js` judges what a file says, and runs nothing. `check.js` goes on and calculates:
+`verify.js` judges what a file says, and runs nothing. `check.js` goes on and calculates. This is [the README's model](../README.md#an-agent-edits-it) with the agent's row added:
 
 ```
-$ node check.js "Q3 Revenue.aot"
+$ node check.js Company.aot
+Company.aot:18: error: add it as an Example of 'Customer', or use one already listed — 'Wren' is not an Example of Concept 'Customer': its Examples are Acme, Kite
 check.js runs the formulas in these files and any Python they name, with your permissions.
-Q3 Revenue.aot:10: error: change the value, or the formula — '$99,999' is written here, and its formula gives '$35,000'
-Q3 Revenue.aot:14: error: change the value, or the formula — '$159,000' is written here, and its formula gives '$194,000'
-Q3 Revenue.aot:10: error: change the value, or the bound — '30%' breaks 'discount <=@max discount': it is not <= 0.2
+Company.aot:18: error: change the value, or the formula — '$99,999' is written here, and its formula gives '$35,000'
+Company.aot:18: error: change the value, or the bound — '30%' breaks 'discount <=@max discount': it is not <= 0.2
 
-1 file: violations V = 0, 0 contradictions between files, 0 values naming no row
-formulas: 5 calculated, 0 failed, 2 differ from what is written, 0 not written yet
+1 file: violations V = 0, 0 contradictions between files, 1 value naming no row
+formulas: 5 calculated, 0 failed, 1 differ from what is written, 0 not written yet
 rules: 8 values checked, 1 broken, 0 could not be checked
 3 problems
 $ echo $?

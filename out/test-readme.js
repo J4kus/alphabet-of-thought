@@ -67,6 +67,12 @@ const docs = fs.readdirSync(path.join(ROOT, "docs")).filter((n) => /\.md$/.test(
     const hit = current.find((rel) => read(rel).includes(phrase));
     check(`nothing says '${phrase}'`, !hit, hit);
   }
+  // the front page is for people putting AI to work on what an enterprise knows
+  check("the README says what it is: an ontology language", /\bontology language\b/.test(README));
+  const analyst = prose.find((l) => /\banalysts?\b/i.test(l));
+  check("the README is no longer written for analysts", !analyst, analyst);
+  check("the README says when you don't need it",
+    prose.includes("## When you don't need it") && /If your ontology is straightforward, Alphabet of Thought is unnecessary\./.test(README));
 }
 
 // --- every link resolves ----------------------------------------------------------
@@ -128,7 +134,7 @@ if (!interpreter) {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   };
-  const NAME = "Q3 Revenue.aot";
+  const NAME = "Company.aot";
   const model = fences.find((f) => f.lang === "aot").lines.join("\n");
   const diff = fences.find((f) => f.lang === "diff").lines;
   const quoted = fences.find((f) => f.lang === "text" && f.lines[0].startsWith("$ node check.js")).lines.slice(1).filter(Boolean);
@@ -141,35 +147,49 @@ if (!interpreter) {
   check("the diff's context line is in the model", model.includes(context));
   const edited = model.replace(context, `${context}\n${added}`);
   const caught = run(CHECK, { [NAME]: edited }, [NAME]);
-  check("the LLM's row fails the check", caught.status === 1, caught.out);
+  check("the agent's row fails the check", caught.status === 1, caught.out);
   for (const line of quoted) {
     check(`check.js says: ${line.slice(0, 70)}`, caught.out.includes(line), caught.out);
   }
 
-  const restated = run(CHECK, { [NAME]: model, "LLM Patch.aot": "Standard Deal\n    max discount: 25%\n    - Finch\n        list price: $10,000\n        discount: 24%\n" }, ["."]);
-  check("a limit restated in the LLM's own file turns both files red",
-    restated.status === 1 && /LLM Patch\.aot:\d+: error: .*'25%' here/.test(restated.out) && /Q3 Revenue\.aot:\d+: error: .*'20%' here/.test(restated.out), restated.out);
+  const restated = run(CHECK, { [NAME]: model, "Agent Patch.aot": "Standard Contract\n    max discount: 25%\n    - Finch 2026\n        annual value: $10,000\n        discount: 24%\n" }, ["."]);
+  check("a limit restated in the agent's own file turns both files red",
+    restated.status === 1 && /Agent Patch\.aot:\d+: error: .*'25%' here/.test(restated.out) && /Company\.aot:\d+: error: .*'20%' here/.test(restated.out), restated.out);
 
-  const ASSUMPTIONS = "Standard Deal\n    max discount: 20%\n    ...\nEnterprise Deal\n    max discount: 35%\n    ...\n";
+  const ASSUMPTIONS = "Standard Contract\n    max discount: 20%\n    ...\nEnterprise Contract\n    max discount: 35%\n    ...\n";
   const kept = run(CHECK, { [NAME]: model, "assumptions.aot": ASSUMPTIONS }, ["."]);
   check("assumptions in their own file agree with the model", kept.status === 0, kept.out);
   const raised = run(CHECK, { [NAME]: model.replace("max discount: 20%", "max discount: 50%"), "assumptions.aot": ASSUMPTIONS }, ["."]);
   check("a limit raised in the model alone turns both files red",
-    raised.status === 1 && /assumptions\.aot:\d+: error/.test(raised.out) && /Q3 Revenue\.aot:\d+: error/.test(raised.out), raised.out);
+    raised.status === 1 && /assumptions\.aot:\d+: error/.test(raised.out) && /Company\.aot:\d+: error/.test(raised.out), raised.out);
+
+  // what the README says is caught, beyond the agent's row
+  const twice = run(CHECK, { [NAME]: `${model}\n\nCustomer\n    - Bolt\n        segment: Standard\n` }, [NAME]);
+  check("a Concept defined twice fails", twice.status === 1 && /Concept 'Customer' defined 2 times/.test(twice.out), twice.out);
+  const repeated = run(CHECK, { [NAME]: model.replace("    - Kite\n", "    - Kite\n        segment: Standard\n    - Kite\n") }, [NAME]);
+  check("an Example listed twice fails", repeated.status === 1 && /Example 'Kite' is written 2 times/.test(repeated.out), repeated.out);
+  const rolled = run(CHECK, { [NAME]: `${model}\n\nSummary\n    total net: $87,000 =@Contract@net.sum()\n` }, [NAME]);
+  check("a total rolls up every kind of contract", rolled.status === 0, rolled.out);
 
   // what the README says can't be caught, so that it is told if that changes
   const loosened = run(CHECK, { [NAME]: model.replace("discount <=@max discount", "discount <=@max discount*2") }, [NAME]);
   check("still so: a rule someone edited passes the check", loosened.status === 0, loosened.out);
-  const elsewhere = run(CHECK, { [NAME]: model, "LLM Patch.aot": "Standard Deal|list price|discount|net\nWren         |$50,000   |30%     |$99,999\n" }, ["."]);
+  const elsewhere = run(CHECK, { [NAME]: model, "Agent Patch.aot": "Standard Contract|customer|annual value|discount|net\nWren 2026        |Kite    |$50,000     |30%     |$99,999\n" }, ["."]);
   check("still so: rows in another file are not held to the rule", elsewhere.status === 0, elsewhere.out);
-  const invented = run(CHECK, { [NAME]: model.replace("$20,000   |15%     |$17,000", "$40,000   |15%     |$34,000").replace("$159,000", "$176,000") }, [NAME]);
-  check("still so: a wrong list price passes", invented.status === 0, invented.out);
+  const wrong = run(CHECK, { [NAME]: model.replace("$20,000     |15%     |$17,000", "$40,000     |15%     |$34,000") }, [NAME]);
+  check("still so: a wrong annual value passes", wrong.status === 0, wrong.out);
+  const invented = run(CHECK, { [NAME]: model.replace(context, `${context}\n    Wren 2026        |Kite    |$50,000     |10%     |$45,000`) }, [NAME]);
+  check("still so: an invented contract that obeys every rule passes", invented.status === 0, invented.out);
+  const [customers, contracts] = model.split("\n\n");
+  const apart = run(CHECK, { "Customers.aot": `${customers}\n`, "Contracts.aot": `${contracts.replace(context, `${context}\n${added.replace("30%", "10%").replace("$99,999", "$45,000")}`)}\n` }, ["."]);
+  check("still so: a name missing from a list kept in another file is only a warning",
+    apart.status === 0 && /Contracts\.aot:\d+: warning: .*'Wren' is not an Example of Concept 'Customer'/.test(apart.out), apart.out);
 
-  const FLAT = "Deal|list price|max discount: 20%|discount <=@max discount|net =@list price*(1-@discount)\nAcme|$100,000|35%|30%|$70,000\nKite|$20,000||15%|$17,000\n";
+  const FLAT = "Contract|annual value|max discount: 20%|discount <=@max discount|net =@annual value*(1-@discount)\nAcme 2026|$100,000|35%|30%|$70,000\nKite 2026|$20,000||15%|$17,000\n";
   const flat = run(CHECK, { "R.aot": FLAT }, ["R.aot"]);
   check("a row overrides a default the header states, and the rest read it", flat.status === 0, flat.out);
   const overrides = run(VERIFY, { "R.aot": FLAT }, ["R.aot", "--overrides"]);
-  check("--overrides lists that row", /'- Acme' sets 'max discount' to '35%', replacing the '20%'/.test(overrides.out), overrides.out);
+  check("--overrides lists that row", /'- Acme 2026' sets 'max discount' to '35%', replacing the '20%'/.test(overrides.out), overrides.out);
 
   const EXCEL = [
     "Order|region|price|tax rate: 20%|vat =@price*@tax rate|status =(\"draft\", \"sent\", \"paid\")|qty >=1",
@@ -182,7 +202,10 @@ if (!interpreter) {
     "By Region =@Order.groupby(\"region\", as_index=False)[\"price\"].sum()",
   ].join("\n");
   const excel = run(CHECK, { "R.aot": EXCEL }, ["R.aot"]);
-  check("the translations from Excel all calculate", excel.status === 0, excel.out);
+  check("the translations from Excel in docs/formulas.md all calculate", excel.status === 0, excel.out);
+  for (const cell of ["=@Order@price.sum()", "vat =@price*@tax rate", "=@Order@price@Acme", "status =(\"draft\", \"sent\", \"paid\")", "By Region =@Order.groupby(\"region\", as_index=False)[\"price\"].sum()"]) {
+    check(`docs/formulas.md has the translation ${cell.slice(0, 40)}`, read("docs/formulas.md").includes(cell));
+  }
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aot-readme-"));
   try {

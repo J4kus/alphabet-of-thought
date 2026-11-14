@@ -2,19 +2,30 @@
 
 [Back to the README](../README.md)
 
-Alphabet of Thought is a small notation for thinking in plain text: an indented tree with four kinds of line. A VS Code extension checks every `.aot` file as you type, using ideas from the history of logic: Aristotle's categories, Leibniz's arithmetic of concepts, Description Logic subsumption, Formal Concept Analysis, Gödel numbering, and Armstrong's dependency axioms. A file **verifies** when its violation total `V` reaches 0.
+Alphabet of Thought is an ontology language in plain text: an indented tree with four kinds of line. A VS Code extension checks every `.aot` file as you type, using ideas from the history of logic: Aristotle's categories, Leibniz's arithmetic of concepts, Description Logic subsumption, Formal Concept Analysis, Gödel numbering, and Armstrong's dependency axioms. A file **verifies** when its violation total `V` reaches 0.
 
-If your thoughts need to be bigger than one brain can hold at a time, or you just want your ideas to survive contact with an LLM, it gives you a way to write them so that anyone, including you six months from now, can read them and extend them without breaking them.
+It is for digitising what an enterprise knows, so that AI works. An agent works from what it is given, and most of what an organisation knows — what counts as a customer, which discount needs whose approval, how a figure is defined — sits in documents, spreadsheets and people's heads. Written as Alphabet of Thought, that knowledge is something anyone, an agent included, can read and extend without breaking it.
 
 Knowledge work keeps producing the same artefacts — goal trees, domain models, capability maps, process diagrams — and keeps losing them in slides, prose, and diagrams that no tool can check and no two readers interpret the same way. Alphabet of Thought replaces those with one plain-text format that people can read, tools can check and LLMs can write.
 
+- **An LLM can work on it, and you can check what it did.** Plain text is what language models consume, and the checks don't depend on the LLM: ask it to extend or critique your model, let the checks find what disagrees, and read the diff yourself. The tree gives it your actual ontology rather than letting it guess from prose.
 - **Arguments become checkable.** This is the Leibniz point: once "Socrates is an example of Human" is encoded as the divisibility of two integers, an is-example-of claim is a computation the linter confirms or refutes against what the file says. `V = 0` means the file contains no structural contradictions.
 - **Two readers build the same mental model.** A `.aot` file is a shared definition a team can extend. Nobody maintains a private version in their head.
 - **Disagreements become locatable.** When a dispute arises, it is about a specific line — a wrong parent, a missing differentia — not about a vibe in a paragraph.
-- **An LLM can work on it, and you can check what it did.** Plain text is what language models consume, and the checks don't depend on the LLM: ask it to extend or critique your model, let the checks find what disagrees, and read the diff yourself. The tree gives it your actual ontology rather than letting it guess from prose.
-- **Your spreadsheets come along.** Every table in a model is mirrored to an ordinary CSV file, so the same knowledge is at once a checked model and a spreadsheet Excel can open.
+- **The numbers come along.** A value can carry a formula, and every table in a model is mirrored to an ordinary CSV file, so the same knowledge is at once a checked model and a table Excel can open.
 
-Compared with the alternatives: prose hides structure, diagrams don't scale or diff, and formal ontology languages (OWL, UML) demand tooling and training that most teams never adopt. Alphabet of Thought starts from four kinds of line and an indent rule, and you can version it in git.
+Compared with the alternatives: prose hides structure, diagrams don't scale or diff, and formal ontology languages (OWL, UML) demand tooling and training that most teams never adopt. Alphabet of Thought starts from four kinds of line and an indent rule, and you can version it in git. [The language](language.md#coming-from-owl-rdf-or-a-data-catalogue) maps one onto the other.
+
+## When you don't need it
+
+If your ontology is straightforward, Alphabet of Thought is unnecessary. A handful of kinds with no sub-kinds, one team's definitions, no rules to hold and nothing to calculate fit in a glossary, a JSON schema or a page of the agent's prompt, and an agent works well from those. [The measurements](#what-it-costs-to-think-in-alphabet-of-thought) say the same of size: below about five Examples it costs more tokens than prose.
+
+It earns its place when the knowledge stops being straightforward:
+
+- **Kinds have sub-kinds.** A definition, a rule or an assumption written on a kind has to reach everything under it, and an exception has to show as one.
+- **Rules and assumptions have to hold as the files change.** A value that breaks one is found by the check, not by a reader.
+- **One Concept is written in several files.** Two teams, or a person and an agent, each write what they know, and a value they disagree on turns both files red.
+- **Agents edit the knowledge as well as read it.** What an agent writes is held to what was already there.
 
 ## Case study: a quarterly business review
 
@@ -75,7 +86,7 @@ The practical consequence is the working style Alphabet of Thought is built for:
 
 ## The four rationales
 
-Alphabet of Thought is aimed at knowledge workers — analysts, architects, anyone whose job is to think in structures. You can use it purely for your own thoughts, but Alphabet of Thought ships four rationales for the four kinds of model knowledge work keeps producing anyway, usually scattered across slides and spreadsheets. They are built on Aristotle's four causes — his complete answer to *why a thing is and how it comes to be* (*Physics* II.3, 194b17–20) — combined with the *Categories*, the *Prior Analytics*, and Kipling's six serving-men. **The four causes complete every explanation**: final (motivation), material (graph), formal (function), efficient (factor).
+Alphabet of Thought is for anyone who has to put what an organisation knows into a form others can work from, an AI agent included. You can use it purely for your own thoughts, but Alphabet of Thought ships four rationales for the four kinds of model knowledge work keeps producing anyway, usually scattered across slides and spreadsheets. They are built on Aristotle's four causes — his complete answer to *why a thing is and how it comes to be* (*Physics* II.3, 194b17–20) — combined with the *Categories*, the *Prior Analytics*, and Kipling's six serving-men. **The four causes complete every explanation**: final (motivation), material (graph), formal (function), efficient (factor).
 
 | Cause | Aristotle's phrase | Native question | Rationale | Said of | Not said of |
 |-------|--------------------|-----------------|-----------|---------|-------------|
@@ -198,3 +209,32 @@ The following principles govern how Alphabet of Thought handles inheritance, inc
 - **Truth shows in consequences**: a definition is good when it lets two actors work on with the same meaning and verify it.
 - **Content over structure**: prefer Examples, attributes, and values over new Concepts. Keep the Concept tree lean.
 - **[Incompleteness is a feature](#incompleteness-is-a-feature)**: the referee checks for contradiction, never for coverage. Write the part you know, mark the part you don't with a `...`, and the file stays green the whole way.
+## What it costs to think in Alphabet of Thought
+
+Alphabet of Thought is terser than prose, but the interesting question is *where* and *by how much* — so it was measured rather than asserted. [`out/token-experiment.js`](../out/token-experiment.js) tokenises the same knowledge written both ways and prints the table below; run it yourself:
+
+```
+npm install --no-save gpt-tokenizer     # the extension itself needs no tokenizer
+node out/token-experiment.js
+```
+
+The prose it compares against is what a careful person would actually type — complete sentences, no padding, no repetition beyond the repetition prose itself forces. Counts are `o200k_base` (GPT-4o/4.1); Claude's tokenizer is not public and differs in detail, but the *ratio* between two English texts is stable across byte-pair encoders.
+
+**The saving is mostly in the tree, not the table.** These are the two shapes a model is made of, and they behave very differently:
+
+| Shape | Alphabet of Thought | Prose | Saving |
+|-------|-------|-------|-------------|
+| **Taxonomy**, 155 ideas (`- Bicycle` under `Land Vehicle` under `Vehicle`) | 666 | 1,565 | **57%** |
+| **Grid**, 100 Examples × 4 attributes (400 facts) | 2,330 | 3,007 | **23%** |
+| **Grid**, 5 Examples × 4 attributes (20 facts) | 151 | 163 | **7%** |
+| **Grid**, 1 Example × 4 attributes (4 facts) | 55 | 38 | **−45%** |
+
+Why the tree wins so much harder: an is-a edge costs Alphabet of Thought **four spaces of indentation**, while prose has no way to write it but a whole sentence — "A Bicycle is a kind of Land Vehicle." That is 4.3 tokens per edge against 10.1, and it holds steady at every size. The reference model, [`examples/alphabet of thought.aot`](../examples/alphabet%20of%20thought.aot), is 3,262 tokens for 555 ideas — **5.88 tokens per idea, with all 555 is-a edges included free**.
+
+The grid's saving is real but modest, and it **grows with size**: the header names each attribute once, so the more Examples you add the more prose's per-fact repetition ("Ada Lovelace was born on…, Alan Turing was born on…") costs it. Below about five Examples Alphabet of Thought genuinely costs *more* than prose — the header is overhead a single row cannot pay off. Alphabet of Thought is not a compression trick for small facts; it earns its keep on structure and on scale.
+
+**Three places the tokens land:**
+
+- **Input** — the numbers above. For bulk data there is a cheaper form you already have: the [CSV mirror](tables.md#the-csv-mirror) writes every table to `aot.files/<Concept>.csv` unaligned, and that same 100-Example grid is **1,892 tokens as CSV against 2,330 as an aligned table** — the column padding is 19% of the table's cost. Hand a model the tree for structure and the CSV for rows.
+- **Processing** — the one that actually dominates, and the one Alphabet of Thought changes in kind rather than degree. Ten questions over the 100-Example record cost prose 10 × 3,007 = **30,070 tokens**, because every question re-reads the text. In Alphabet of Thought the questions a model is *for* — is-a, genus, dependencies, contradictions — are arithmetic over the tree, so `verify.js --ask X Y` answers by dividing two integers at **zero** tokens, and reports exactly what the file says. This is the real economy: not that the file is smaller, but that the questions never reach the model.
+- **Output** — one change to the 100-Example record is **21 tokens in Alphabet of Thought (one row) against 30 in prose (one sentence)**, ~30% less. The deeper saving is that Alphabet of Thought's unit of change is a line: a fact edited mid-paragraph takes the whole paragraph with it, and a line-sized diff is one git reviews and an agent can loop on.

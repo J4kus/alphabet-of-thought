@@ -80,7 +80,7 @@ Before its first run, the last Concept was the line `Sales =by_month(@raw)`. The
 
 ## Numbers and units
 
-A value is read the way an analyst writes it, and the whole text must be a number for it to be one:
+A value is read the way you write it, and the whole text must be a number for it to be one:
 
 | Written | Reads as |
 |---|---|
@@ -131,7 +131,7 @@ A repository writes its own units as it writes anything else: as rows of a kind,
 
 ```aot
 Unit
-    Money|factor|format
+    Money|factor|format: CHF #
     CHF  |1     |CHF #
     Rappen|0.01 |# Rp
         measures: worth
@@ -403,3 +403,22 @@ More about parking:
 - **An address that no longer names anything is not marked**, for the same reason it is never invented back. The mark is drawn by the resolution that puts the derivations home, so what the editor tints is exactly what unparking would rewrite.
 
 [`examples/python edge cases.aot`](../examples/python%20edge%20cases.aot) is a catalogue of the cases worth knowing, each with what should happen. Run it with its sidecar, [`aot.files/python edge cases.py`](../aot.files/python%20edge%20cases.py), to see.
+
+## Coming from Excel, notebooks or dbt
+
+| In Excel | Here |
+|---|---|
+| `=SUM(B2:B10)` | `=@Order@price.sum()` |
+| `$B$1` | A default, `tax rate: 20%`, read as `@tax rate` |
+| A formula filled down a column | One formula on the header: `vat =@price*@tax rate` |
+| `XLOOKUP` | `=@Order@price@Acme`, or a pandas merge |
+| Data validation | `status =("draft", "sent", "paid")`, `qty >=1` |
+| Pivot table | `By Region =@Order.groupby("region", as_index=False)["price"].sum()` |
+| Master check cell | The status bar's `0 problems` |
+| Trace precedents and dependents | Hover, Ctrl+click, Shift+F12 |
+| Spreadsheet Compare | `git diff` |
+
+- **Excel:** keep it for the deliverable. Your tables stay CSV, and there's no `.xlsx` export.
+- **Notebooks:** explore in a notebook, and keep the model you defend here. Results stay visible as data, and calculation order is automatic.
+- **dbt:** dbt tests your tables, and this checks your thinking about them. `unique`, `accepted_values`, `relationships` and `expression_is_true` all have equivalents. `not_null` doesn't: a blank a formula reads fails that formula, and a blank nothing reads passes.
+- **Pivots and charts** are written as formulas, not built with a GUI.
