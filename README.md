@@ -127,10 +127,7 @@ Each [rationale](docs/why.md#the-four-rationales) answers one question about a s
 | **Extrinsic:** from outside | Motivation: why, and for whom | Factor: who acts, in what order |
 | **Intrinsic:** in itself | Function: what it does | Graph: what it's made of |
 
-Motivation and Factor inform Function and Graph. So there are two ways to capture a subject:
-
-- **Go deep.** Expand one rationale until you reach what you don't know, and mark it `...`.
-- **Go across.** Write one Concept in all four. The one you can't write is what you've been assuming.
+Motivation and Factor inform Function and Graph, which gives [two ways to work](docs/why.md#two-ways-to-work): deep into one rationale, or across all four.
 
 ## It calculates too
 
@@ -150,7 +147,7 @@ It isn't a standards format. It doesn't read or write RDF or OWL, it has no IRIs
 ## Questions asked first
 
 - **What does it cost in tokens?** Less than prose where there's structure, and more under about five rows. [The measurements](docs/why.md#what-it-costs-to-think-in-alphabet-of-thought) can be rerun.
-- **How big can it get?** In a test run, `check.js` calculated a 50,000-row table with a formula column in 8.5 seconds. Derivable columns are only looked for up to 5,000 rows.
+- **How big can it get?** In a test run, `check.js` calculated a 50,000-row table with a formula column in 8.5 seconds.
 - **Does our knowledge leave the machine?** There's no telemetry. Hovering a URL makes one request (`aot.urlMetadata` turns that off). A formula runs with your permissions, so it can do what your Python can, and your LLM is your own choice.
 - **Is it safe to open someone's file?** Formulas are off until you enable them, and code from elsewhere asks first. A file with formulas is a program: read [Trust](docs/trust.md).
 - **What if this project dies?** You keep text, CSV and an MIT license.

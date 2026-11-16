@@ -64,7 +64,7 @@ const inFolder = (files, args, env, then) => {
   check("a clean file with no formulas: exit 0, and no word of running anything", clean.status === 0 && /0 problems/.test(clean.stdout) && !/runs the formulas/.test(clean.out), clean.out);
   check("it states the limit it has", /says nothing about whether a typed number is true/.test(clean.stdout), clean.stdout);
   const wrong = inFolder({ "Bad.aot": lines("Growth and Retention", "    - x") });
-  check("a violation: exit 1, the numbers not attempted", wrong.status === 1 && /formulas not calculated: fix the errors above first/.test(wrong.stdout), wrong.out);
+  check("a violation: exit 1, and nothing said to come later", wrong.status === 1 && /violations V = 1/.test(wrong.stdout) && !/not calculated|fix the errors above first/.test(wrong.out), wrong.out);
   const missing = inFolder({ "F.aot": lines("Case", "    n: 1 =1+0") }, ["--python", "C:/no/such/python.exe"]);
   check("no Python to run them with: exit 2, never a pass", missing.status === 2, missing.out);
 }
@@ -123,16 +123,24 @@ const MODEL = lines(
   }
 }
 {
+  // a file with an error in the model still calculates: every error at once
+  const both = inFolder({ "B.aot": lines("Growth and Retention", "    - x", "Case", "    n: 3 =1+1") });
+  check("a violation and a wrong number in one file: both reported", both.status === 1
+    && /violations V = 1/.test(both.stdout)
+    && /B\.aot:4: error: change the value, or the formula — '3' is written here, and its formula gives '2'/.test(both.stdout)
+    && /formulas: 1 calculated, 0 failed, 1 differ/.test(both.stdout), both.out);
+}
+{
   // a value a reader might round, against what a float gives
   const close = inFolder({ "N.aot": lines("Case", "    a: 0.3 =0.1+0.2", "    b: 0.30000000000000004 =0.1+0.2") });
   check("15 significant digits: a float's noise is no difference", close.status === 0, close.out);
   const off = inFolder({ "N.aot": lines("Case", "    a: 0.31 =0.1+0.2") });
   check("but a different number is", off.status === 1, off.out);
-  const unitless = inFolder({ "N.aot": lines("Trip|distance (km)|twice (km) =@distance*2", "A|5|10", "B|75 mi|150 mi") });
+  const unitless = inFolder({ "N.aot": lines("Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "    Mile (mi)", "        factor: 1609.344", "Trip|distance (km)|twice (km) =@distance*2", "A|5|10", "B|75 mi|150 mi") });
   check("column units: agreeing values pass, a cell's own unit too", unitless.status === 0, unitless.out);
-  const units = inFolder({ "N.aot": lines("Trip|distance (km)|twice (km) =@distance*2", "A|5|11") });
+  const units = inFolder({ "N.aot": lines("Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "    Mile (mi)", "        factor: 1609.344", "Trip|distance (km)|twice (km) =@distance*2", "A|5|11") });
   check("column units: a different number is caught", units.status === 1 && /'11' is written here, and its formula gives '10'/.test(units.stdout), units.out);
-  const unwritten = inFolder({ "N.aot": lines("Case", "    a: =1+1", "    b: mph =100 km/2 h") });
+  const unwritten = inFolder({ "N.aot": lines("Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "    Mile (mi)", "        factor: 1609.344", "Case", "    a: =1+1", "    b: mi =100 km/2") });
   check("an empty cell in front of a formula is a note, and a unit alone is empty", unwritten.status === 0 && /2 not written yet/.test(unwritten.stdout), unwritten.out);
   const failing = inFolder({ "N.aot": lines("Case", "    a: 1 =1/0", "    b: 2 =@a*2") });
   check("a failure, and what reads it does not run", failing.status === 1 && /division by zero/.test(failing.stdout) && /it did not calculate: @Case@a failed/.test(failing.stdout), failing.out);

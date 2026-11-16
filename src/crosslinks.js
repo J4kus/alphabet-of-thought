@@ -41,7 +41,7 @@
 
 const { KIND } = require("./linter");
 const { valueType, numberless, splitCell } = require("./table"); // a leaf module; no cycle
-const { isUnit } = require("./units");
+const { isUnit, wordsOf, parseFormat, namedUnit } = require("./units");
 
 // How many characters a value takes on its line — escapes and all, so a
 // doubled `==` counts twice — from `start`, where the value begins. A
@@ -142,6 +142,36 @@ function conceptType(node, concepts) {
   return null;
 }
 
+// The alias an attribute's name carries without brackets: the part of it that
+// is highlighted, the longest trailing run of its words short of the whole name
+// that names a Concept — `mm` of `length mm`, `hue` of `shade hue`. It types the
+// attribute as `(mm)` would, and is coloured as an alias. A name that is itself
+// a Concept's (`currency`) is highlighted whole and carries none, and neither
+// does one with an (alias). { text, start } — `start` within the name — or null.
+function trailingAlias(node, concepts) {
+  if (!node || node.alias || (node.kind !== KIND.ATTRIBUTE && node.kind !== KIND.DEFAULT)) return null;
+  const name = String(node.name || "");
+  const starts = wordStarts(name);
+  if (starts.length < 2 || concepts.has(name.toLowerCase())) return null;
+  for (const start of starts.slice(1)) {
+    const text = name.slice(start);
+    const target = concepts.get(text.toLowerCase());
+    if (target && target !== node) return { text, start, target };
+  }
+  return null;
+}
+
+// Every Concept a name can link to, by lowercased name or alias: this file's,
+// then the other files' (`external`, as externalIndex answers it), the file's
+// own winning a shared name — the index resolve links by.
+function conceptIndex(root, nodes, external) {
+  const { concepts } = index(root, nodes);
+  if (external) {
+    for (const [key, ent] of external.concepts) if (!concepts.has(key)) concepts.set(key, ent.node);
+  }
+  return concepts;
+}
+
 // The default an attribute takes from the Concept that types it: `Currency:
 // EUR` is what a `currency` reads wherever nothing values it — its own
 // Example, the Concept above, the kinds above that. { concept, value }, or
@@ -175,51 +205,113 @@ function typeDefaultOf(node) {
 
 // --- units ------------------------------------------------------------------
 // `distance (km)` is an attribute typed through its alias, as `type (category)`
-// is: `km` is a Concept every file has, in the built-in hierarchy of units
-// (units.js). The file's own Concept of that name wins, as its own names always
-// do, and is a unit when it is filed under a Concept called Unit: that is how a
-// file adds one of its own. An alias naming neither is only another name.
+// is: `km` names a Concept, and a Concept may be a unit (units.js). None is
+// built in. A Concept is a unit once it states a `format` holding `#`, or a
+// `factor`, an `offset` or an `exponent`, or a sub-Concept directly under it
+// states one of those three. The test is what keeps `age (integer): 5` a plain
+// 5: `Integer` states none of them, so it types the attribute and is no unit.
+// An alias naming no unit is only another name.
 
-// The units a file writes itself (units.js): every Example of a kind filed under
-// a Concept called Unit, with its `factor` and `format` as written —
-// [{ name, kind, factor, format, line }]. A kind is the Unit's sub-Concept (at
-// any depth beneath it), whether its units are rows of its table or `- `
-// lines. Read off the tree, so a file read once answers every time.
+const UNIT_LAW = ["factor", "offset", "exponent"];
+// what a Concept states for one of the unit words, on a line of its own (a
+// table's column of that name is its rows', not the Concept's)
+function unitStated(concept, key) {
+  const v = concept.children.find((k) => k.kind === KIND.DEFAULT && !k.cell && k.name.toLowerCase() === key);
+  return v && v.value != null ? String(v.value).trim() : "";
+}
+const statesLaw = (c) => UNIT_LAW.some((key) => unitStated(c, key) !== "");
+function isUnitConcept(c) {
+  if (!c || c.kind !== KIND.CONCEPT || !c.parent) return false; // the file itself is never one
+  if (statesLaw(c) || unitStated(c, "format").includes("#")) return true;
+  return c.children.some((k) => k.kind === KIND.CONCEPT && statesLaw(k));
+}
+// The first: the topmost unit of the chain a unit stands in.
+function firstUnit(c) {
+  let top = c;
+  for (let p = c.parent; isUnitConcept(p); p = p.parent) top = p;
+  return top;
+}
+
+// The units a file writes (units.js), read off its tree so a file read once
+// answers every time: [{ name, alias, kind, factor, offset, exponent, format,
+// first, line }]. `kind` is the first's name: units of one first convert.
+// What a unit does not state comes from the unit above it, and at the first
+// the factor is 1, the offset 0, and there is no exponent.
 const unitsByTree = new WeakMap();
 function unitsFromTree(root, nodes) {
   const hit = unitsByTree.get(nodes);
   if (hit) return hit;
   const out = [];
-  const isUnitConcept = (n) => n.kind === KIND.CONCEPT && numberless(n.name).trim().toLowerCase() === "unit";
-  for (const unitNode of nodes.filter(isUnitConcept)) {
-    const walk = (kind) => {
-      for (const c of kind.children) {
-        if (c.kind === KIND.CONCEPT) walk(c);
-        if (c.kind !== KIND.INDIVIDUAL || kind === unitNode) continue;
-        const valueOf = (key) => {
-          const v = c.children.find((k) => k.kind === KIND.DEFAULT && k.name.toLowerCase() === key);
-          if (v) return v.value;
-          const d = kind.children.find((k) => k.kind === KIND.DEFAULT && k.name.toLowerCase() === key && !k.cell);
-          return d ? d.value : "";
-        };
-        out.push({ name: c.name.trim(), kind: numberless(kind.name).trim(), factor: String(valueOf("factor") || "").trim(), format: String(valueOf("format") || "").trim(), line: c.line });
-      }
+  const law = new Map(); // unit Concept -> { factor, offset, exponent, format }
+  const lawOf = (c) => {
+    if (law.has(c)) return law.get(c);
+    const above = isUnitConcept(c.parent) ? lawOf(c.parent) : { factor: "1", offset: "0", exponent: "", format: "" };
+    const own = {
+      factor: unitStated(c, "factor") || above.factor,
+      offset: unitStated(c, "offset") || above.offset,
+      exponent: unitStated(c, "exponent") || above.exponent,
     };
-    walk(unitNode);
+    const written = unitStated(c, "format");
+    // worth exactly what the unit above is worth: it is written the same way
+    const same = own.factor === above.factor && own.offset === above.offset && own.exponent === above.exponent;
+    own.format = written.includes("#") ? written : same ? above.format : "";
+    law.set(c, own);
+    return own;
+  };
+  for (const c of nodes) {
+    if (!isUnitConcept(c)) continue;
+    const first = firstUnit(c);
+    out.push({
+      name: numberless(c.name).trim(), alias: c.alias ? String(c.alias).trim() : "", kind: numberless(first.name).trim(),
+      ...lawOf(c), first: first === c, line: c.line,
+    });
   }
   unitsByTree.set(nodes, out);
   return out;
 }
 
+// The marks this file's units are written with (`m` of `format: # m`, `CHF`
+// of `CHF #`), case aside, found from the root once and kept.
+const marksByRoot = new WeakMap();
+function fileUnitMarks(node) {
+  let root = node;
+  while (root.parent) root = root.parent;
+  let marks = marksByRoot.get(root);
+  if (!marks) {
+    marks = new Set();
+    const walk = (n) => {
+      for (const c of n.children || []) {
+        if (isUnitConcept(c)) {
+          const f = parseFormat(unitStated(c, "format"), "");
+          for (const m of [f.prefix, f.suffix]) if (m) marks.add(m.toLowerCase());
+        }
+        if (c.kind === KIND.CONCEPT) walk(c);
+      }
+    };
+    walk(root);
+    marksByRoot.set(root, marks);
+  }
+  return marks;
+}
+
 // The unit an alias names, as written, in the file `node` stands in; else null.
+// The file's own Concept of that name wins, as its own names always do: a
+// unit when it is one, and only another name when it is not. A compound
+// (`km/h`, `$/client`) is a unit when one of its words is.
 function unitNamed(alias, node) {
   if (!alias) return null;
-  const own = node ? fileConcepts(node).get(String(alias).toLowerCase()) : null;
-  if (own) {
-    for (let p = own; p; p = p.parent) if (numberless(p.name).toLowerCase() === "unit") return alias;
-    return null;
-  }
-  return isUnit(alias) ? alias : null;
+  const text = String(alias);
+  const concepts = node ? fileConcepts(node) : null;
+  const own = concepts ? concepts.get(text.toLowerCase()) : null;
+  if (own) return isUnitConcept(own) ? alias : null;
+  const words = wordsOf(text);
+  if (!words) return null;
+  const marks = node ? fileUnitMarks(node) : null;
+  const here = (w) => {
+    const c = concepts ? concepts.get(w.toLowerCase()) : null;
+    return (c && isUnitConcept(c)) || (marks && marks.has(w.toLowerCase()));
+  };
+  return words.some(here) || isUnit(text) ? alias : null;
 }
 
 // Each owner's aliases by attribute name, worked out once for the parse: a Concept
@@ -239,12 +331,33 @@ function aliasesOn(owner) {
   return found;
 }
 
-// The unit an attribute or a value is in: its own alias, else the nearest
-// declaration of that name above it. `distance: 120` under a Concept declaring
+// The unit a name's trailing words name, where it has no (alias): its alias
+// written without brackets (trailingAlias), `mm` of `length mm`. The run is a
+// Concept of this file, else a unit Concept of another file of the repository
+// (units.namedUnit); a unit only when that Concept is one. Null otherwise.
+function trailingUnit(node) {
+  if (node.alias || node.kind === KIND.CONCEPT || node.kind === KIND.INDIVIDUAL || node.kind === KIND.MAP) return null;
+  const name = String(node.name || "");
+  const starts = wordStarts(name);
+  if (starts.length < 2) return null;
+  const concepts = fileConcepts(node);
+  if (concepts.has(name.toLowerCase()) || namedUnit(name)) return null; // the whole name links
+  for (const start of starts.slice(1)) {
+    const text = name.slice(start);
+    const here = concepts.get(text.toLowerCase());
+    if (here) return here !== node && isUnitConcept(here) ? text : null;
+    if (namedUnit(text)) return text;
+  }
+  return null;
+}
+
+// The unit an attribute or a value is in: its own alias — in brackets, or the
+// trailing words that name a unit (`length mm`) — else the nearest declaration
+// of that name above it. `distance: 120` under a Concept declaring
 // `distance (km)` is in km. Null when no alias on the way names a unit.
 function unitOf(node) {
   if (!node || !node.name) return null;
-  const own = node.alias ? unitNamed(node.alias, node) : null;
+  const own = node.alias ? unitNamed(node.alias, node) : trailingUnit(node);
   if (own) return own;
   const key = node.name.toLowerCase();
   for (let p = node.parent; p; p = p.parent) {
@@ -698,7 +811,7 @@ function resolve(text, root, nodes, external) {
 }
 
 module.exports = {
-  resolve, index, externalIndex, conceptType, wordStarts, instantiates,
+  resolve, index, externalIndex, conceptIndex, conceptType, trailingAlias, wordStarts, instantiates,
   exampleOfConcept, individualsIndex, valueTarget, listedTarget, owningConcept,
-  unlistedValues, listedExamples, typeDefault, typeDefaultOf, unitOf, unitNamed, unitsFromTree,
+  unlistedValues, listedExamples, typeDefault, typeDefaultOf, unitOf, unitNamed, unitsFromTree, isUnitConcept, firstUnit,
 };

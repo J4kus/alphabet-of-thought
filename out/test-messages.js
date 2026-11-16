@@ -35,7 +35,10 @@ function opens(name, messages, fix) {
   if (!hit) console.log(`     got ${JSON.stringify(messages)}`);
 }
 
-const said = (r) => [...r.errors, ...r.warnings].map((f) => f.message);
+// every finding a fixture raised, whole: what it says and where it points
+const raised = [];
+const kept = (findings) => { raised.push(...findings); return findings; };
+const said = (r) => kept([...r.errors, ...r.warnings]).map((f) => f.message);
 const linted = (text, root) => said(lint(text, root || "Zoo"));
 
 // --- the syntax and the tables ----------------------------------------------
@@ -78,12 +81,11 @@ for (const [name, text, fix, root] of [
   ["an alias of itself", aot("Thing (Thing)"), "drop the alias, or make it a genuinely different name"],
   ["an alias naming another Concept", aot("Dog (Cat)", "Cat"), "merge 'Dog' and 'Cat'"],
   ["one alias on two Concepts", aot("Dog (Pet)", "Cat (Pet)"), "rename one alias"],
-  ["Examples differing only in case", aot("Thing", "    - Socrates", "    - socrates"), "align the spelling"],
+  ["one name on two Examples of a Concept", aot("Thing", "    - Socrates", "    - socrates"), "rename one, or keep just one"],
+  ["one name under a Concept and a kind of it", aot("Thing", "    - Socrates", "    Greek", "        age", "        - Socrates"), "rename one, or keep just one"],
   ["identical siblings", aot("Thing", "    age", "    age"), "give each 'age' a different value, or keep just one"],
   ["an Example named as its parent", aot("Thing", "    - A", "        - A"), "rename one of them"],
   ["a plural Concept", aot("Animals"), "use the singular form"],
-  ["'actual' alone", aot("Thing", "    actual: 1"), "add a 'target', or remove 'actual'"],
-  ["'target' alone", aot("Thing", "    target: 1"), "add an 'actual', or remove 'target'"],
   ["nine sub-Concepts", aot("Thing", ...nine), "gather related sub-Concepts under an in-between kind"],
   ["a lone sub-Concept", aot("Thing", "    Part"), "add a sibling subtype, or merge the two"],
   ["a lone sub-Example", aot("Thing", "    - A", "        - B"), "add another sub-Example, or merge the two"],
@@ -167,6 +169,43 @@ const parsed = (...lines) => lint(aot(...lines), "Zoo");
   };
   opens("two values where a table holds one", flip("Order", "    - A1", "        tag: red", "        tag: blue"), "keep one value for 'tag' on 'A1' before flipping");
   opens("an allowed-values list a table has no place for", flip("Order", "    status", "        - draft", "    - A1", "        status: draft"), `write 'status =("draft",)' on one line before flipping`);
+}
+
+// --- a finding links to what it names ------------------------------------------
+// The partner of a finding — the other Concept of the pair, the rest of the
+// loop, the row that matches nothing — is a place to go, so the finding
+// carries it as a related location (the editor's link on hover).
+{
+  const linked = (name, findings, fix, line) => {
+    kept(findings);
+    const hit = findings.find((f) => f.message.startsWith(fix));
+    const ok = !!hit && Array.isArray(hit.related) && hit.related.length > 0
+      && hit.related.every((r) => r.line >= 1 && r.message) && (line === undefined || hit.related.some((r) => r.line === line));
+    check(`${name}: links to its partner`, ok);
+    if (!ok) console.log(`     got ${JSON.stringify(hit && hit.related)}`);
+  };
+  const errorsOf = (...lines) => { const r = parsed(...lines); return [...r.errors, ...r.warnings]; };
+  linked("mutual is-a", errorsOf("Top", "    a", "    Aa", "        b", "        c", "Other", "    b", "    Bb", "        a", "        c"), "give one a differentia the others lack");
+  linked("two genera", errorsOf("Animal", "    Fish", "        fins", "        scales", "    Bird", "        wings", "        beak", "        Trout", "            fins", "            scales", "            spots"), "place it under one", 2);
+  linked("a misfiled Concept", errorsOf("Animal", "    Fish", "        fins", "        scales", "    Bird", "        beak", "        Trout", "            fins", "            scales", "            spots"), "file it under 'Fish'", 2);
+  linked("one definition twice", errorsOf("Land", "    Pack", "        Dog", "            legs", "            fur", "        Stray", "Sea", "    Pod", "        Seal", "            legs", "            fur", "        Lost"), "give one a differentia, or merge them", 3);
+  linked("a dependency cycle", errorsOf("Hen", "    egg: Egg", "Egg", "    hen: Hen"), "dependency cycle:");
+  linked("a redundant dependency", errorsOf("Aa", "    bb: Bb", "    cc: Cc", "Bb", "    cc: Cc", "Cc"), "redundant dependency:", 2);
+  linked("a Concept defined twice", errorsOf("Thing", "Thing"), "give all but one 'Thing'");
+
+  const misfiled = parsed("Animal", "    Fish", "        fins", "        - Trout", "        - Carp", "    Bird", "        wings", "        - Robin", "        - Goldfish", "            fins", "    - Sponge");
+  linked("drift", suggest(misfiled.root, misfiled.nodes).findings, "drift:", 2);
+  linked("a kind the division misses", suggest(misfiled.root, misfiled.nodes).findings, "exhaustion: add the kind", 11);
+  const same = parsed("Animal", "    Fish", "        fins", "        - Trout", "    Whale", "        fins", "        - Orca");
+  linked("two kinds with one attribute set", suggest(same.root, same.nodes).findings, "exhaustion: give each", 2);
+  const fd = parsed("Order|region|tax", "A|EU|20", "B|EU|20", "C|UK|20", "D|US|5");
+  kept(armstrong.findings(fd.root, fd.nodes));
+
+  // and none says "line N" or names a file's line without a place to go there
+  const names = /\(line \d+\)|\blines? \d+|\.aot:\d+/;
+  const bare = raised.filter((f) => names.test(f.message) && !(f.related && f.related.length));
+  check(`every finding that names a line carries it as a related location (${raised.length} findings)`, bare.length === 0);
+  for (const f of bare) console.log(`     ${f.message}`);
 }
 
 // ...and whatever else any fixture happened to raise reads the same way

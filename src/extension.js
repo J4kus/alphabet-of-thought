@@ -11,10 +11,10 @@ const fs = require("fs");
 const os = require("os");
 const crypto = require("crypto");
 const childProcess = require("child_process");
-const { lint, KIND, INDENT } = require("./linter");
+const { lint, tree: parseTree, KIND, INDENT } = require("./linter");
 const {
   resolve, owningConcept, externalIndex, unlistedValues, unitOf, unitsFromTree,
-  index: crosslinkIndex, conceptType, listedExamples,
+  index: crosslinkIndex, conceptType, listedExamples, conceptIndex, trailingAlias,
 } = require("./crosslinks");
 const table = require("./table");
 const units = require("./units");
@@ -36,8 +36,77 @@ const python = require("./python");
 const uvenv = require("./uvenv");
 const csvsync = require("./csvsync");
 const recalc = require("./recalc");
+const livealign = require("./livealign");
+const filtersOf = require("./filters");
+const tidy = require("./tidy");
 
 const DEBOUNCE_MS = 300;
+
+// --- the log ----------------------------------------------------------------
+// What goes wrong inside the editor's calls into this extension is said in an
+// output channel, "Alphabet of Thought": a provider or a handler that throws
+// (each failure once), and any call that kept the editor waiting half a second
+// or more, with how long the file was. Before this a freeze left nothing to go
+// by: a provider's throw reached only the extension host's own log, and a slow
+// call reached nothing at all.
+const SLOW_MS = 500;
+const LOG_KEEP = 200;
+const logLines = [];
+const logSeen = new Set();
+let logChannel = null;
+function log(line) {
+  const said = `${new Date().toISOString()} ${line}`;
+  logLines.push(said);
+  if (logLines.length > LOG_KEEP) logLines.shift();
+  try {
+    if (!logChannel && vscode.window.createOutputChannel) logChannel = vscode.window.createOutputChannel("Alphabet of Thought");
+    if (logChannel) logChannel.appendLine(said);
+  } catch { /* nothing to write to: the lines are kept above */ }
+}
+function logFailure(name, e) {
+  const key = `${name}\0${e && e.message}`;
+  if (logSeen.has(key)) return;
+  logSeen.add(key);
+  log(`${name} failed — ${e && e.stack ? e.stack : e}`);
+}
+// The document a call is about, for the line count a slow one is logged with.
+const docOfCall = (args) => {
+  const a = args[0];
+  const doc = a && (a.document || (a.textEditor && a.textEditor.document) || (typeof a.lineCount === "number" ? a : null));
+  return doc && typeof doc.lineCount === "number" ? doc : null;
+};
+// `fn`, with a throw logged and answered by `fallback`, and the time it held
+// the editor measured: only what it does before it returns, since what it then
+// waits for (a formula running) holds nothing up.
+function guarded(name, fn, fallback) {
+  return function guard(...args) {
+    const began = Date.now();
+    let out;
+    try {
+      out = fn.apply(this, args);
+    } catch (e) {
+      logFailure(name, e);
+      return fallback;
+    }
+    const took = Date.now() - began;
+    if (took >= SLOW_MS) {
+      const doc = docOfCall(args);
+      log(`${name} took ${took} ms${doc ? ` on a file of ${doc.lineCount.toLocaleString("en-US")} lines` : ""}`);
+    }
+    if (out && typeof out.then === "function") return out.then((v) => v, (e) => { logFailure(name, e); return fallback; });
+    return out;
+  };
+}
+// A provider with every call of the editor's guarded. Its events are left as
+// they are.
+function guardedProvider(name, provider) {
+  const out = {};
+  for (const key of Object.keys(provider)) {
+    const value = provider[key];
+    out[key] = typeof value === "function" && !/^onDid/.test(key) ? guarded(`${name}.${key}`, value.bind(provider)) : value;
+  }
+  return out;
+}
 
 // uri string -> { links, root, nodes } from the last analysis of that document
 const analysisByDoc = new Map();
@@ -182,6 +251,21 @@ function twinWarnings(doc, root, nodes) {
 // formulas survive the trip (src/repo.js).
 const workspaceIndex = new Map(); // fileKey -> { fsPath, text, root, nodes, tables, concepts }
 let workspaceExternal = null;     // cached externalIndex over the whole repo
+// The file each indexed tree was read from, by its root: a node found through
+// a reference or a chain says which file it stands in by walking up to it.
+const fileOfRoot = new WeakMap();
+const fileOfNode = (node) => {
+  let root = node;
+  while (root && root.parent) root = root.parent;
+  return (root && fileOfRoot.get(root)) || null;
+};
+// One line of an indexed file, as the index last read it.
+function indexedLine(fsPath, line) {
+  const entry = workspaceIndex.get(fileKey(fsPath));
+  if (!entry || entry.text === undefined) return "";
+  if (!entry.lines) entry.lines = entry.text.split(/\r?\n/);
+  return entry.lines[line] || "";
+}
 
 // Whether the platform's file system holds names case-blind. Windows and
 // macOS do, Linux does not — every path comparison below follows it rather
@@ -224,11 +308,49 @@ const isRealDoc = (doc) => {
 const openDocFor = (fsPath) => (vscode.workspace.textDocuments || [])
   .find((d) => d.fileName && isRealDoc(d) && fileKey(d.fileName) === fileKey(fsPath)) || null;
 
+// A file that is gone from disk may still stand in a tab. Its document is not
+// read back into the index (linkAnalysis), or what it said would go on
+// contradicting the other files until the tab closed.
+const goneFiles = new Set(); // fileKey
+let sweepIndex = async () => {}; // set on activation: drops what is no longer on disk
+let lastSweep = 0;
+const SWEEP_EVERY_MS = 5000;
+
+// Take a file, or every file under a folder, out of the index, and settle the
+// CSVs it spoke for. Answers whether anything changed for the other files.
+function forgetAot(fsPath) {
+  const key = fileKey(fsPath);
+  const out = new Map(); // key -> the path it is known by
+  for (const [k, v] of workspaceIndex) if (k === key || isInside(fsPath, v.fsPath)) out.set(k, v.fsPath);
+  if (!out.has(key) && /\.aot$/i.test(fsPath)) out.set(key, fsPath);
+  let changed = false;
+  for (const [k, known] of out) {
+    if (workspaceIndex.delete(k)) changed = true;
+    goneFiles.add(k);
+    // what it spoke for no longer lists its rows
+    for (const p of new Set([known, fsPath])) {
+      const before = mirrorCache.get(p);
+      if (!before) continue;
+      mirrorCache.delete(p);
+      if (syncEnabled() && !syncManual()) writeMirrorsItLeft(aotRoot({ fileName: p, uri: vscode.Uri.file(p) }), before, null);
+      changed = true;
+    }
+  }
+  if (changed) {
+    workspaceExternal = null;
+    indexGeneration++;
+  }
+  return changed;
+}
+
 function reindexAot(fsPath, text) {
+  goneFiles.delete(fileKey(fsPath)); // read from disk, or saved: it is there
   try {
     const rootName = path.basename(fsPath).replace(/\.[^.]*$/, "");
-    const { root, nodes } = lint(text, rootName);
+    // the tree is all the index holds: its findings are each file's own reading
+    const { root, nodes } = parseTree(text, rootName);
     const concepts = derive.conceptRegistry(root, nodes);
+    fileOfRoot.set(root, fsPath);
     workspaceIndex.set(fileKey(fsPath), { fsPath, text, root, nodes, concepts });
   } catch { workspaceIndex.delete(fileKey(fsPath)); }
   workspaceExternal = null; // invalidate; rebuilt lazily
@@ -265,15 +387,47 @@ function seedParse(doc, root, nodes) {
 }
 
 function parsedDoc(doc) {
-  if (typeof doc.version !== "number") return lint(doc.getText(), docRootName(doc));
+  if (typeof doc.version !== "number") return parseTree(doc.getText(), docRootName(doc));
   const key = doc.uri.toString();
   const hit = parsedByDoc.get(key);
   if (hit && hit.version === doc.version) return hit;
-  const { root, nodes } = lint(doc.getText(), docRootName(doc));
+  // the tree alone (linter.tree): nothing here reads a finding
+  const { root, nodes } = parseTree(doc.getText(), docRootName(doc));
   const entry = { version: doc.version, root, nodes };
   parsedByDoc.set(key, entry);
   return entry;
 }
+
+// What is read off a document's text, read once for each version of it. A
+// keystroke asks the same thing of the same text from several places — which
+// lines hold formulas, what a calculation would run — and each used to work it
+// out for itself. `stamp` (optional) names whatever else the answer rests on
+// (the repository's other files, the parked store): a changed stamp is a new
+// answer. A document that reports no version is read every time.
+const readByDoc = new Map(); // uri string -> { version, values: Map(name -> { stamp, value }) }
+function once(doc, name, make, stamp) {
+  if (typeof doc.version !== "number") return make();
+  const key = doc.uri.toString();
+  let hit = readByDoc.get(key);
+  if (!hit || hit.version !== doc.version) {
+    hit = { version: doc.version, values: new Map() };
+    readByDoc.set(key, hit);
+  }
+  const had = hit.values.get(name);
+  if (had && had.stamp === stamp) return had.value;
+  const value = make();
+  hit.values.set(name, { stamp, value });
+  return value;
+}
+// The document's lines, for readers that only read them: never to be changed.
+const linesOf = (doc) => once(doc, "lines", () => doc.getText().split(/\r?\n/));
+
+// A file long enough that what follows the cursor is worth waiting a moment
+// for: past this many lines the status bar, the short numbers and the rename
+// nudge are drawn once the cursor rests, not on every move of it.
+const LONG_FILE = 2000;
+const CURSOR_REST_MS = 90;
+let cursorRest = null; // the timer of what waits for the cursor to rest
 
 // Bumped whenever the workspace index changes, so a registry cached against
 // the repo as it stood is dropped when another file moves under it.
@@ -385,12 +539,13 @@ function linkAnalysis(doc) {
   // from, and rebuilding those on an analysis that changed nothing threw
   // away caches the rest of the repo had not invalidated. A `git:` copy is not
   // the file, and must never stand in for it here.
-  if (inWs && isRealDoc(doc)) {
+  if (inWs && isRealDoc(doc) && !goneFiles.has(fileKey(doc.fileName))) {
     const key = fileKey(doc.fileName);
     const prev = workspaceIndex.get(key);
     const text = doc.getText();
     if (!prev || prev.text !== text) {
       const concepts = derive.conceptRegistry(root, nodes);
+      fileOfRoot.set(root, doc.fileName);
       workspaceIndex.set(key, { fsPath: doc.fileName, text, root, nodes, concepts });
       workspaceExternal = null;
       indexGeneration++;
@@ -455,43 +610,25 @@ function analyse(doc) {
   seedParse(doc, linted.root, linted.nodes);
   const { root, nodes, links, usagesOf } = linkAnalysis(doc);
   const inWs = underWorkspace(doc);
-  // a lattice over a broken tree means nothing, so suggest only on V = 0.
-  // Gödel clash hints share the same advisory channel (no squiggle) and the
-  // same V = 0 gate.
-  // The FCA audit (drift / exhaustion) and the content-identical Gödel clash are
-  // errors (counted in V); the inferred functional dependencies are warnings
-  // (not counted in V). All of them mean nothing over a tree that does not yet
-  // verify, so they run only once the syntactic/subsumption pass is clean.
+  // The FCA audit (drift / exhaustion), Tidy Data and the content-identical
+  // Gödel clash are errors (counted in V); the hoists are warnings. They run
+  // whatever the syntactic/subsumption pass found, so a file's errors all show
+  // at once and fixing one never uncovers another that was there all along.
   let deepErrors = [];
   let depWarnings = [];
   const objects = nodes.filter((n) => n.kind === KIND.INDIVIDUAL).length;
-  if (!errors.length) {
-    // the row checks (misfiled rows, sub-Concepts that overlap or leave gaps)
-    // run on a file of any length: their cost grows with the rows (fca.audit)
-    if (objects >= 2) deepErrors = audit(root, nodes).findings;
-    // inferred functional dependencies (derivable / equivalent attributes).
-    // Correlated attributes are allowed, so these squiggles are opt-in via
-    // aot.dependencyFindings (verify.js --fd always shows the full set).
-    // When on, only confident, witnessed dependencies are flagged: a bare
-    // one-to-one covariation (confidence 0) could be coincidence, and a
-    // finding over an ellipsis-marked (intentionally incomplete) Example
-    // set is provisional — both stay held back, like the same-name clash
-    // split below. An FD other FDs already imply by transitivity (the
-    // minimal cover) is held back too. They compare rows pairwise, so past
-    // gates.MAX_FD_OBJECTS rows in a file they stop, and say so.
-    if (vscode.workspace.getConfiguration("aot").get("dependencyFindings", false)) {
-      if (objects > gates.MAX_FD_OBJECTS) depWarnings.push({ line: 1, message: gates.rowLimitNote(objects) });
-      else if (objects >= 2) {
-        depWarnings = armstrong.findings(root, nodes).filter((f) => f.confidence >= armstrong.MIN_CONFIDENCE && !f.incomplete && !f.implied);
-      }
-    }
-    // only the strong, content-identical clashes are flagged in the editor;
-    // the weaker same-name clashes are not surfaced
-    deepErrors = deepErrors.concat(clashes(root, nodes).findings.filter((f) => f.kind === "content"));
-    // a value every child states belongs on the parent, and a default every
-    // child overrides is in force for nothing: warnings, never in V
-    depWarnings = depWarnings.concat(godel.hoists(root, nodes).map((h) => ({ line: h.line, message: h.message, related: h.related })));
-  }
+  // the row checks (misfiled rows, sub-Concepts that overlap or leave gaps)
+  // run on a file of any length: their cost grows with the rows (fca.audit)
+  if (objects >= 2) deepErrors = audit(root, nodes).findings;
+  // Tidy Data (tidy.js): a column is a variable, one variable a column, one
+  // value a cell — errors, as gates.judge counts them
+  deepErrors = deepErrors.concat(tidy.check(root, nodes, { external: inWs ? externalFor() : undefined }).findings);
+  // only the strong, content-identical clashes are flagged in the editor;
+  // the weaker same-name clashes are not surfaced
+  deepErrors = deepErrors.concat(clashes(root, nodes).findings.filter((f) => f.kind === "content"));
+  // a value every child states belongs on the parent, and a default every
+  // child overrides is in force for nothing: warnings, never in V
+  depWarnings = depWarnings.concat(godel.hoists(root, nodes).map((h) => ({ line: h.line, message: h.message, related: h.related })));
   // the derivations and the constraints are Python: code, not prose, so
   // spelling leaves them alone. What they find when they run is Python's
   // own business, in a collection of its own (pythonFindings) — never in V
@@ -511,11 +648,27 @@ function analyse(doc) {
   // spelling does — on its span, never in the Problems panel, never in V —
   // and its Quick Fix lists the Example. Off with aot.exampleHints.
   if (config.get("exampleHints", true)) {
-    hints.push(...unlistedValues(doc.getText(), root, nodes, inWs ? externalFor() : undefined));
+    const here = fileKey(doc.fileName || "");
+    // several Examples written in one value are said by the one-value-per-cell
+    // check, whose advice is the right one there: the hint would say to list
+    // the whole of it as an Example
+    const several = new Set(deepErrors.filter((f) => f.rule === 30).map((f) => f.line));
+    for (const h of unlistedValues(doc.getText(), root, nodes, inWs ? externalFor() : undefined)) {
+      if (several.has(h.line)) continue;
+      // the Concept whose Examples the value is held to, wherever it is written
+      const c = h.concept;
+      const file = c && fileOfNode(c);
+      if (c && c.line && !h.related) {
+        h.related = [{
+          file: file && fileKey(file) !== here ? file : undefined, line: c.line,
+          message: `'${c.name}' lists its Examples here`,
+        }];
+      }
+      hints.push(h);
+    }
   }
-  // one idea under two names across files — asked only of a file that is
-  // itself clean, since a broken tree's content means nothing yet
-  const twins = !errors.length ? twinWarnings(doc, root, nodes) : [];
+  // one idea under two names across files, asked of every file
+  const twins = twinWarnings(doc, root, nodes);
   return {
     errors: errors.concat(deepErrors),
     // 'appears plural' is the same English-only guess spelling is (`Huis`,
@@ -593,7 +746,7 @@ function shortSpans(doc) {
   const spans = [];
   try {
     const { nodes } = parsedDoc(doc);
-    const lines = doc.getText().split(/\r?\n/);
+    const lines = linesOf(doc);
     const rootName = docRootName(doc);
     // cellEnd: where the text of the table cell holding the number ends. Outside a
     // table there is none.
@@ -606,7 +759,7 @@ function shortSpans(doc) {
       const cell = table.cells(lines[line] || "")[col];
       if (cell) add(line, cell.col, cell.col + table.splitCell(cell.text).value.length, cell.col + cell.text.length);
     };
-    for (const h of python.calcHosts(nodes, lines, rootName, parkedConstraintsOf(doc, nodes))) {
+    for (const h of calcHostsOf(doc)) {
       if (h.kind === "cell") cellValue(h.line - 1, h.cell.col);
       else if (h.kind === "value") {
         const raw = lines[h.line - 1] || "";
@@ -778,6 +931,23 @@ function rollUp(diags, doc) {
   return out;
 }
 
+// A finding's first partner is also the link its own line carries: a
+// diagnostic's code is shown beside its message, in the hover and in the
+// Problems panel, and opens where it points — the other Concept of the same
+// name, the rule a value broke, the formula that failed first.
+function linkFirst(diagnostic, doc) {
+  const first = (diagnostic.relatedInformation || [])[0];
+  if (!first || diagnostic.code !== undefined) return diagnostic;
+  const { uri, range } = first.location;
+  const line = range.start.line + 1;
+  const away = uri.toString() !== doc.uri.toString();
+  diagnostic.code = {
+    value: away ? `${path.basename(uri.fsPath || uri.toString())}:${line}` : `line ${line}`,
+    target: typeof uri.with === "function" ? uri.with({ fragment: `L${line}` }) : uri,
+  };
+  return diagnostic;
+}
+
 const analysisCost = new Map(); // uri -> how long the document's last reading took, in ms
 function refresh(diagnostics, decorationTypes, doc) {
   if (doc.languageId !== "aot") return;
@@ -787,6 +957,7 @@ function refresh(diagnostics, decorationTypes, doc) {
   const began = Date.now();
   const { errors, warnings, hints, root, nodes } = analyse(doc);
   analysisCost.set(doc.uri.toString(), Date.now() - began);
+  try { syncSavedFilter(doc); } catch { /* a filter that cannot be read is no finding */ }
   const toDiagnostic = (severity) => ({ line, message, startCol, endCol, related }) => {
     // lines are 1-based; a finding that carries columns (a table cell)
     // squiggles just that span, otherwise the whole line's content
@@ -812,7 +983,7 @@ function refresh(diagnostics, decorationTypes, doc) {
         return new vscode.DiagnosticRelatedInformation(new vscode.Location(uri, rRange), r.message);
       });
     }
-    return diagnostic;
+    return linkFirst(diagnostic, doc);
   };
   // the linter's verdict is a problem: errors (V != 0) squiggle red and
   // warnings squiggle yellow, both reaching the Problems panel. The FCA audit
@@ -855,11 +1026,161 @@ function refresh(diagnostics, decorationTypes, doc) {
     if (editor.document === doc) decorate(editor, decorationTypes);
   }
   chainHintsChanged.fire(); // the inlay chains track the fresh analysis
+  // the rename nudge reads this analysis, and in a long file waited for it
+  const active = vscode.window.activeTextEditor;
+  if (active && active.document === doc && doc.lineCount > LONG_FILE) {
+    try { renameHint(active); } catch { /* a nudge that cannot be drawn is no finding */ }
+  }
+}
+
+// --- `@` references as links -------------------------------------------------
+// A formula's `@price` and a rule's `<=@max discount` name declarations, and
+// python.resolveHost — the resolution a calculation uses — says which. So each
+// name is a link to the line that declares it: in `@Order@price@Acme`, `Order`
+// goes to the Concept, `price` to its column and `Acme` to its row.
+
+// What resolving reads, kept for each version of the text.
+const referenceCtx = (doc) => once(doc, "referenceCtx", () => ({
+  lines: linesOf(doc), registry: formulaRegistry(doc), rootName: docRootName(doc),
+  index: pyHostIndex(doc, pythonHostsIn(doc)),
+}), calcStamp());
+
+// Every name the formulas and rules on a line hold: { startCol, endCol, text,
+// kind, nodes | conceptNode+attrKey | site | id, reads } — `reads` the value
+// the whole reference stands for, where it is one written in the file.
+function referencesOnLine(doc, line) {
+  const out = [];
+  const raw = doc.lineAt(line).text;
+  const from = (col) => { while (raw[col] === " ") col++; return col; };
+  let ctx;
+  const push = (at, host) => {
+    let r;
+    try { r = python.resolveHost(host, ctx || (ctx = referenceCtx(doc))); } catch { return; }
+    for (const n of r.names || []) {
+      const k = (r.spans || []).findIndex((s) => n.start >= s.start && n.start < s.start + s.length);
+      const target = k === -1 ? null : r.targets[k];
+      out.push(Object.assign({}, n, {
+        startCol: at + n.start, endCol: at + n.start + n.length,
+        whole: k === -1 ? n.text : r.spans[k].text,
+        reads: target && target.kind === "value" && target.text !== undefined ? String(target.text) : null,
+      }));
+    }
+  };
+  for (const h of pythonHostsIn(doc)) {
+    if (h.line - 1 === line) push(from(h.startCol + 1), h);
+  }
+  // a rule's bound reads the names its declaration's scope holds
+  if (/[<>=]/.test(raw)) {
+    let nodes = [];
+    try { nodes = parsedDoc(doc).nodes; } catch { /* no tree: no rule to read */ }
+    for (const a of nodes) {
+      if (a.line - 1 !== line || a.kind !== KIND.ATTRIBUTE || !a.constraints) continue;
+      const anchor = { kind: KIND.DEFAULT, name: a.name, parent: a.parent, children: [] };
+      for (const con of a.constraints) {
+        push(from(con.opCol + (con.opText || con.op).length), { kind: "value", node: anchor, line: a.line, source: con.formula });
+      }
+    }
+  }
+  return out;
+}
+
+// Where a name is declared: { file, line, start, end }, 0-based, in this
+// document or another file of the repository.
+function declarationOf(doc, ref) {
+  const here = doc.fileName || "";
+  const textOf = (file, line) => (fileKey(file) === fileKey(here)
+    ? (line < doc.lineCount ? doc.lineAt(line).text : "") : indexedLine(file, line));
+  const ofNode = (node) => {
+    if (!node || !node.line) return null;
+    const file = fileOfNode(node) || here;
+    const line = node.line - 1;
+    let start = node.nameCol;
+    if (start === undefined) {
+      const raw = textOf(file, line);
+      const indent = raw.length - raw.trimStart().length;
+      start = node.kind === KIND.INDIVIDUAL ? indent + 2 : indent; // past '- '
+    }
+    return { file, line, start, end: start + (node.name || "").length };
+  };
+  if (ref.nodes) return ofNode(ref.nodes.find((n) => n && !isValueCell(n)) || ref.nodes.find(Boolean));
+  if (ref.conceptNode) {
+    // the Concept's own attribute, else the one it has from a Concept above
+    for (let c = ref.conceptNode; c; c = c.parent) {
+      const hit = c.children.concat(...c.children.map((x) => x.children))
+        .find((n) => isAttrDecl(n) && n.name.toLowerCase() === ref.attrKey);
+      if (hit) return ofNode(hit);
+    }
+    return null;
+  }
+  if (ref.kind === "table") {
+    const sc = referenceCtx(doc).registry.scopes.get(ref.id);
+    if (!sc) return null;
+    if (sc.node) return ofNode(sc.node);
+    if (!sc.nameLine) return null;
+    const raw = textOf(here, sc.nameLine - 1);
+    const at = Math.max(raw.toLowerCase().indexOf(ref.text.toLowerCase()), raw.length - raw.trimStart().length);
+    return { file: here, line: sc.nameLine - 1, start: at, end: at + ref.text.length };
+  }
+  if (ref.site && ref.site.line) {
+    const line = ref.site.line - 1;
+    const raw = textOf(here, line);
+    let start = ref.site.col;
+    if (typeof start !== "number") start = Math.max(raw.toLowerCase().indexOf(ref.text.toLowerCase()), 0);
+    // the header cell's name, which an alias or a formula may follow
+    const cell = table.cells(raw).find((c) => c.col <= start && start <= c.col + c.text.length);
+    const name = cell ? table.splitCell(cell.text).value.trim() : "";
+    const lead = cell ? cell.text.length - cell.text.trimStart().length : 0;
+    const begin = cell ? Math.max(start, cell.col + lead) : start;
+    return { file: here, line, start: begin, end: begin + (name.length || ref.text.length) };
+  }
+  return null;
+}
+
+// The reference name under the cursor, with where it is declared.
+function referenceAt(doc, position) {
+  const raw = doc.lineAt(position.line).text;
+  if (!raw.includes("@")) return null;
+  for (const ref of referencesOnLine(doc, position.line)) {
+    if (position.character < ref.startCol || position.character > ref.endCol) continue;
+    const decl = declarationOf(doc, ref);
+    return decl ? { ref, decl } : null;
+  }
+  return null;
+}
+
+const refRange = (line, ref) => new vscode.Range(line, ref.startCol, line, ref.endCol);
+const KIND_OF_REFERENCE = { column: "attribute", row: "Example", table: "Concept" };
+
+// Hover on a reference: what it names, where, and what the whole of it reads.
+function referenceHover(doc, position) {
+  const found = referenceAt(doc, position);
+  if (!found) return null;
+  const { ref, decl } = found;
+  const away = fileKey(decl.file) !== fileKey(doc.fileName || "");
+  const uri = vscode.Uri.file(decl.file);
+  const where = `[line ${decl.line + 1}${away ? ` of ${path.basename(decl.file)}` : ""}](${uri.toString()}#L${decl.line + 1})`;
+  const declared = (away ? indexedLine(decl.file, decl.line) : doc.lineAt(Math.min(decl.line, doc.lineCount - 1)).text).trim();
+  const md = new vscode.MarkdownString();
+  md.appendMarkdown(`**${ref.text}** — the ${KIND_OF_REFERENCE[ref.kind] || "name"} declared at ${where}`);
+  if (declared) md.appendMarkdown(`\n\n${codeSpan(declared.length > 120 ? declared.slice(0, 117) + "…" : declared)}`);
+  if (ref.reads !== null && ref.reads !== "") md.appendMarkdown(`\n\n${codeSpan(ref.whole)} reads ${codeSpan(ref.reads)}`);
+  return new vscode.Hover(md, refRange(position.line, ref));
 }
 
 // Ctrl+click on a crosslink jumps to the defining node's line.
 const definitionProvider = {
   provideDefinition(doc, position) {
+    // a name in a formula or a rule opens the line that declares it
+    const found = referenceAt(doc, position);
+    if (found) {
+      const { ref, decl } = found;
+      return [{
+        originSelectionRange: refRange(position.line, ref),
+        targetUri: fileKey(decl.file) === fileKey(doc.fileName || "") ? doc.uri : vscode.Uri.file(decl.file),
+        targetRange: new vscode.Range(decl.line, 0, decl.line, decl.end),
+        targetSelectionRange: new vscode.Range(decl.line, decl.start, decl.line, decl.end),
+      }];
+    }
     // a sidecar function called in a Python derivation opens its `def`
     const def = pythonDefinition(doc, position);
     if (def) return def;
@@ -1032,29 +1353,87 @@ function archivedValues(doc, conceptName) {
 // The values an attribute can take, offered where its value is typed. An
 // attribute that names a Concept is answerable to that Concept's Examples —
 // the same rule the unlisted-value hint applies — so those are the
-// suggestions, with the Concept's archived CSV folded in beside them and
-// marked as such.
-// The dropdown a Concept-typed attribute offers: the Concept's default
-// first, then its Examples, its archived CSV values after — shared by the
-// line form and the table cells, so the two spellings behave identically.
-function valueItemsFor(doc, type) {
+// suggestions: the Concept's default first, then its Examples, then what its
+// archived CSV still remembers. Shared by the line form and the table cells,
+// so the two spellings behave alike.
+//
+// The Concept is found as a value's crosslink finds it: in this file, else in
+// another file of the repository. And its Examples are all of them: the ones
+// it lists here, the ones the same Concept lists in other files (a Concept's
+// extension is the union of what every file says), and those of the kinds
+// beneath it, which are Examples of it too.
+
+// Every place a Concept is written in the repository, by its name with case
+// and numbering aside: [{ node, file }]. Built once for each state of the index.
+let conceptPlaces = null; // { generation, byName }
+function placesOfConcept(name) {
+  if (!conceptPlaces || conceptPlaces.generation !== indexGeneration) {
+    const byName = new Map();
+    for (const v of workspaceIndex.values()) {
+      for (const n of [v.root, ...v.nodes]) {
+        if (!n || n.kind !== KIND.CONCEPT || !n.name) continue;
+        const key = table.numberless(n.name).trim().toLowerCase();
+        if (!byName.has(key)) byName.set(key, []);
+        byName.get(key).push({ node: n, file: v.fsPath });
+      }
+    }
+    conceptPlaces = { generation: indexGeneration, byName };
+  }
+  return conceptPlaces.byName.get(table.numberless(String(name || "")).trim().toLowerCase()) || [];
+}
+
+// The Concept that types an attribute or a column: this file's own, else the
+// repository's.
+function typingConcept(doc, parsed, node) {
+  const { concepts } = crosslinkIndex(parsed.root, parsed.nodes);
+  if (underWorkspace(doc)) {
+    for (const [key, ent] of externalFor().concepts) if (!concepts.has(key)) concepts.set(key, ent.node);
+  }
+  return conceptType(node, concepts);
+}
+
+// `span` is the value being typed, on `line`: what picking one replaces, so a
+// value of several words is replaced whole and not from its last word on.
+function valueItemsFor(doc, type, line, span) {
   const items = [];
   const seen = new Set();
+  const range = span ? new vscode.Range(line, span.start, line, span.end) : undefined;
   const push = (text, detail, kind, group, i) => {
-    if (seen.has(text.toLowerCase())) return;
-    seen.add(text.toLowerCase());
+    const key = table.numberless(String(text)).trim().toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
     const it = new vscode.CompletionItem(text, kind);
     it.detail = detail;
-    it.sortText = group + String(i).padStart(3, "0");
+    it.sortText = group + String(i).padStart(4, "0");
+    if (range) {
+      it.range = range;
+      it.filterText = text;
+    }
     items.push(it);
   };
   // the value the attribute already reads when nothing is written
   if (type.value) push(String(type.value), `the default of ${type.name}`, vscode.CompletionItemKind.Constant, "0", 0);
-  listedExamples(type).forEach((ex, i) =>
-    push(ex.name, `Example of ${type.name}`, vscode.CompletionItemKind.EnumMember, "0", i + 1));
-  // the archive comes second: a value that was real once, but is not now
+  // what this Concept lists where it types the attribute from, kinds beneath included
+  const here = fileKey(doc.fileName || "");
+  let n = 1;
+  const listed = (concept, where) => {
+    for (const ex of derive.rollupRowsOf(concept)) {
+      const kind = derive.kindAbove(ex);
+      const of = kind && kind !== concept && kind.name ? `${kind.name}, a kind of ${type.name}` : type.name;
+      push(ex.name, `Example of ${of}${where}`, vscode.CompletionItemKind.EnumMember, where ? "1" : "0", n++);
+    }
+  };
+  const places = placesOfConcept(type.name);
+  const whereOf = (file) => (!file || fileKey(file) === here ? "" : ` — in ${path.basename(file)}`);
+  const own = places.find((p) => p.node === type);
+  listed(type, whereOf(own && own.file));
+  // and what the same Concept lists in the other files
+  for (const place of places) {
+    if (place.node !== type) listed(place.node, whereOf(place.file));
+  }
+  // the archive comes last: a value that was real once, but is not now
   archivedValues(doc, type.name).forEach((v, i) =>
-    push(v, `archived in _${csvName(type.name)}`, vscode.CompletionItemKind.Value, "1", i));
+    push(v, `archived in _${csvName(type.name)}`, vscode.CompletionItemKind.Value, "2", i));
   return items;
 }
 
@@ -1065,24 +1444,39 @@ function valueItemsFor(doc, type) {
 // it under the Concept — so picking from the dropdown and coining a fresh
 // Example both keep the model whole.
 function tableCellItems(doc, position, line, parsed) {
-  if (table.isSeparator(line.trim())) return [];
-  const lines = doc.getText().split(/\r?\n/);
-  const block = table.blockAt(lines, position.line);
-  if (!block || position.line === block.start) return []; // no block, or the header row itself
-  if (table.headerIndex(block) === -1) return []; // nothing but a leftover rule
+  if (table.isSeparator(line.trim()) || isHeaderRow(doc, position.line)) return [];
   const col = table.colAt(line, position.character);
   if (col === 0) return []; // the name column declares Examples, not values
   const cell = table.cells(line)[col];
   if (cell && cell.text.slice(0, Math.max(0, position.character - cell.col)).includes("=")) return []; // a formula
-  const span = table.cells(lines[block.start])[col];
+  // the header is the row's own table's: the line its Example's Concept heads
+  const row = parsed.nodes.find((n) => n.line === position.line + 1 && n.kind === KIND.INDIVIDUAL && n.nameCol !== undefined);
+  let headerLine = -1;
+  if (row) {
+    for (let p = row.parent; p && headerLine === -1; p = p.parent) {
+      for (const c of p.children) {
+        if (c.cell && c.line <= row.line && (c.kind === KIND.ATTRIBUTE || (c.kind === KIND.DEFAULT && c.header))) headerLine = Math.max(headerLine, c.line - 1);
+      }
+      if (p.kind === KIND.CONCEPT) break;
+    }
+  }
+  if (headerLine === -1) {
+    // a row the tree does not hold yet (its name is still to come): the table's first line
+    headerLine = tableSpanAt(doc, position.line).start;
+  }
+  if (headerLine < 0 || headerLine >= doc.lineCount || headerLine === position.line) return [];
+  const span = table.cells(doc.lineAt(headerLine).text)[col];
   if (!span) return [];
-  const attr = parsed.nodes.find((n) => n.kind === KIND.ATTRIBUTE && n.cell
-    && n.line === block.start + 1
+  const attr = parsed.nodes.find((n) => (n.kind === KIND.ATTRIBUTE || (n.kind === KIND.DEFAULT && n.header)) && n.cell
+    && n.line === headerLine + 1
     && n.nameCol >= span.col && n.nameCol <= span.col + span.text.length);
   if (!attr) return [];
-  const type = conceptType(attr, crosslinkIndex(parsed.root, parsed.nodes).concepts);
+  const type = typingConcept(doc, parsed, attr);
   if (!type) return [];
-  return valueItemsFor(doc, type);
+  // what is replaced: the cell's value, a formula behind it left where it is
+  const written = cell ? table.splitCell(cell.text).value.length : 0;
+  const start = cell && cell.text ? cell.col : position.character;
+  return valueItemsFor(doc, type, position.line, { start, end: Math.max(start + written, position.character) });
 }
 
 const valueCompletion = {
@@ -1090,26 +1484,44 @@ const valueCompletion = {
     // the cheap guards first: this runs on every keystroke, and only a value
     // being typed (never a formula) has values to offer
     const line = doc.lineAt(position.line).text;
-    // the last analysis, as the hover and the inlay chains do: completion
-    // fires on every keystroke, and re-linting the document each time to
-    // suggest a value would be paying the linter's price for the editor's
+    // the tree of the text as it stands (parsedDoc): a value is offered on the
+    // line being typed, which an older reading of the file does not hold
     let parsed;
     if (rowAt(doc, position.line)) {
-      try { parsed = analysisByDoc.get(doc.uri.toString()) || analyse(doc); } catch { return []; }
+      try { parsed = parsedDoc(doc); } catch { return []; }
       return tableCellItems(doc, position, line, parsed);
+    }
+    // an Example listed under an attribute a Concept types (`shade hue` with
+    // `- Crimson` beneath) is that attribute's value, written the other way
+    const dash = /^(\s*- )/.exec(line);
+    if (dash) {
+      if (position.character < dash[1].length) return [];
+      try { parsed = parsedDoc(doc); } catch { return []; }
+      const ex = parsed.nodes.find((n) => n.line === position.line + 1 && n.kind === KIND.INDIVIDUAL);
+      const owner = ex && ex.parent;
+      if (!owner || (owner.kind !== KIND.ATTRIBUTE && owner.kind !== KIND.DEFAULT)) return [];
+      const listedType = typingConcept(doc, parsed, owner);
+      if (!listedType) return [];
+      return valueItemsFor(doc, listedType, position.line, { start: dash[1].length, end: Math.max(line.trimEnd().length, position.character) });
     }
     const colon = line.indexOf(":");
     if (colon === -1 || position.character <= colon) return [];
     const typed = line.slice(colon + 1, position.character);
     if (typed.includes("=")) return [];
 
-    try { parsed = analysisByDoc.get(doc.uri.toString()) || analyse(doc); } catch { return []; }
+    try { parsed = parsedDoc(doc); } catch { return []; }
     const node = parsed.nodes.find((n) => n.line === position.line + 1
       && (n.kind === KIND.DEFAULT || n.kind === KIND.ATTRIBUTE) && !n.cell);
     if (!node) return [];
-    const type = conceptType(node, crosslinkIndex(parsed.root, parsed.nodes).concepts);
+    const type = typingConcept(doc, parsed, node);
     if (!type) return [];
-    return valueItemsFor(doc, type);
+    // what is replaced: the value, from its first character to its last, a
+    // formula behind it left where it is
+    const after = line.slice(colon + 1);
+    const start = Math.min(colon + 1 + (after.length - after.trimStart().length), position.character);
+    const d = python.valueDerivation(line);
+    const end = d ? d.valueStart + d.value.length : line.trimEnd().length;
+    return valueItemsFor(doc, type, position.line, { start, end: Math.max(end, position.character) });
   },
 };
 
@@ -1434,7 +1846,7 @@ function unitHover(doc, position) {
   if (!node || unitOf(node) !== alias) return null;
   const said = (units.wordsOf(alias) || []).map((w) => units.describe(w)).filter(Boolean);
   const md = new vscode.MarkdownString();
-  md.appendMarkdown(`${said.map((d) => `A built-in unit: ${d}`).join("  \n") || `A unit this file declares.`}  \nA plain number in \`${node.name}\` is in \`${alias}\`; a cell with a unit of its own is converted.`);
+  md.appendMarkdown(`${said.join("  \n") || `A unit this repository writes.`}  \nA plain number in \`${node.name}\` is in \`${alias}\`; a cell with a unit of its own is converted.`);
   return new vscode.Hover(md, new vscode.Range(position.line, open + 1, position.line, close));
 }
 
@@ -1460,6 +1872,9 @@ const hoverAtProvider = {
     // inside a Python derivation: the function it calls, or what computed its value
     const py = pythonHover(doc, position);
     if (py) return py;
+    // a name in a rule's bound: what it names and where
+    const bound = referenceHover(doc, position);
+    if (bound) return bound;
     const unit = unitHover(doc, position);
     if (unit) return unit;
     const analysis = analysisByDoc.get(doc.uri.toString()) || analyse(doc);
@@ -1498,17 +1913,13 @@ const hoverAtProvider = {
       }
     }
     if (!concept) return null;
-    const found = armstrong.chains(analysis.root, analysis.nodes, concept);
+    const found = chainsFor(doc, analysis, concept);
     const md = new vscode.MarkdownString();
     const hadCsv = appendCsvLink(md, doc, concept);
     if (found.length) {
       md.appendMarkdown(`**'${concept.name}' dependency chains**\n\n`);
       for (const chain of found) {
-        let s = chain.path[0].name;
-        for (let i = 1; i < chain.path.length; i++) {
-          s += ` ─${chain.via[i - 1]}→ ${chain.path[i].name}`;
-        }
-        md.appendMarkdown(`- ${s}${chain.cycle ? " ↩ (cycle)" : ""} — ${new Set(chain.path).size} Concepts\n`);
+        md.appendMarkdown(`- ${chainMarkdown(doc, chain)} — ${new Set(chain.path).size} Concepts\n`);
       }
     }
     const hadUsages = appendUsages(md, doc, analysis, concept);
@@ -1531,9 +1942,24 @@ const referenceProvider = {
       if (linkRange(link).contains(position)) { node = link.target; break; }
     }
     if (!node) node = definingNodeAt(analysis, doc, position);
+    // an attribute, a header cell, or a name inside a formula: what F2 means there
+    const registry = formulaRegistry(doc, analysis);
+    const records = renameRecords(doc, analysis, registry);
+    if (!node) {
+      const found = renameContext(doc, position, analysis, registry, records);
+      node = found && found.node;
+    }
     if (!node) return null;
     const locations = (analysis.usagesOf.get(node) || [])
       .map((link) => new vscode.Location(doc.uri, linkRange(link)));
+    // and every formula and rule that reads it, by whatever spelling
+    const seen = new Set(locations.map((l) => `${l.range.start.line}:${l.range.start.character}`));
+    for (const use of renameSpans(doc, analysis, registry, records, node, true).uses) {
+      const key = `${use.line - 1}:${use.startCol}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      locations.push(new vscode.Location(doc.uri, new vscode.Range(use.line - 1, use.startCol, use.line - 1, use.endCol)));
+    }
     if ((!context || context.includeDeclaration) && node.line) {
       const at = Math.min(Math.max(node.line - 1, 0), doc.lineCount - 1);
       locations.unshift(new vscode.Location(doc.uri, doc.lineAt(at).range));
@@ -1655,7 +2081,9 @@ function tableNode(analysis, doc, registry, r) {
 // and `uses` — the crosslinks and the formula references, exactly as
 // evaluation resolves them. One collection, shared by F2 and the ghost
 // nudge, so the nudge counts exactly what F2 would edit.
-function renameSpans(doc, analysis, registry, records, target) {
+// `anySpelling` also gathers the uses written another way (an alias, a
+// plural): what Find All References lists, and a rename leaves as written.
+function renameSpans(doc, analysis, registry, records, target, anySpelling) {
   const lower = target.name.toLowerCase();
   const set = new Set([target]);
   // an attribute (line or header cell) or a value cell gathers its
@@ -1689,7 +2117,7 @@ function renameSpans(doc, analysis, registry, records, target) {
   for (const n of [...set]) {
     for (const link of analysis.usagesOf.get(n) || []) {
       const raw = doc.lineAt(link.line - 1).text.slice(link.startCol, link.endCol);
-      if (raw.toLowerCase() !== lower) continue; // resolved by alias or plural: its text is its own
+      if (raw.toLowerCase() !== lower && !anySpelling) continue; // resolved by alias or plural: its text is its own
       push(uses, link.line, link.startCol, link.endCol);
       const wearer = analysis.nodes.find((nn) => nn.line === link.line && !isValueCell(nn) && nn.name
         && (nn.kind === KIND.ATTRIBUTE || nn.kind === KIND.DEFAULT)
@@ -1708,7 +2136,7 @@ function renameSpans(doc, analysis, registry, records, target) {
     return false;
   };
   for (const r of records) {
-    if (r.text.toLowerCase() !== lower) continue;
+    if (r.text.toLowerCase() !== lower && !anySpelling) continue;
     if (!resolvesToSet(r)) continue;
     push(uses, r.line, r.startCol, r.endCol);
   }
@@ -1790,12 +2218,28 @@ const savingDocs = new Set();   // uri while a save's own edits land
 const typedRenameable = (n) => n.name && !isValueCell(n)
   && (n.kind === KIND.CONCEPT || n.kind === KIND.INDIVIDUAL || n.kind === KIND.ATTRIBUTE || isAttrDecl(n));
 
+// Whether a change on one line could stand in a name: a Concept's, an Example's,
+// an attribute's — anything but a value. In a table that is the header and the
+// first cell of a row; on a line, what stands before its colon.
+function mayBeName(doc, change) {
+  const line = change.range.start.line;
+  if (line >= doc.lineCount) return true;
+  const text = doc.lineAt(line).text;
+  if (rowAt(doc, line)) return isHeaderRow(doc, line) || table.colAt(text, change.range.start.character) === 0;
+  if (/^\s*- /.test(text)) return true; // an Example's line is its name, colons and all
+  const colon = text.indexOf(":");
+  return colon === -1 || change.range.start.character <= colon;
+}
+
 function trackTypedRename(event) {
   const doc = event.document;
   if (doc.languageId !== "aot") return;
   const key = doc.uri.toString();
   const before = textBefore.get(key);
   textBefore.set(key, doc.getText());
+  // a row drawn again around what was typed (alignTyped) moved padding and
+  // nothing else: no name changed, and a rename being typed goes on
+  if (aligning > 0) return;
   const session = typedRenames.get(key);
   if (ownEdits > 0 || savingDocs.has(key) || before === undefined) {
     if (session) typedRenames.delete(key);
@@ -1816,8 +2260,17 @@ function trackTypedRename(event) {
   const undoing = event.reason === 1 || event.reason === 2;
   const active = vscode.window.activeTextEditor;
   if (!single || undoing || !active || active.document !== doc) return;
+  // Most typing is in a value, which names nothing, and the line alone says so:
+  // a table row past its first cell, or what follows a colon. Reading the whole
+  // file as it was, on every character typed into a cell, was a fifth of a
+  // second a keystroke on a table of five thousand rows.
+  if (!mayBeName(doc, c)) return;
   let parsed;
-  try { parsed = lint(before, docRootName(doc)); } catch { return; }
+  try {
+    // the tree as it was is usually at hand: the last version's own reading
+    const hit = parsedByDoc.get(key);
+    parsed = hit && typeof doc.version === "number" && hit.version === doc.version - 1 ? hit : parseTree(before, docRootName(doc));
+  } catch { return; }
   const pre = textDoc(doc.fileName, before);
   for (const node of parsed.nodes) {
     if (node.line - 1 !== c.range.start.line || !typedRenameable(node)) continue;
@@ -2094,7 +2547,11 @@ function renameHint(editor) {
   const sel = editor.selections && editor.selections.length === 1 ? editor.selections[0] : null;
   const clear = () => editor.setDecorations(renameHintType, []);
   if (!sel || !sel.active) return clear();
-  const analysis = currentAnalysis(doc) || linkAnalysis(doc);
+  // In a long file the nudge waits for the reading a pause in the typing makes
+  // (refresh draws it again): reading the whole file's links here, on the
+  // cursor move every keystroke is, held each key back by that reading.
+  const analysis = currentAnalysis(doc) || (doc.lineCount > LONG_FILE ? null : linkAnalysis(doc));
+  if (!analysis) return clear();
   // a usage first, exactly as F2 reads the cursor (renameContext)
   const link = analysis.links.find((l) => !l.file && l.target.line && linkRange(l).contains(sel.active));
   const found = link ? { node: link.target, usage: true } : declarationAt(doc, sel.active, analysis);
@@ -2126,6 +2583,64 @@ function renameHint(editor) {
 // stay on hover. Off with aot.chainHints.
 const chainHintsChanged = new vscode.EventEmitter();
 const MAX_HOPS = 3;
+const MAX_LINE_CHAINS = 3;
+
+// Every dependency chain out of a Concept, followed into the other files of
+// the repository: an attribute here that a Concept there types is an edge
+// (the crosslink says so), and from that Concept on its own file's graph leads.
+function chainsFor(doc, analysis, concept) {
+  if (!analysis.chainEdges) {
+    const here = fileKey(doc.fileName || "");
+    const leaving = new Map(); // a Concept of this file -> its edges into another
+    for (const link of analysis.links) {
+      if (!link.file || link.connection !== "attribute-is-a-Concept" || !link.target) continue;
+      let attr = null;
+      for (const n of analysis.nodes) {
+        if (n.line !== link.line || !n.name || (n.kind !== KIND.ATTRIBUTE && n.kind !== KIND.DEFAULT)) continue;
+        const at = nameStartOf(doc, n);
+        if (!attr || (at <= link.startCol && at > nameStartOf(doc, attr))) attr = n;
+      }
+      const from = attr && owningConcept(attr);
+      if (!from) continue;
+      if (!leaving.has(from)) leaving.set(from, []);
+      if (!leaving.get(from).some((e) => e.to === link.target && e.via === attr.name)) {
+        leaving.get(from).push({ to: link.target, via: attr.name, line: link.line });
+      }
+    }
+    analysis.chainEdges = (node) => {
+      const file = fileOfNode(node);
+      if (!file || fileKey(file) === here) return leaving.get(node) || [];
+      const entry = workspaceIndex.get(fileKey(file));
+      if (!entry || !entry.root) return [];
+      if (!entry.graph) entry.graph = armstrong.dependencyGraph(entry.root, entry.nodes).edges;
+      return entry.graph.get(node) || [];
+    };
+    analysis.chainCache = new Map();
+  }
+  if (!analysis.chainCache.has(concept)) {
+    analysis.chainCache.set(concept, armstrong.chains(analysis.root, analysis.nodes, concept, analysis.chainEdges));
+  }
+  return analysis.chainCache.get(concept);
+}
+
+// Where a Concept of a chain is written, and a markdown link to a line there.
+const chainUri = (doc, node) => {
+  const file = fileOfNode(node);
+  return file && fileKey(file) !== fileKey(doc.fileName || "") ? vscode.Uri.file(file) : doc.uri;
+};
+const lineLink = (text, uri, line) =>
+  `[${String(text).replace(/([\\[\]])/g, "\\$1")}](${uri.toString()}#L${Math.max(line || 1, 1)})`;
+
+// One chain as markdown: each Concept a link to its line, each ─attribute→ a
+// link to the line that declares it.
+function chainMarkdown(doc, chain) {
+  let s = lineLink(chain.path[0].name, chainUri(doc, chain.path[0]), chain.path[0].line);
+  for (let i = 1; i < chain.path.length; i++) {
+    const via = lineLink(chain.via[i - 1], chainUri(doc, chain.path[i - 1]), (chain.lines || [])[i - 1]);
+    s += ` ─${via}→ ${lineLink(chain.path[i].name, chainUri(doc, chain.path[i]), chain.path[i].line)}`;
+  }
+  return `${s}${chain.cycle ? " ↩ (cycle)" : ""}`;
+}
 const inlayProvider = {
   onDidChangeInlayHints: chainHintsChanged.event,
   provideInlayHints(doc, range) {
@@ -2135,35 +2650,63 @@ const inlayProvider = {
     if (!vscode.workspace.getConfiguration("aot").get("chainHints", true)) return py;
     const analysis = analysisByDoc.get(doc.uri.toString());
     if (!analysis) return py;
-    const chainCache = new Map();
-    const chainsOf = (concept) => {
-      if (!chainCache.has(concept)) {
-        chainCache.set(concept, armstrong.chains(analysis.root, analysis.nodes, concept));
-      }
-      return chainCache.get(concept);
-    };
-    const hinted = new Set();
-    const out = [];
+    // the typed attributes of each line: a table's header may hold several
+    const byLine = new Map();
     for (const link of analysis.links) {
       // only an attribute typed by a Concept *depends* on it — a Concept
       // crosslinking another (contained name, alias) names a kind and
       // inherits nothing, so no dependency arrow rides those lines
-      if (link.connection !== "attribute-is-a-Concept") continue;
+      if (link.connection !== "attribute-is-a-Concept" || !link.target) continue;
       const line = link.line - 1;
-      if (line < range.start.line || line > range.end.line || hinted.has(line)) continue;
-      if (line >= doc.lineCount) continue;
-      const start = link.target;
-      if (!start) continue;
-      const found = chainsOf(start);
-      if (!found.length) continue;
-      const path = found[0].path;
-      const shown = path.slice(1, 1 + MAX_HOPS);
-      const label = "→" + shown.map((n) => n.name).join("→") + (path.length > 1 + shown.length ? "…" : "");
-      const hint = new vscode.InlayHint(doc.lineAt(line).range.end, label);
+      if (line < range.start.line || line > range.end.line || line >= doc.lineCount) continue;
+      if (!byLine.has(line)) byLine.set(line, []);
+      if (!byLine.get(line).some((l) => l.target === link.target)) byLine.get(line).push(link);
+    }
+    const text = (value) => new vscode.InlayHintLabelPart(value);
+    // a Concept's name, which Ctrl+click follows to where it is written
+    const named = (node) => {
+      const part = text(node.name);
+      part.location = new vscode.Location(chainUri(doc, node), new vscode.Position(Math.max((node.line || 1) - 1, 0), 0));
+      return part;
+    };
+    const out = [];
+    for (const [line, links] of byLine) {
+      // every chain of every typed attribute, as far as the small print shows
+      // it: two that differ only further on are one here
+      const shown = [];
+      const every = [];
+      const seen = new Set();
+      for (const link of links) {
+        for (const chain of chainsFor(doc, analysis, link.target)) {
+          every.push(chain);
+          const hops = chain.path.slice(1, 1 + MAX_HOPS);
+          const runsOn = chain.path.length > 1 + hops.length;
+          const key = [link.target.name, ...hops.map((n) => n.name), runsOn].join("→");
+          if (seen.has(key)) continue;
+          seen.add(key);
+          shown.push({ link, hops, runsOn });
+        }
+      }
+      if (!shown.length) continue;
+      const parts = [];
+      shown.slice(0, MAX_LINE_CHAINS).forEach(({ link, hops, runsOn }, i) => {
+        if (i) parts.push(text(" · "));
+        // one typed attribute: the line names its Concept already; several: which one
+        if (links.length > 1) parts.push(named(link.target));
+        for (const n of hops) parts.push(text("→"), named(n));
+        if (runsOn) parts.push(text("…"));
+      });
+      const all = new vscode.MarkdownString();
+      all.appendMarkdown(`**dependency chains**\n\n${every.map((c) => `- ${chainMarkdown(doc, c)}`).join("\n")}`);
+      if (shown.length > MAX_LINE_CHAINS) {
+        const more = text(` +${shown.length - MAX_LINE_CHAINS} more`);
+        more.tooltip = all;
+        parts.push(more);
+      }
+      const hint = new vscode.InlayHint(doc.lineAt(line).range.end, parts);
       hint.paddingLeft = true;
-      hint.tooltip = "dependency chain — hover the link for all chains";
+      hint.tooltip = all;
       out.push(hint);
-      hinted.add(line);
     }
     return out.concat(py);
   },
@@ -2878,12 +3421,17 @@ function parkedFormulas(doc) {
   let store;
   try { store = parkPath(doc); } catch { return []; }
   let stat;
-  try { stat = fs.statSync(store); } catch { parkCache.delete(store); return []; }
+  try { stat = fs.statSync(store); } catch {
+    // a store that is gone is a change to what the file's rules are
+    if (parkCache.delete(store)) calcEpoch++;
+    return [];
+  }
   const seen = parkCache.get(store);
   if (seen && seen.mtimeMs === stat.mtimeMs && seen.size === stat.size) return seen.parked;
   let parked = [];
   try { parked = park.parse(fs.readFileSync(store, "utf8")); } catch { /* unreadable: nothing is marked */ }
   parkCache.set(store, { mtimeMs: stat.mtimeMs, size: stat.size, parked });
+  calcEpoch++; // and so is one that changed
   return parked;
 }
 
@@ -3076,6 +3624,7 @@ function runRecords(doc) {
 async function saveRunRecords(doc, records) {
   const all = Object.assign({}, pyMemento().get(PY_RUNS_KEY, {}) || {});
   all[fileKey(doc.fileName || "")] = records;
+  calcEpoch++; // what a bare `=` line wrote is part of what a reference reads
   await pyMemento().update(PY_RUNS_KEY, all);
 }
 
@@ -3094,7 +3643,7 @@ function generatedConcepts(doc) {
 function pyHostIndex(doc, hosts) {
   let nodes = [];
   try { nodes = parsedDoc(doc).nodes; } catch { /* no nodes: nothing for a rename to follow */ }
-  return python.hostIndex(hosts, generatedConcepts(doc), nodes, doc.getText().split(/\r?\n/));
+  return python.hostIndex(hosts, generatedConcepts(doc), nodes, linesOf(doc));
 }
 
 // The constraints a file's store still holds, by the declaration they bound.
@@ -3135,7 +3684,7 @@ function pyIndex(doc) {
   pyIndexCache.set(key, files);
   return files;
 }
-const forgetPyIndex = () => pyIndexCache.clear();
+const forgetPyIndex = () => { pyIndexCache.clear(); calcEpoch++; };
 // A path pyIndex would walk to: not under a hidden folder (.venv, .git) or
 // one of the folders it skips.
 const isRepoPython = (p) => !/[\\/](\.[^\\/]+|node_modules|__pycache__|site-packages)[\\/]/.test(String(p));
@@ -3707,7 +4256,9 @@ function commitVisible(reason, except) {
 function trackCalc(event) {
   const doc = event.document;
   if (doc.languageId !== "aot" || !isRealDoc(doc) || !event.contentChanges.length || ownEdits > 0 || calcManual()) return;
-  if (!pythonWorkIn(doc)) return;
+  // from the text alone: a pass says for itself whether there is work in it,
+  // and a keystroke is not the moment to read every formula to find out
+  if (!mayCalculate(doc)) return;
   const reasons = vscode.TextDocumentChangeReason;
   const undone = !!reasons && (event.reason === reasons.Undo || event.reason === reasons.Redo);
   const active = vscode.window.activeTextEditor;
@@ -4021,53 +4572,93 @@ const pyVersions = (hello) => {
   return [`python ${hello.python}`, ...libs.filter((l) => /^(pandas|numpy|matplotlib)\b/.test(l))].join(" · ");
 };
 
+// Read once for each version of the text (once): a keystroke asks from several
+// places, and a calculation asks again when it plans, checks and reports.
 function pythonHostsIn(doc) {
-  try {
-    const { nodes } = parsedDoc(doc);
-    return python.hostsOf(nodes, doc.getText().split(/\r?\n/), docRootName(doc));
-  } catch { return []; }
+  return once(doc, "hosts", () => {
+    try {
+      const { nodes } = parsedDoc(doc);
+      return python.hostsOf(nodes, linesOf(doc), docRootName(doc));
+    } catch { return []; }
+  }, calcStamp());
 }
 
 // The values a constraint holds, each with its chain — parked bounds too.
 function constraintChecksIn(doc) {
-  try {
-    const { nodes } = parsedDoc(doc);
-    const parked = park.parkedConstraints(nodes, docRootName(doc), parkedFormulas(doc));
-    return python.constraintChecks(nodes, doc.getText().split(/\r?\n/), parked);
-  } catch { return []; }
+  const store = parkedFormulas(doc); // a store that changed on disk is a new answer
+  return once(doc, "checks", () => {
+    try {
+      const { nodes } = parsedDoc(doc);
+      const parked = park.parkedConstraints(nodes, docRootName(doc), store);
+      return python.constraintChecks(nodes, linesOf(doc), parked);
+    } catch { return []; }
+  }, calcStamp());
 }
 
 // Whether a document holds anything for Python to do: a derivation to run,
 // or a constraint to check.
 const pythonWorkIn = (doc) => pythonHostsIn(doc).length > 0 || constraintChecksIn(doc).length > 0;
 
+// Whether it could: said from the text alone, for the question a keystroke
+// asks. A formula opens with '=', and a rule with '=', '<' or '>'; a parked
+// file keeps its rules in its store.
+const mayCalculate = (doc) => once(doc, "mayCalculate", () => /[=<>]/.test(doc.getText()) || parkedFormulas(doc).length > 0);
+
 // --- the calculation ----------------------------------------------------------
+
+// Bumped when something a calculation rests on, other than the text, has moved:
+// what a run recorded, a Python file, the parked store, a setting. What was read
+// once for a version of the text is then read again.
+let calcEpoch = 0;
+const calcStamp = () => `${indexGeneration}|${calcEpoch}|${units.unitsGeneration()}`;
+
+// Every calculation of a document, in the text as it stands.
+function calcHostsOf(doc) {
+  const store = parkedFormulas(doc);
+  return once(doc, "calcHosts", () => {
+    const { nodes } = parsedDoc(doc);
+    return python.calcHosts(nodes, linesOf(doc), docRootName(doc), park.parkedConstraints(nodes, docRootName(doc), store));
+  }, calcStamp());
+}
 
 // What a pass and the findings both need to know of a document's formulas: every
 // calculation, what each reads, the order they run in, and each one's run hash.
+// What the text alone decides is worked out once for a version of it; the Python
+// files a formula names are asked about each time, so one changed on disk is
+// seen whether or not anything said so.
 function calcPlan(doc) {
-  const rootName = docRootName(doc);
-  const { root, nodes } = parsedDoc(doc);
-  const lines = doc.getText().split(/\r?\n/);
-  const hosts = python.calcHosts(nodes, lines, rootName, parkedConstraintsOf(doc, nodes));
-  let registry;
-  try { registry = formulaRegistry(doc); } catch { registry = undefined; }
-  const ctx = { lines, registry, rootName, index: pyHostIndex(doc, hosts) };
-  const byAddress = new Map(hosts.map((h) => [h.address, h]));
-  const resolved = new Map(hosts.map((h) => {
-    try { return [h.address, python.resolveHost(h, ctx)]; }
-    catch (e) { return [h.address, { code: "", targets: [], deps: [], errors: [e.message], spans: [] }]; }
-  }));
-  const depsOf = (a) => (resolved.get(a) || { deps: [] }).deps;
-  const { order, cycles } = python.orderDerivations(hosts, depsOf);
+  const base = once(doc, "plan", () => {
+    const rootName = docRootName(doc);
+    const { root, nodes } = parsedDoc(doc);
+    const lines = linesOf(doc);
+    const hosts = calcHostsOf(doc);
+    let registry;
+    try { registry = formulaRegistry(doc); } catch { registry = undefined; }
+    const ctx = { lines, registry, rootName, index: pyHostIndex(doc, hosts) };
+    const byAddress = new Map(hosts.map((h) => [h.address, h]));
+    const resolved = new Map(hosts.map((h) => {
+      try { return [h.address, python.resolveHost(h, ctx)]; }
+      catch (e) { return [h.address, { code: "", targets: [], deps: [], errors: [e.message], spans: [] }]; }
+    }));
+    const depsOf = (a) => (resolved.get(a) || { deps: [] }).deps;
+    const { order, cycles } = python.orderDerivations(hosts, depsOf);
+    return { rootName, root, nodes, lines, hosts, ctx, byAddress, resolved, depsOf, order, cycles };
+  }, calcStamp());
+  // one reading of the code for each formula as written: a column of five
+  // thousand cells with one definition names the same files five thousand times
   const index = pyIndex(doc);
   const defs = sidecarDefs(doc);
-  const runHashes = new Map();
-  for (const a of order) {
-    const h = byAddress.get(a);
-    runHashes.set(a, python.hostHash(h, resolved.get(a), codeHash(doc, h, index, defs), runHashes));
-  }
-  return { rootName, root, nodes, lines, hosts, ctx, byAddress, resolved, depsOf, order, cycles, runHashes };
+  const codeOf = new Map();
+  for (const h of base.hosts) if (!codeOf.has(h.source)) codeOf.set(h.source, codeHash(doc, h, index, defs));
+  const runHashes = once(doc, "runHashes", () => {
+    const hashes = new Map();
+    for (const a of base.order) {
+      const h = base.byAddress.get(a);
+      hashes.set(a, python.hostHash(h, base.resolved.get(a), codeOf.get(h.source), hashes));
+    }
+    return hashes;
+  }, `${calcStamp()}|${[...codeOf.values()].join()}`);
+  return Object.assign({}, base, { runHashes });
 }
 
 // The value a formula last wrote, as a reader reads it, so that a hand changing
@@ -4381,12 +4972,13 @@ async function runPython(target, opts) {
       out, source: src, run: runHashes.get(a),
       record: {
         source: src, run: runHashes.get(a), at: at.toISOString(), ms: msg.ms, rows,
+        ...(out.kindOf ? { of: out.kindOf.of } : {}),
         ...(concepts ? { concepts } : {}),
         ...(shown !== undefined ? { wrote: table.readValue(String(shown)).trim() } : {}),
       },
     });
     status.set(a, {
-      state: "ok", source: src, ms: msg.ms, rows, stdout: msg.stdout, at, versions,
+      state: "ok", source: src, ms: msg.ms, rows, of: out.kindOf ? out.kindOf.of : undefined, stdout: msg.stdout, at, versions,
       columns: msg.result && msg.result.columns, concepts, dropped, left,
     });
   };
@@ -4552,10 +5144,7 @@ async function runPython(target, opts) {
 
 // The calculations in the text as it stands now, by address.
 function calcPlanHosts(doc) {
-  const { nodes } = parsedDoc(doc);
-  const lines = doc.getText().split(/\r?\n/);
-  const hosts = python.calcHosts(nodes, lines, docRootName(doc), parkedConstraintsOf(doc, nodes));
-  return new Map(hosts.map((h) => [h.address, h]));
+  return new Map(calcHostsOf(doc).map((h) => [h.address, h]));
 }
 
 // --- the constraints --------------------------------------------------------
@@ -4605,6 +5194,8 @@ async function checkConstraints(doc, session, allow, entry) {
   // the clause of the declaration that wrote it
   const onValue = (check, message, severity) => findings.push({
     line: check.host.line - 1, cell: check.host.cell ? check.host.cell.col : null, text: check.value, message, severity,
+    // the declaration whose rule the value is held to
+    declared: check.a && check.a.line ? check.a.line - 1 : null, rule: check.a ? check.a.name : "",
   });
   const failedBounds = new Set();
   const onBound = (p, message) => {
@@ -4660,6 +5251,11 @@ function checkFindings(doc) {
     if (start === -1) continue;
     const d = new vscode.Diagnostic(new vscode.Range(f.line, start, f.line, start + length), f.message, f.severity);
     d.source = "formula";
+    if (typeof f.declared === "number" && f.declared !== f.line && f.declared < doc.lineCount) {
+      d.relatedInformation = [new vscode.DiagnosticRelatedInformation(
+        new vscode.Location(doc.uri, doc.lineAt(f.declared).range), `the rule on '${f.rule}' is written here`)];
+      linkFirst(d, doc);
+    }
     out.push(d);
   }
   return out;
@@ -4691,7 +5287,8 @@ function pythonWrite(doc, hosts, results, status) {
     lines = python.writeValue(lines, h, text);
   }
   const concepts = hosts.filter((h) => h.kind === "concept" && results.has(h.address)).sort((a, b) => b.line - a.line);
-  for (const h of concepts) lines = python.writeGrid(lines, h.node, results.get(h.address).grid);
+  // (a kind writes nothing: its rows are the Concept's above, read where they stand)
+  for (const h of concepts) if (results.get(h.address).grid) lines = python.writeGrid(lines, h.node, results.get(h.address).grid);
   // last, the bare `=` lines: each finds its Concepts afresh, by name, in the
   // lines as they now stand — a table written above moves everything below
   const generators = hosts.filter((h) => h.kind === "generator" && results.has(h.address));
@@ -4779,6 +5376,7 @@ function pythonFindings(doc) {
     const records = runRecords(doc);
     const cyclic = new Map();
     for (const loop of cycles) for (const a of loop) cyclic.set(a, loop);
+    const hostOf = new Map(hosts.map((x) => [x.address, x]));
     const off = !pythonEnabled();
     const asKey = off ? "turn on formulas to calculate it" : calcManual() ? "press F9 to calculate it" : null;
     for (const h of hosts) {
@@ -4786,15 +5384,30 @@ function pythonFindings(doc) {
       const src = python.sourceHash(h.source);
       const s = status.get(h.address);
       const r = resolved.get(h.address);
-      const mk = (message, severity) => {
+      // `partners`: the formulas a finding names, each a place to go
+      const mk = (message, severity, partners) => {
         const d = new vscode.Diagnostic(range, message, severity);
         d.source = "formula";
+        const others = (partners || []).filter((p) => p.host && p.host !== h).slice(0, 10);
+        if (others.length) {
+          d.relatedInformation = others.map((p) => new vscode.DiagnosticRelatedInformation(
+            new vscode.Location(doc.uri, new vscode.Range(p.host.line - 1, p.host.startCol, p.host.line - 1, p.host.endCol)), p.message));
+          linkFirst(d, doc);
+        }
         return d;
       };
+      // what this formula reads that did not calculate: the ones to fix first
+      const blockers = () => [...((r && r.deps) || [])].map((a) => {
+        const st = status.get(a);
+        const bad = cyclic.has(a) || (st && (st.state === "error" || st.state === "skipped"))
+          || (records[a] && records[a].error && records[a].failed !== undefined);
+        return bad ? { host: hostOf.get(a), message: `${a} did not calculate` } : null;
+      }).filter(Boolean);
       if (!h.source) continue; // the linter already says a bare '=' is empty
       if (cyclic.has(h.address)) {
         const loop = cyclic.get(h.address);
-        out.push(mk(`remove one of these references — circular reference (${[...loop, loop[0]].join(" → ")}): none of these can run first`, vscode.DiagnosticSeverity.Error));
+        out.push(mk(`remove one of these references — circular reference (${[...loop, loop[0]].join(" → ")}): none of these can run first`, vscode.DiagnosticSeverity.Error,
+          loop.map((a) => ({ host: hostOf.get(a), message: `${a} is in the loop` }))));
         continue;
       }
       if (r.errors && r.errors.length) {
@@ -4806,7 +5419,7 @@ function pythonFindings(doc) {
         continue;
       }
       if (s && s.source === src && s.state === "skipped") {
-        out.push(mk(`fix what it reads — it did not calculate: ${s.message.replace(/^not run — /, "")}`, vscode.DiagnosticSeverity.Warning));
+        out.push(mk(`fix what it reads — it did not calculate: ${s.message.replace(/^not run — /, "")}`, vscode.DiagnosticSeverity.Warning, blockers()));
         continue;
       }
       // a bare line that returned a Concept whose own derivation writes it
@@ -4820,7 +5433,7 @@ function pythonFindings(doc) {
       // what failed when last calculated still says so after a reload
       if (rec && rec.failed !== undefined && rec.failed === hash && rec.error) {
         out.push(rec.skipped
-          ? mk(`fix what it reads — it did not calculate: ${rec.error.replace(/^not run — /, "")}`, vscode.DiagnosticSeverity.Warning)
+          ? mk(`fix what it reads — it did not calculate: ${rec.error.replace(/^not run — /, "")}`, vscode.DiagnosticSeverity.Warning, blockers())
           : mk(`fix this formula — ${rec.error}`, vscode.DiagnosticSeverity.Error));
         continue;
       }
@@ -5021,11 +5634,14 @@ function pyRunNote(h, s, rec) {
     const dropped = (fresh && fresh.dropped) || [];
     const left = (fresh && fresh.left) || [];
     const news = [dropped.length ? `'${dropped[0]}' no longer written` : "", left.length ? `'${left[0]}' left to its own formula` : ""].filter(Boolean);
+    // a kind says how many of the Concept's rows it is
+    const of = fresh ? fresh.of : rec.of;
+    const share = typeof of === "number" && typeof rows === "number" ? `${rows.toLocaleString("en-US")} of ${of.toLocaleString("en-US")} rows` : null;
     const what = [concepts ? `${concepts.length} Concept${concepts.length === 1 ? "" : "s"}` : "", ranWhat(rows, ms)]
       .filter(Boolean).join(" · ");
     return {
       state: "ok", rows, ms, at: rec.at,
-      label: news.length ? `ⓘ ${news.join(" · ")}` : null,
+      label: news.length ? `ⓘ ${news.join(" · ")}` : share,
       tooltip: [`calculated ${ranStamp(rec.at)}${what ? ` · ${what}` : ""}`, concepts ? `wrote ${concepts.join(", ")}` : "",
         dropped.length ? `no longer written: ${dropped.join(", ")} — still in the file; delete ${dropped.length === 1 ? "it" : "them"} if gone` : "",
         left.length ? `left alone: ${left.join(", ")} — ${left.length === 1 ? "its own formula writes its" : "their own formulas write their"} rows` : "",
@@ -5162,6 +5778,8 @@ function pythonHover(doc, position) {
   const onLine = pythonHostsIn(doc).filter((x) => x.line - 1 === position.line);
   if (!onLine.length) return null;
   if (onLine.some((x) => position.character >= x.startCol && position.character <= x.endCol)) {
+    const ref = referenceHover(doc, position);
+    if (ref) return ref;
     const hit = pyFunctionAt(doc, position);
     if (!hit) return null;
     const md = new vscode.MarkdownString();
@@ -5353,6 +5971,7 @@ function writeSidecar(doc, text) {
   fs.mkdirSync(path.dirname(sidecarPath(doc)), { recursive: true });
   fs.writeFileSync(sidecarPath(doc), text);
   fileHashCache.delete(sidecarPath(doc));
+  calcEpoch++;
   defsCache.delete(sidecarPath(doc));
 }
 
@@ -6261,12 +6880,163 @@ async function importAllCsvFolders(opts) {
 // differ from a '- ' Example. Custom types no theme defines fall through to
 // the grammar scope (semanticTokenScopes), so a cell colours identically to
 // its written-out line form.
-const TOKEN_TYPES = ["aotAttribute", "aotExample", "aotValue", "aotPython"];
-const ATTR_TOKEN = 0, EXAMPLE_TOKEN = 1, VALUE_TOKEN = 2, PYTHON_TOKEN = 3;
+// An alias written without brackets — the trailing words of an attribute's name
+// that name a Concept, `mm` of `length mm` — has no shape the grammar can see,
+// so it is coloured here, as the grammar colours `(mm)`; and so is a table
+// header's `(alias)`, which the attribute's colour would otherwise cover.
+const TOKEN_TYPES = ["aotAttribute", "aotExample", "aotValue", "aotPython", "aotAlias"];
+const ATTR_TOKEN = 0, EXAMPLE_TOKEN = 1, VALUE_TOKEN = 2, PYTHON_TOKEN = 3, ALIAS_TOKEN = 4;
 const semanticLegend = new vscode.SemanticTokensLegend(TOKEN_TYPES, []);
-// The whole document's colours, or — for the lines a range covers — only
-// theirs: VS Code asks for the lines on screen first in a long file, so a
-// 50,000-row table is coloured where you are looking before the rest is read.
+// The colours of a run of lines. VS Code asks for the lines on screen first in
+// a long file (the range provider), so a 50,000-row table is coloured where you
+// are looking before the rest is read; and the whole of a long file is coloured
+// a slice at a time, the editor's other work let in between the slices, so that
+// colouring never holds a keystroke back.
+
+// The index of the first node on or after a line (1-based). The nodes stand in
+// the order the file is written, so a run of lines is found without walking
+// every node before it.
+function firstNodeAt(nodes, line) {
+  let lo = 0, hi = nodes.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (nodes[mid].line < line) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+
+// The Python on the lines `from`..`to` (0-based, inclusive), read off those
+// lines alone: each formula from its '=' to its end — a value's, a cell's, a
+// Concept's, a bare line's — and each rule's bound. What codeSpans answers for
+// the whole file, without reading every formula of it to colour a screen.
+function codeSpansIn(doc, parsed, from, to) {
+  const out = [];
+  const all = parsed.nodes;
+  const textAt = (i) => (i >= 0 && i < doc.lineCount ? doc.lineAt(i).text : "");
+  for (let i = firstNodeAt(all, from + 1); i < all.length && all[i].line - 1 <= to; i++) {
+    const n = all[i];
+    if (n.kind === KIND.ATTRIBUTE && n.constraints) {
+      const raw = textAt(n.line - 1);
+      n.constraints.forEach((con, k) => {
+        const s = derive.constraintSpanOf({ [n.line - 1]: raw }, n, k);
+        out.push({ line: n.line, startCol: s.startCol, endCol: s.endCol });
+      });
+    } else if (n.kind === KIND.DEFAULT && !n.cell && n.formula !== undefined) {
+      const d = python.valueDerivation(textAt(n.line - 1));
+      if (d) out.push({ line: n.line, startCol: d.startCol, endCol: d.endCol });
+    } else if (n.kind === KIND.CONCEPT && n.formula !== undefined && n.formulaCol !== undefined) {
+      out.push({ line: n.line, startCol: n.formulaCol, endCol: n.formulaEnd });
+    }
+  }
+  for (const g of all.generators || []) {
+    if (g.formula && g.line - 1 >= from && g.line - 1 <= to) out.push({ line: g.line, startCol: g.col, endCol: g.end });
+  }
+  // a table's cells: each one carrying a formula, from its '=' to its end
+  for (let line = Math.max(0, from); line <= to && line < doc.lineCount; line++) {
+    if (!rowAt(doc, line)) continue;
+    const raw = textAt(line);
+    if (table.isSeparator(raw.trim()) || isHeaderRow(doc, line)) continue;
+    const cs = table.cells(raw);
+    for (let k = 1; k < cs.length; k++) {
+      const split = table.splitCell(cs[k].text);
+      if (split.eq !== -1) out.push({ line: line + 1, startCol: cs[k].col + split.eq, endCol: cs[k].col + cs[k].text.length });
+    }
+  }
+  return out.sort((a, b) => (a.line - b.line) || (a.startCol - b.startCol));
+}
+
+// Push the tokens of the lines `from`..`to` (0-based, inclusive).
+function colourLines(builder, doc, parsed, from, to) {
+  const all = parsed.nodes;
+  const inRun = (line) => line - 1 >= from && line - 1 <= to;
+  // a value as it stands on its line — escapes and all — which is what the
+  // token must cover, though the model reads it shorter
+  const writtenLength = (node) => {
+    const raw = node.line - 1 < doc.lineCount ? doc.lineAt(node.line - 1).text : "";
+    const cell = table.cells(raw).find((c) => c.col === node.valueCol);
+    // a data cell holds its value whole; a header default's value starts
+    // after its colon and runs to the cell's divider
+    const text = cell ? cell.text : raw.slice(node.valueCol).split("|")[0].trim();
+    return table.splitCell(text).value.length || node.value.length;
+  };
+  // the Concepts a name's trailing words may name, this file's and the other
+  // files', found once for the tree and again when another file changes
+  const concepts = aliasConcepts(doc, parsed);
+  // a header cell's attribute: its name, the trailing words that are its alias
+  // in the alias's colour, then a bracketed alias
+  const attributeCell = (node) => {
+    const bare = trailingAlias(node, concepts);
+    if (bare) {
+      if (bare.start) builder.push(node.line - 1, node.nameCol, bare.start, ATTR_TOKEN);
+      builder.push(node.line - 1, node.nameCol + bare.start, bare.text.length, ALIAS_TOKEN);
+    } else builder.push(node.line - 1, node.nameCol, node.name.length, ATTR_TOKEN);
+    if (node.alias && node.aliasCol !== undefined) {
+      builder.push(node.line - 1, node.aliasCol, node.alias.length, ALIAS_TOKEN);
+    }
+  };
+  for (let i = firstNodeAt(all, from + 1); i < all.length && all[i].line - 1 <= to; i++) {
+    const node = all[i];
+    if (node.kind === KIND.INDIVIDUAL && node.parentCell) {
+      builder.push(node.line - 1, node.parentCell.col, node.parentCell.text.length, EXAMPLE_TOKEN);
+    }
+    if (node.kind === KIND.ATTRIBUTE && node.cell) {
+      attributeCell(node);
+    } else if (node.kind === KIND.INDIVIDUAL && node.nameCol !== undefined && node.name) {
+      builder.push(node.line - 1, node.nameCol, node.name.length, EXAMPLE_TOKEN);
+    } else if (node.kind === KIND.DEFAULT && node.cell && node.value) {
+      builder.push(node.line - 1, node.valueCol, writtenLength(node), VALUE_TOKEN);
+    } else if (node.kind === KIND.DEFAULT && node.header) {
+      // a header cell stating its column's default: the attribute, then its value
+      attributeCell(node);
+      if (node.value) builder.push(node.line - 1, node.valueCol, writtenLength(node), VALUE_TOKEN);
+    } else if ((node.kind === KIND.ATTRIBUTE || node.kind === KIND.DEFAULT) && !node.cell) {
+      // a line's attribute is the grammar's to colour, all but an alias written
+      // without brackets, which it cannot tell from the name
+      const bare = trailingAlias(node, concepts);
+      if (bare) {
+        const raw = node.line - 1 < doc.lineCount ? doc.lineAt(node.line - 1).text : "";
+        const at = raw.indexOf(node.name, raw.length - raw.trimStart().length);
+        if (at !== -1) builder.push(node.line - 1, at + bare.start, bare.text.length, ALIAS_TOKEN);
+      }
+    }
+  }
+  // a table's parent column is headed as an attribute is. It is kept on the
+  // Concept the table fills in, whose own line may stand above the header, so
+  // these are found from every Concept rather than from the run's own nodes
+  for (const col of parsed.parentColumns || (parsed.parentColumns = parentColumnsOf(parsed))) {
+    if (!inRun(col.line)) continue;
+    builder.push(col.line - 1, col.nameCol, table.PARENT_TERM.length, ATTR_TOKEN);
+    if (col.alias && col.aliasCol !== undefined) builder.push(col.line - 1, col.aliasCol, col.alias.length, ATTR_TOKEN);
+  }
+  // everything from an operator to its end is Python — a derivation on a
+  // value, a cell or a Concept, or a constraint's bound — in its own
+  // colour, so code reads apart from the data at a glance. A Concept's own
+  // derivation is painted here too: the grammar cannot tell it from the
+  // Concept's name.
+  for (const f of codeSpansIn(doc, parsed, from, to)) {
+    builder.push(f.line - 1, f.startCol, f.endCol - f.startCol, PYTHON_TOKEN);
+  }
+}
+// The Concepts an attribute's trailing words may name, for the colours: the
+// index the links are made by, kept on the tree until the other files change.
+function aliasConcepts(doc, parsed) {
+  const external = underWorkspace(doc) ? externalFor() : null;
+  if (!parsed.aliasIndex || parsed.aliasIndex.external !== external) {
+    parsed.aliasIndex = { external, concepts: conceptIndex(parsed.root, parsed.nodes, external || undefined) };
+  }
+  return parsed.aliasIndex.concepts;
+}
+
+// Every parent column of a tree's tables, found once for the tree.
+function parentColumnsOf(parsed) {
+  const out = [];
+  for (const node of [parsed.root, ...parsed.nodes]) {
+    for (const col of (node && node.parentColumns) || []) out.push(col);
+  }
+  return out;
+}
+
+const COLOUR_SLICE = 2000; // lines coloured between two looks at what else waits
 const semanticRangeProvider = {
   provideDocumentRangeSemanticTokens(doc, range) {
     return semanticProvider.colour(doc, range);
@@ -6275,62 +7045,29 @@ const semanticRangeProvider = {
 const semanticProvider = {
   // VS Code calls this as (document, cancellation token): its second
   // argument is never a range, and read as one it threw on every call
-  provideDocumentSemanticTokens(doc) {
-    return semanticProvider.colour(doc);
-  },
-  colour(doc, range) {
-    const { root, nodes: all } = parsedDoc(doc);
-    // within a range, only the nodes on its lines (1-based node lines)
-    const nodes = range ? all.filter((n) => n.line - 1 >= range.start.line && n.line - 1 <= range.end.line) : all;
+  provideDocumentSemanticTokens(doc, token) {
+    if (doc.lineCount <= LONG_FILE) return semanticProvider.colour(doc);
+    const parsed = parsedDoc(doc);
     const builder = new vscode.SemanticTokensBuilder(semanticLegend);
-    const docLines = doc.getText().split(/\r?\n/);
-    // a value as it stands on its line — escapes and all — which is what the
-    // token must cover, though the model reads it shorter
-    const writtenLength = (node) => {
-      const raw = docLines[node.line - 1] || "";
-      const cell = table.cells(raw).find((c) => c.col === node.valueCol);
-      // a data cell holds its value whole; a header default's value starts
-      // after its colon and runs to the cell's divider
-      const text = cell ? cell.text : raw.slice(node.valueCol).split("|")[0].trim();
-      return table.splitCell(text).value.length || node.value.length;
-    };
-    for (const node of nodes) {
-      // a table's parent column is headed as an attribute is, and each cell
-      // under it names a row — an Example, coloured as one
-      for (const col of node.parentColumns || []) {
-        builder.push(col.line - 1, col.nameCol, table.PARENT_TERM.length, ATTR_TOKEN);
-        if (col.alias && col.aliasCol !== undefined) builder.push(col.line - 1, col.aliasCol, col.alias.length, ATTR_TOKEN);
+    const version = doc.version;
+    const last = doc.lineCount - 1;
+    const rest = () => new Promise((resolve) => setImmediate(resolve));
+    return (async () => {
+      for (let from = 0; from <= last; from += COLOUR_SLICE) {
+        colourLines(builder, doc, parsed, from, Math.min(last, from + COLOUR_SLICE - 1));
+        await rest();
+        // the text moved on, or the editor no longer wants these: they would
+        // colour lines that are no longer there
+        if ((token && token.isCancellationRequested) || doc.version !== version) return null;
       }
-      if (node.kind === KIND.INDIVIDUAL && node.parentCell) {
-        builder.push(node.line - 1, node.parentCell.col, node.parentCell.text.length, EXAMPLE_TOKEN);
-      }
-      if (node.kind === KIND.ATTRIBUTE && node.cell) {
-        builder.push(node.line - 1, node.nameCol, node.name.length, ATTR_TOKEN);
-        if (node.alias && node.aliasCol !== undefined) {
-          builder.push(node.line - 1, node.aliasCol, node.alias.length, ATTR_TOKEN);
-        }
-      } else if (node.kind === KIND.INDIVIDUAL && node.nameCol !== undefined && node.name) {
-        builder.push(node.line - 1, node.nameCol, node.name.length, EXAMPLE_TOKEN);
-      } else if (node.kind === KIND.DEFAULT && node.cell && node.value) {
-        builder.push(node.line - 1, node.valueCol, writtenLength(node), VALUE_TOKEN);
-      } else if (node.kind === KIND.DEFAULT && node.header) {
-        // a header cell stating its column's default: the attribute, then its value
-        builder.push(node.line - 1, node.nameCol, node.name.length, ATTR_TOKEN);
-        if (node.alias && node.aliasCol !== undefined) {
-          builder.push(node.line - 1, node.aliasCol, node.alias.length, ATTR_TOKEN);
-        }
-        if (node.value) builder.push(node.line - 1, node.valueCol, writtenLength(node), VALUE_TOKEN);
-      }
-    }
-    // everything from an operator to its end is Python — a derivation on a
-    // value, a cell or a Concept, or a constraint's bound — in its own
-    // colour, so code reads apart from the data at a glance. A Concept's own
-    // derivation is painted here too: the grammar cannot tell it from the
-    // Concept's name.
-    for (const f of codeSpans(docLines, root, all, docRootName(doc))) {
-      if (range && (f.line - 1 < range.start.line || f.line - 1 > range.end.line)) continue;
-      builder.push(f.line - 1, f.startCol, f.endCol - f.startCol, PYTHON_TOKEN);
-    }
+      return builder.build();
+    })();
+  },
+  // the colours of the lines a range covers, or of every line
+  colour(doc, range) {
+    const builder = new vscode.SemanticTokensBuilder(semanticLegend);
+    const last = doc.lineCount - 1;
+    colourLines(builder, doc, parsedDoc(doc), range ? Math.max(0, range.start.line) : 0, range ? Math.min(last, range.end.line) : last);
     return builder.build();
   },
 };
@@ -6341,6 +7078,159 @@ const semanticProvider = {
 // the cursor at the start of the target cell — so every table keystroke
 // re-aligns, exactly as org's TAB does. The Tab/Enter/Alt+Arrow keybindings
 // are gated on the aot.inTable context so they only fire inside a table.
+
+// A table key redraws its block, and what it writes is only what changed
+// (recalc.minimalEdits): Tab through an aligned table edits nothing, and a cell
+// that changed touches its own row unless a column's width moved. Replacing the
+// whole block on every key put the whole table on the undo stack each time, and
+// had the editor read every line of it again.
+//
+// `block` is the block as it stood (its start and end are the lines it took
+// up), `drawn` its lines as they should now read. The edits come last first, so
+// each stands where the text as it was put it.
+function blockEdits(doc, lines, block, drawn) {
+  const before = lines.slice(block.start, block.end + 1);
+  const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
+  return recalc.minimalEdits(before, drawn)
+    .map((e) => ({
+      range: new vscode.Range(block.start + e.fromLine, e.fromCh, block.start + e.toLine, e.toCh),
+      text: eol === "\n" ? e.text : e.text.replace(/\n/g, eol),
+    }))
+    .sort((a, b) => (b.range.start.line - a.range.start.line) || (b.range.start.character - a.range.start.character));
+}
+// Draw a block where it stands. Answers the edit's promise; a block already
+// drawn that way is no edit at all.
+function redrawBlock(editor, lines, block, drawn, options) {
+  const edits = blockEdits(editor.document, lines, block, drawn);
+  if (!edits.length) return Promise.resolve(true);
+  return Promise.resolve(editor.edit((b) => { for (const e of edits) b.replace(e.range, e.text); }, options));
+}
+
+// --- aligned as it is typed -------------------------------------------------------
+// A character typed into a row is followed by that row drawn again (livealign):
+// the dividers stand still while a cell fills, and no key has to be pressed to
+// put the table back in line. The redraw joins the typing's own undo step. A
+// table of up to LIVE_ALIGN_ROWS rows is drawn whole, so a column widens as its
+// widest cell grows; a longer one has the typed row alone drawn to the columns
+// as they stand, and is drawn whole once the cursor leaves a cell that outgrew
+// its column. Off with aot.alignWhileTyping.
+const LIVE_ALIGN_ROWS = 2000;
+let aligning = 0; // > 0 while a redraw of this kind lands: padding, never a name or a value
+const tableSpans = new Map(); // uri -> { start, end, lineCount }: the table last typed in
+const outOfLine = new Map(); // uri -> { line, col }: a long table's cell wider than its column
+
+// The table a line stands in, as its first and last line (0-based) — its first
+// being its header — read as table.blockAt reads it, but kept while the file
+// has as many lines as it had: typing in a row changes neither, so a long
+// table is walked once and not once a key.
+function tableSpanAt(doc, line) {
+  const key = doc.uri.toString();
+  const hit = tableSpans.get(key);
+  if (hit && hit.lineCount === doc.lineCount && line >= hit.start && line <= hit.end) return hit;
+  const isNote = (j) => /^ *\.\.\./.test(doc.lineAt(j).text);
+  const inRun = (j) => j >= 0 && j < doc.lineCount && (rowAt(doc, j) || isNote(j));
+  let start = line, end = line;
+  while (inRun(start - 1)) start--;
+  while (inRun(end + 1)) end++;
+  // a row's own indent, or null for one with none to give: a divider, a `...`
+  // line, a row still waiting for its name
+  const leadOf = (j) => {
+    const text = doc.lineAt(j).text;
+    if (isNote(j) || table.isSeparator(text.trim()) || !(table.cells(text)[0] || {}).text) return null;
+    return (text.match(/^ */)[0] || "").length;
+  };
+  // a row shallower than those above it opens a table of its own
+  let head = null, first = start;
+  for (let j = start; j <= line; j++) {
+    const lead = leadOf(j);
+    if (lead !== null && (head === null || lead < head)) { head = lead; first = j; }
+  }
+  for (let j = line + 1; j <= end; j++) {
+    const lead = leadOf(j);
+    if (lead !== null && head !== null && lead < head) { end = j - 1; break; }
+  }
+  const span = { start: first, end, lineCount: doc.lineCount };
+  tableSpans.set(key, span);
+  return span;
+}
+
+// A change that is typing in one table row: where it left the caret, or null.
+function typedInRow(event) {
+  const doc = event.document;
+  if (doc.languageId !== "aot" || ownEdits > 0 || event.contentChanges.length !== 1) return null;
+  const reasons = vscode.TextDocumentChangeReason;
+  if (reasons && (event.reason === reasons.Undo || event.reason === reasons.Redo)) return null;
+  const c = event.contentChanges[0];
+  const line = c.range.start.line;
+  // a divider typed or a line broken changes what the row is: the keys' business
+  if (c.range.end.line !== line || /[\r\n|]/.test(c.text) || line >= doc.lineCount) return null;
+  if (!rowAt(doc, line) || table.isSeparator(doc.lineAt(line).text.trim())) return null;
+  return { line, caret: c.range.start.character + c.text.length };
+}
+
+function alignTyped(event) {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor || editor.document !== event.document) return;
+  const typed = typedInRow(event);
+  if (!typed || !vscode.workspace.getConfiguration("aot").get("alignWhileTyping", true)) return;
+  const version = event.document.version;
+  // once this change has been heard by everything else that listens for it;
+  // a key typed meanwhile is aligned in its own turn
+  setImmediate(() => { alignRow(editor, typed.line, typed.caret, version).catch(() => {}); });
+}
+
+async function alignRow(editor, line, caret, version) {
+  const doc = editor.document;
+  if (doc.version !== version || line >= doc.lineCount || !rowAt(doc, line)) return false;
+  const span = tableSpanAt(doc, line);
+  let edits = [];
+  if (span.end - span.start < LIVE_ALIGN_ROWS) {
+    const lines = linesOf(doc);
+    const got = livealign.retype(lines, line, caret);
+    if (got) edits = blockEdits(doc, lines, got.block, got.drawn);
+  } else if (line !== span.start) {
+    const text = doc.lineAt(line).text;
+    const got = livealign.retypeRow(doc.lineAt(span.start).text, text, caret);
+    if (!got) return false;
+    if (got.overflow) outOfLine.set(doc.uri.toString(), { line, col: table.colAt(text, caret) });
+    edits = recalc.lineEdits(text, got.drawn, line)
+      .map((e) => ({ range: new vscode.Range(e.fromLine, e.fromCh, e.toLine, e.toCh), text: e.text }))
+      .sort((a, b) => b.range.start.character - a.range.start.character);
+  }
+  return landAligned(editor, edits);
+}
+
+// Land a redraw's edits in the typing's own undo step, as nobody's edit: no
+// calculation, no rename, no rectangle of cells ends on it.
+async function landAligned(editor, edits) {
+  if (!edits.length) return false;
+  ownEdits++;
+  aligning++;
+  try {
+    return await editor.edit((b) => { for (const e of edits) b.replace(e.range, e.text); }, { undoStopBefore: false, undoStopAfter: false });
+  } finally {
+    ownEdits--;
+    aligning--;
+  }
+}
+
+// The cursor left a cell of a long table that had outgrown its column: the
+// table is drawn whole now, once.
+function alignLeftCell(editor) {
+  const doc = editor && editor.document;
+  if (!doc) return;
+  const key = doc.uri.toString();
+  const was = outOfLine.get(key);
+  if (!was) return;
+  const at = editor.selection.active;
+  if (at.line === was.line && at.line < doc.lineCount && table.colAt(doc.lineAt(at.line).text, at.character) === was.col) return;
+  outOfLine.delete(key);
+  if (was.line >= doc.lineCount || !rowAt(doc, was.line)) return;
+  const lines = linesOf(doc);
+  const block = table.blockAt(lines, was.line);
+  if (!block || table.headerIndex(block) === -1) return;
+  landAligned(editor, blockEdits(doc, lines, block, table.render(block))).catch(() => {});
+}
 
 function runTableOp(editor, op) {
   const doc = editor.document;
@@ -6379,11 +7269,13 @@ function runTableOp(editor, op) {
     }
     return;
   }
-  const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
-  const whole = new vscode.Range(block.start, 0, block.end, doc.lineAt(block.end).text.length);
   const drawnLines = table.render(block);
-  const drawn = { start: block.start, lines: drawnLines, head: table.headerIndex(block) };
-  return editor.edit((b) => b.replace(whole, drawnLines.join(eol))).then(() => {
+  const drawn = { start: block.start, lines: drawnLines, head: table.headerIndex(block), indent: block.indent.length };
+  // a sort says what it sorted by, and which way: the rows alone do not
+  if (target.sorted) {
+    vscode.window.setStatusBarMessage(`AOT: sorted by ${target.sorted.join(", ")}${target.descending ? ", largest first" : ""} — press again to turn it round`, 8000);
+  }
+  return redrawBlock(editor, lines, block, drawnLines).then(() => {
     // a rectangle the key acted on stays selected where it now stands
     if (target.range) return reselectRange(editor, block.start, target.range);
     if (fromRange && span && target.anchor) return reselectRange(editor, block.start, { anchor: target.anchor, active: { row: target.row, col: target.col } });
@@ -6423,7 +7315,6 @@ function runTableMoves(editor, op, lines) {
     if (!blocks.has(block.start)) blocks.set(block.start, { block, cursors: [] });
     blocks.get(block.start).cursors.push(c);
   }
-  const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
   const replaced = [];
   const landed = new Array(cursors.length);
   let grown = 0; // lines the tables above this one have gained
@@ -6436,17 +7327,21 @@ function runTableMoves(editor, op, lines) {
       const row = c.pos.line - start;
       targets.set(c.at, op(block, row, table.colAt(lines[c.pos.line], c.pos.character)) || { row, col: 0 });
     }
-    replaced.push({ range: new vscode.Range(start, 0, end, doc.lineAt(end).text.length), text: table.render(block).join(eol) });
+    replaced.push(...blockEdits(doc, lines, block, table.render(block)));
     for (const [at, target] of targets) {
       const character = table.cellStart(block, target.col);
       landed[at] = new vscode.Selection(start + grown + target.row, character, start + grown + target.row, character);
     }
     grown += block.rows.length - (end - start + 1);
   }
-  return editor.edit((b) => { for (const r of replaced) b.replace(r.range, r.text); }).then(() => {
+  // the lowest table's edits first, as each block's own already stand
+  replaced.sort((a, b) => (b.range.start.line - a.range.start.line) || (b.range.start.character - a.range.start.character));
+  const land = () => {
     editor.selections = landed;
     editor.revealRange(landed[landed.length - 1]);
-  });
+  };
+  if (!replaced.length) return Promise.resolve(land());
+  return Promise.resolve(editor.edit((b) => { for (const r of replaced) b.replace(r.range, r.text); })).then(land);
 }
 
 const tableOps = {
@@ -6463,7 +7358,8 @@ const tableOps = {
   "aot.table.moveRowDown": (b, r, c, s) => (s ? table.moveRows(b, s, 1) : table.moveRow(b, r, c, 1)),
   "aot.table.insertColumn": (b, r, c, s) => (s ? table.insertColumns(b, s) : table.insertColumn(b, r, c)),
   "aot.table.deleteColumn": (b, r, c, s) => (s ? table.deleteColumns(b, s) : table.deleteColumn(b, r, c)),
-  "aot.table.insertRow": (b, r, c, s) => (s ? table.insertRows(b, s) : table.insertRow(b, r, c)),
+  // Alt+Shift+↓ puts the new rows below, where the arrow points
+  "aot.table.insertRow": (b, r, c, s) => (s ? table.insertRows(b, s, true) : table.insertRow(b, r, c)),
   "aot.table.deleteRow": (b, r, c, s) => (s ? table.deleteRows(b, s) : table.deleteRow(b, r, c)),
   "aot.table.sortRows": table.sortRows,
   "aot.table.copyFormulaDown": table.copyFormulaDown,
@@ -6557,29 +7453,66 @@ function selectableCell(doc, line, character) {
   const text = doc.lineAt(line).text;
   if (rowAt(doc, line)) {
     if (table.isSeparator(text.trim()) || isHeaderRow(doc, line)) return null;
-    return cells.rowCellSpan(text, table.colAt(text, character));
+    return rowSpanAt(doc, line, text, table.colAt(text, character));
   }
   if (!lineform.looksLikeCell((i) => (i >= 0 && i < doc.lineCount ? doc.lineAt(i).text : undefined), line)) return null;
   const span = cells.lineCellSpan(text);
   return span && character >= span.from ? span : null;
 }
 
-// Land on a table cell after a key, Ready: the cell selected with the caret at
-// its start (typing replaces it), or on a header or an empty cell the caret at
-// its start.
-// `drawn`, when given, is the block as it was just drawn ({ start, lines }), so
-// the cell is read from what the key wrote whatever the document says yet.
+// The indent of the table a row stands in: that of its nearest row with a name,
+// above it or else below. A row still waiting for its name is padded to its
+// column, so its own leading spaces say nothing of it.
+function tableIndentAt(doc, line) {
+  const isNote = (j) => /^ *\.\.\./.test(doc.lineAt(j).text);
+  const named = (j) => {
+    const t = doc.lineAt(j).text;
+    if (!rowAt(doc, j) || table.isSeparator(t.trim()) || !(table.cells(t)[0] || {}).text) return -1;
+    return (t.match(/^ */)[0] || "").length;
+  };
+  for (let j = line; j >= 0 && (rowAt(doc, j) || isNote(j)); j--) {
+    const at = named(j);
+    if (at !== -1) return at;
+  }
+  for (let j = line + 1; j < doc.lineCount && (rowAt(doc, j) || isNote(j)); j++) {
+    const at = named(j);
+    if (at !== -1) return at;
+  }
+  return 0;
+}
+
+// A row's cell as a span on its line (cells.rowCellSpan). An empty name cell
+// stands at its table's indent, which only the rows around it can say.
+function rowSpanAt(doc, line, text, col, indent) {
+  const span = cells.rowCellSpan(text, col);
+  if (!span || span.kind !== "empty" || col !== 0) return span;
+  return cells.rowCellSpan(text, col, indent !== undefined ? indent : tableIndentAt(doc, line));
+}
+
+// A cell selected whole: from its first character to its last, so the caret
+// stands after the last one, as a spreadsheet shows the cell it is on. A cell
+// with nothing in it is a caret where its text will start.
+const cellSelection = (line, span) => (span.end > span.start
+  ? new vscode.Selection(line, span.start, line, span.end)
+  : new vscode.Selection(line, span.start, line, span.start));
+
+// Land on a table cell after a key, Ready: the cell selected, the caret after
+// its last character (typing replaces it), or on a header or an empty cell the
+// caret at its start.
+// `drawn`, when given, is the block as it was just drawn ({ start, lines, head,
+// indent }), so the cell is read from what the key wrote whatever the document
+// says yet.
 function landCell(editor, line, col, drawn) {
   const doc = editor.document;
   const fromDrawn = drawn && line >= drawn.start && line < drawn.start + drawn.lines.length;
   if (!fromDrawn && (line < 0 || line >= doc.lineCount)) return;
   const text = fromDrawn ? drawn.lines[line - drawn.start] : doc.lineAt(line).text;
-  const span = cells.rowCellSpan(text, col);
+  const span = rowSpanAt(doc, line, text, col, fromDrawn && drawn.indent !== undefined ? drawn.indent : undefined);
   const start = span ? span.start : text.length;
   const header = fromDrawn ? line === drawn.start + drawn.head : isHeaderRow(doc, line);
   const whole = span && span.end > span.start && !header && !table.isSeparator(text.trim());
-  editor.selection = whole ? new vscode.Selection(line, span.end, line, span.start) : new vscode.Selection(line, start, line, start);
-  editor.revealRange(new vscode.Range(line, start, line, start));
+  editor.selection = whole ? cellSelection(line, span) : new vscode.Selection(line, start, line, start);
+  editor.revealRange(new vscode.Range(line, start, line, whole ? span.end : start));
 }
 
 // The same on a free-text line: its name or value selected when the line is a
@@ -6587,7 +7520,7 @@ function landCell(editor, line, col, drawn) {
 function landLine(editor, line, ch) {
   const doc = editor.document;
   const span = selectableCell(doc, line, Number.MAX_SAFE_INTEGER);
-  if (span && span.end > span.start) editor.selection = new vscode.Selection(line, span.end, line, span.start);
+  if (span && span.end > span.start) editor.selection = cellSelection(line, span);
   else editor.selection = new vscode.Selection(line, ch, line, ch);
   editor.revealRange(new vscode.Range(line, ch, line, ch));
 }
@@ -6595,7 +7528,8 @@ function landLine(editor, line, ch) {
 // The cell a mouse click lands in is selected whole — Ready — and a second
 // click in the cell it selected leaves the caret where it falls: Edit, as a
 // spreadsheet's double click is. A drag, a double click (a word) and a click
-// with Shift or Alt keep VS Code's own reading.
+// with Shift or Alt keep VS Code's own reading. A cell with nothing in it has
+// one place for a caret, its start, and every click in it lands there.
 const lastClick = new WeakMap(); // editor -> { uri, line, start, end }: the cell a click selected
 function clickSelects(editor, selections) {
   const doc = editor.document;
@@ -6604,11 +7538,11 @@ function clickSelects(editor, selections) {
   const span = selectableCell(doc, at.line, at.character);
   if (!span) { lastClick.delete(editor); return; }
   const was = lastClick.get(editor);
-  if (was && was.uri === doc.uri.toString() && was.line === at.line && was.start === span.start) return; // the second click
+  const again = was && was.uri === doc.uri.toString() && was.line === at.line && was.start === span.start;
+  if (again && span.end > span.start) return; // the second click
   lastClick.set(editor, { uri: doc.uri.toString(), line: at.line, start: span.start, end: span.end });
-  editor.selection = span.end > span.start
-    ? new vscode.Selection(at.line, span.end, at.line, span.start)
-    : new vscode.Selection(at.line, span.start, at.line, span.start);
+  if (span.end === span.start && at.character === span.start) return; // already there
+  editor.selection = cellSelection(at.line, span);
 }
 // A selection that left the cell a click selected forgets it, so coming back
 // selects it again.
@@ -6619,22 +7553,244 @@ function forgetClick(editor) {
   if (s.active.line !== was.line || s.active.character < was.start || s.active.character > Math.max(was.end, was.start)) lastClick.delete(editor);
 }
 
+// --- F2 and Escape --------------------------------------------------------------
+// F2 on a highlighted cell edits it: the highlight goes, and a caret stands
+// after the cell's last character, as a spreadsheet's F2 leaves it. With a
+// caret already in the text F2 is the editor's own key, which renames. Typing
+// over a highlighted cell edits it too. While a cell is being edited, Escape
+// puts back what it said and highlights it again.
+const cellEdits = new WeakMap(); // editor -> the cell being edited, as readyCell read it
+const lastReady = new WeakMap(); // editor -> the cell the selection last had whole
+
+// The cell the editor's one selection has whole, or null: { uri, line, col
+// (-1 in free text), start, end, before (a table cell's text), beforeLine }.
+function readyCell(editor) {
+  const doc = editor && editor.document;
+  if (!doc || doc.languageId !== "aot") return null;
+  const sels = editor.selections && editor.selections.length ? editor.selections : editor.selection ? [editor.selection] : [];
+  if (sels.length !== 1) return null;
+  const s = sels[0];
+  const line = s.active.line;
+  if (s.start.line !== s.end.line || line < 0 || line >= doc.lineCount) return null;
+  const span = selectableCell(doc, line, s.active.character);
+  if (!span || !cells.isWhole(span, s.anchor.character, s.active.character)) return null;
+  const text = doc.lineAt(line).text;
+  const col = rowAt(doc, line) ? table.colAt(text, s.active.character) : -1;
+  const cell = col === -1 ? null : table.cells(text)[col];
+  return { uri: doc.uri.toString(), line, col, start: span.start, end: span.end, before: cell ? cell.text : "", beforeLine: text };
+}
+
+// On every move of the selection: which cell is Ready, and whether the cell
+// being edited still is.
+function syncEdit(editor) {
+  if (!editor) return;
+  const ready = readyCell(editor);
+  if (ready) lastReady.set(editor, ready); else lastReady.delete(editor);
+  const e = cellEdits.get(editor);
+  if (!e) return;
+  const doc = editor.document;
+  const s = editor.selection;
+  const inCell = doc.uri.toString() === e.uri && e.line < doc.lineCount
+    && s.active.line === e.line && s.anchor.line === e.line
+    && (e.col === -1 || table.colAt(doc.lineAt(e.line).text, s.active.character) === e.col);
+  // the whole cell selected again is Ready, not Edit
+  if (!inCell || ready) cellEdits.delete(editor);
+}
+
+// Typing over a highlighted cell begins an edit of it.
+function editBegan(event) {
+  if (ownEdits > 0 || event.contentChanges.length !== 1) return;
+  const editor = vscode.window.activeTextEditor;
+  if (!editor || editor.document !== event.document || cellEdits.has(editor)) return;
+  const reasons = vscode.TextDocumentChangeReason;
+  if (reasons && (event.reason === reasons.Undo || event.reason === reasons.Redo)) return;
+  const was = lastReady.get(editor);
+  const c = event.contentChanges[0];
+  if (!was || was.uri !== event.document.uri.toString() || /[\r\n]/.test(c.text)) return;
+  if (c.range.start.line !== was.line || c.range.end.line !== was.line) return;
+  if (c.range.start.character !== was.start || c.range.end.character !== was.end) return;
+  cellEdits.set(editor, was);
+}
+
+// F2: the highlighted cell, with a caret after its last character.
+function editCell(editor) {
+  const ready = readyCell(editor);
+  const at = editor.selection.active;
+  if (ready) cellEdits.set(editor, ready);
+  rangeState.delete(editor);
+  editor.selection = new vscode.Selection(at.line, at.character, at.line, at.character);
+  paintRange(editor);
+  updateTableContext();
+}
+
+// Escape: the marks of a copy come off, and a cell being edited says again what
+// it said before, highlighted.
+async function escapeCell(editor) {
+  clearCopyMarks(editor);
+  const e = cellEdits.get(editor);
+  const doc = editor.document;
+  if (!e || e.uri !== doc.uri.toString() || e.line >= doc.lineCount) return;
+  cellEdits.delete(editor);
+  const text = doc.lineAt(e.line).text;
+  if (e.col === -1) {
+    if (text !== e.beforeLine) await editor.edit((b) => b.replace(new vscode.Range(e.line, 0, e.line, text.length), e.beforeLine));
+    landLine(editor, e.line, 0);
+    return;
+  }
+  const lines = doc.getText().split(/\r?\n/);
+  const block = table.blockAt(lines, e.line);
+  const row = block && block.rows[e.line - block.start];
+  if (row && !row.sep) {
+    table.padRows(block);
+    if ((row.cells[e.col] || "") !== e.before) {
+      row.cells[e.col] = e.before;
+      await redrawBlock(editor, lines, block, table.render(block));
+    }
+  }
+  landCell(editor, e.line, e.col);
+}
+
+// --- the plain arrows -------------------------------------------------------------
+// In a table the arrows travel the cells, as a spreadsheet's do: up and down
+// change row and land on the cell there, selected; left and right change cell
+// from a selected one, and move through the text of one being edited (the
+// keybinding says which). Dividers, `...` lines and the rows a filter hides are
+// stepped over. Off the table's edge the key is the editor's own, so the cursor
+// leaves the table as it would leave any line.
+function stepCell(editor, dr, dc) {
+  const doc = editor.document;
+  const pos = editor.selection.active;
+  if (pos.line >= doc.lineCount || !rowAt(doc, pos.line)) return false;
+  const here = doc.lineAt(pos.line).text;
+  if (table.isSeparator(here.trim())) return false;
+  const st = validRange(editor);
+  const from = st && st.kind === "table" ? { line: st.line, col: st.col } : { line: pos.line, col: table.colAt(here, pos.character) };
+  const land = (line, col) => {
+    rangeState.delete(editor);
+    landCell(editor, line, col);
+    paintRange(editor);
+    return true;
+  };
+  if (dc) {
+    const col = from.col + dc;
+    if (col < 0 || col > table.dividers(doc.lineAt(from.line).text).length) return true; // the row's end: stay
+    return land(from.line, col);
+  }
+  let hidden = null;
+  if (filters.has(doc.uri.toString())) {
+    const lines = doc.getText().split(/\r?\n/);
+    const block = table.blockAt(lines, from.line);
+    hidden = block ? hiddenLines(doc, lines, block) : null;
+  }
+  for (let line = from.line + dr; line >= 0 && line < doc.lineCount; line += dr) {
+    if (!rowAt(doc, line)) return false;
+    const text = doc.lineAt(line).text;
+    if (table.isSeparator(text.trim()) || (hidden && hidden.has(line))) continue;
+    return land(line, Math.min(from.col, table.dividers(text).length));
+  }
+  return false;
+}
+
+// Home on a highlighted cell: the row's first cell, its name.
+function rowStart(editor) {
+  const doc = editor.document;
+  const line = editor.selection.active.line;
+  if (line >= doc.lineCount || !rowAt(doc, line) || table.isSeparator(doc.lineAt(line).text.trim())) return false;
+  rangeState.delete(editor);
+  landCell(editor, line, 0);
+  paintRange(editor);
+  return true;
+}
+
 // --- a rectangle of cells ---------------------------------------------------------
 // Ctrl+Shift+arrow selects to the edge of the data and Shift+arrow a cell
-// further, as a spreadsheet's do, and the rectangle is held as one selection
-// per cell (cells.rectSelections). What it is a rectangle of — its anchor and
-// active cell — is kept per editor, and trusted only while the editor still
-// shows exactly those selections: typing into them, or a click, ends it.
-const rangeState = new WeakMap(); // editor -> { uri, kind, at, state: { anchor, active }, sels }
-const selKey = (s) => `${s.line}:${Math.min(s.start, s.end)}:${Math.max(s.start, s.end)}`;
+// further, as a spreadsheet's do. The rectangle is its anchor and its active
+// cell, kept per editor. The editor's one selection is the active cell, so what
+// is typed lands there, as in a spreadsheet, and the rest is a highlight drawn
+// over the rows on screen (paintRange). It was one selection a cell once: a
+// column of ten thousand cells was ten thousand cursors, and the editor stood
+// still under them.
+//
+// The rectangle holds while that one selection stays inside the active cell:
+// typing there keeps it (Ctrl+Enter then fills the rest), and a click, an arrow
+// or an edit anywhere else ends it (rangeEdited).
+const rangeState = new WeakMap(); // editor -> { uri, kind, at, state: { anchor, active }, line, col, grid, version }
 function validRange(editor) {
   const st = rangeState.get(editor);
-  if (!st || !editor.document || st.uri !== editor.document.uri.toString()) return null;
-  const sels = editor.selections || [];
-  if (sels.length !== st.sels.length) return null;
-  const now = sels.map((s) => (s.start.line === s.end.line ? selKey({ line: s.start.line, start: s.start.character, end: s.end.character }) : "x")).sort();
-  const want = st.sels.map(selKey).sort();
-  return now.every((k, i) => k === want[i]) ? st : null;
+  const doc = editor.document;
+  if (!st || !doc || st.uri !== doc.uri.toString()) return null;
+  const sels = editor.selections && editor.selections.length ? editor.selections : editor.selection ? [editor.selection] : [];
+  if (sels.length !== 1) return null;
+  const s = sels[0];
+  if (s.start.line !== st.line || s.end.line !== st.line || st.line >= doc.lineCount) return null;
+  if (st.kind === "table") {
+    const text = doc.lineAt(st.line).text;
+    if (table.colAt(text, s.start.character) !== st.col || table.colAt(text, s.end.character) !== st.col) return null;
+  }
+  return st;
+}
+// A rectangle of more than one cell: what the range keys, the status bar's sum
+// and the copy act on. One cell alone is only the cell.
+const manyCells = (st) => !!st && !cells.sameCell(st.state.anchor, st.state.active);
+
+// The grid a rectangle stands on, as the document reads now.
+function rangeGrid(editor, st) {
+  const doc = editor.document;
+  if (st.grid && typeof doc.version === "number" && st.version === doc.version) return st.grid;
+  const lines = doc.getText().split(/\r?\n/);
+  let grid = null;
+  if (st.kind === "table") {
+    const block = table.blockAt(lines, st.at);
+    if (block) grid = cells.tableGrid(lines, block, hiddenLines(doc, lines, block));
+  } else {
+    const here = gridAtCursor(editor, lines);
+    grid = here && here.kind === "lines" ? here.grid : null;
+  }
+  st.grid = grid;
+  st.version = doc.version;
+  return grid;
+}
+
+// Draw the rectangle: a highlight over its rows on screen, and a little past.
+let rangeDecoration = null; // created on activation
+let copyDecoration = null;
+const RANGE_MARGIN = 80; // lines either side of what is on screen
+const onScreen = (editor) => {
+  const visible = editor.visibleRanges;
+  if (!visible || !visible.length) return null;
+  return (line) => visible.some((r) => line >= r.start.line - RANGE_MARGIN && line <= r.end.line + RANGE_MARGIN);
+};
+function paintRange(editor) {
+  if (!rangeDecoration || !editor || !editor.setDecorations) return;
+  const st = validRange(editor);
+  const grid = manyCells(st) ? rangeGrid(editor, st) : null;
+  if (!grid) { editor.setDecorations(rangeDecoration, []); return; }
+  const rect = cells.rectOf(st.state.anchor, st.state.active);
+  editor.setDecorations(rangeDecoration, cells.rectExtents(grid, rect, onScreen(editor))
+    .map((e) => new vscode.Range(e.line, e.start, e.line, e.end)));
+}
+// A selection that left the active cell ends the rectangle.
+function syncRange(editor) {
+  if (!editor || !rangeState.has(editor) || validRange(editor)) return;
+  rangeState.delete(editor);
+  paintRange(editor);
+}
+// An edit ends it too, unless it is typing in the active cell. The table keys
+// that act on a rectangle select it again where it then stands.
+function rangeEdited(event) {
+  if (aligning > 0) return; // padding drawn again around what was typed
+  for (const editor of vscode.window.visibleTextEditors || []) {
+    if (editor.document !== event.document) continue;
+    const marks = copyMarks.get(editor);
+    if (marks && event.contentChanges.length) clearCopyMarks(editor);
+    const st = rangeState.get(editor);
+    if (!st) continue;
+    const typing = event.contentChanges.every((c) => c.range.start.line === st.line && c.range.end.line === st.line && !/[\r\n|]/.test(c.text));
+    const cols = st.line < event.document.lineCount ? table.dividers(event.document.lineAt(st.line).text).length : -1;
+    if (typing && (st.dividers === undefined || st.dividers === cols)) continue;
+    rangeState.delete(editor);
+    paintRange(editor);
+  }
 }
 
 // The grid the cursor stands in — a table's or a Concept's written as lines —
@@ -6653,18 +7809,21 @@ function gridAtCursor(editor, lines) {
   return { lines: here.lines, grid: cells.lineGrid(here.grid), kind: "lines", at: here.grid.concept.line };
 }
 
-// Select a rectangle as its cells, the active one first.
+// Select a rectangle: the active cell selected, the rest of it highlighted.
 function applyRange(editor, grid, state, kind, at) {
-  const sels = cells.rectSelections(grid, state);
-  if (!sels.length) return false;
-  const limit = Number(vscode.workspace.getConfiguration("editor").get("multiCursorLimit", 10000)) || 10000;
-  const held = sels.slice(0, limit);
-  editor.selections = held.map((s) => new vscode.Selection(s.line, s.end, s.line, s.start));
-  rangeState.set(editor, { uri: editor.document.uri.toString(), kind, at, state, sels: held.map(({ line, start, end }) => ({ line, start, end })) });
-  if (held.length < sels.length) {
-    vscode.window.setStatusBarMessage(`AOT: ${sels.length.toLocaleString("en-US")} cells, and the editor holds ${limit.toLocaleString("en-US")} selections at most (editor.multiCursorLimit), so the rest are left out`, 6000);
-  }
-  editor.revealRange(new vscode.Range(held[0].line, held[0].start, held[0].line, held[0].start));
+  const span = cells.activeSpan(grid, state);
+  if (!span) return false;
+  const doc = editor.document;
+  editor.selection = cellSelection(span.line, span);
+  const text = span.line < doc.lineCount ? doc.lineAt(span.line).text : "";
+  rangeState.set(editor, {
+    uri: doc.uri.toString(), kind, at, state, line: span.line,
+    col: kind === "table" ? table.colAt(text, span.start) : -1,
+    dividers: kind === "table" ? table.dividers(text).length : undefined,
+    grid, version: doc.version,
+  });
+  paintRange(editor);
+  editor.revealRange(new vscode.Range(span.line, span.start, span.line, span.end));
   updateTableContext();
   updateRangeStatus();
   return true;
@@ -6689,8 +7848,7 @@ async function selectRange(editor, dr, dc, toEdge) {
     const { block, lines } = here;
     const drawn = table.render(block);
     if (drawn.some((t, k) => t !== lines[block.start + k])) {
-      const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
-      await editor.edit((b) => b.replace(new vscode.Range(block.start, 0, block.end, lines[block.end].length), drawn.join(eol)));
+      await redrawBlock(editor, lines, block, drawn);
       const now = doc.getText().split(/\r?\n/);
       const again = table.blockAt(now, block.start);
       if (!again) return true;
@@ -6743,17 +7901,21 @@ function reselectRange(editor, blockStart, range) {
 // --- folding, and the filter --------------------------------------------------------
 // A long table folds to its header, and a divider's group of rows to its
 // divider, as any Concept folds to its line. Folding is also how a table is
-// filtered, as a spreadsheet filters a column: Ctrl+Shift+L on a cell shows
-// only the rows holding that value in that column — on a second column, those
-// holding both — and pressed on a filtered cell, or on the header, shows them
-// all again. Nothing is written: the rows the filter hides are folded away,
-// each run under the row above it, and the status bar says how many show.
-// The keys that select and add up cells step over the rows it hides.
+// filtered, as a spreadsheet filters a column: Ctrl+Shift+L on a cell opens
+// the column's list — its values with how many rows hold each, the cell's own
+// ticked — and Enter shows only the rows holding what is ticked; a condition
+// typed there (`>1000`, `contains acme`, `blank`) holds the column to it. A
+// second column narrows it, and Ctrl+Shift+L on the header shows every row
+// again. The rows are not touched: the ones the filter hides are folded away,
+// each run under the row above it, and the status bar says how many show. The
+// filter itself is written under its table, one `... showing …` line
+// (filters.js), so the file opens as it was left. It is a view: formulas read
+// every row, and the keys that select and add up cells step over hidden ones.
 //
 // The provider below answers every fold of the file, since a language's own
 // folding replaces VS Code's folding by indent: the tree's (a node with lines
 // under it), each divider's group, and the filter's.
-const filters = new Map(); // uri -> { name (the table's Concept), conds: [{ col, label, value }], starts: [lines folded] }
+const filters = new Map(); // uri -> { name (the table's Concept), conds: [{ col, label, values, tests }], starts: [lines folded], saved }
 const foldingChanged = new vscode.EventEmitter();
 let filterStatus = null;
 
@@ -6769,13 +7931,13 @@ function filteredTable(lines, filter) {
     const header = block.rows[head].cells;
     if (table.cleanName(header[0] || "").toLowerCase() !== filter.name.toLowerCase()) continue;
     const colOf = (key) => (key === "" ? 0 : header.findIndex((h, k) => k > 0 && table.columnTerm(h || "").toLowerCase() === key));
-    const conds = filter.conds.map((c) => ({ k: colOf(c.col), value: c.value.toLowerCase() }));
+    const conds = filter.conds.map((c) => ({ k: colOf(c.col), cond: c }));
     const hidden = new Set();
     let total = 0;
     block.rows.forEach((r, j) => {
       if (j <= head || r.sep) return;
       total++;
-      const keep = conds.every((c) => c.k !== -1 && cells.valueOf(r.cells[c.k] || "").toLowerCase() === c.value);
+      const keep = conds.every((c) => c.k !== -1 && filtersOf.keeps(cells.valueOf(r.cells[c.k] || ""), c.cond));
       if (!keep) hidden.add(block.start + j);
     });
     return { block, headerLine: block.start + head, hidden, shown: total - hidden.size, total };
@@ -6864,9 +8026,9 @@ function updateFilterStatus() {
   const filter = editor && filters.get(editor.document.uri.toString());
   const f = filter && filteredTable(editor.document.getText().split(/\r?\n/), filter);
   if (!f) return filterStatus.hide();
-  const said = filter.conds.map((c) => `${c.label} = ${c.value || "(blank)"}`).join(", ");
+  const said = filtersOf.describe(filter);
   filterStatus.text = `$(filter) ${f.shown.toLocaleString("en-US")} of ${f.total.toLocaleString("en-US")} rows`;
-  filterStatus.tooltip = `${filter.name} filtered to ${said}. Click, or Ctrl+Shift+L on the header, to show every row again.`;
+  filterStatus.tooltip = `${filter.name} showing ${said}. Formulas still read every row. Click, or Ctrl+Shift+L on the header, to show every row again.`;
   filterStatus.command = "aot.table.clearFilter";
   filterStatus.show();
 }
@@ -6884,41 +8046,185 @@ async function refold(editor, unfoldFirst) {
   updateFilterStatus();
 }
 
-// Ctrl+Shift+L on a table cell: show only the rows holding its value.
-async function filterTable(editor) {
-  const doc = editor.document;
-  const lines = doc.getText().split(/\r?\n/);
-  const pos = editor.selection.active;
+// What a column holds over the rows the filter's other columns leave showing:
+// the list Ctrl+Shift+L opens. { header, name, col, colKey, label, value,
+// tallies } — or null off a table's data row.
+function filterColumnAt(doc, lines, pos, filter) {
   const block = table.blockAt(lines, pos.line);
-  if (!block) return;
+  if (!block) return null;
   const head = table.headerIndex(block);
-  if (head === -1) return;
-  const key = doc.uri.toString();
-  const was = filters.get(key);
+  if (head === -1) return null;
   const row = block.rows[pos.line - block.start];
   const header = block.rows[head].cells;
   const name = table.cleanName(header[0] || "");
-  // on the header (or a divider): every row again
-  if (pos.line - block.start === head || !row || row.sep) return clearFilter(editor);
+  if (pos.line - block.start === head || !row || row.sep) return { block, name, onHeader: true };
   const col = table.colAt(lines[pos.line], pos.character);
   const colKey = col === 0 ? "" : table.columnTerm(header[col] || "").toLowerCase();
   const label = col === 0 ? name : table.columnTerm(header[col] || "");
-  const value = cells.valueOf(row.cells[col] || "");
-  let filter = was && was.name.toLowerCase() === name.toLowerCase() ? was : null;
-  // pressed on a cell the filter already holds to: every row again
-  if (filter && filter.conds.some((c) => c.col === colKey && c.value.toLowerCase() === value.toLowerCase())) return clearFilter(editor);
+  const others = filter ? filter.conds.filter((c) => c.col !== colKey) : [];
+  const at = (key) => (key === "" ? 0 : header.findIndex((h, k) => k > 0 && table.columnTerm(h || "").toLowerCase() === key));
+  const values = [];
+  block.rows.forEach((r, j) => {
+    if (j <= head || r.sep) return;
+    if (others.every((c) => at(c.col) !== -1 && filtersOf.keeps(cells.valueOf(r.cells[at(c.col)] || ""), c))) values.push(cells.valueOf(r.cells[col] || ""));
+  });
+  return { block, name, col, colKey, label, value: cells.valueOf(row.cells[col] || ""), tallies: filtersOf.tally(values) };
+}
+
+// The column's list: its values with how many rows hold each, the ones the
+// filter holds to ticked (the cursor's, where it holds to none yet), so Enter
+// alone filters to the cell's value. Typing a condition — `>1000`, `contains
+// acme`, `blank`, `not blank` — adds it. Answers { values, tests }, or null
+// when the list is dismissed.
+function pickFilter(at, cond) {
+  const ticked = cond && cond.values.length ? cond.values : cond && cond.tests.length ? [] : [at.value];
+  const kept = cond ? cond.tests : [];
+  const isTicked = (v) => ticked.some((x) => x.toLowerCase() === v.toLowerCase());
+  if (!vscode.window.createQuickPick) return Promise.resolve({ values: ticked, tests: kept });
+  return new Promise((resolve) => {
+    const qp = vscode.window.createQuickPick();
+    const said = (t) => (t.op === "blank" || t.op === "not blank" ? `${at.label} ${t.op}` : `${at.label} ${t.op} ${t.value}`);
+    const rows = (n) => `${n.toLocaleString("en-US")} row${n === 1 ? "" : "s"}`;
+    const valueItems = at.tallies.map((t) => ({ label: t.value === "" ? "(blank)" : t.value, description: rows(t.count), value: t.value }));
+    const testItems = kept.map((t) => ({ label: `$(filter) ${said(t)}`, description: "a condition: untick to drop it", test: t }));
+    qp.canSelectMany = true;
+    qp.matchOnDescription = false;
+    qp.title = `Show the rows of ${at.name} where ${at.label} is…`;
+    qp.placeholder = "Tick values, or type a condition: >1000, <=5, contains acme, blank, not blank";
+    qp.items = [...testItems, ...valueItems];
+    qp.selectedItems = [...testItems, ...valueItems.filter((i) => isTicked(i.value))];
+    let typed = null;
+    qp.onDidChangeValue((text) => {
+      const test = filtersOf.parseTest(text);
+      if (!test && !typed) return;
+      typed = test;
+      const selected = new Set(qp.selectedItems.filter((i) => !i.typed));
+      const top = test ? [{ label: `$(add) ${said(test)}`, description: "Enter adds this condition", alwaysShow: true, typed: true }] : [];
+      qp.items = [...top, ...testItems, ...valueItems];
+      qp.selectedItems = [...top, ...[...testItems, ...valueItems].filter((i) => selected.has(i))];
+    });
+    // the cell's own value is ticked as a start: a condition typed with the
+    // ticks left alone means the condition, not the two together
+    let touched = false;
+    if (qp.onDidChangeSelection) qp.onDidChangeSelection(() => { touched = true; });
+    let done = false;
+    qp.onDidAccept(() => {
+      done = true;
+      const sel = qp.selectedItems;
+      const tests = sel.filter((i) => i.test).map((i) => i.test);
+      if (typed) tests.push(typed);
+      const values = typed && !cond && !touched ? [] : sel.filter((i) => !i.test && !i.typed).map((i) => i.value);
+      resolve({ values, tests });
+      qp.hide();
+    });
+    qp.onDidHide(() => { if (!done) resolve(null); qp.dispose(); });
+    qp.show();
+  });
+}
+
+// The line a table's filter is saved on, among the notes under it: its
+// 0-based line, or -1.
+function savedFilterLine(lines, block) {
+  for (let l = block.end + 1; l < lines.length && /^\s*\.\.\./.test(lines[l]); l++) {
+    if (filtersOf.isSavedLine(lines[l])) return l;
+  }
+  return -1;
+}
+
+// Write a table's filter under it as `... showing …`, or take the line away.
+// The file then opens as it was left, and whoever pulls it sees the same rows.
+function saveFilter(editor, block, filter) {
+  const doc = editor.document;
+  const lines = doc.getText().split(/\r?\n/);
+  const at = savedFilterLine(lines, block);
+  const text = filter ? filtersOf.savedLine(filter, `${block.indent}${" ".repeat(INDENT)}`) : null;
+  if (at === -1 && !text) return Promise.resolve(true);
+  if (at !== -1 && text === lines[at]) return Promise.resolve(true);
+  return editor.edit((b) => {
+    if (at !== -1 && text) b.replace(doc.lineAt(at).range, text);
+    else if (at !== -1) b.delete(at + 1 < doc.lineCount ? new vscode.Range(at, 0, at + 1, 0) : new vscode.Range(at - 1, doc.lineAt(at - 1).text.length, at, doc.lineAt(at).text.length));
+    else {
+      const end = doc.lineAt(Math.min(block.end, doc.lineCount - 1)).range.end;
+      b.insert(end, `${doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n"}${text}`);
+    }
+  });
+}
+
+// The filter a file's text holds, read where the file is opened, edited by
+// hand or pulled: the first `... showing` line and the table above it.
+function savedFilterIn(doc) {
+  if (!/\.\.\.\s+showing\s/i.test(doc.getText())) return null;
+  const lines = linesOf(doc);
+  for (let l = 0; l < lines.length; l++) {
+    if (!filtersOf.isSavedLine(lines[l])) continue;
+    let above = l - 1;
+    while (above >= 0 && /^\s*\.\.\./.test(lines[above])) above--;
+    const block = above >= 0 ? table.blockAt(lines, above) : null;
+    const conds = filtersOf.parseSaved(lines[l]);
+    if (!block || !conds || table.headerIndex(block) === -1) continue;
+    const name = table.cleanName(block.rows[table.headerIndex(block)].cells[0] || "");
+    // the name column is written by the Concept's name
+    for (const c of conds) if (c.col === name.toLowerCase()) c.col = "";
+    return { name, conds };
+  }
+  return null;
+}
+
+// Keep the open file's filter the one its text holds: called whenever the
+// text is read again. A filter applied here and not yet written stands.
+function syncSavedFilter(doc) {
+  const key = doc.uri.toString();
+  const now = filters.get(key);
+  const held = savedFilterIn(doc);
+  const same = (a, b) => !!a && !!b && a.name.toLowerCase() === b.name.toLowerCase() && filtersOf.describe(a) === filtersOf.describe(b);
+  if (held && same(held, now)) { now.saved = true; return; }
+  if (!held && !(now && now.saved)) return;
+  const before = now ? now.starts || [] : [];
+  if (held) filters.set(key, { name: held.name, conds: held.conds, starts: [], saved: true });
+  else filters.delete(key);
+  const editor = vscode.window.visibleTextEditors.find((e) => e.document === doc);
+  if (editor) refold(editor, before).catch(() => { /* the folds follow on the next reading */ });
+  else updateFilterStatus();
+}
+
+// Ctrl+Shift+L on a table cell: the column's list, and the rows it leaves.
+async function filterTable(editor) {
+  const doc = editor.document;
+  const lines = doc.getText().split(/\r?\n/);
+  const key = doc.uri.toString();
+  const was = filters.get(key);
+  const at = filterColumnAt(doc, lines, editor.selection.active, was);
+  if (!at) return;
+  // on the header (or a divider): every row again
+  if (at.onHeader) return clearFilter(editor);
+  let filter = was && was.name.toLowerCase() === at.name.toLowerCase() ? was : null;
+  const cond = filter ? filter.conds.find((c) => c.col === at.colKey) : null;
+  // with no list to open, pressed on a cell the filter already holds to: every row again
+  if (!vscode.window.createQuickPick && cond && cond.values.some((v) => v.toLowerCase() === at.value.toLowerCase())) return clearFilter(editor);
+  const picked = await pickFilter(at, cond);
+  if (!picked) return;
+  // every value ticked is no condition on the values
+  const everyValue = at.tallies.length > 0 && at.tallies.every((t) => picked.values.some((v) => v.toLowerCase() === t.value.toLowerCase()));
+  const next = { col: at.colKey, label: at.label, values: everyValue ? [] : picked.values, tests: picked.tests };
+  const conds = [...(filter ? filter.conds.filter((c) => c.col !== at.colKey) : []), ...(next.values.length || next.tests.length ? [next] : [])];
+  if (!conds.length) return clearFilter(editor);
   const before = was ? was.starts || [] : [];
-  filter = { name, conds: [...(filter ? filter.conds.filter((c) => c.col !== colKey) : []), { col: colKey, label, value }], starts: [] };
+  filter = { name: at.name, conds, starts: [], saved: false };
   filters.set(key, filter);
+  await saveFilter(editor, at.block, filter);
   await refold(editor, before);
 }
 
 async function clearFilter(editor) {
   editor = editor || vscode.window.activeTextEditor;
   if (!editor) return;
-  const filter = filters.get(editor.document.uri.toString());
+  const key = editor.document.uri.toString();
+  const filter = filters.get(key);
   if (!filter) return updateFilterStatus();
-  filters.delete(editor.document.uri.toString());
+  filters.delete(key);
+  const lines = editor.document.getText().split(/\r?\n/);
+  const f = filteredTable(lines, filter);
+  if (f) await saveFilter(editor, f.block, null);
   await refold(editor, filter.starts || []);
 }
 
@@ -6963,91 +8269,229 @@ function columnProfileHover(doc, position) {
 
 // --- copy, cut and paste over cells ------------------------------------------------
 // A rectangle copied is its values as tab-separated rows, a spreadsheet's own
-// shape, so it pastes into Excel cell for cell; the formulas stay behind, as a
-// value is what a spreadsheet would read in their place. A paste of rows or of
-// tab-separated cells into a table fills its cells from the cursor's, growing
-// rows but never columns (a column needs a name): what arrives is data, so a
-// leading '=' is written as data and a pipe bends to '¦', as from a CSV.
-async function copyRange(editor, cut) {
-  const st = validRange(editor);
-  if (!st) return vscode.commands.executeCommand(cut ? "editor.action.clipboardCutAction" : "editor.action.clipboardCopyAction");
+// shape, so it pastes into Excel cell for cell. The cells as written are kept
+// beside it (cellClip): pasted back here, that same copy brings its formulas
+// along, each without the value it had where it stood, as a fill carries one.
+// Anything else pasted into a table — rows from a spreadsheet — is data: a
+// leading '=' is written as data and a pipe bends to '¦', as from a CSV. A
+// paste fills its cells from the cursor's, growing rows but never columns (a
+// column needs a name); over a rectangle larger than what was copied it fills
+// the rectangle, as a spreadsheet's does.
+let cellClip = null; // { text, rows: [[cell text as written]] }: the last copy made from cells
+const clipText = (t) => String(t || "").replace(/\r\n/g, "\n").replace(/\n+$/, "");
+const copyMarks = new WeakMap(); // editor -> true while a dashed border marks what was copied
+function clearCopyMarks(editor) {
+  if (!editor || !copyMarks.has(editor)) return;
+  copyMarks.delete(editor);
+  if (copyDecoration && editor.setDecorations) editor.setDecorations(copyDecoration, []);
+  updateTableContext();
+}
+function markCopied(editor, grid, rect) {
+  if (!copyDecoration || !editor.setDecorations) return;
+  editor.setDecorations(copyDecoration, cells.rectExtents(grid, rect, onScreen(editor))
+    .map((e) => new vscode.Range(e.line, e.start, e.line, e.end)));
+  copyMarks.set(editor, true);
+  updateTableContext();
+}
+
+// The rectangle a key takes: the one the range keys made, or — a drag, a
+// Shift+click — the cells between a selection's two ends in one table. Whole
+// lines selected are lines, and stay the editor's own. { grid, rect, block }.
+function cellRect(editor, lines) {
   const doc = editor.document;
-  const lines = doc.getText().split(/\r?\n/);
-  let grid, block = null;
-  if (st.kind === "table") {
-    block = table.blockAt(lines, st.at);
-    if (!block) return;
-    grid = cells.tableGrid(lines, block, hiddenLines(doc, lines, block));
-  } else {
-    const here = gridAtCursor(editor, lines);
-    if (!here) return;
-    grid = here.grid;
+  const st = validRange(editor);
+  if (manyCells(st)) {
+    const grid = rangeGrid(editor, st);
+    return grid ? { grid, rect: cells.rectOf(st.state.anchor, st.state.active), block: st.kind === "table" ? grid.block : null } : null;
   }
-  const rect = cells.rectOf(st.state.anchor, st.state.active);
-  const text = cells.rectTexts(grid, rect)
-    .map((row) => row.map((t) => cells.valueOf(t).replace(/¦/g, "|").replace(new RegExp(table.LINE_BREAK, "g"), " ")).join("\t"))
-    .join(os.EOL);
-  if (vscode.env && vscode.env.clipboard) await vscode.env.clipboard.writeText(text);
-  if (!cut) return;
+  const sels = editor.selections && editor.selections.length ? editor.selections : [editor.selection];
+  if (sels.length !== 1 || !sels[0] || sels[0].isEmpty) return null;
+  const sel = sels[0];
+  if (!rowAt(doc, sel.anchor.line) || !rowAt(doc, sel.active.line)) return null;
+  const block = table.blockAt(lines, sel.active.line);
+  if (!block || table.headerIndex(block) === -1 || sel.anchor.line < block.start || sel.anchor.line > block.end) return null;
+  if (sel.start.character === 0 && (sel.end.character === 0 || sel.end.character >= lines[sel.end.line].length)) return null;
+  const grid = cells.tableGrid(lines, block, hiddenLines(doc, lines, block));
+  const a = grid.at(sel.anchor.line, sel.anchor.character), b = grid.at(sel.active.line, sel.active.character);
+  if (!a || !b || cells.sameCell(a, b)) return null;
+  return { grid, rect: cells.rectOf(a, b), block };
+}
+
+// One cell copied while it is highlighted: the clipboard takes what is selected,
+// as always, and the cell as written is kept for a paste over a range of cells.
+function rememberCell(editor) {
+  cellClip = null;
+  const doc = editor.document;
+  const sels = editor.selections && editor.selections.length ? editor.selections : [editor.selection];
+  if (sels.length !== 1 || !sels[0] || sels[0].isEmpty || sels[0].start.line !== sels[0].end.line) return;
+  const s = sels[0], line = s.start.line;
+  if (line >= doc.lineCount || !rowAt(doc, line)) return;
+  const text = doc.lineAt(line).text;
+  const col = table.colAt(text, s.start.character);
+  const span = cells.rowCellSpan(text, col);
+  if (col === 0 || !span || !cells.isWhole(span, s.start.character, s.end.character)) return;
+  const cell = table.cells(text)[col];
+  cellClip = { text: clipText(text.slice(s.start.character, s.end.character)), rows: [[cell ? cell.text : ""]] };
+}
+
+// Empty every cell of a rectangle: a table's values (its header and its names
+// stay), or in free text the value lines, since an empty cell there is no line.
+async function emptyCells(editor, lines, found) {
+  const { grid, rect, block } = found;
   if (block) {
     table.padRows(block);
-    for (let r = rect.top; r <= rect.bottom; r++) {
+    for (let r = Math.max(rect.top, grid.header ? 1 : 0); r <= rect.bottom; r++) {
       const row = block.rows[grid.lineOf(r) - block.start];
       for (let c = Math.max(1, rect.left); c <= rect.right; c++) row.cells[c] = "";
     }
-    const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
-    await editor.edit((b) => b.replace(new vscode.Range(block.start, 0, block.end, lines[block.end].length), table.render(block).join(eol)));
-    landCell(editor, grid.lineOf(rect.top), Math.max(1, rect.left));
-  } else {
-    await editor.edit((b) => { for (const s of editor.selections) b.replace(s, ""); });
+    await redrawBlock(editor, lines, block, table.render(block));
+    return;
   }
+  const gone = new Set();
+  for (let r = rect.top; r <= rect.bottom; r++) {
+    for (let c = Math.max(1, rect.left); c <= rect.right; c++) {
+      const s = grid.span(r, c);
+      if (s) gone.add(s.line);
+    }
+  }
+  if (!gone.size) return;
+  const next = lines.filter((_, i) => !gone.has(i));
+  const edits = recalc.minimalEdits(lines, next)
+    .sort((a, b) => (b.fromLine - a.fromLine) || (b.fromCh - a.fromCh));
+  await editor.edit((b) => { for (const e of edits) b.replace(new vscode.Range(e.fromLine, e.fromCh, e.toLine, e.toCh), e.text); });
+}
+
+async function copyRange(editor, cut) {
+  const doc = editor.document;
+  const lines = doc.getText().split(/\r?\n/);
+  const found = cellRect(editor, lines);
+  if (!found) {
+    rememberCell(editor);
+    clearCopyMarks(editor);
+    return vscode.commands.executeCommand(cut ? "editor.action.clipboardCutAction" : "editor.action.clipboardCopyAction");
+  }
+  const { grid, rect, block } = found;
+  const raw = cells.rectTexts(grid, rect);
+  const text = raw
+    .map((row) => row.map((t) => cells.valueOf(t).replace(/¦/g, "|").replace(new RegExp(table.LINE_BREAK, "g"), " ")).join("\t"))
+    .join(os.EOL);
+  if (vscode.env && vscode.env.clipboard) await vscode.env.clipboard.writeText(text);
+  cellClip = { text: clipText(text), rows: raw };
+  clearCopyMarks(editor);
+  if (!cut) { markCopied(editor, grid, rect); return; }
+  await emptyCells(editor, lines, found);
+  if (block) landCell(editor, grid.lineOf(Math.max(rect.top, 1)), Math.max(1, rect.left));
+}
+
+// Delete over a rectangle of cells empties them, and leaves them selected.
+async function clearRange(editor) {
+  const doc = editor.document;
+  const lines = doc.getText().split(/\r?\n/);
+  const st = validRange(editor);
+  const found = manyCells(st) ? cellRect(editor, lines) : null;
+  if (!found) return vscode.commands.executeCommand("deleteRight");
+  await emptyCells(editor, lines, found);
+  if (found.block) {
+    const now = doc.getText().split(/\r?\n/);
+    const again = table.blockAt(now, found.block.start);
+    if (again) applyRange(editor, cells.tableGrid(now, again, hiddenLines(doc, now, again)), st.state, "table", again.start);
+  }
+}
+
+// Ctrl+Enter over a rectangle fills it with what the active cell says, as a
+// spreadsheet's does: type into the active cell, and the rest take it. A
+// formula goes alone, its value in each cell the next calculation's to write.
+async function fillRange(editor) {
+  const st = validRange(editor);
+  if (!manyCells(st) || st.kind !== "table") return undefined;
+  const doc = editor.document;
+  const lines = doc.getText().split(/\r?\n/);
+  const block = table.blockAt(lines, st.at);
+  if (!block) return undefined;
+  const grid = cells.tableGrid(lines, block, hiddenLines(doc, lines, block));
+  const rect = cells.rectOf(st.state.anchor, st.state.active);
+  const { active } = st.state;
+  const said = String(grid.text(active.r, active.c) || "").trim();
+  table.padRows(block);
+  for (let r = Math.max(rect.top, 1); r <= rect.bottom; r++) {
+    const row = block.rows[grid.lineOf(r) - block.start];
+    for (let c = Math.max(1, rect.left); c <= rect.right; c++) {
+      if (r === active.r && c === active.c) continue;
+      row.cells[c] = table.carried(said);
+    }
+  }
+  await redrawBlock(editor, lines, block, table.render(block));
+  const now = doc.getText().split(/\r?\n/);
+  const again = table.blockAt(now, block.start);
+  if (again) applyRange(editor, cells.tableGrid(now, again, hiddenLines(doc, now, again)), st.state, "table", again.start);
+  return true;
 }
 
 async function pasteCells(editor) {
   const clip = vscode.env && vscode.env.clipboard ? await vscode.env.clipboard.readText() : "";
   const text = String(clip || "").replace(/(\r?\n)+$/, "");
-  if (!/[\t\r\n]/.test(text)) return vscode.commands.executeCommand("editor.action.clipboardPasteAction");
-  const rows = text.split(/\r?\n/).map((l) => l.split("\t"));
-  // one line for each of several cursors is VS Code's own spread
-  if (editor.selections.length > 1 && rows.length === editor.selections.length && rows.every((r) => r.length === 1)) {
-    return vscode.commands.executeCommand("editor.action.clipboardPasteAction");
-  }
+  const own = cellClip && cellClip.text === clipText(text) ? cellClip : null;
+  const native = () => vscode.commands.executeCommand("editor.action.clipboardPasteAction");
   const doc = editor.document;
+  const st = validRange(editor);
+  const ranged = manyCells(st) && st.kind === "table";
+  const single = own ? own.rows.length === 1 && own.rows[0].length === 1 : !/[\t\r\n]/.test(text);
+  // one piece of text into one cell is the editor's own paste
+  if (single && !ranged) return native();
+  const sels = editor.selections && editor.selections.length ? editor.selections : [editor.selection];
+  // what arrives: the cells as written when the copy was made here, else the
+  // clipboard's rows as data
+  const source = own
+    ? own.rows.map((row) => row.map((t) => ({ raw: String(t || "") })))
+    : text.split(/\r?\n/).map((l) => l.split("\t").map((t) => ({ data: t })));
+  // one line for each of several cursors is VS Code's own spread
+  if (!own && sels.length > 1 && source.length === sels.length && source.every((r) => r.length === 1)) return native();
   const lines = doc.getText().split(/\r?\n/);
   const block = table.blockAt(lines, editor.selection.active.line);
-  if (!block || table.headerIndex(block) === -1) return vscode.commands.executeCommand("editor.action.clipboardPasteAction");
-  const grid = cells.tableGrid(lines, block);
-  const st = validRange(editor);
+  if (!block || table.headerIndex(block) === -1) return native();
+  const hidden = hiddenLines(doc, lines, block);
+  const grid = cells.tableGrid(lines, block, hidden);
+  const rect = ranged && st.at === block.start ? cells.rectOf(st.state.anchor, st.state.active) : null;
   const pos = editor.selection.active;
-  const start = st && st.kind === "table" && st.at === block.start
-    ? { r: cells.rectOf(st.state.anchor, st.state.active).top, c: cells.rectOf(st.state.anchor, st.state.active).left }
-    : grid.at(pos.line, pos.character);
-  if (!start) return;
+  const start = rect ? { r: rect.top, c: rect.left } : grid.at(pos.line, pos.character);
+  if (!start) return undefined;
+  let rows = source;
+  if (rect) {
+    // a rectangle that what was copied fits into a whole number of times is
+    // filled with it: one cell into all of them, a row down every row
+    const h = rect.bottom - rect.top + 1, w = rect.right - rect.left + 1;
+    const sh = source.length, sw = Math.max(...source.map((r) => r.length));
+    if (h % sh === 0 && w % sw === 0 && (h > sh || w > sw)) {
+      rows = Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => source[i % sh][j % sw] || { data: "" }));
+    }
+  }
   const width = Math.max(...rows.map((r) => r.length));
   if (start.c + width > grid.cols) {
     vscode.window.setStatusBarMessage(`AOT: the paste is ${width} cells wide, and from here the table has room for ${grid.cols - start.c} — add columns for the rest first`, 6000);
-    return;
+    return undefined;
   }
+  const written = (cell, c) => {
+    if (cell.raw !== undefined) return c === 0 ? table.rowName(cells.valueOf(cell.raw)) : table.carried(cell.raw);
+    const v = String(cell.data).trim().replace(/\|/g, "¦");
+    return c === 0 ? table.rowName(v) : table.writtenValue(v);
+  };
   table.padRows(block);
   for (let k = 0; k < rows.length; k++) {
     const r = start.r + k;
     let row;
     if (r < grid.rows) row = block.rows[grid.lineOf(r) - block.start];
     else { row = { sep: false, cells: Array.from({ length: grid.cols }, () => "") }; block.rows.push(row); }
-    rows[k].forEach((t, j) => {
-      const c = start.c + j;
-      const v = String(t).trim().replace(/\|/g, "¦");
-      row.cells[c] = c === 0 ? table.rowName(v) : table.writtenValue(v);
-    });
+    rows[k].forEach((cell, j) => { row.cells[start.c + j] = written(cell, start.c + j); });
   }
-  const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
-  await editor.edit((b) => b.replace(new vscode.Range(block.start, 0, block.end, lines[block.end].length), table.render(block).join(eol)));
+  clearCopyMarks(editor);
+  await redrawBlock(editor, lines, block, table.render(block));
   const now = doc.getText().split(/\r?\n/);
   const again = table.blockAt(now, block.start);
   if (again) {
-    const g = cells.tableGrid(now, again);
-    applyRange(editor, g, { anchor: start, active: { r: start.r + rows.length - 1, c: start.c + width - 1 } }, "table", again.start);
+    const g = cells.tableGrid(now, again, hiddenLines(doc, now, again));
+    applyRange(editor, g, { anchor: start, active: { r: Math.min(start.r + rows.length - 1, g.rows - 1), c: start.c + width - 1 } }, "table", again.start);
   }
+  return true;
 }
 
 // --- Ctrl+Plus and Ctrl+Minus: insert and delete, as a spreadsheet does --------
@@ -7067,7 +8511,8 @@ async function insertOrDeleteCells(editor, del) {
   if (!rowAt(doc, line)) {
     const choice = await pick(["Entire row", "Entire column"]);
     if (!choice) return;
-    const id = choice === "Entire row" ? (del ? "aot.table.deleteRow" : "aot.table.insertRow") : (del ? "aot.table.deleteColumn" : "aot.table.insertColumn");
+    // a spreadsheet's insert puts the new row above the cursor's
+    const id = choice === "Entire row" ? (del ? "aot.table.deleteRow" : "aot.table.insertRowAbove") : (del ? "aot.table.deleteColumn" : "aot.table.insertColumn");
     return runLineOp(editor, id);
   }
   const block = table.blockAt(lines, line);
@@ -7101,8 +8546,7 @@ async function insertOrDeleteCells(editor, del) {
     vscode.window.setStatusBarMessage(`AOT: nothing moved — ${target.refused}`, 5000);
     return;
   }
-  const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
-  await editor.edit((e) => e.replace(new vscode.Range(block.start, 0, block.end, lines[block.end].length), table.render(block).join(eol)));
+  await redrawBlock(editor, lines, block, table.render(block));
   landCell(editor, block.start + target.row, target.col);
 }
 
@@ -7200,6 +8644,11 @@ const OWN_KEY = {
   "aot.table.selectToFirstCell": "cursorTopSelect",
   "aot.table.selectToLastCell": "cursorBottomSelect",
   "aot.table.selectTable": "editor.action.selectAll",
+  "aot.table.cellUp": "cursorUp",
+  "aot.table.cellDown": "cursorDown",
+  "aot.table.cellLeft": "cursorLeft",
+  "aot.table.cellRight": "cursorRight",
+  "aot.table.rowStart": "cursorHome",
 };
 const ownKey = (id) => (OWN_KEY[id] ? vscode.commands.executeCommand(OWN_KEY[id]) : undefined);
 
@@ -7364,6 +8813,12 @@ const tableMoves = {
   "aot.table.extendDown": (e) => selectRange(e, 1, 0, false),
   "aot.table.extendLeft": (e) => selectRange(e, 0, -1, false),
   "aot.table.extendRight": (e) => selectRange(e, 0, 1, false),
+  // the plain arrows over a table's cells, and Home to the row's name
+  "aot.table.cellUp": (e) => stepCell(e, -1, 0),
+  "aot.table.cellDown": (e) => stepCell(e, 1, 0),
+  "aot.table.cellLeft": (e) => stepCell(e, 0, -1),
+  "aot.table.cellRight": (e) => stepCell(e, 0, 1),
+  "aot.table.rowStart": rowStart,
 };
 
 // Ctrl+; / Ctrl+Shift+;: today's date, or the time now, at every cursor.
@@ -7434,7 +8889,7 @@ function updateTableContext() {
   // in one with nothing in it — or a rectangle is. Ctrl+←/→ travel the cells
   // only then, and step a word while a caret edits the text; Shift+arrow grows
   // a rectangle then, in a table, and selects text otherwise.
-  const cellRange = ok && !!validRange(editor) && editor.selections.length > 1;
+  const cellRange = ok && manyCells(validRange(editor));
   let cellSelected = cellRange;
   if (!cellSelected && inGrid && (editor.selections || [editor.selection]).length === 1) {
     const sel = editor.selection;
@@ -7448,6 +8903,10 @@ function updateTableContext() {
   vscode.commands.executeCommand("setContext", "aot.inColumn", inColumn);
   vscode.commands.executeCommand("setContext", "aot.cellSelected", cellSelected);
   vscode.commands.executeCommand("setContext", "aot.cellRange", cellRange);
+  // aot.cellEditing: a cell that was highlighted is being typed in, so Escape
+  // can put it back. aot.copyMarks: a dashed border still marks what was copied.
+  vscode.commands.executeCommand("setContext", "aot.cellEditing", ok && cellEdits.has(editor));
+  vscode.commands.executeCommand("setContext", "aot.copyMarks", ok && copyMarks.has(editor));
 }
 
 // --- the status bar's numbers ---------------------------------------------------
@@ -7497,11 +8956,12 @@ function selectedTexts(editor) {
 }
 // AutoSum (Alt+=) and AOT Table: Summarise Column: a statistic of each
 // selected column — or of the cursor's — written as a value under the
-// Concept, `total price: =@Order@price.sum()`, which the file then calculates
-// like any formula. A line already saying so is gone to, not written twice.
+// Concept, `total price: =sum(@price)` — on a line the Concept owns, a
+// column's name is the whole column — which the file then calculates like
+// any formula. A line already saying so is gone to, not written twice.
 const STATS = [
   { label: "Sum", word: "total", fn: "sum" },
-  { label: "Average", word: "average", fn: "mean" },
+  { label: "Average", word: "average", fn: "average" },
   { label: "Count", word: "count", fn: "count" },
   { label: "Min", word: "min", fn: "min" },
   { label: "Max", word: "max", fn: "max" },
@@ -7554,7 +9014,7 @@ async function summarise(editor, statLabel) {
     return;
   }
   const indent = (lines[concept.line - 1].match(/^ */)[0] || "") + " ".repeat(INDENT);
-  const wanted = names.map((n) => ({ key: `${stat.word} ${n}`, text: `${indent}${stat.word} ${n}: =@${concept.name}@${n}.${stat.fn}()` }));
+  const wanted = names.map((n) => ({ key: `${stat.word} ${n}`, text: `${indent}${stat.word} ${n}: =${stat.fn}(@${n})` }));
   const have = (key) => concept.children.find((c) => (c.kind === KIND.DEFAULT || c.kind === KIND.ATTRIBUTE) && c.name.toLowerCase() === key.toLowerCase());
   const fresh = wanted.filter((w) => !have(w.key));
   const lastLine = derive.lastLineOf(concept); // 1-based
@@ -7991,6 +9451,17 @@ function activate(context) {
   // one that is
   decorationTypes.stale = vscode.window.createTextEditorDecorationType({ opacity: "0.55" });
   decorationTypes.pyLink = vscode.window.createTextEditorDecorationType({ textDecoration: "underline" });
+  // a rectangle of cells: the highlight behind the cells that are not the
+  // active one (which the editor's own selection shows), and the dashed
+  // border on what was copied
+  rangeDecoration = vscode.window.createTextEditorDecorationType({
+    backgroundColor: new vscode.ThemeColor("editor.inactiveSelectionBackground"),
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  });
+  copyDecoration = vscode.window.createTextEditorDecorationType({
+    borderStyle: "dashed", borderWidth: "1px", borderColor: new vscode.ThemeColor("focusBorder"),
+  });
+  context.subscriptions.push(rangeDecoration, copyDecoration);
   // the F2 nudge's ghost text, in the editor's native ghost-text colour
   renameHintType = vscode.window.createTextEditorDecorationType({
     after: { color: new vscode.ThemeColor("editorGhostText.foreground"), margin: "0 0 0 2em" },
@@ -8110,10 +9581,17 @@ function activate(context) {
       // a change leaving the document clean is the file as it stands on disk:
       // a reload of what another tool wrote, or an undo back to the save
       if (event.document.languageId === "aot" && event.document.isDirty === false && event.contentChanges.length) rememberDiskCode(event.document);
-      trackCalc(event); // typing waits for its cell to be left; anything else calculates
-      trackTypedRename(event); // a declared name typed over is a rename in progress
-      maybeScaffold(event); // a first '|' on an empty line grows a skeleton
-      trackEdits(event); // a burst's new findings elsewhere wait (hold.js)
+      if (event.document.languageId === "aot") {
+        guarded("on edit: cell edit", editBegan)(event); // typing over a highlighted cell edits it, and Escape can undo that
+        guarded("on edit: cell range", rangeEdited)(event); // an edit outside the active cell ends a rectangle of cells
+      }
+      // each step guarded on its own: one that throws stops none of the others
+      const step = (name, fn) => guarded(`on edit: ${name}`, fn)(event);
+      step("calculation", trackCalc); // typing waits for its cell to be left; anything else calculates
+      step("rename by typing", trackTypedRename); // a declared name typed over is a rename in progress
+      step("new table", maybeScaffold); // a first '|' on an empty line grows a skeleton
+      step("held findings", trackEdits); // a burst's new findings elsewhere wait (hold.js)
+      step("alignment", alignTyped); // a row typed in is drawn again, so its dividers stand still
       refreshSoon(event.document);
     }),
     vscode.workspace.onDidCloseTextDocument((doc) => {
@@ -8132,6 +9610,9 @@ function activate(context) {
       filters.delete(doc.uri.toString());
       diskCode.delete(fileKey(doc.fileName || ""));
       parsedByDoc.delete(doc.uri.toString());
+      readByDoc.delete(doc.uri.toString());
+      tableSpans.delete(doc.uri.toString());
+      outOfLine.delete(doc.uri.toString());
       registryByDoc.delete(doc.uri.toString());
       // its Python session goes with it, and its place in the calculation
       pyStop(doc.uri.toString(), "closed");
@@ -8155,25 +9636,33 @@ function activate(context) {
     }),
     // the short form is drawn for what is on screen, and just past it
     ...(vscode.window.onDidChangeTextEditorVisibleRanges
-      ? [vscode.window.onDidChangeTextEditorVisibleRanges((event) => paintShortNumbers(event.textEditor, decorationTypes))] : []),
+      ? [vscode.window.onDidChangeTextEditorVisibleRanges((event) => {
+        paintShortNumbers(event.textEditor, decorationTypes);
+        paintRange(event.textEditor); // a rectangle of cells is drawn for the rows on screen
+      })] : []),
     // leaving the window for another program commits, as leaving a cell does
-    vscode.window.onDidChangeWindowState((state) => { if (!state.focused) commitWaiting(); }),
-    vscode.languages.registerDefinitionProvider({ language: "aot" }, definitionProvider),
+    // and coming back to it is the moment to look for files that went away
+    // while another program had the window
+    vscode.window.onDidChangeWindowState((state) => {
+      if (!state.focused) commitWaiting();
+      else Promise.resolve(sweepIndex()).catch(() => {});
+    }),
+    vscode.languages.registerDefinitionProvider({ language: "aot" }, guardedProvider("definition", definitionProvider)),
     // hovering a Concept (or a crosslink to one) lists its dependency chains;
     // an Example (or a crosslink to one) shows its details and usages
-    vscode.languages.registerHoverProvider({ language: "aot" }, hoverProvider),
+    vscode.languages.registerHoverProvider({ language: "aot" }, guardedProvider("hover", hoverProvider)),
     // Shift+F12 lists a Concept's or Example's declaration and usages
-    vscode.languages.registerReferenceProvider({ language: "aot" }, referenceProvider),
+    vscode.languages.registerReferenceProvider({ language: "aot" }, guardedProvider("references", referenceProvider)),
     // F2 renames a Concept, Example or attribute everywhere: declaration,
     // crosslinks, and every formula reference that resolves to it
     vscode.languages.registerRenameProvider({ language: "aot" }, renameProvider),
     // dependency chains in small print at the end of crosslinked lines
-    vscode.languages.registerInlayHintsProvider({ language: "aot" }, inlayProvider),
+    vscode.languages.registerInlayHintsProvider({ language: "aot" }, guardedProvider("inlay", inlayProvider)),
     // typing '@' in a formula suggests the columns and Examples to reference
-    vscode.languages.registerCompletionItemProvider({ language: "aot" }, referenceCompletion, "@"),
+    vscode.languages.registerCompletionItemProvider({ language: "aot" }, guardedProvider("reference completion", referenceCompletion), "@"),
     // the values an attribute's Concept vouches for, live and archived —
     // '|' also triggers it, so entering a fresh table cell pops the list
-    vscode.languages.registerCompletionItemProvider({ language: "aot" }, valueCompletion, "|"),
+    vscode.languages.registerCompletionItemProvider({ language: "aot" }, guardedProvider("value completion", valueCompletion), "|", " "),
     // URLs and file-path values are Ctrl+clickable — a URL opens externally
     // (hover fetches its metadata), a file opens in the editor. A file cited
     // by an outside path opens its aot.files copy when one of its name is
@@ -8215,7 +9704,7 @@ function activate(context) {
       },
     }),
     // the Quick Fix that accepts a hinted word into aot.acceptedWords
-    vscode.languages.registerCodeActionsProvider({ language: "aot" }, codeActionProvider, {
+    vscode.languages.registerCodeActionsProvider({ language: "aot" }, guardedProvider("code actions", codeActionProvider), {
       providedCodeActionKinds: [vscode.CodeActionKind.QuickFix, vscode.CodeActionKind.RefactorRewrite],
     }),
     vscode.commands.registerCommand("aot.acceptWord", acceptWord),
@@ -8244,6 +9733,7 @@ function activate(context) {
     // every open document so the findings track it immediately
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration("aot")) return;
+      calcEpoch++; // what was read under the old settings is read again
       // a session holds the interpreter and the guards it started with; the
       // next run starts one under the settings as they are now
       if (event.affectsConfiguration("aot.python") || event.affectsConfiguration("aot.uv")) {
@@ -8274,12 +9764,12 @@ function activate(context) {
     }),
     // table cells coloured by their parsed kind, as their line forms are —
     // and in a long file, the lines on screen first
-    vscode.languages.registerDocumentSemanticTokensProvider({ language: "aot" }, semanticProvider, semanticLegend),
+    vscode.languages.registerDocumentSemanticTokensProvider({ language: "aot" }, guardedProvider("colours", semanticProvider), semanticLegend),
     ...(vscode.languages.registerDocumentRangeSemanticTokensProvider
-      ? [vscode.languages.registerDocumentRangeSemanticTokensProvider({ language: "aot" }, semanticRangeProvider, semanticLegend)] : []),
+      ? [vscode.languages.registerDocumentRangeSemanticTokensProvider({ language: "aot" }, guardedProvider("colours on screen", semanticRangeProvider), semanticLegend)] : []),
     // the tree as symbols: breadcrumbs, the Outline view, and sticky scroll —
     // which is what pins a table's header line while you scroll its rows
-    vscode.languages.registerDocumentSymbolProvider({ language: "aot" }, symbolProvider),
+    vscode.languages.registerDocumentSymbolProvider({ language: "aot" }, guardedProvider("outline", symbolProvider)),
     // the org table editor's commands and its aot.inTable keybinding gate
     ...Object.entries(tableOps).map(([id, op]) =>
       vscode.commands.registerTextEditorCommand(id, (editor) => {
@@ -8317,6 +9807,12 @@ function activate(context) {
     vscode.commands.registerTextEditorCommand("aot.table.copyRange", (editor) => copyRange(editor, false)),
     vscode.commands.registerTextEditorCommand("aot.table.cutRange", (editor) => copyRange(editor, true)),
     vscode.commands.registerTextEditorCommand("aot.table.paste", pasteCells),
+    // Delete empties a rectangle, Ctrl+Enter fills it with the active cell
+    vscode.commands.registerTextEditorCommand("aot.table.clearRange", clearRange),
+    vscode.commands.registerTextEditorCommand("aot.table.fillRange", fillRange),
+    // F2 edits the highlighted cell, Escape puts it back
+    vscode.commands.registerTextEditorCommand("aot.table.editCell", editCell),
+    vscode.commands.registerTextEditorCommand("aot.table.escape", escapeCell),
     // Ctrl+Plus and Ctrl+Minus: insert and delete cells, rows and columns
     vscode.commands.registerTextEditorCommand("aot.table.insertCells", (editor) => insertOrDeleteCells(editor, false)),
     vscode.commands.registerTextEditorCommand("aot.table.deleteCells", (editor) => insertOrDeleteCells(editor, true)),
@@ -8327,7 +9823,7 @@ function activate(context) {
     // a long table folds to its header, a divider's group to its divider —
     // and a filter is folds: Ctrl+Shift+L shows the rows holding a cell's value
     ...(vscode.languages.registerFoldingRangeProvider
-      ? [vscode.languages.registerFoldingRangeProvider({ language: "aot" }, foldingProvider)] : []),
+      ? [vscode.languages.registerFoldingRangeProvider({ language: "aot" }, guardedProvider("folding", foldingProvider))] : []),
     vscode.commands.registerTextEditorCommand("aot.table.filter", filterTable),
     vscode.commands.registerCommand("aot.table.clearFilter", () => clearFilter()),
     vscode.commands.registerCommand("aot.table.summarise", (statLabel) => {
@@ -8351,21 +9847,43 @@ function activate(context) {
     vscode.commands.registerCommand("aot.createPythonFunction", createPythonFunction),
     vscode.commands.registerCommand("aot.movePythonToSidecar", movePythonToSidecar),
     // inside Python: the sidecar's functions after '=', a table's columns after '@Name.'
-    vscode.languages.registerCompletionItemProvider({ language: "aot" }, pythonCompletion, "=", "."),
+    vscode.languages.registerCompletionItemProvider({ language: "aot" }, guardedProvider("formula completion", pythonCompletion), "=", "."),
     // Ctrl+Alt+T: the Concept at the cursor as a table, and back as lines
     vscode.commands.registerTextEditorCommand("aot.toggleTableForm", toggleTableForm),
-    vscode.window.onDidChangeTextEditorSelection((event) => {
+    vscode.window.onDidChangeTextEditorSelection(guarded("on cursor move", (event) => {
       // a click on a value or a name selects the cell (Ready); a second click
       // in it leaves the caret (Edit)
       const kinds = vscode.TextEditorSelectionChangeKind;
       if (event && event.textEditor) {
         if (kinds && event.kind === kinds.Mouse) clickSelects(event.textEditor, event.selections || [event.textEditor.selection]);
         else forgetClick(event.textEditor);
+        // a selection that left the active cell ends a rectangle, and one that
+        // left the cell being edited ends the edit
+        syncRange(event.textEditor);
+        syncEdit(event.textEditor);
+        // and one that left a cell too wide for its column has the table drawn
+        alignLeftCell(event.textEditor);
       }
       updateTableContext();
-      updateCellStatus();
-      updateRangeStatus();
       const doc = event && event.textEditor && event.textEditor.document;
+      // What only draws — the cell's address, the selection's sum, the short
+      // numbers, the rename nudge — is drawn at once in a file of ordinary
+      // length. In a long one it waits until the cursor has rested a moment:
+      // a cursor move is every keystroke, and each of these reads the table.
+      const long = !!doc && doc.lineCount > LONG_FILE;
+      const draw = () => {
+        updateCellStatus();
+        updateRangeStatus();
+        if (!doc || doc.languageId !== "aot") return;
+        // the cell the cursor stands in shows every digit; the one it left, the short form
+        paintShortNumbers(event.textEditor, decorationTypes);
+        // standing in a used name shows the F2 nudge; leaving it clears it
+        renameHint(event.textEditor);
+      };
+      if (long) {
+        clearTimeout(cursorRest);
+        cursorRest = setTimeout(() => { try { draw(); } catch { /* drawn again on the next move */ } }, CURSOR_REST_MS);
+      } else draw();
       if (!doc || doc.languageId !== "aot") return;
       // leaving what is being edited ends the burst: what waited shows
       const state = holdState.get(doc.uri.toString());
@@ -8382,11 +9900,7 @@ function activate(context) {
       // leaving a cell that was typed in calculates
       const calc = calcSchedulers.get(doc.uri.toString());
       if (calc) calc.scheduler.moved(cursorsOf(event.textEditor));
-      // the cell the cursor stands in shows every digit; the one it left, the short form
-      paintShortNumbers(event.textEditor, decorationTypes);
-      // standing in a used name shows the F2 nudge; leaving it clears it
-      renameHint(event.textEditor);
-    }),
+    })),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       updateTableContext();
       updateFilterStatus();
@@ -8456,6 +9970,7 @@ function activate(context) {
       // value that names it may be stale now
       if (/\.py$/i.test(doc.fileName || "")) {
         const after = () => {
+          calcEpoch++;
           relintAll();
           commitVisible("code");
         };
@@ -8496,6 +10011,7 @@ function activate(context) {
   const parkWatcher = vscode.workspace.createFileSystemWatcher("**/aot.files/*.formulas");
   const onParkFsEvent = (uri) => {
     parkCache.delete(uri.fsPath);
+    calcEpoch++;
     // the store's constraints bound the values, so the findings follow it too
     relintAll();
     for (const editor of vscode.window.visibleTextEditors) decorate(editor, decorationTypes);
@@ -8514,6 +10030,7 @@ function activate(context) {
     // them the repository's own code
     if (!isRepoPython(uri.fsPath)) return;
     fileHashCache.delete(uri.fsPath);
+    calcEpoch++;
     if (listChanged) forgetPyIndex();
     relintAll();
     commitVisible("code");
@@ -8568,17 +10085,43 @@ function activate(context) {
   };
   aotWatcher.onDidChange(onAotFsEvent);
   aotWatcher.onDidCreate(onAotFsEvent);
-  aotWatcher.onDidDelete((uri) => {
-    workspaceIndex.delete(fileKey(uri.fsPath));
-    workspaceExternal = null;
-    indexGeneration++;
-    refreshPeers(uri.fsPath);
-    // what it spoke for no longer lists its rows
-    const before = mirrorCache.get(uri.fsPath);
-    mirrorCache.delete(uri.fsPath);
-    if (before && syncEnabled() && !syncManual()) writeMirrorsItLeft(aotRoot({ fileName: uri.fsPath, uri }), before, null);
-  });
+  // A file that is gone, however the word arrives. The watcher hears a file
+  // deleted in a folder it can watch; the editor's own delete and rename say so
+  // for a folder it cannot (one opened by a network path), and for a folder
+  // deleted whole, which the watcher's glob never matches; and coming back to
+  // the window looks for the rest.
+  const gone = (fsPath) => { if (forgetAot(fsPath)) refreshPeers(fsPath); };
+  aotWatcher.onDidDelete((uri) => gone(uri.fsPath));
   context.subscriptions.push(aotWatcher);
+  const arrived = (fsPath) => {
+    let files = [];
+    try { files = fs.statSync(fsPath).isDirectory() ? scanAotFiles(fsPath) : /\.aot$/i.test(fsPath) ? [fsPath] : []; } catch { /* gone again */ }
+    for (const f of files) onAotFsEvent(vscode.Uri.file(f));
+  };
+  if (vscode.workspace.onDidDeleteFiles) {
+    context.subscriptions.push(vscode.workspace.onDidDeleteFiles((event) => {
+      for (const uri of event.files || []) gone(uri.fsPath);
+    }));
+  }
+  if (vscode.workspace.onDidRenameFiles) {
+    context.subscriptions.push(vscode.workspace.onDidRenameFiles((event) => {
+      for (const f of event.files || []) {
+        gone(f.oldUri.fsPath);
+        arrived(f.newUri.fsPath);
+      }
+    }));
+  }
+  sweepIndex = async () => {
+    if (Date.now() - lastSweep < SWEEP_EVERY_MS) return;
+    lastSweep = Date.now();
+    const missing = [];
+    for (const entry of [...workspaceIndex.values()]) {
+      try { await fs.promises.access(entry.fsPath); } catch { missing.push(entry.fsPath); }
+    }
+    let any = false;
+    for (const fsPath of missing) any = forgetAot(fsPath) || any;
+    if (any) refreshPeers();
+  };
 
   // the cell address, for when the header row and the name column have both
   // scrolled out of sight
@@ -8631,6 +10174,7 @@ function buildWorkspaceIndex() {
 
 // Every Python session ends with the extension.
 function deactivate() {
+  clearTimeout(cursorRest);
   for (const { scheduler } of calcSchedulers.values()) scheduler.dispose();
   calcSchedulers.clear();
   for (const key of [...pySessions.keys()]) pyStop(key, "the extension stopped");
@@ -8665,6 +10209,16 @@ const _test = {
   holdStatus: () => holdStatus,
   // the status item that adds up the cells selected
   rangeStatus: () => rangeStatus,
+  // the rectangle of cells an editor holds, in grid cells, or null
+  rangeOf: (editor) => {
+    const st = validRange(editor);
+    return manyCells(st) ? { kind: st.kind, at: st.at, rect: cells.rectOf(st.state.anchor, st.state.active), active: st.state.active } : null;
+  },
+  // the decorations a rectangle and a copy are drawn with
+  rangeDecorations: () => ({ range: rangeDecoration, copy: copyDecoration }),
+  // what the log holds: a provider or a handler that threw, a call that was slow
+  log: () => logLines.slice(),
+  guarded,
   repairGitMerge,
 };
 

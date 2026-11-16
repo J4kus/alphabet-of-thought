@@ -144,6 +144,33 @@ function calcHosts(nodes, lines, rootName, parked) {
   const addressAt = new Map();
   for (const [address, where] of park.cellIndex(lines, nodes, rootName)) addressAt.set(`${where.line}:${where.col}`, address);
   const taken = new Set(hosts.map((h) => h.address));
+  // A row its name cell defines (`Margin =@Revenue-@Cost`): one calculation
+  // for each of its cells that carries no formula of its own. Taken before the
+  // columns' definitions, so where a row and a column both define a cell the
+  // row's is the nearer word: a cell's own formula, then its row's, then its column's.
+  let unitAt = null, blockOf = null;
+  for (const ex of nodes) {
+    if (ex.kind !== KIND.INDIVIDUAL || ex.rowFormula === undefined || ex.nameCol === undefined) continue;
+    if (!blockOf) { blockOf = blockFinder(lines); unitAt = cellUnits(nodes, lines); }
+    const block = blockOf(ex.line - 1);
+    const head = block ? table.headerIndex(block) : -1;
+    if (head === -1) continue;
+    const header = block.rows[head].cells;
+    const parentCol = table.parentColumnOf(header);
+    const cs = table.cells(lines[ex.line - 1] || "");
+    for (let c = 1; c < header.length && c < cs.length; c++) {
+      if (c === parentCol || table.columnTerm(header[c] || "") === "...") continue;
+      if (table.splitCell(cs[c].text).eq !== -1) continue; // its own formula
+      const address = addressAt.get(`${ex.line}:${c}`);
+      if (!address || taken.has(address)) continue;
+      taken.add(address);
+      hosts.push({
+        defined: true, rowDefined: true, kind: "cell", address, source: ex.rowFormula, line: ex.line,
+        value: cs[c].text.trim(), unit: unitAt(ex.line, c), cell: { line: ex.line, col: c },
+        startCol: cs[c].col, endCol: cs[c].col + cs[c].text.length,
+      });
+    }
+  }
   for (const check of constraintChecks(nodes, lines, parked)) {
     if (check.derived) continue;
     const clause = check.chain.find((c) => c.op === "==");
@@ -225,7 +252,96 @@ function constraintChecks(nodes, lines, parked) {
       });
     });
   }
-  return out;
+  // a grouped table's header formulas are worked out for each group when the
+  // table is, never for a row of it: they define and hold no cell
+  return out.filter((c) => !(c.a && c.a.cell && groupedOf(c.a.parent)));
+}
+
+// A table grouped by a column, as its Concept's formula says it:
+// `By Region =@Order by @region`. { of, key } — the table and the column, as
+// written — or null for any other formula.
+const GROUPED = /^\s*(@[^|]+?)\s+by\s+@([^@|]+?)\s*$/;
+function groupedOf(node) {
+  if (!node || node.kind !== KIND.CONCEPT || node.formula === undefined) return null;
+  const m = GROUPED.exec(node.formula);
+  return m ? { of: m[1], key: m[2].trim() } : null;
+}
+
+// Resolve a grouped table: the table before `by`, the column after it, and
+// each header formula with a name of that table's columns reading the group's
+// own. Answers what resolveHost answers, with `group` for the runtime, or
+// null when the formula is no such thing after all.
+function resolveGrouped(host, ctx, resolveAt, grouped) {
+  const src = host.source;
+  const start = src.indexOf("@");
+  let hit = null;
+  try { hit = resolveAt(src, start); } catch { return null; }
+  if (!hit || src.slice(start + hit.length).trim() !== `by @${grouped.key}` || !["frame", "object"].includes(hit.target.kind)) return null;
+  const targets = [hit.target];
+  const deps = new Set(targetDeps(hit.target));
+  const errors = [];
+  const names = (hit.names || []).map((n) => Object.assign({ start: n.offset, text: src.slice(n.offset, n.offset + n.length) }, n));
+  const table0 = (hit.names || []).find((n) => n.kind === "table" && n.id !== undefined);
+  const scope = table0 && ctx.registry && ctx.registry.scopes ? ctx.registry.scopes.get(table0.id) : null;
+  const display = (id) => (scope ? scope.columns.find((n) => n.toLowerCase() === id) || id : id);
+  let key = grouped.key;
+  if (scope) {
+    const m = scope.matchColumn(grouped.key);
+    if (m && m.length === grouped.key.length) {
+      key = display(m.id);
+      const at = src.lastIndexOf("@" + grouped.key) + 1;
+      names.push({ start: at, offset: at, length: grouped.key.length, text: grouped.key, kind: "column", conceptNode: scope.node, attrKey: m.id });
+    } else if (fold(grouped.key) !== fold(scope.name)) {
+      errors.push(`name a column of '${scope.name}' to group by — @${grouped.key} names none of them`);
+    }
+  }
+  const columns = [];
+  for (const a of host.node.children) {
+    if (a.kind !== KIND.ATTRIBUTE || !a.cell) continue;
+    const clause = (a.constraints || []).find((c) => c.op === "==");
+    if (!clause) continue;
+    const f = clause.formula;
+    const refs = [];
+    let last = 0;
+    for (const { start: s } of referenceStarts(f)) {
+      if (s < last) continue;
+      const rest = f.slice(s + 1);
+      // a column of the grouped table is that group's column
+      const own = scope ? scope.matchColumn(rest) : null;
+      if (own) {
+        refs.push({ start: s, length: 1 + own.length, code: `_aot_col(${JSON.stringify(display(own.id))})` });
+        last = s + 1 + own.length;
+        continue;
+      }
+      let other = null;
+      try { other = resolveAt(f, s); } catch (e) { errors.push(e.message); }
+      if (!other) {
+        // a table a formula makes has no columns to know yet: the name is taken as one
+        const word = (/^[\p{L}\p{N}_]+(?: [\p{L}\p{N}_]+)*/u.exec(rest) || [""])[0];
+        if (!scope && word) { refs.push({ start: s, length: 1 + word.length, code: `_aot_col(${JSON.stringify(word)})` }); last = s + 1 + word.length; continue; }
+        errors.push(`name a column of '${scope ? scope.name : grouped.of}', or something that exists — @${word || ""} in '${a.name}' names nothing`);
+        continue;
+      }
+      refs.push({ start: s, length: other.length, code: `_aot_ref(${targets.length})` });
+      targets.push(other.target);
+      for (const d of targetDeps(other.target)) deps.add(d);
+      last = s + other.length;
+    }
+    const pieces = [
+      ...refs,
+      ...quantityLiterals(f, refs).map((q) => ({ start: q.start, length: q.length, code: `_aot_q(${JSON.stringify(f.slice(q.start, q.start + q.length))})` })),
+    ].sort((x, y) => x.start - y.start);
+    let code = "", at = 0;
+    for (const p of pieces) { code += f.slice(at, p.start) + p.code; at = p.start + p.length; }
+    columns.push({ name: a.name, code: code + f.slice(at) });
+  }
+  if (!columns.length) errors.push(`add a column that says what to work out for each group, as in '${host.node.name} =${src.trim()}|total =sum(@price)|rows =count()' — the table has none`);
+  deps.delete(host.address);
+  return {
+    code: "None", targets, deps: [...deps], errors, names,
+    spans: [{ start, length: hit.length, text: src.slice(start, start + hit.length) }],
+    group: { frame: 0, key, columns },
+  };
 }
 
 // A bound that is a number written straight: on a column with a unit, it is in
@@ -323,15 +439,14 @@ function referenceStarts(src) {
 }
 
 // The numbers with units written in a formula, each as { start, length }: `5 km`,
-// `$5,000`, `R500`, `$5/kg`, `30%`, `1,000 km`. Python has no such thing, so each is
+// `$5,000`, `€500`, `$5/kg`, `30%`, `1,000 km`. Python has no such thing, so each is
 // a syntax error as it stands, and resolveHost hands it to the runtime instead. A
 // string or a comment holds none, and neither does a reference. `7 % 3`, with its
 // space, stays Python's remainder, and a word of Python's own (`5 if x else 6`) is
 // no unit. No spaces inside a unit: `5 km / rate` is 5 km divided by a rate.
-const UNIT_WORD = "(?:\\p{L}|[°$€£¥])+(?:[²³]|\\^-?\\d+|\\d)?";
+const UNIT_WORD = "(?:\\p{L}|\\p{Sc}|°)+(?:[²³]|\\^-?\\d+|\\d)?";
 const LITERAL_UNIT = new RegExp(`^[ \\t]+(${UNIT_WORD}(?:/${UNIT_WORD})*)`, "u");
-const LITERAL_SYMBOL = new RegExp(`^[$€£¥](?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?:/${UNIT_WORD})*`, "u");
-const LITERAL_RAND = /^R(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\p{L}\p{N}_])/u;
+const LITERAL_SYMBOL = new RegExp(`^\\p{Sc}(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?:/${UNIT_WORD})*`, "u");
 const LITERAL_NUMBER = /^(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d*)?|\.\d+)/;
 const OPENS_OPERAND = /^[\p{L}\p{N}_(]/u;
 // the number after a repository's own mark (`CHF 5`, units.js): a space from it
@@ -362,15 +477,13 @@ function quantityLiterals(src, references) {
       if (m) { out.push({ start: i, length: mark.length + m[0].length }); i += mark.length + m[0].length; continue; }
     }
     const rest = src.slice(i);
-    if ("$€£¥".includes(ch)) {
+    if (/^\p{Sc}$/u.test(ch)) {
       const m = LITERAL_SYMBOL.exec(rest);
       if (m) { out.push({ start: i, length: m[0].length }); i += m[0].length; continue; }
       i++;
       continue;
     }
     if (/[\p{L}_]/u.test(ch)) {
-      const m = ch === "R" && src[i - 1] !== "." ? LITERAL_RAND.exec(rest) : null;
-      if (m) { out.push({ start: i, length: m[0].length }); i += m[0].length; continue; }
       let j = i;
       while (j < src.length && /[\p{L}\p{N}_]/u.test(src[j])) j++;
       i = j;
@@ -393,7 +506,7 @@ function quantityLiterals(src, references) {
         continue;
       }
       const unit = LITERAL_UNIT.exec(after);
-      const word = unit && /^(?:\p{L}|[°$€£¥])+/u.exec(unit[1])[0];
+      const word = unit && /^(?:\p{L}|\p{Sc}|°)+/u.exec(unit[1])[0];
       if (unit && !PY_KEYWORDS.has(word) && after[unit[0].length] !== "(") {
         out.push({ start: i, length: m[0].length + unit[0].length });
         i += m[0].length + unit[0].length;
@@ -568,44 +681,101 @@ function derivedConcept(rest, index) {
   return m ? { length: m.length, host: index.byConcept.get(m.id) } : null;
 }
 
+// After the name of a Concept a formula writes, whose rows the file does not
+// hold yet: a column its header names, and a row beside it, in either order —
+// `@By Region@total@EU`. { length, target } or null when nothing follows.
+function derivedTail(src, at, host) {
+  const node = host.node;
+  if (!node || src[at] !== "@") return null;
+  const columns = node.children.filter((c) => c.kind === KIND.ATTRIBUTE && c.cell && c.name).map((c) => c.name)
+    .sort((a, b) => b.length - a.length);
+  if (!columns.length) return null;
+  const columnAt = (i) => columns.find((name) => src.slice(i, i + name.length).toLowerCase() === name.toLowerCase()
+    && !/[\p{L}\p{N}_]/u.test(src[i + name.length] || ""));
+  const rowAt = (i) => (/^[\p{L}\p{N}_()]+(?: [\p{L}\p{N}_()]+)*/u.exec(src.slice(i)) || [""])[0];
+  let i = at, column = null, row = null;
+  for (let step = 0; step < 2 && src[i] === "@"; step++) {
+    const c = column === null ? columnAt(i + 1) : null;
+    if (c) { column = c; i += 1 + c.length; continue; }
+    const r = row === null && (column !== null || columnAt(i + 1 + rowAt(i + 1).length + 1)) ? rowAt(i + 1) : "";
+    if (!r) break;
+    row = r;
+    i += 1 + r.length;
+  }
+  if (column === null) return null;
+  const target = liveTarget(host);
+  target.column = column;
+  if (row !== null) target.row = row;
+  return { length: i - at, target };
+}
+
 // The live result a derivation host stands for — for a Concept a bare `=`
 // line wrote, the one table of it that the Concept is.
 const liveTarget = (host) => (host.key !== undefined
   ? { kind: "object", address: host.address, key: host.key }
   : { kind: "object", address: host.address });
 
+// The line a Concept, or the nearest kind above it, states an attribute's own
+// value on (`length: 1 m` under `Test`), or null: a header's default and a bare
+// attribute name are no such line.
+function ownValueNode(concept, id) {
+  if (!concept || concept.kind !== KIND.CONCEPT) return null;
+  for (const where of [concept, ...derive.kindsAbove(concept)]) {
+    const hit = where.children.find((c) => c.kind === KIND.DEFAULT
+      && (c.name.toLowerCase() === id || (c.alias && c.alias.toLowerCase() === id)));
+    if (hit) return hit.header ? null : hit;
+  }
+  return null;
+}
+
 // After a Concept is named, the rest of a cross-Concept reference: a column,
 // an Example, or both in either order — `@Sales@units@Q1` and `@Sales@Q1@units`.
 function conceptTail(src, at, scope, index) {
   const derived = index.byConcept.get(fold(scope.name));
+  // a kind's rows are the rows of the Concept above it (`Big Order =@price > 1000`
+  // under `Order`), so its columns and rows are named as that Concept names them
+  const read = derived && derived.kind === "concept" && !scope.rows.length && index.kindScope ? index.kindScope(derived) || scope : scope;
   let i = at;
   let column = null, row = null;
   const names = [];
   for (let step = 0; step < 2 && src[i] === "@"; step++) {
     const rest = src.slice(i + 1);
-    const c = column === null ? scope.matchColumn(rest) : null;
-    const r = row === null ? scope.matchRow(rest) : null;
+    const c = column === null ? read.matchColumn(rest) : null;
+    const r = row === null ? read.matchRow(rest) : null;
     if (!c && !r) break;
     const asCol = c && (!r || c.length >= r.length);
     if (asCol) {
       column = c.id;
-      names.push({ offset: i + 1, length: c.length, kind: "column", conceptNode: scope.node, attrKey: c.id });
+      names.push({ offset: i + 1, length: c.length, kind: "column", conceptNode: read.node, attrKey: c.id });
     } else {
       row = r.id;
-      names.push({ offset: i + 1, length: r.length, kind: "row", nodes: [scope.examples[r.id]].filter(Boolean) });
+      names.push({ offset: i + 1, length: r.length, kind: "row", nodes: [read.examples[r.id]].filter(Boolean) });
     }
     i += 1 + (asCol ? c.length : r.length);
   }
+  // `@Measurement@alias`: a value the Concept states on a line of its own, or a
+  // kind above it does, is that value, the one its Examples inherit: as
+  // written, or its formula's live result. A default a table's header states
+  // is the column's, as on the Concept's own lines (lineResolver's ownColumn).
+  if (column !== null && row === null) {
+    const own = ownValueNode(scope.node, column);
+    if (own) {
+      const h = index.byNode && index.byNode.get(own);
+      const target = h ? { kind: "object", address: h.address }
+        : { kind: "value", text: scope.self ? scope.self(column) : own.value || "" };
+      return { length: i - at, target, names };
+    }
+  }
   const display = (id) => {
-    const k = scope.columns.findIndex((n) => n.toLowerCase() === id);
-    return k === -1 ? id : scope.columns[k];
+    const k = read.columns.findIndex((n) => n.toLowerCase() === id);
+    return k === -1 ? id : read.columns[k];
   };
   let target;
   if (derived) {
     // the live frame the Concept's own Python made: the reference reads it
     target = liveTarget(derived);
     if (column !== null) target.column = display(column);
-    if (row !== null) target.row = scope.rows[row];
+    if (row !== null) target.row = read.rows[row];
     return { length: i - at, target, names };
   }
   // one read of each thing a pass reads of a Concept, however many formulas do
@@ -700,7 +870,32 @@ function lineResolver(host, registry, index) {
     const live = liveOr(index, example, id, null);
     return live ? { kind: "object", address: live.$live } : { kind: "value", text: ctx.cellAt(id, example) };
   };
-  return (src, at) => {
+  // The host's own Concept, where the host is a line of the Concept itself
+  // and no Example's: its rows are what a column's name means there, once the
+  // Concept states no value of that name itself.
+  // (a Concept's own formula, one level under another Concept, reads that
+  // Concept's columns the same way: `Big Order =@price > 1000` under `Order`)
+  const owner = (host.kind === "value" || host.kind === "concept") && anchor.parent && anchor.parent.kind === KIND.CONCEPT ? anchor.parent : null;
+  const ownColumn = owner && ctx.matchTable ? (name, id) => {
+    const here = nodeFor(id);
+    // a value the Concept states on a line of its own is that value, written
+    // or still to be calculated; a column's default in the header is the column's
+    if (here && !here.header) return null;
+    const tab = ctx.matchTable(owner.name);
+    const scope = tab && tab.length === owner.name.length ? ctx.table(tab.id) : null;
+    if (!scope || scope.node !== owner || !scope.rows.length) return null;
+    const tail = conceptTail("@" + name, 0, scope, index);
+    return tail && tail.length === 1 + name.length && tail.target.kind === "column" ? { target: tail.target, node: owner } : null;
+  } : null;
+  // The rows of the Concept a Concept's formula stands under, for the formula
+  // that names a kind of it: the frame its yes-or-no picks from.
+  const parentFrame = host.kind === "concept" && owner && owner.parent && ctx.matchTable ? () => {
+    const tab = ctx.matchTable(owner.name);
+    const scope = tab && tab.length === owner.name.length ? ctx.table(tab.id) : null;
+    if (!scope || scope.node !== owner || !scope.rows.length) return null;
+    return conceptTail("", 0, scope, index).target;
+  } : null;
+  const resolveAt = (src, at) => {
     const rest = src.slice(at + 1);
     const col = ctx.matchColumn(rest);
     const row = ctx.matchRow(rest);
@@ -733,10 +928,23 @@ function lineResolver(host, registry, index) {
     // its derivation will make
     if (der && der.length === best && !(col && col.length === best) && !(row && row.length === best) && !(tab && tab.length === best)) {
       const names = [{ offset: at + 1, length: der.length, kind: "table", nodes: [der.host.node].filter(Boolean) }];
+      // a kind is read by the columns and rows of the Concept it is a kind of
+      const kindTail = der.host.node && index.kindScope && index.kindScope(der.host)
+        ? conceptTail(src, at + 1 + der.length, { name: der.host.node.name, rows: [] }, index) : null;
+      if (kindTail && kindTail.length) return { length: 1 + der.length + kindTail.length, target: kindTail.target, names: [...names, ...kindTail.names] };
+      // a table whose rows are still to be written is read by the columns its header names
+      const written = derivedTail(src, at + 1 + der.length, der.host);
+      if (written) return { length: 1 + der.length + written.length, target: written.target, names };
       return { length: 1 + der.length, target: liveTarget(der.host), names };
     }
     if (col && col.length === best) {
       let end = at + 1 + col.length;
+      // on a line the Concept owns, a name only its rows carry is the whole
+      // column: `total price: =sum(@price)` under `Order` adds up every row's
+      if (ownColumn && src[end] !== "@") {
+        const whole = ownColumn(src.slice(at + 1, end), col.id);
+        if (whole) return { length: 1 + col.length, target: whole.target, names: [{ offset: at + 1, length: col.length, kind: "column", conceptNode: whole.node, attrKey: col.id }] };
+      }
       const names = [{ offset: at + 1, length: col.length, kind: "column", nodes: attrsNamed(col.id) }];
       // `@price@Acme`: the named sibling Example's value
       if (src[end] === "@") {
@@ -771,6 +979,25 @@ function lineResolver(host, registry, index) {
     const names = [{ offset: at + 1, length: tab.length, kind: "table", id: tab.id }, ...tail.names];
     return { length: 1 + tab.length + tail.length, target: tail.target, names };
   };
+  resolveAt.parentFrame = parentFrame;
+  return resolveAt;
+}
+
+// Whether a place in a formula stands inside `[ ]` or `{ }`, strings aside:
+// there a colon is Python's own, a slice's or a dict's.
+function insideBrackets(src, at) {
+  let depth = 0;
+  for (let i = 0; i < at; i++) {
+    const ch = src[i];
+    if (ch === "'" || ch === "\"") {
+      const close = src.startsWith(ch.repeat(3), i) ? ch.repeat(3) : ch;
+      let j = i + close.length;
+      while (j < src.length && !src.startsWith(close, j)) j += src[j] === "\\" ? 2 : 1;
+      i = j + close.length - 1;
+    } else if (ch === "[" || ch === "{") depth++;
+    else if (ch === "]" || ch === "}") depth = Math.max(0, depth - 1);
+  }
+  return depth > 0;
 }
 
 // The resolver for a grid cell. A reference that names no Concept reads the
@@ -789,12 +1016,13 @@ function cellResolver(host, lines, registry, rootName, index) {
     const outer = table.enclosingScope(lines, block, registry, rootName);
     const headerLine = block.start + table.headerIndex(block) + 1;
     readers.set(block, {
+      rows, header,
       outer, headerLine, headerCells: table.cells(lines[headerLine - 1] || ""),
       read: table.tableReader(rows, header, registry, outer),
       lineOf: new Map(block.rows.map((r, k) => [r, block.start + k + 1])),
     });
   }
-  const { outer, headerLine, headerCells, read, lineOf } = readers.get(block);
+  const { outer, headerLine, headerCells, read, lineOf, rows: dataRows, header: headerRow } = readers.get(block);
   const row = block.rows[at0 - block.start];
   const ctx = read(row);
   const columnName = (col, offset) => (typeof col.id === "number"
@@ -828,10 +1056,67 @@ function cellResolver(host, lines, registry, rootName, index) {
   const cellOf = (col, r) => (inGrid(r) && liveCell(lineOf.get(r), col))
     || liveRow(col, r)
     || { kind: "value", text: ctx.cellAt(col.id, r) };
+  // A range by name, as a spreadsheet's `B2:D2`: `@jan:@mar` is this row's
+  // cells from one column to the other, `@Revenue:@Cost` this column's from one
+  // row to the other, either way round and both ends in. The formula's own
+  // cell is left out, so a total standing inside its range adds up the rest.
+  // Read only where the colon could not be Python's: never inside `[ ]` (a
+  // slice) or `{ }` (a dict).
+  const parentCol = table.parentColumnOf(headerRow);
+  // a column's id counts the header's cells from 1, the name's first
+  const termOf = (id) => table.columnTerm(headerRow[id - 1] || "");
+  const asValue = (t) => (t.kind === "object" ? { $live: t.address } : t.text);
+  const rangeAt = (src, at, col, named) => {
+    const beyond = (first) => {
+      const end = at + 1 + first.length;
+      return src[end] === ":" && src[end + 1] === "@" && !insideBrackets(src, at) ? end + 1 : -1;
+    };
+    if (col && typeof col.id === "number") {
+      const next = beyond(col);
+      const other = next === -1 ? null : ctx.matchColumn(src.slice(next + 1));
+      if (other && typeof other.id === "number") {
+        const values = [], names = [];
+        for (let k = Math.min(col.id, other.id); k <= Math.max(col.id, other.id); k++) {
+          if (k - 1 === parentCol || termOf(k) === "..." || (host.cell && k - 1 === host.cell.col)) continue;
+          values.push(asValue(liveCell(host.line, { id: k }) || { kind: "value", text: ctx.cell(k) }));
+          names.push(termOf(k));
+        }
+        return {
+          length: next + 1 + other.length - at,
+          target: { kind: "column", name: `${termOf(col.id)}:${termOf(other.id)}`, index: names, values },
+          names: [columnName(col, at + 1), columnName(other, next + 1)],
+        };
+      }
+    }
+    if (named && inGrid(named.id) && host.cell && host.cell.col >= 1) {
+      const next = beyond(named);
+      const other = next === -1 ? null : ctx.matchRow(src.slice(next + 1));
+      if (other && inGrid(other.id)) {
+        const a = dataRows.indexOf(named.id), b = dataRows.indexOf(other.id);
+        if (a !== -1 && b !== -1) {
+          const values = [], names = [];
+          for (let k = Math.min(a, b); k <= Math.max(a, b); k++) {
+            const r = dataRows[k];
+            if (r === row || r.sep) continue;
+            values.push(asValue(cellOf({ id: host.cell.col + 1 }, r)));
+            names.push(table.splitCell(r.cells[0] || "").value.trim());
+          }
+          return {
+            length: next + 1 + other.length - at,
+            target: { kind: "column", name: `${names[0] || ""}:${names[names.length - 1] || ""}`, index: names, values },
+            names: [rowName(named.id, at + 1, named.length), rowName(other.id, next + 1, other.length)],
+          };
+        }
+      }
+    }
+    return null;
+  };
   return (src, at) => {
     const rest = src.slice(at + 1);
     const col = ctx.matchColumn(rest);
     const named = ctx.matchRow(rest);
+    const ranged = rangeAt(src, at, col, named);
+    if (ranged) return ranged;
     const tab = ctx.matchTable ? ctx.matchTable(rest) : null;
     const der = derivedConcept(rest, index);
     // how far each local reading runs: a column with the row beside it, a row
@@ -847,6 +1132,13 @@ function cellResolver(host, lines, registry, rootName, index) {
     const tabLength = tab ? tab.length : 0;
     if (der && der.length > colReach && der.length > tabLength && der.length >= rowReach) {
       const names = [{ offset: at + 1, length: der.length, kind: "table", nodes: [der.host.node].filter(Boolean) }];
+      // a kind is read by the columns and rows of the Concept it is a kind of
+      const kindTail = der.host.node && index.kindScope && index.kindScope(der.host)
+        ? conceptTail(src, at + 1 + der.length, { name: der.host.node.name, rows: [] }, index) : null;
+      if (kindTail && kindTail.length) return { length: 1 + der.length + kindTail.length, target: kindTail.target, names: [...names, ...kindTail.names] };
+      // a table whose rows are still to be written is read by the columns its header names
+      const written = derivedTail(src, at + 1 + der.length, der.host);
+      if (written) return { length: 1 + der.length + written.length, target: written.target, names };
       return { length: 1 + der.length, target: liveTarget(der.host), names };
     }
     let tail = null;
@@ -865,6 +1157,11 @@ function cellResolver(host, lines, registry, rootName, index) {
       if (!colRow) return { length: 1 + colReach, target: liveCell(host.line, col) || { kind: "value", text: ctx.cell(col.id) }, names };
       names.push(rowName(colRow.id, at + 2 + col.length, colRow.length));
       return { length: 1 + colReach, target: cellOf(col, colRow.id), names };
+    }
+    // in a row's own definition a row's name is that row's cell in the same
+    // column, as `B2` is in a formula filled along a row
+    if (named && !rowCol && host.rowDefined && inGrid(named.id) && rowReach > tabLength) {
+      return { length: 1 + rowReach, target: cellOf({ id: host.cell.col + 1 }, named.id), names: [rowName(named.id, at + 1, named.length)] };
     }
     if (named && rowReach > tabLength) {
       const ex = exampleOf(named.id);
@@ -887,10 +1184,27 @@ function cellResolver(host, lines, registry, rootName, index) {
 // kind, nodes | conceptNode+attrKey | site | id }) — what F2's rename follows.
 function resolveHost(host, ctx) {
   const index = ctx.index;
+  // the Concept a kind is a kind of, as the registry holds it
+  if (!index.kindScope && ctx.registry && ctx.registry.scopes) {
+    const byNode = new Map();
+    index.kindScope = (derived) => {
+      const above = derived.node && derived.node.parent;
+      if (!above || above.kind !== KIND.CONCEPT || !above.parent) return null;
+      if (!byNode.size) for (const sc of ctx.registry.scopes.values()) if (sc.node && !byNode.has(sc.node)) byNode.set(sc.node, sc);
+      const sc = byNode.get(above);
+      return sc && sc.rows.length ? sc : null;
+    };
+  }
   const resolveAt = host.kind === "cell"
     ? cellResolver(host, ctx.lines, ctx.registry, ctx.rootName, index)
     : lineResolver(host, ctx.registry, index);
   const src = host.source;
+  // a table grouped by a column is resolved as one: `@Order by @region`
+  const grouped = host.kind === "concept" && host.node ? groupedOf(host.node) : null;
+  if (grouped) {
+    const whole = resolveGrouped(host, ctx, resolveAt, grouped);
+    if (whole) return whole;
+  }
   const targets = [];
   const deps = new Set();
   const errors = [];
@@ -914,6 +1228,18 @@ function resolveHost(host, ctx) {
     for (const d of targetDeps(hit.target)) deps.add(d);
     last = start + hit.length;
   }
+  // a Concept's formula under a Concept with rows may name a kind of it: the
+  // rows it picks from go along, read like any other target
+  let parent;
+  if (resolveAt.parentFrame && refs.length) {
+    let frame = null;
+    try { frame = resolveAt.parentFrame(); } catch { /* no rows to pick from */ }
+    if (frame) {
+      parent = targets.length;
+      targets.push(frame);
+      for (const d of targetDeps(frame)) if (d !== host.address) deps.add(d);
+    }
+  }
   // the source with each reference and each number with a unit handed to the
   // runtime, the rest of it Python's own
   const pieces = [
@@ -927,7 +1253,7 @@ function resolveHost(host, ctx) {
     at = p.start + p.length;
   }
   code += src.slice(at);
-  return { code, targets, deps: [...deps], errors, spans, names };
+  return { code, targets, deps: [...deps], errors, spans, names, parent };
 }
 
 // --- the repository's own Python ---------------------------------------------
@@ -1103,7 +1429,7 @@ function sameResult(written, computed, unit) {
 // be written in: `speed: mph =@distance/@time`.
 const onlyAUnit = (text) => {
   const t = String(text || "").trim();
-  return t === "%" || (!/^[-+(]?[$€£¥R]?\s?\d/.test(t) && units.isUnit(t));
+  return t === "%" || (!/^[-+(]?\p{Sc}?\s?\d/u.test(t) && !table.writtenForm(t).number && units.isUnit(t));
 };
 
 // A bound as its declaration writes it, and what a value that breaks it is told.
@@ -1129,8 +1455,13 @@ const treeOf = (node) => ({
 function evalItem(host, resolved, refs) {
   return Object.assign(
     { address: host.address, code: resolved.code, refs, host: host.defined ? "defined" : host.kind },
+    resolved.parent !== undefined ? { parent: resolved.parent } : {},
+    resolved.group ? { group: resolved.group } : {},
     host.kind === "value" || host.kind === "cell" ? { value: host.value } : {},
     host.unit ? { unit: host.unit } : {},
+    // a line writes every result with its unit, so the attribute's unit decides
+    // there; a table's cell keeps a unit written in it (aot_runtime._landed)
+    host.kind === "value" ? { line: true } : {},
   );
 }
 
@@ -1509,9 +1840,19 @@ function writeGrid(lines, concept, grid) {
   if (!isHeader && !headerSafe) return writeMergeGrid(out, concept, grid);
   const indent = raw.match(/^ */)[0];
   const last = derive.lastLineOf(concept) - 1;
+  // the header keeps what it says of a column the result still has — its
+  // alias, its unit, its rule, its formula — when the rows are written again
+  const said = new Map();
+  if (isHeader) {
+    for (const c of table.cells(raw).slice(1)) {
+      const term = fold(table.columnTerm(c.text));
+      if (term && !said.has(term)) said.set(term, c.text.trim());
+    }
+  }
   const drawn = table.render({
     indent,
-    rows: [{ sep: false, cells: [head, ...grid.header.slice(1)] }, ...grid.rows.map((cells) => ({ sep: false, cells }))],
+    rows: [{ sep: false, cells: [head, ...grid.header.slice(1).map((h) => said.get(fold(table.columnTerm(String(h)))) || h)] },
+      ...grid.rows.map((cells) => ({ sep: false, cells }))],
   });
   // what it holds besides its rows and columns stays, one level under the table
   for (const c of concept.children) {
@@ -1676,7 +2017,7 @@ function writeValue(lines, host, text) {
 }
 
 // Whether a result's unit is the column's, however it spells a percent.
-const sameUnit = (a, b) => !!a && !!b && (a === b || (a === "%" && (units.builtIn(b) || {}).kind === "Ratio"));
+const sameUnit = (a, b) => !!a && !!b && (a === b || (a === "%" && /^percent$/i.test(b)));
 
 // What one result says to write, before any file is touched:
 // { text } for a value, { file, bytes | body, text } for an image or long
@@ -1701,14 +2042,22 @@ function resultOf(host, result, maxInlineText) {
     return { grids, count: grids.reduce((n, g) => n + g.grid.rows.length, 0) };
   }
   if (host.kind === "concept") {
+    // a kind: the rows of the Concept above its formula says yes to. Nothing
+    // is written under it; its line says how many they are.
+    if (r.kind === "kind") return { kindOf: { shown: r.shown, of: r.of }, count: r.shown };
     if (r.kind !== "frame") {
       throw new Error(`a Concept's derivation must produce a table (a DataFrame, a list of dicts, or aot.grid(header, rows)) — this one produced ${r.summary || r.kind || "nothing"}`);
     }
     return { grid: gridOf(r, host.node.name), count: (r.rows || []).length };
   }
   switch (r.kind) {
-    // in the column's unit the header says so, and the cell holds the number alone
-    case "number": return { text: formatNumber(r.text !== undefined ? r.text : r.value, host.value, sameUnit(r.unit, host.unit) ? "" : r.unit) };
+    // in the column's unit the header says so, and a table's cell holds the
+    // number alone, which a spreadsheet sums; a value on a line is written in
+    // its unit, by the unit's format: `length mm: 1,000 mm`
+    case "number": {
+      const plain = host.kind === "cell" && sameUnit(r.unit, host.unit);
+      return { text: formatNumber(r.text !== undefined ? r.text : r.value, host.value, plain ? "" : r.unit) };
+    }
     case "text": {
       const s = String(r.text || "");
       refuseSecret(s);

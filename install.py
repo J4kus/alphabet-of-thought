@@ -12,6 +12,7 @@ outside SHIPPED: a stray script or a local settings file never reaches anyone.
 """
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -77,6 +78,9 @@ def main() -> None:
     current = package["version"]
 
     arg = sys.argv[1] if len(sys.argv) > 1 else None
+    # anything else would be written into package.json as the version
+    if arg and arg not in ("--no-bump", "--major", "--minor") and not re.fullmatch(r"\d+\.\d+\.\d+", arg):
+        sys.exit(f"'{arg}' is no version and no option. Nothing was changed.\n\n" + __doc__.split("\n\n")[1])
     if arg == "--no-bump":
         new_version = current
     elif arg == "--major":

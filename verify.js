@@ -156,11 +156,11 @@ function main() {
       console.log(`Concept '${list[0].node.name}' is written in ${list.length} places:`);
       for (const o of list) console.log(`  ${o.file}:${o.node.line}`);
     }
-    // one content under two names in two files: warnings, not contradictions
+    // one content under two names in two files: warnings, not contradictions,
+    // asked of every file as in the editor
     const registry = godelRegistryFor(root);
     for (const e of entries) {
-      if (e.errors.length) continue;
-      for (const t of godel.twins(entries.filter((x) => !x.errors.length), e.file, { registry })) {
+      for (const t of godel.twins(entries, e.file, { registry })) {
         console.log(`\n${e.file}:${t.line}  warning: ${t.message}`);
       }
     }
@@ -292,7 +292,7 @@ function main() {
     try { t = fs.readFileSync(f, "utf8"); } catch { /* an unreadable peer says no units */ }
     return { text: t, rootName: path.basename(f).replace(/\.[^.]*$/, "") };
   }), { text, rootName }]);
-  const { root, nodes, errors, warnings, subsumption, deepErrors, depWarnings, notes } = gates.judge(text, rootName);
+  const { root, nodes, errors, warnings, subsumption, deepErrors, depWarnings } = gates.judge(text, rootName);
 
   let i;
   if ((i = args.indexOf("--ask")) !== -1) {
@@ -381,24 +381,24 @@ function main() {
     return;
   }
   if (args.includes("--fd")) {
-    if (errors.length) {
-      for (const { line, message } of errors) console.log(`${file}:${line}: error: ${message}`);
-      console.log(`\nV = ${errors.length}: functional dependencies over a broken tree mean nothing — fix the file first`);
-      process.exit(1);
-    }
+    // the file's own errors first, then the dependencies all the same
+    for (const { line, message } of errors) console.log(`${file}:${line}: error: ${message}`);
+    if (errors.length) console.log("");
     const fds = armstrong.findings(root, nodes);
-    // --fd shows everything (covariation, provisional and transitively
-    // implied findings included); the editor only flags the confident,
-    // complete, non-implied ones. Tag each line with kind/confidence so the
-    // difference shows.
+    // --fd is the one place the dependencies are reported: no check in the
+    // editor or check.js reads them. Everything shows — covariation,
+    // provisional and transitively implied findings included — each tagged
+    // with kind/confidence, and the weaker ones marked so they read apart.
     for (const { line, message, kind, confidence, incomplete, implied } of fds) {
-      const flagged = implied
-        ? ` [implied by ${implied.map((l) => `'${l}'`).join(" → ")} — editor: on demand only]`
-        : confidence >= armstrong.MIN_CONFIDENCE && !incomplete ? "" : " [editor: on demand only]";
-      console.log(`${file}:${line}: [${kind} ·conf ${confidence}]${flagged} ${message}`);
+      const weak = implied
+        ? ` [implied by ${implied.map((l) => `'${l}'`).join(" → ")}]`
+        : incomplete ? " [provisional: '...' among the rows]"
+        : confidence >= armstrong.MIN_CONFIDENCE ? "" : " [too few repeats]";
+      console.log(`${file}:${line}: [${kind} ·conf ${confidence}]${weak} ${message}`);
     }
-    const flaggedCount = fds.filter((f) => f.confidence >= armstrong.MIN_CONFIDENCE && !f.incomplete && !f.implied).length;
-    console.log(`\n${fds.length} functional dependenc${fds.length === 1 ? "y" : "ies"} inferred from the Examples (${flaggedCount} flagged in the editor, ${fds.length - flaggedCount} below the threshold or provisional)`);
+    const confirmed = fds.filter((f) => f.confidence >= armstrong.MIN_CONFIDENCE && !f.incomplete && !f.implied).length;
+    console.log(`\n${fds.length} functional dependenc${fds.length === 1 ? "y" : "ies"} inferred from the Examples (${confirmed} confirmed, ${fds.length - confirmed} with too few repeats, provisional or implied)`);
+    if (errors.length) process.exit(1);
     return;
   }
   if ((i = args.indexOf("--depends")) !== -1) {
@@ -410,17 +410,27 @@ function main() {
       console.log(`   ${node.name}   (through ${through.map((n) => n.name).join(" -> ")})`);
     }
     if (!direct.length && !transitive.length) console.log("   nothing — it references no other Concept");
+    // every chain, not one witnessing path: each hop with the attribute that
+    // carries it and the line that declares it
+    const all = armstrong.chains(root, nodes, x);
+    if (all.length) {
+      console.log(`\n${all.length} chain${all.length === 1 ? "" : "s"}:`);
+      for (const c of all) {
+        let s = c.path[0].name;
+        for (let k = 1; k < c.path.length; k++) s += ` -${c.via[k - 1]} (line ${c.lines[k - 1]})-> ${c.path[k].name}`;
+        console.log(`   ${s}${c.cycle ? "   (a cycle)" : ""}`);
+      }
+    }
     return;
   }
   if (args.includes("--suggest")) {
-    if (errors.length) {
-      for (const { line, message } of errors) console.log(`${file}:${line}: error: ${message}`);
-      console.log(`\nV = ${errors.length}: a lattice over a broken tree means nothing — fix the file first`);
-      process.exit(1);
-    }
+    // the file's own errors first, then the lattice all the same
+    for (const { line, message } of errors) console.log(`${file}:${line}: error: ${message}`);
+    if (errors.length) console.log("");
     const report = suggest(root, nodes);
     if (report.tooFew) {
       console.log(`nothing to suggest: ${report.objects} Example${report.objects === 1 ? "" : "s"}, expected at least 2`);
+      if (errors.length) process.exit(1);
       return;
     }
     console.log(`formal context: ${report.objects} objects x ${report.columns} attributes, ${report.concepts} formal concepts`);
@@ -430,8 +440,8 @@ function main() {
     }
     // drift and exhaustion are errors counted in V, not advisories
     for (const { line, message } of report.findings) console.log(`${file}:${line}: error: ${message}`);
-    console.log(`\nFCA audit: V = ${report.findings.length}${report.findings.length ? "" : " — the audit finds no violations"}`);
-    process.exit(report.findings.length ? 1 : 0);
+    console.log(`\nFCA audit: V = ${report.findings.length}${report.findings.length ? "" : " — the audit finds no violations"}${errors.length ? `; the file's other errors: ${errors.length}` : ""}`);
+    process.exit(report.findings.length || errors.length ? 1 : 0);
   }
 
   for (const { line, message } of errors) console.log(`${file}:${line}: error: ${message}`);
@@ -442,11 +452,8 @@ function main() {
   for (const { line, message } of deepErrors) console.log(`${file}:${line}: error: ${message}`);
   for (const { line, message } of warnings) console.log(`${file}:${line}: warning: ${message}`);
   for (const { line, message } of depWarnings) console.log(`${file}:${line}: warning: ${message}`);
-  for (const { line, message } of notes) console.log(`${file}:${line}: warning: ${message}`);
   // a value naming a row nothing lists is a gap in the model: said, not counted
-  if (!errors.length) {
-    for (const u of unlistedValues(text, root, nodes)) console.log(`${file}:${u.line}: warning: ${u.message}`);
-  }
+  for (const u of unlistedValues(text, root, nodes)) console.log(`${file}:${u.line}: warning: ${u.message}`);
   const v = errors.length + deepErrors.length;
   const largest = nodes.length ? `, largest prime ${nodes[nodes.length - 1].prime}` : "";
   console.log(`\n${nodes.length} nodes, ${nodes.length} edges${largest}, violations V = ${v}`);

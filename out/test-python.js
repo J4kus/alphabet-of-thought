@@ -469,6 +469,36 @@ function check(name, ok) {
   check("a named Concept: one without that column leaves it to the row",
     !local.errors.length && local.targets[0].text === "4" && local.code === "_aot_ref(0)");
 
+  // `@Measurement@alias`: the value a Concept states on a line of its own,
+  // whether or not it has rows; a header's default stays the column's
+  const stated = setup([
+    "Test",
+    "    length: 1 m",
+    "    scale: =2*3",
+    "Order",
+    "    currency: EUR",
+    "    Order|price|currency|tier: gold",
+    "    Acme |5    |        |",
+    "    Kite |6    |USD     |",
+    "Report",
+    "    length mm: =@Test@length",
+    "    times: =@Test@scale",
+    "    own: =@Order@currency",
+    "    prices: =@Order@price",
+    "    tiers: =@Order@tier",
+  ]);
+  const len = stated.res("@Report@length mm").targets[0];
+  check("a Concept's own value: a Concept with no rows reads the value it states, unit and all",
+    len && len.kind === "value" && len.text === "1 m", JSON.stringify(len));
+  const times = stated.res("@Report@times");
+  check("a Concept's own value: one its formula computes is that formula's live result, and a dependency",
+    times.targets[0].kind === "object" && times.deps.join() === "@Test@scale", JSON.stringify(times.targets[0]));
+  check("a Concept's own value: with rows too, the value it states on a line of its own",
+    stated.res("@Report@own").targets[0].text === "EUR");
+  const prices = stated.res("@Report@prices").targets[0], tiers = stated.res("@Report@tiers").targets[0];
+  check("a Concept's own value: a name only its rows carry, or a header's default, is still the column",
+    prices.kind === "column" && prices.values.join() === "5,6" && tiers.kind === "column", JSON.stringify([prices.kind, tiers.kind]));
+
   const outer = setup([
     "Ledger",
     "    tax: 5",

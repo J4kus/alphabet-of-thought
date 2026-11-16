@@ -240,7 +240,7 @@ About 80 units were built in. A unit of your own could be named, as a Concept un
 
 ### What changed
 
-Rows of a kind under `Unit`, with a `factor` and a `format`. They convert within their kind, win over a built-in unit of the same name, and every file of the repository reads them: the editor, `verify.js` and `check.js`, and the formulas' runtime. A definition that can't be read is rule 27. See [Your own units](formulas.md#your-own-units).
+Rows of a kind under `Unit`, with a `factor` and a `format`. They convert within their kind, win over a built-in unit of the same name, and every file of the repository reads them: the editor, `verify.js` and `check.js`, and the formulas' runtime. A definition that can't be read is rule 27. See [Your own units](formulas.md#units-are-concepts).
 
 ### Try it
 

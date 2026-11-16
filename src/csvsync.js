@@ -38,7 +38,7 @@ const cellOf = (s) => String(s == null ? "" : s).trim().replace(/\|/g, "¦");
 
 // A cell's number, as plain digits, or null when it holds none.
 const numberIn = (s) => {
-  const t = String(s).replace(/^(-?)[$€£¥R]/, "$1").replace(/%$/, "").replace(/,/g, "");
+  const t = String(s).replace(/^(-?)\p{Sc}/u, "$1").replace(/%$/, "").replace(/,/g, "");
   return /^-?\d*\.?\d+(?:e[+-]?\d+)?$/i.test(t) ? t : null;
 };
 const digitsOf = (t) => t.replace(/e.*$/i, "").replace(/[-.]/g, "").replace(/^0+/, "");

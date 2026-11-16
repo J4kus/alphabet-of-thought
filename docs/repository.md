@@ -7,7 +7,10 @@
 | [`verify.js`](../verify.js) | [The command line](cli.md): whole-file check with exit code, plus the query flags. Runs nothing |
 | [`check.js`](../check.js) | [The calculating check](cli.md#the-calculating-check): every file, every agreement, every formula and every rule, with an exit code |
 | [`src/gates.js`](../src/gates.js) | The gates a verdict on one file goes through, shared by both commands |
-| [`src/units.json`](../src/units.json), [`src/units.js`](../src/units.js) | The built-in [units](formulas.md#numbers-and-units) and the hierarchy they sit in, read by the editor and the formula engine alike |
+| [`src/units.js`](../src/units.js) | The [units](formulas.md#units-are-concepts) a repository writes as Concepts: none is built in. Read by the editor, and handed to the formula engine |
+| [`src/tidy.js`](../src/tidy.js) | The Tidy Data checks (error rules 28–30) |
+| [`src/filters.js`](../src/filters.js) | A table's filter: its conditions, and the `... showing` line it is saved as |
+| [`src/livealign.js`](../src/livealign.js) | Redrawing the row being typed, so a table stays aligned |
 | [`src/linter.js`](../src/linter.js) | Syntactic and arithmetic checks (error rules 1–12, 24 and 25) |
 | [`src/primes.js`](../src/primes.js) | The primes every number is made of: one cached Sieve of Eratosthenes, sized by the Rosser–Schoenfeld bound |
 | [`src/subsumption.js`](../src/subsumption.js) | Subsumption reasoner (error rules 13–16) |

@@ -115,6 +115,7 @@ const vscode = {
     fire(x) { for (const fn of this.listeners) fn(x); }
   },
   InlayHint: class { constructor(position, label) { Object.assign(this, { position, label }); } },
+  InlayHintLabelPart: class { constructor(value) { this.value = value; } },
   SemanticTokensLegend: class { constructor(types, modifiers) { Object.assign(this, { types, modifiers }); } },
   SemanticTokensBuilder: class {
     constructor(legend) { this.legend = legend; this.tokens = []; }
@@ -218,6 +219,9 @@ const vscode = {
     onDidSaveTextDocument: (fn) => { vscode.workspace._save = fn; return { dispose() {} }; },
     onWillSaveTextDocument: (fn) => { vscode.workspace._willSave = fn; return { dispose() {} }; },
     onDidChangeConfiguration: (fn) => { vscode.workspace._configChanged = fn; return { dispose() {} }; },
+    // the editor's own delete and rename of files and folders
+    onDidDeleteFiles: (fn) => { vscode.workspace._filesDeleted = fn; return { dispose() {} }; },
+    onDidRenameFiles: (fn) => { vscode.workspace._filesRenamed = fn; return { dispose() {} }; },
     // three watchers live in aot.files or beside it: the CSV mirror, the
     // .formulas stores, and the .aot files themselves. They are told apart
     // by their glob, so one never takes another's handlers.
@@ -296,6 +300,9 @@ Module._load = (request, ...rest) => (request === "vscode" ? vscode : load(reque
 const ext = require("../src/extension.js");
 ext.activate({ subscriptions: [] });
 
+// markdown with its links read as their text, and an inlay's parts as one label
+const unlinked = (md) => String(md).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+const labelOf = (hint) => (typeof hint.label === "string" || !hint.label ? hint.label : hint.label.map((p) => p.value).join(""));
 function makeDoc(fileName, text) {
   const lines = text.split(/\r?\n/);
   return {
@@ -305,6 +312,40 @@ function makeDoc(fileName, text) {
     lineCount: lines.length,
     getText: () => text,
     lineAt: (i) => ({ range: new vscode.Range(i, 0, i, lines[i].length), text: lines[i] }),
+  };
+}
+
+// A document over `lines`, which an edit changes in place.
+function liveDoc(fileName, lines) {
+  return {
+    languageId: "aot", fileName, eol: vscode.EndOfLine.LF,
+    uri: { toString: () => "file:///" + fileName.replace(/\\/g, "/").replace(/ /g, "%20") },
+    get lineCount() { return lines.length; },
+    getText: () => lines.join("\n"),
+    lineAt: (i) => ({ range: new vscode.Range(i, 0, i, lines[i].length), text: lines[i] }),
+  };
+}
+
+// An editor's `edit` over `lines`, landing as VS Code's does: every replacement
+// of one edit names a place in the text as it was, so they are applied from the
+// last to the first. `seen`, when given, collects the options of each edit.
+function editInPlace(lines, seen) {
+  return (cb, options) => {
+    const edits = [];
+    cb({
+      replace: (range, t) => edits.push({ a: range.a, t }),
+      insert: (pos, t) => edits.push({ a: [pos.line, pos.character, pos.line, pos.character], t }),
+      delete: (range) => edits.push({ a: range.a, t: "" }),
+    });
+    if (seen) seen.push({ options, count: edits.length });
+    const offset = (l, c) => lines.slice(0, l).reduce((n, s) => n + s.length + 1, 0) + c;
+    edits.sort((x, y) => offset(y.a[0], y.a[1]) - offset(x.a[0], x.a[1]));
+    for (const { a: [sl, sc, el, ec], t } of edits) {
+      const text = lines.join("\n");
+      const next = (text.slice(0, offset(sl, sc)) + t + text.slice(offset(el, ec))).split("\n");
+      lines.splice(0, lines.length, ...next);
+    }
+    return Promise.resolve(true);
   };
 }
 
@@ -349,38 +390,51 @@ console.log(errorsD.length === 0 && advisoryOnly
     "    - Bin 4",
     "        sku: Q",
     "        name: Gadget",
-    // the bins differ by name, so they are four bins; the clash is one
-    // Example written twice, name and all
-    "Left",
-    "    - Twin",
+    // the bins differ by name, so they are four bins; the clash is two
+    // Concepts nothing in the data tells apart
+    "Pair",
+    "    Left",
     "        mood: calm",
-    "Right",
-    "    - Twin",
+    "    Right",
     "        mood: calm",
+    "    Other",
+    "        mood: wild",
   ].join("\n");
-  // dependency squiggles are opt-in since 1.2.0 (correlated attributes are
-  // allowed), so the on-case flips the setting first
-  configStore.dependencyFindings = true;
+  // one column fixing another is no finding in the editor (verify.js --fd
+  // lists it), here on two repeats as below on three
   const docM = makeDoc("c:\\repo\\Dep.aot", stock);
-  vscode.workspace.textDocuments.push(docM); // so the config-change re-lint reaches it
+  vscode.workspace.textDocuments.push(docM); // so a config-change re-lint reaches it
   vscode.workspace._open(docM);
   const mDiags = published.get(docM.uri.toString()) || [];
   const clashErr = mDiags.find((d) => /^clash:/.test(d.message));
-  const depWarn = mDiags.find((d) => /^dependency:/.test(d.message));
   console.log(clashErr && clashErr.severity === vscode.DiagnosticSeverity.Error
-    && depWarn && depWarn.severity === vscode.DiagnosticSeverity.Warning
-    ? "PASS (clash publishes as error; dependency as warning when aot.dependencyFindings is on)"
+    && !mDiags.some((d) => /table of (its|their) own/.test(d.message))
+    ? "PASS (clash publishes as error; a column fixing another is no finding)"
     : "UNEXPECTED severity mapping " + JSON.stringify(mDiags.map((d) => [d.severity, d.message.slice(0, 30)])));
 
-  // off by default: with the setting cleared the dependency warning goes,
-  // while the clash error (a verified content problem) remains
-  delete configStore.dependencyFindings;
-  vscode.workspace._configChanged({ affectsConfiguration: (section) => section === "aot" });
-  const offDiags = published.get(docM.uri.toString()) || [];
-  console.log(offDiags.some((d) => /^clash:/.test(d.message))
-    && !offDiags.some((d) => /^dependency:/.test(d.message))
-    ? "PASS (dependency findings are off by default; the clash error remains)"
-    : "UNEXPECTED default-off mapping " + JSON.stringify(offDiags.map((d) => [d.severity, d.message.slice(0, 30)])));
+  // with three repeats it is still none; a Tidy Data rule is an error
+  const more = stock.replace("Pair", ["    - Bin 5", "        sku: P", "        name: Widget", "    - Bin 6", "        sku: P", "        name: Widget", "    - Bin 7", "        sku: Q", "        name: Gadget", "Pair"].join("\n"))
+    + "\nPerson|height and weight\nAnn   |x";
+  const docT = makeDoc("c:\\repo\\Tidy.aot", more);
+  vscode.workspace._open(docT);
+  const tDiags = published.get(docT.uri.toString()) || [];
+  const joined = tDiags.find((d) => /^split 'height and weight' into two attributes/.test(d.message));
+  console.log(joined && joined.severity === vscode.DiagnosticSeverity.Error
+    && !tDiags.some((d) => /table of (its|their) own|derive the other/.test(d.message))
+    ? "PASS (tidy data publishes as an error; one column fixing another, three repeats confirming it, is no finding)"
+    : "UNEXPECTED tidy mapping " + JSON.stringify(tDiags.map((d) => [d.severity, d.message.slice(0, 40)])));
+
+  // an error elsewhere in the file hides none of them: every error shows at once
+  const broken = `${more}\nGrowth and Retention\n    - Lone Row\n`;
+  const docB = makeDoc("c:\\repo\\TidyBroken.aot", broken);
+  vscode.workspace._open(docB);
+  const bDiags = published.get(docB.uri.toString()) || [];
+  const errs = bDiags.filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
+  console.log(errs.some((d) => /Growth and Retention/.test(d.message))
+    && errs.some((d) => /^clash:/.test(d.message))
+    && errs.some((d) => /^split 'height and weight'/.test(d.message))
+    ? "PASS (all errors at once: a file's other error hides neither the clash nor Tidy Data)"
+    : "UNEXPECTED hidden findings " + JSON.stringify(errs.map((d) => d.message.slice(0, 40))));
 }
 
 // 2) crosslinks: an attribute-is-a-Concept and a default-is-a-Example
@@ -733,30 +787,32 @@ const listed = [
 // the block then lands the cursor at the start of the next cell.
 {
   console.log(`registered ${registeredCommands.size} table command(s)`);
-  const text = [
+  const lines4 = [
     "Otter",
     "    name | size",
     "    Ollie | 5",
-  ].join("\n");
-  const doc4 = makeDoc("c:\repo\World.aot", text);
-  doc4.eol = vscode.EndOfLine.LF;
-  let applied = null;
+  ];
+  const doc4 = liveDoc("c:\repo\World.aot", lines4);
   const editor = {
     document: doc4,
     selection: new vscode.Selection(2, 7, 2, 7), // inside 'Ollie'
-    edit: (cb) => { cb({ replace: (range, t) => { applied = { range, t }; } }); return Promise.resolve(true); },
+    edit: editInPlace(lines4),
     revealRange: () => {},
   };
   registeredCommands.get("aot.table.nextCell")(editor);
   Promise.resolve().then(() => {
-    const ok = applied
-      && applied.t.split("\n")[1] === "    Ollie|5"
-      && editor.selection.active.line === 2 && editor.selection.active.character === 10;
+    const applied = lines4.slice();
+    // the cell it lands on is selected, the caret after its last character
+    const ok = lines4[0] === "Otter" && lines4[1] === "    name |size"
+      && lines4[2] === "    Ollie|5"
+      && editor.selection.active.line === 2 && editor.selection.anchor.character === 10 && editor.selection.active.character === 11;
     // 53 table and formula commands, plus Ctrl+Alt+F9's fresh calculation —
-    // and since 1.15 the cell keys: Shift+arrow over cells (4), copy, cut and
-    // paste of a range, Ctrl+Plus and Ctrl+Minus, AutoSum, and the filter
-    console.log(ok && registeredCommands.size === 65
-      ? "PASS (table editor: 65 commands; Tab aligns and moves to the next cell)"
+    // since 1.15 the cell keys: Shift+arrow over cells (4), copy, cut and
+    // paste of a range, Ctrl+Plus and Ctrl+Minus, AutoSum, and the filter —
+    // and since 1.16 the plain arrows (4), Home, F2, Escape, Delete and
+    // Ctrl+Enter over a range
+    console.log(ok && registeredCommands.size === 74
+      ? "PASS (table editor: 74 commands; Tab aligns and moves to the next cell)"
       : "UNEXPECTED table editor " + JSON.stringify({ n: registeredCommands.size, applied, sel: editor.selection.a }));
   });
 }
@@ -792,21 +848,21 @@ const listed = [
   };
   registeredCommands.get("aot.table.nextCell")(editor);
   await new Promise((r) => setImmediate(r));
-  // nothing moved but the cursor, which is now in the parent cell
+  // nothing moved but the cursor, which is now on the parent cell, selected
   const kept = lines.join("\n") === written;
-  const toNext = editor.selection.active.line === 2 && editor.selection.active.character === 6;
+  const toNext = editor.selection.active.line === 2 && editor.selection.anchor.character === 6 && editor.selection.active.character === 11;
   registeredCommands.get("aot.table.prevCell")(editor);
   await new Promise((r) => setImmediate(r));
   const back = lines.join("\n") === written
-    && editor.selection.active.line === 2 && editor.selection.active.character === 0;
+    && editor.selection.active.line === 2 && editor.selection.anchor.character === 0 && editor.selection.active.character === 3;
   // rows selected: still the next cell, and no indent
   editor.selection = new vscode.Selection(1, 0, 2, 0);
-  vscode.commands._calls.length = 0;
+  const calls = vscode.commands._calls.length;
   registeredCommands.get("aot.table.nextCell")(editor);
+  const indentedNow = vscode.commands._calls.slice(calls).some((c) => c[0] === "editor.action.indentLines");
   await new Promise((r) => setImmediate(r));
-  const noIndent = lines.join("\n") === written
-    && !vscode.commands._calls.some((c) => c[0] === "editor.action.indentLines")
-    && editor.selection.active.line === 2 && editor.selection.active.character === 6;
+  const noIndent = lines.join("\n") === written && !indentedNow
+    && editor.selection.active.line === 2 && editor.selection.anchor.character === 6;
   // line form: Tab indents the lines and Shift+Tab outdents them, selected or not
   lines.splice(0, lines.length, "Otter", "    - Ollie", "    - Pup");
   editor.selection = new vscode.Selection(1, 0, 2, 0);
@@ -923,12 +979,40 @@ const listed = [
   lines = ["Pet|age", "Rex|1", "Note"];
   editor.selection = new vscode.Selection(1, 0, 1, 0);
   editor.selections = [new vscode.Selection(1, 0, 1, 0), new vscode.Selection(2, 0, 2, 0)];
+  // read at once: other async blocks clear the calls between awaits
   vscode.commands._calls.length = 0;
-  await registeredCommands.get("aot.table.nextCell")(editor);
+  const handing = registeredCommands.get("aot.table.nextCell")(editor);
   const handedBack = vscode.commands._calls.some((c) => c[0] === "tab");
+  await handing;
   console.log(tabbed && backed && entered && handedBack
     ? "PASS (table editor: several cursors move together; one off a table hands the key back)"
     : "UNEXPECTED multi-cursor " + JSON.stringify({ tabbed, backed, entered, handedBack, at: where(), lines }));
+})();
+
+// 5b4) a table key writes only what it changes: Tab through an aligned table
+// edits nothing, and a cell out of line is the one line rewritten
+(async () => {
+  const lines = ["Pet|age|size", "Rex|1  |2", "Tom|3  |4"];
+  const seen = [];
+  const editor = {
+    document: liveDoc("c:\\repo\\Minimal.aot", lines),
+    selection: new vscode.Selection(1, 0, 1, 0),
+    edit: editInPlace(lines, seen),
+    revealRange: () => {}, setDecorations: () => {},
+  };
+  await registeredCommands.get("aot.table.nextCell")(editor);
+  const none = seen.length === 0 && editor.selection.active.line === 1;
+  lines[1] = "Rex|12  |2"; // typed in, and now a space too wide
+  editor.selection = new vscode.Selection(1, 5, 1, 5);
+  await registeredCommands.get("aot.table.nextCell")(editor);
+  const one = seen.length === 1 && seen[0].count === 1 && lines.join("/") === "Pet|age|size/Rex|12 |2/Tom|3  |4";
+  // a row added is one insertion, and the rows above it are left as they are
+  editor.selection = new vscode.Selection(2, 8, 2, 8);
+  await registeredCommands.get("aot.table.nextCell")(editor);
+  const added = seen.length === 2 && seen[1].count === 1 && lines.length === 4 && lines[2] === "Tom|3  |4";
+  console.log(none && one && added
+    ? "PASS (table editor: a key writes only what changed — nothing in an aligned table, one line for one cell, one insertion for a new row)"
+    : "UNEXPECTED minimal edits " + JSON.stringify({ none, one, added, seen, lines }));
 })();
 
 // 5c) a first '|' typed on an otherwise empty line scaffolds a fresh table —
@@ -1019,9 +1103,10 @@ const listed = [
 })();
 
 // 6) table cells carry Alpha's colouring and crosslinks: semantic tokens
-// paint header cells as attributes (aliases included), name cells as
-// Examples and value cells as values, and a header alias crosslinks to the
-// Concept it names, exactly as the bare attribute form would.
+// paint header cells as attributes and their aliases as aliases, as the line
+// form's grammar does, name cells as Examples and value cells as values, and a
+// header alias crosslinks to the Concept it names, exactly as the bare
+// attribute form would.
 {
   const text = [
     "Length",
@@ -1036,7 +1121,7 @@ const listed = [
   const { tokens } = semanticProvider.provideDocumentSemanticTokens(doc5, cancel);
   const has = (t) => tokens.some((x) => x.join(",") === t.join(","));
   const tokensOk = has([2, 11, 4, 0])   // header 'size' as attribute
-    && has([2, 17, 6, 0])               // header alias 'length' as attribute
+    && has([2, 17, 6, 4])               // header alias 'length' as an alias
     && has([2, 27, 6, 0])               // header 'colour' as attribute
     && has([3, 4, 5, 1])                // name cell 'Ollie' as Example
     && has([3, 12, 1, 2])               // value cell '5' as value
@@ -1058,6 +1143,62 @@ const listed = [
     ? "PASS (table: a header cell's alias crosslinks to its Concept)"
     : "UNEXPECTED header alias link " + JSON.stringify(aliasLink));
 }
+
+// 6a) an alias written without brackets: the trailing words of an attribute's
+// name that name a Concept are coloured as an alias, on a line and in a header;
+// a name that is a Concept's whole, or whose last word names nothing, is not
+{
+  const text = [
+    "Length",
+    "    format: # m",
+    "    Millimetre (mm)",
+    "        factor: 0.001",
+    "Currency: EUR",
+    "Part",
+    "    length mm: 5",
+    "    currency: EUR",
+    "    is present in: no",
+    "    Part|width mm|depth",
+    "    Bolt|3       |4",
+  ].join("\n");
+  const doc = makeDoc("c:\\repo\\Bare.aot", text);
+  const cancel = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) };
+  const { tokens } = semanticProvider.provideDocumentSemanticTokens(doc, cancel);
+  const has = (t) => tokens.some((x) => x.join(",") === t.join(","));
+  const aliases = tokens.filter((t) => t[3] === 4).map((t) => t.join(","));
+  console.log(has([6, 11, 2, 4])          // 'mm' of 'length mm' on its line
+    && has([9, 9, 6, 0]) && has([9, 15, 2, 4]) // 'width ' an attribute, 'mm' an alias, in the header
+    && has([9, 18, 5, 0])                 // 'depth' an attribute
+    && aliases.length === 2               // not 'currency' (a Concept's whole name), not 'in' (no Concept)
+    ? "PASS (alias colour: the trailing words that name a Concept, on a line and in a header, and nothing else)"
+    : "UNEXPECTED bare alias colours " + JSON.stringify(tokens));
+}
+
+// 6b) a long file is coloured a slice at a time, the editor's other work let in
+// between: the same colours as one pass gives, and none once the editor has
+// stopped wanting them
+(async () => {
+  const rows = ["Order|region|price|net =@price*2"];
+  for (let i = 0; i < 2600; i++) rows.push(`Row ${i}|North|${i}|${i * 2}${i === 2599 ? " =@price*2" : ""}`);
+  rows.push("    limit >=18");
+  const long = makeDoc("c:\\repo\\LongColours.aot", rows.join("\n"));
+  long.version = 1;
+  const cancel = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) };
+  const pending = semanticProvider.provideDocumentSemanticTokens(long, cancel);
+  const sliced = pending && typeof pending.then === "function";
+  const { tokens } = await pending;
+  const key = (t) => t.join(",");
+  const whole = new Set(rangeSemanticProvider.provideDocumentRangeSemanticTokens(long, new vscode.Range(0, 0, rows.length - 1, 0), cancel).tokens.map(key));
+  const same = tokens.length === whole.size && tokens.every((t) => whole.has(key(t)));
+  // the first line, the last row's own formula, and the rule under the table
+  const reaches = tokens.some((t) => key(t) === "0,6,6,0") && tokens.some((t) => t[0] === 2600 && t[3] === 3) && tokens.some((t) => t[0] === 2601 && t[3] === 3);
+  const stopped = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) };
+  const dropped = semanticProvider.provideDocumentSemanticTokens(long, stopped);
+  stopped.isCancellationRequested = true;
+  console.log(sliced && same && reaches && (await dropped) === null
+    ? "PASS (colours: a long file is coloured a slice at a time — every line's colours, and none once the editor stops asking)"
+    : "UNEXPECTED sliced colours " + JSON.stringify({ sliced, same, reaches, n: tokens.length, whole: whole.size }));
+})();
 
 // 7) the CSV mirror, end to end: saving the .aot writes each table's CSV
 // into one 'aot.files' folder at the repository root, named after the
@@ -2077,19 +2218,22 @@ if (process.platform === "win32" || process.platform === "darwin") {
     .some((f) => f.command && f.command.command === "aot.hoistValue")
     ? "PASS (hoists: a stale squiggle, or another tool's, offers no move)"
     : "UNEXPECTED stale hoist action");
-  // a built-in unit has no line in any file, so the hover says what it is
-  const docKm = makeDoc("c:\\repo\\Journeys.aot", ["Trip|distance (km)|note (remark)", "A|120|x", "Leg", "    time (km/h)"].join("\n"));
-  const kmHover = hoverProvider.provideHover(docKm, new vscode.Position(0, 16));
+  // a unit is a Concept the repository writes (1.16), and the hover on an
+  // alias that names one says what it is worth
+  const docKm = makeDoc("c:\\repo\\Journeys.aot", ["Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "Duration", "    format: # h",
+    "Trip|distance (km)|note (remark)", "A|120|x", "Leg", "    time (km/h)"].join("\n"));
+  vscode.workspace._open(docKm);
+  const kmHover = hoverProvider.provideHover(docKm, new vscode.Position(6, 16));
   const kmText = kmHover && kmHover.contents.value;
-  console.log(kmText && /A built-in unit: Unit ▸ Length ▸ km\. 1 km = 1000 m\./.test(kmText) && /A plain number in `distance` is in `km`/.test(kmText)
-    ? "PASS (hover: a unit in an alias says where it sits in the hierarchy, and what it is worth)"
+  console.log(kmText && /Length ▸ Kilometre \(km\)\. 1 km = 1000 m\./.test(kmText) && /A plain number in `distance` is in `km`/.test(kmText)
+    ? "PASS (hover: a unit in an alias says where it sits, and what it is worth)"
     : "UNEXPECTED unit hover " + JSON.stringify(kmText));
-  const compound = hoverProvider.provideHover(docKm, new vscode.Position(3, 12));
+  const compound = hoverProvider.provideHover(docKm, new vscode.Position(9, 12));
   const compoundText = compound && compound.contents.value;
-  console.log(compoundText && /Unit ▸ Length ▸ km/.test(compoundText) && /Unit ▸ Time ▸ h/.test(compoundText)
+  console.log(compoundText && /Length ▸ Kilometre/.test(compoundText) && /Duration, a unit this repository writes/.test(compoundText)
     ? "PASS (hover: a compound unit names each part)"
     : "UNEXPECTED compound unit hover " + JSON.stringify(compoundText));
-  const plainAlias = hoverProvider.provideHover(docKm, new vscode.Position(0, 29));
+  const plainAlias = hoverProvider.provideHover(docKm, new vscode.Position(6, 29));
   console.log(!(plainAlias && plainAlias.contents && /built-in unit/.test(plainAlias.contents.value || ""))
     ? "PASS (hover: an alias naming no unit is told nothing of units)"
     : "UNEXPECTED alias hover " + JSON.stringify(plainAlias));
@@ -2292,10 +2436,10 @@ async function cellKeys() {
   };
   const sel = (s) => `${s.anchor.line}:${s.anchor.character}-${s.active.line}:${s.active.character}`;
   try {
-    // a click on a value selects it whole, the caret at its start; a second
-    // click in it leaves the caret where it fell; a header cell is a caret
+    // a click on a value selects it whole, the caret after its last character;
+    // a second click in it leaves the caret where it fell; a header cell is a caret
     click(1, 7);
-    const whole = sel(editor.selection) === "1:8-1:5";
+    const whole = sel(editor.selection) === "1:5-1:8";
     const ready = context("aot.cellSelected") === true;
     click(1, 7);
     const caret = sel(editor.selection) === "1:7-1:7" && context("aot.cellSelected") === false;
@@ -2310,8 +2454,10 @@ async function cellKeys() {
     pin();
     editor.selection = new vscode.Selection(0, 5, 0, 5); // 'price'
     await registeredCommands.get("aot.table.selectToEdgeDown")(editor);
-    const column = editor.selections.length === 3 && editor.selections.every((s) => s.anchor.line >= 1 && s.anchor.line <= 3)
-      && context("aot.cellRange") === true;
+    const inRect = (r, top, bottom, left, right) => !!r && r.rect.top === top && r.rect.bottom === bottom && r.rect.left === left && r.rect.right === right;
+    // one selection, on the active cell — never a cursor for every cell
+    const column = editor.selections.length === 1 && inRect(ext._test.rangeOf(editor), 1, 3, 1, 1)
+      && sel(editor.selection) === "3:5-3:7" && context("aot.cellRange") === true;
     // and the status bar adds them up, as a spreadsheet's does
     const sums = ext._test.rangeStatus();
     const added = sums && sums.shown && sums.text === "Sum 210 · Average 70 · Count 3" && sums.command === "aot.table.summarise";
@@ -2320,10 +2466,10 @@ async function cellKeys() {
       : "UNEXPECTED status sums " + JSON.stringify(sums && { shown: sums.shown, text: sums.text }));
     pin();
     await registeredCommands.get("aot.table.extendRight")(editor);
-    const twoColumns = editor.selections.length === 6;
+    const twoColumns = editor.selections.length === 1 && inRect(ext._test.rangeOf(editor), 1, 3, 1, 2);
     console.log(column && twoColumns
-      ? "PASS (cells: Ctrl+Shift+↓ from a header selects the column's values, one selection a cell, and Shift+→ adds the next column)"
-      : "UNEXPECTED range " + JSON.stringify({ column, twoColumns, sels: editor.selections.map(sel) }));
+      ? "PASS (cells: Ctrl+Shift+↓ from a header selects the column's values — one selection, on the active cell — and Shift+→ adds the next column)"
+      : "UNEXPECTED range " + JSON.stringify({ column, twoColumns, held: ext._test.rangeOf(editor), sels: editor.selections.map(sel) }));
 
     // Ctrl+C: the values as tab-separated rows, as a spreadsheet copies them
     pin();
@@ -2341,11 +2487,12 @@ async function cellKeys() {
     await registeredCommands.get("aot.table.extendDown")(editor);
     pin();
     await registeredCommands.get("aot.table.moveRowDown")(editor);
+    const movedTo = ext._test.rangeOf(editor);
     const moved = lines[1].startsWith("Kite") && lines[2].startsWith("Acme") && lines[3].startsWith("Bolt")
-      && editor.selections.length > 1 && editor.selections.every((s) => s.anchor.line >= 2 && s.anchor.line <= 3);
+      && !!movedTo && movedTo.rect.top === 2 && movedTo.rect.bottom === 3;
     console.log(moved
       ? "PASS (cells: Alt+↓ moves every row the selection covers, and they stay selected)"
-      : "UNEXPECTED rows moved " + JSON.stringify({ lines, sels: editor.selections.map(sel) }));
+      : "UNEXPECTED rows moved " + JSON.stringify({ lines, held: movedTo, sels: editor.selections.map(sel) }));
 
     // Ctrl+V: tab-separated rows fill the cells from the cursor's
     vscode.env.clipboard._text = "11\t3\n12\t4";
@@ -2404,6 +2551,589 @@ async function cellKeys() {
     console.log(indented && back
       ? "PASS (cells: Ctrl+A then Tab indents the whole table and what it holds; Shift+Tab takes it back)"
       : "UNEXPECTED table indent " + JSON.stringify({ indented, back, lines }));
+  } finally {
+    vscode.window.activeTextEditor = before;
+  }
+}
+
+// A file that is gone leaves the other files' findings: deleted from the
+// editor (a folder of them at once, which no watcher's glob matches), renamed,
+// or still standing in a tab. Run from the sequential block: it holds the
+// workspace across its checks.
+async function deletedFilesLeave() {
+  const os = require("os");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aot-gone-"));
+  fs.mkdirSync(path.join(tmp, "sub"));
+  const aPath = path.join(tmp, "A.aot"), bPath = path.join(tmp, "sub", "B.aot"), cPath = path.join(tmp, "C.aot");
+  const aText = ["Person", "    role: analyst"].join("\n");
+  const bText = ["Person", "    role: bookkeeper"].join("\n");
+  fs.writeFileSync(aPath, aText);
+  fs.writeFileSync(bPath, bText);
+  const folders = vscode.workspace.workspaceFolders;
+  const docs = vscode.workspace.textDocuments;
+  const pin = () => { vscode.workspace.workspaceFolders = [{ uri: { fsPath: tmp } }]; };
+  try {
+    pin();
+    vscode.workspace._aotCreated({ fsPath: aPath });
+    vscode.workspace._aotCreated({ fsPath: bPath });
+    const docA = makeDoc(aPath, aText), docB = makeDoc(bPath, bText);
+    const clash = () => {
+      pin();
+      vscode.workspace._open(docA);
+      return (published.get(docA.uri.toString()) || []).some((d) => /sets 'role' to 'analyst' here but 'bookkeeper'/.test(d.message));
+    };
+    vscode.workspace._open(docB); // B stands in a tab
+    const before = clash();
+    // the folder B is in, deleted whole from the editor
+    fs.rmSync(path.join(tmp, "sub"), { recursive: true, force: true });
+    pin();
+    vscode.workspace._filesDeleted({ files: [vscode.Uri.file(path.join(tmp, "sub"))] });
+    const afterDelete = clash();
+    // B's tab is still open, and read again it does not come back
+    pin();
+    vscode.workspace._open(docB);
+    const stillGone = clash();
+    console.log(before && !afterDelete && !stillGone
+      ? "PASS (deleted: a folder deleted from the editor takes its files out of every other file's findings, a tab left open included)"
+      : "UNEXPECTED deleted folder " + JSON.stringify({ before, afterDelete, stillGone }));
+
+    // saved again, the file is back; renamed, it is the new file that speaks
+    fs.mkdirSync(path.join(tmp, "sub"));
+    fs.writeFileSync(bPath, bText);
+    pin();
+    vscode.workspace._aotCreated({ fsPath: bPath });
+    const back = clash();
+    fs.renameSync(bPath, cPath);
+    fs.writeFileSync(cPath, ["Person", "    role: analyst"].join("\n")); // and now it agrees
+    pin();
+    vscode.workspace._filesRenamed({ files: [{ oldUri: vscode.Uri.file(bPath), newUri: vscode.Uri.file(cPath) }] });
+    const renamed = clash();
+    console.log(back && !renamed
+      ? "PASS (deleted: a file that is back speaks again, and a renamed one speaks under its new name alone)"
+      : "UNEXPECTED renamed file " + JSON.stringify({ back, renamed }));
+    for (const p of [aPath, bPath, cPath]) vscode.workspace._aotDeleted({ fsPath: p });
+  } finally {
+    vscode.workspace.workspaceFolders = folders;
+    vscode.workspace.textDocuments = docs;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// The value dropdown (1.16): the attribute's Concept is found in another file;
+// its Examples come from every file that lists it and from the kinds beneath
+// it; picking one replaces a value of several words whole; and an Example
+// listed under a typed attribute is offered them too. Run from the sequential
+// block: it holds the workspace across its checks.
+async function valueDropdown() {
+  const os = require("os");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aot-dropdown-"));
+  const folders = vscode.workspace.workspaceFolders;
+  const pin = () => { vscode.workspace.workspaceFolders = [{ uri: { fsPath: tmp } }]; };
+  const files = { places: path.join(tmp, "Places.aot"), more: path.join(tmp, "More.aot"), here: path.join(tmp, "Trips.aot") };
+  try {
+    fs.writeFileSync(files.places, ["City", "    - New York", "    - New Delhi", "    Port City", "        - Cape Town"].join("\n"));
+    fs.writeFileSync(files.more, ["City", "    - Lagos"].join("\n"));
+    const text = ["Trip", "    city: New Y", "    stop city", "        - ", "Leg|city", "A  |New "].join("\n");
+    fs.writeFileSync(files.here, text);
+    pin();
+    for (const p of Object.values(files)) vscode.workspace._aotCreated({ fsPath: p });
+    const doc = makeDoc(files.here, text);
+    const offered = (line, ch) => { pin(); return valueCompletionProvider.provideCompletionItems(doc, new vscode.Position(line, ch)) || []; };
+
+    const items = offered(1, 15);
+    const find = (label) => items.find((i) => i.label === label) || {};
+    const everywhere = ["New York", "New Delhi", "Cape Town", "Lagos"].every((l) => find(l).label === l);
+    const marked = /Port City, a kind of City/.test(find("Cape Town").detail) && /in Places\.aot/.test(find("New York").detail)
+      && /in More\.aot/.test(find("Lagos").detail);
+    console.log(everywhere && marked
+      ? "PASS (value completion: a Concept written in another file types the attribute, and its Examples come from every file and from its kinds)"
+      : "UNEXPECTED cross-file value completion " + JSON.stringify(items.map((i) => [i.label, i.detail])));
+
+    // picking 'New York' after typing 'New Y' replaces the whole value
+    const whole = find("New York").range && find("New York").range.a.join(":") === "1:10:1:15" && find("New York").filterText === "New York";
+    const cell = offered(5, 8).find((i) => i.label === "New Delhi");
+    const inCell = !!cell && cell.range.a.join(":") === "5:4:5:8";
+    console.log(whole && inCell
+      ? "PASS (value completion: a pick replaces the whole value, on a line and in a cell, so one of several words is not doubled)"
+      : "UNEXPECTED value range " + JSON.stringify({ line: find("New York").range, cell: cell && cell.range }));
+
+    // an Example listed under an attribute a Concept types is offered them too
+    const listed = offered(3, 10);
+    console.log(listed.some((i) => i.label === "Lagos") && listed[0].range.a.join(":") === "3:10:3:10"
+      ? "PASS (value completion: an Example listed under a typed attribute is offered the Concept's Examples)"
+      : "UNEXPECTED listed-form completion " + JSON.stringify(listed.map((i) => i.label)));
+
+    // a value in line form is coloured as a string, where the editor offers
+    // nothing unless told to: the manifest tells it
+    const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
+    const quick = (manifest.contributes.configurationDefaults["[aot]"] || {})["editor.quickSuggestions"] || {};
+    console.log(quick.strings === "on" && quick.other === "on"
+      ? "PASS (value completion: the list opens as a value is typed, since quick suggestions are on inside values)"
+      : "UNEXPECTED quick suggestions " + JSON.stringify(quick));
+    for (const p of Object.values(files)) vscode.workspace._aotDeleted({ fsPath: p });
+  } finally {
+    vscode.workspace.workspaceFolders = folders;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// A name in a formula or a rule is a link to its declaration (1.16): each
+// segment of `@Order@price@Acme` goes its own way, a bound's names too, and a
+// Concept another file writes opens that file.
+async function referenceLinks() {
+  const os = require("os");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aot-reflinks-"));
+  const folders = vscode.workspace.workspaceFolders;
+  const pin = () => { vscode.workspace.workspaceFolders = [{ uri: { fsPath: tmp } }]; };
+  const files = { rates: path.join(tmp, "Rates.aot"), here: path.join(tmp, "Sales.aot") };
+  try {
+    fs.writeFileSync(files.rates, ["Rate|value", "VAT |0.2"].join("\n"));
+    const lines = [
+      "Order|price|vat =@price*0.2|share",
+      "Acme |100  |20             |1",
+      "Bolt |40   |8              |=@price/@Order@price@Acme",
+      "Deal",
+      "    max discount: 20%",
+      "    discount <=@max discount",
+      "    tax: =@Rate@value@VAT",
+      "    - Big",
+      "        discount: 10%",
+    ];
+    const text = lines.join("\n");
+    fs.writeFileSync(files.here, text);
+    pin();
+    for (const p of Object.values(files)) vscode.workspace._aotCreated({ fsPath: p });
+    const doc = makeDoc(files.here, text);
+    // the link from the name `word` at its `nth` writing on `line`
+    const at = (line, word, nth = 0) => {
+      let col = -1;
+      for (let i = 0; i <= nth; i++) col = lines[line].indexOf(word, col + 1);
+      return new vscode.Position(line, col + 1);
+    };
+    const link = (line, word, nth) => {
+      pin();
+      const got = definitionProvider.provideDefinition(doc, at(line, word, nth));
+      return Array.isArray(got) && got[0] ? got[0] : null;
+    };
+    const lands = (l, file, line, start, end) => !!l && new RegExp(file + "$").test(l.targetUri.fsPath || l.targetUri.toString())
+      && l.targetSelectionRange.a.join(":") === `${line}:${start}:${line}:${end}`;
+
+    const own = link(2, "@price");
+    console.log(lands(own, "Sales\\.aot", 0, 6, 11) && own.originSelectionRange.a.join(":") === "2:30:2:35"
+      ? "PASS (reference links: a column's name in a formula opens its header cell, the name alone underlined)"
+      : "UNEXPECTED column link " + JSON.stringify(own));
+
+    const concept = link(2, "@Order"), column = link(2, "@price", 1), row = link(2, "@Acme");
+    console.log(lands(concept, "Sales\\.aot", 0, 0, 5) && lands(column, "Sales\\.aot", 0, 6, 11) && lands(row, "Sales\\.aot", 1, 0, 4)
+      ? "PASS (reference links: each name of @Order@price@Acme goes its own way — the Concept, its column, its row)"
+      : "UNEXPECTED segment links " + JSON.stringify({ concept, column, row }));
+
+    const header = link(0, "@price");
+    console.log(lands(header, "Sales\\.aot", 0, 6, 11)
+      ? "PASS (reference links: a column's own formula in the header links as a cell's does)"
+      : "UNEXPECTED header formula link " + JSON.stringify(header));
+
+    const bound = link(5, "@max discount");
+    console.log(lands(bound, "Sales\\.aot", 4, 4, 16)
+      ? "PASS (reference links: a name in a rule's bound opens the attribute it reads)"
+      : "UNEXPECTED bound link " + JSON.stringify(bound));
+
+    const away = link(6, "@Rate"), awayRow = link(6, "@VAT");
+    console.log(lands(away, "Rates\\.aot", 0, 0, 4) && lands(awayRow, "Rates\\.aot", 1, 0, 3)
+      ? "PASS (reference links: a Concept another file writes opens that file, at the Concept and at its row)"
+      : "UNEXPECTED cross-file links " + JSON.stringify({ away, awayRow }));
+
+    pin();
+    const hover = hoverProvider.provideHover(doc, at(2, "@Acme"));
+    const said = hover && (Array.isArray(hover.contents) ? hover.contents[0] : hover.contents).value;
+    console.log(/\*\*Acme\*\* — the Example declared at \[line 2\]/.test(said || "") && /reads `100`/.test(said || "")
+      ? "PASS (reference links: hover says what the name is, where it is declared and what the reference reads)"
+      : "UNEXPECTED reference hover " + JSON.stringify(said));
+
+    // Shift+F12 on the header cell lists the formulas that read the column
+    pin();
+    const refs = referenceProvider.provideReferences(doc, new vscode.Position(0, 8), { includeDeclaration: false }) || [];
+    const where = refs.map((r) => r.range.a.slice(0, 2).join(":"));
+    console.log(["0:18", "2:30", "2:43"].every((w) => where.includes(w))
+      ? "PASS (reference links: Find All References on a column lists the formulas reading it)"
+      : "UNEXPECTED formula references " + JSON.stringify(where));
+    for (const p of Object.values(files)) vscode.workspace._aotDeleted({ fsPath: p });
+  } finally {
+    vscode.workspace.workspaceFolders = folders;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// Every dependency chain shows, each part a link (1.16): a header with several
+// typed columns says each one's chains, three in the small print and the rest
+// behind `+N more`, and a chain runs on into the file that continues it.
+async function chainLinks() {
+  const os = require("os");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aot-chains-"));
+  const folders = vscode.workspace.workspaceFolders;
+  const pin = () => { vscode.workspace.workspaceFolders = [{ uri: { fsPath: tmp } }]; };
+  const files = { places: path.join(tmp, "Places.aot"), here: path.join(tmp, "Firm.aot") };
+  try {
+    fs.writeFileSync(files.places, ["City", "    country", "Country"].join("\n"));
+    const text = [
+      "Person",
+      "    home address",
+      "    employer",
+      "Address",
+      "    city",
+      "Employer",
+      "    address",
+      "Deal|person|employer|address",
+      "D1  |      |        |",
+    ].join("\n");
+    fs.writeFileSync(files.here, text);
+    pin();
+    for (const p of Object.values(files)) vscode.workspace._aotCreated({ fsPath: p });
+    const doc = makeDoc(files.here, text);
+    vscode.workspace._open(doc);
+    pin();
+    const hints = inlayProvider.provideInlayHints(doc, new vscode.Range(0, 0, 8, 99));
+    const lineOf = (h) => (h.position.a ? h.position.a[0] : h.position.line);
+    const header = hints.find((h) => lineOf(h) === 7);
+    const label = header ? labelOf(header) : null;
+    console.log(label === "Person→Address→City→Country · Person→Employer→Address→City… · Employer→Address→City→Country +1 more"
+      ? "PASS (chains: a header with several typed columns shows each one's chains, three in the small print and the rest counted)"
+      : "UNEXPECTED header chains " + JSON.stringify(label));
+
+    const part = (value) => header && header.label.find((p) => p.value === value);
+    const away = part("Country"), near = part("Address");
+    const tip = header && header.tooltip && header.tooltip.value;
+    console.log(away && away.location && /Places\.aot$/.test(away.location.uri.fsPath || "") && near && near.location.uri === doc.uri
+      && tip && unlinked(tip).includes("Address ─city→ City ─country→ Country") && /\[country\]\([^)]*Places\.aot#L2\)/.test(tip)
+      ? "PASS (chains: each Concept is a link, a chain runs on into the file that continues it, and the tooltip lists every chain)"
+      : "UNEXPECTED chain parts " + JSON.stringify({ away, near, tip }));
+
+    // one typed attribute with two chains: both, the line's own Concept unsaid
+    const one = hints.find((h) => lineOf(h) === 6);
+    pin();
+    const hover = hoverProvider.provideHover(doc, new vscode.Position(0, 2));
+    const said = hover && unlinked((Array.isArray(hover.contents) ? hover.contents[0] : hover.contents).value);
+    console.log(one && labelOf(one) === "→City→Country"
+      && /Person ─home address→ Address ─city→ City ─country→ Country/.test(said || "")
+      && /Person ─employer→ Employer ─address→ Address ─city→ City ─country→ Country/.test(said || "")
+      ? "PASS (chains: hover lists every chain of a Concept, across files)"
+      : "UNEXPECTED chains " + JSON.stringify({ one: one && labelOf(one), said }));
+    for (const p of Object.values(files)) vscode.workspace._aotDeleted({ fsPath: p });
+
+    // a finding links to what it names (1.16): the partner is a related
+    // location, and the first of them the link the finding's own line carries
+    const twice = makeDoc("c:\\repo\\Twice.aot", ["Thing", "    size", "Other", "Thing", "    size"].join("\n"));
+    vscode.workspace._open(twice);
+    const dup = (published.get(twice.uri.toString()) || []).find((d) => /^give all but one 'Thing'/.test(d.message));
+    const loop = makeDoc("c:\\repo\\Loop.aot", ["Hen", "    egg: Egg", "Egg", "    hen: Hen"].join("\n"));
+    vscode.workspace._open(loop);
+    const cycle = (published.get(loop.uri.toString()) || []).find((d) => /^dependency cycle:/.test(d.message));
+    console.log(dup && dup.relatedInformation && dup.relatedInformation.length === 1 && dup.code && /^line \d$/.test(dup.code.value) && dup.code.target
+      && cycle && (cycle.relatedInformation || []).length === 1 && cycle.code && /^line [24]$/.test(cycle.code.value)
+      ? "PASS (findings: a finding carries its partner as a related location, and as the link on its own line)"
+      : "UNEXPECTED finding links " + JSON.stringify({ dup, cycle }));
+  } finally {
+    vscode.workspace.workspaceFolders = folders;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// The filter view (1.16): Ctrl+Shift+L opens the column's list, the cell's
+// value ticked; a typed condition holds the column to it; and the filter is one
+// `... showing` line under its table, which opening the file applies.
+async function filterView() {
+  const lines = ["Order|region|amount", "A    |North |10", "B    |South |2,000", "C    |North |3,000", "D    |East  |"];
+  const doc = liveDoc("c:\\repo\\View.aot", lines);
+  const editor = {
+    document: doc, selections: [new vscode.Selection(0, 0, 0, 0)],
+    get selection() { return this.selections[0]; },
+    set selection(s) { this.selections = [s]; },
+    edit: editInPlace(lines), revealRange: () => {}, setDecorations: () => {},
+  };
+  const before = vscode.window.activeTextEditor;
+  const visible = vscode.window.visibleTextEditors;
+  vscode.window.activeTextEditor = editor;
+  vscode.window.visibleTextEditors = [editor];
+  // the list as the editor opens it: `act` plays the person, then Enter
+  let shown = null;
+  const openWith = (act) => {
+    vscode.window.createQuickPick = () => {
+      const qp = { items: [], selectedItems: [], onDidChangeValue(f) { this.typed = f; }, onDidAccept(f) { this.accept = f; }, onDidHide(f) { this.hidden = f; }, hide() { this.hidden(); }, dispose() {},
+        show() { shown = { items: this.items.map((i) => [i.label, i.description]), ticked: this.selectedItems.map((i) => i.label), title: this.title }; act(this); this.accept(); } };
+      return qp;
+    };
+  };
+  const folds = () => foldingProvider.provideFoldingRanges(doc).map((f) => `${f.start}-${f.end}`).join(",");
+  try {
+    openWith(() => {});
+    editor.selection = new vscode.Selection(1, 6, 1, 6);
+    await registeredCommands.get("aot.table.filter")(editor);
+    console.log(shown && JSON.stringify(shown.items) === JSON.stringify([["North", "2 rows"], ["East", "1 row"], ["South", "1 row"]]) && JSON.stringify(shown.ticked) === "[\"North\"]"
+      && lines[5] === "    ... showing region = North" && /(^|,)1-2(,|$)/.test(folds())
+      ? "PASS (filter view: the column's values with their counts, the cell's own ticked, and Enter filters to it and writes the line under the table)"
+      : "UNEXPECTED filter list " + JSON.stringify({ shown, lines, folds: folds() }));
+
+    // a second value ticked, then a condition typed on another column
+    openWith((qp) => { qp.selectedItems = qp.items.filter((i) => i.label === "North" || i.label === "South"); });
+    editor.selection = new vscode.Selection(1, 6, 1, 6);
+    await registeredCommands.get("aot.table.filter")(editor);
+    const two = lines[5];
+    openWith((qp) => { qp.typed(">1000"); });
+    editor.selection = new vscode.Selection(1, 13, 1, 13);
+    await registeredCommands.get("aot.table.filter")(editor);
+    console.log(two === "    ... showing region = North, South" && lines[5] === "    ... showing region = North, South; amount > 1000"
+      ? "PASS (filter view: several values of one column, and a condition typed in the list, are one saved line)"
+      : "UNEXPECTED typed condition " + JSON.stringify({ two, now: lines[5], shown }));
+
+    // opened again, the condition is in the list, ticked: left alone it stands
+    openWith(() => {});
+    await registeredCommands.get("aot.table.filter")(editor);
+    console.log(shown.ticked.some((l) => /amount > 1000/.test(l)) && lines[5] === "    ... showing region = North, South; amount > 1000" && /(^|,)0-1(,|$)/.test(folds()) && !/(^|,)[12]-3(,|$)/.test(folds())
+      ? "PASS (filter view: a condition reads numbers as numbers — 2,000 and 3,000 show, 10 and the blank do not)"
+      : "UNEXPECTED condition rows " + JSON.stringify({ line: lines[5], folds: folds(), shown }));
+
+    // every value ticked and nothing typed is no filter: the line goes
+    editor.selection = new vscode.Selection(0, 2, 0, 2);
+    await registeredCommands.get("aot.table.filter")(editor);
+    console.log(lines.length === 5 && !lines.some((l) => /showing/.test(l))
+      ? "PASS (filter view: Ctrl+Shift+L on the header shows every row again and takes the line away)"
+      : "UNEXPECTED cleared " + JSON.stringify(lines));
+
+    // a file that holds the line opens filtered, and a hand edit is read again
+    lines.push("    ... showing region = East");
+    vscode.workspace._open(doc);
+    await new Promise((r) => setTimeout(r, 200));
+    const opened = folds();
+    lines[5] = "    ... showing amount blank";
+    vscode.workspace._open(doc);
+    await new Promise((r) => setTimeout(r, 200));
+    const edited = folds();
+    lines.pop();
+    vscode.workspace._open(doc);
+    await new Promise((r) => setTimeout(r, 200));
+    console.log(/(^|,)0-3(,|$)/.test(opened) && /(^|,)0-3(,|$)/.test(edited) && opened === edited && !/(^|,)0-3(,|$)/.test(folds())
+      ? "PASS (filter view: a file holding the line opens filtered; the line edited or removed by hand is read again)"
+      : "UNEXPECTED saved filter " + JSON.stringify({ opened, edited, after: folds() }));
+  } finally {
+    delete vscode.window.createQuickPick;
+    vscode.workspace._close(doc);
+    vscode.window.activeTextEditor = before;
+    vscode.window.visibleTextEditors = visible;
+  }
+}
+
+// A table stays aligned while it is typed in (1.16): the row is drawn again
+// after each character, in the typing's own undo step; a long table has only
+// the typed row drawn, and is drawn whole once the cursor leaves a cell that
+// outgrew its column; aot.alignWhileTyping turns it off.
+async function typingAligns() {
+  const before = vscode.window.activeTextEditor;
+  const make = (name, lines) => {
+    const seen = [];
+    const editor = {
+      document: liveDoc(name, lines),
+      selections: [new vscode.Selection(0, 0, 0, 0)],
+      get selection() { return this.selections[0]; },
+      set selection(s) { this.selections = [s]; },
+      edit: editInPlace(lines, seen),
+      revealRange: () => {}, setDecorations: () => {},
+    };
+    // a character typed, as the editor says it: the text changes, then the cursor
+    const type = async (line, at, text) => {
+      vscode.window.activeTextEditor = editor;
+      lines[line] = lines[line].slice(0, at) + text + lines[line].slice(at);
+      editor.selection = new vscode.Selection(line, at + text.length, line, at + text.length);
+      vscode.workspace._changed({ document: editor.document, contentChanges: [{ text, rangeLength: 0, range: new vscode.Range(line, at, line, at) }] });
+      await new Promise((r) => setImmediate(r));
+      await new Promise((r) => setImmediate(r));
+    };
+    return { editor, seen, type };
+  };
+  try {
+    const lines = ["Order|price|region", "Acme |100  |North", "Bolt |40   |South"];
+    const short = make("c:\\repo\\Typing.aot", lines);
+    await short.type(2, 8, "5");
+    const one = short.seen.length === 1 ? short.seen[0] : null;
+    const fits = lines[2] === "Bolt |405  |South" && !!one && one.count === 1
+      && one.options && one.options.undoStopBefore === false && one.options.undoStopAfter === false;
+    await short.type(0, 11, "s");
+    const widened = lines.join("/") === "Order|prices|region/Acme |100   |North/Bolt |405   |South";
+    await short.type(1, 9, " ");
+    await short.type(1, 10, "k");
+    const spaced = lines[1] === "Acme |100 k |North";
+    configStore.alignWhileTyping = false;
+    const edits = short.seen.length;
+    await short.type(2, 9, "7");
+    const off = lines[2] === "Bolt |4057   |North".replace("North", "South") && short.seen.length === edits;
+    delete configStore.alignWhileTyping;
+    console.log(fits && widened && spaced && off
+      ? "PASS (typing: a row is drawn again after each character, in the typing's own undo step; a space typed is kept; the setting turns it off)"
+      : "UNEXPECTED typing " + JSON.stringify({ fits, widened, spaced, off, lines, seen: short.seen }));
+
+    // a long table: the typed row alone, and the whole table once the cursor
+    // has left a cell that outgrew its column
+    const many = ["Order|price|region"];
+    for (let i = 0; i < 2100; i++) many.push(`R${String(i).padStart(4, "0")}|${String(i % 90).padEnd(5)}|North`);
+    const long = make("c:\\repo\\LongTyping.aot", many);
+    await long.type(5, 7, "1");
+    const rowOnly = long.seen.length === 1 && long.seen[0].count === 1 && many[5] === "R0004|41   |North";
+    await long.type(5, 8, "23456");
+    // the cell is wider than its column now: its own padding goes, the other
+    // rows are left as they are, and the row stands out of line
+    const outgrown = long.seen.length === 2 && long.seen[1].count === 1 && many[5] === "R0004|4123456|North" && many[6] === "R0005|5    |North";
+    long.editor.selection = new vscode.Selection(7, 0, 7, 0);
+    vscode.window.activeTextEditor = long.editor;
+    vscode.window._selectionChanged({ textEditor: long.editor, selections: long.editor.selections, kind: vscode.TextEditorSelectionChangeKind.Keyboard });
+    await new Promise((r) => setImmediate(r));
+    const redrawn = long.seen.length === 3 && long.seen[2].count > 2000 && many[6] === "R0005|5      |North" && many[0] === "Order|price  |region";
+    console.log(rowOnly && outgrown && redrawn
+      ? "PASS (typing: in a long table only the typed row is drawn, and the table whole once the cursor leaves a cell that outgrew its column)"
+      : "UNEXPECTED long typing " + JSON.stringify({ rowOnly, outgrown, redrawn, seen: long.seen.map((s) => s.count), rows: many.slice(4, 7), head: many[0] }));
+  } finally {
+    delete configStore.alignWhileTyping;
+    vscode.window.activeTextEditor = before;
+  }
+}
+
+// The spreadsheet's own keys (1.16): the plain arrows travel the cells; F2
+// edits the highlighted one and Escape puts it back; a rectangle of cells is
+// one selection and a highlight, which Delete empties and Ctrl+Enter fills; a
+// copy pasted back brings its formulas, and one cell pasted over a rectangle
+// fills it; a row Tab adds to an indented table starts at the table's indent.
+async function excelKeys() {
+  const tableLib = require("../src/table");
+  const lines = [
+    "Shop",
+    "    Deal|price|qty|net",
+    "    Acme|100  |2  |200 =@price*@qty",
+    "    Bolt|40   |5  |",
+    "    Kite|70   |1  |",
+  ];
+  const doc = liveDoc("c:\\repo\\Excel.aot", lines);
+  const painted = new Map();
+  const editor = {
+    document: doc,
+    selections: [new vscode.Selection(0, 0, 0, 0)],
+    get selection() { return this.selections[0]; },
+    set selection(s) { this.selections = [s]; },
+    edit: editInPlace(lines),
+    revealRange: () => {},
+    setDecorations: (type, ranges) => painted.set(type, ranges),
+  };
+  const before = vscode.window.activeTextEditor;
+  const pin = () => { vscode.window.activeTextEditor = editor; };
+  // a selection changing, as the editor says it: the contexts it set are what
+  // the keybindings go by
+  const moved = () => {
+    pin();
+    const from = vscode.commands._calls.length;
+    vscode.window._selectionChanged({ textEditor: editor, selections: editor.selections, kind: vscode.TextEditorSelectionChangeKind.Keyboard });
+    const set = {};
+    for (const c of vscode.commands._calls.slice(from)) if (c[0] === "setContext") set[c[1]] = c[2];
+    return set;
+  };
+  const put = (line, from, to) => { editor.selection = new vscode.Selection(line, from, line, to === undefined ? from : to); return moved(); };
+  const run = async (id) => { pin(); const r = await registeredCommands.get(id)(editor); moved(); return r; };
+  const sel = () => { const s = editor.selection; return `${s.anchor.line}:${s.anchor.character}-${s.active.line}:${s.active.character}`; };
+  const kinds = ext._test.rangeDecorations();
+  try {
+    // the arrows: down and up change row from a caret too, and land on the
+    // cell selected; left and right change cell; off the table's top the key
+    // is the editor's own
+    put(2, 10); // a caret in Acme's price
+    await run("aot.table.cellDown");
+    const down = sel() === "3:9-3:11";
+    await run("aot.table.cellRight");
+    const right = sel() === "3:15-3:16";
+    await run("aot.table.cellUp");
+    const up = sel() === "2:15-2:16";
+    await run("aot.table.cellUp");
+    const onHeader = sel() === "1:15-1:15"; // a header cell is a caret
+    pin();
+    const calls = vscode.commands._calls.length;
+    registeredCommands.get("aot.table.cellUp")(editor);
+    const leaves = vscode.commands._calls.slice(calls).some((c) => c[0] === "cursorUp");
+    put(3, 15, 16);
+    await run("aot.table.rowStart");
+    const home = sel() === "3:4-3:8";
+    console.log(down && right && up && onHeader && leaves && home
+      ? "PASS (cells: the arrows travel the cells and land on each selected, Home goes to the row's name, and off the table's top the key is the editor's own)"
+      : "UNEXPECTED arrows " + JSON.stringify({ down, right, up, onHeader, leaves, home, sel: sel() }));
+
+    // F2 on a highlighted cell: a caret after its last character. Escape puts
+    // back what the cell said, highlighted again
+    const ready = put(3, 9, 11); // Bolt's price, Ready
+    await run("aot.table.editCell");
+    const caret = sel() === "3:11-3:11";
+    const editing = moved()["aot.cellEditing"] === true && ready["aot.cellSelected"] === true;
+    lines[3] = "    Bolt|45   |5  |"; // typed over
+    await run("aot.table.escape");
+    const restored = lines[3] === "    Bolt|40   |5  |" && sel() === "3:9-3:11";
+    const done = moved()["aot.cellEditing"] === false;
+    console.log(caret && editing && restored && done
+      ? "PASS (cells: F2 edits the highlighted cell with the caret after its last character, and Escape puts back what it said)"
+      : "UNEXPECTED F2 " + JSON.stringify({ caret, editing, restored, done, line: lines[3], sel: sel() }));
+
+    // a rectangle is one selection and a highlight, a run a row
+    put(3, 9, 11);
+    await run("aot.table.selectToEdgeDown");
+    const drawn = (painted.get(kinds.range) || []).map((r) => r.a.join(":")).join(",");
+    const rectangle = editor.selections.length === 1 && sel() === "4:9-4:11" && drawn === "3:9:3:14,4:9:4:14";
+    // typed into the active cell, Ctrl+Enter gives it to the rest
+    lines[4] = "    Kite|55   |1  |";
+    put(4, 11);
+    await run("aot.table.fillRange");
+    const filled = lines[3] === "    Bolt|55   |5  |" && lines[4] === "    Kite|55   |1  |" && !!ext._test.rangeOf(editor);
+    // Delete empties it, and it stays selected
+    await run("aot.table.clearRange");
+    const cleared = lines[3] === "    Bolt|     |5  |" && lines[4] === "    Kite|     |1  |" && !!ext._test.rangeOf(editor);
+    // an arrow ends it
+    await run("aot.table.cellUp");
+    const ended = !ext._test.rangeOf(editor) && (painted.get(kinds.range) || []).length === 0;
+    console.log(rectangle && filled && cleared && ended
+      ? "PASS (cells: a rectangle is one selection and a highlight; Ctrl+Enter fills it from the active cell, Delete empties it, an arrow ends it)"
+      : "UNEXPECTED rectangle " + JSON.stringify({ rectangle, filled, cleared, ended, drawn, lines, sel: sel() }));
+
+    // a copy keeps the cells as written: pasted back, the formula comes along
+    // without the value it had; the clipboard holds the values, for a spreadsheet
+    put(2, 15, 16); // Acme's qty
+    await run("aot.table.extendRight");
+    await run("aot.table.copyRange");
+    const values = vscode.env.clipboard._text === "2\t200";
+    const marked = (painted.get(kinds.copy) || []).length === 1 && moved()["aot.copyMarks"] === true;
+    put(3, 15, 16); // Bolt's qty
+    await run("aot.table.paste");
+    const withFormula = /^ {4}Bolt\| +\|2 +\|=@price\*@qty$/.test(lines[3]);
+    const unmarked = (painted.get(kinds.copy) || []).length === 0;
+    // one cell copied, pasted over a rectangle, fills it
+    put(2, 15, 16);
+    await run("aot.table.copyRange");
+    vscode.env.clipboard._text = "2"; // what the editor's own copy puts there
+    put(4, 15, 16); // Kite's qty
+    await run("aot.table.extendUp");
+    await run("aot.table.paste");
+    const tiled = /^ {4}Bolt\| +\|2 +\|/.test(lines[3]) && /^ {4}Kite\| +\|2 +\|/.test(lines[4]);
+    console.log(values && marked && withFormula && unmarked && tiled
+      ? "PASS (cells: a copy pasted back brings its formulas, a dashed border marks it until then, and one cell pasted over a rectangle fills it)"
+      : "UNEXPECTED copy and paste " + JSON.stringify({ values, marked, withFormula, unmarked, tiled, clip: vscode.env.clipboard._text, lines }));
+
+    // Tab past the last cell adds a row, and the caret waits at the table's
+    // indent: a name typed there stays in the table
+    put(4, lines[4].length);
+    await run("aot.table.nextCell");
+    const added = lines.length === 6 && sel() === "5:4-5:4";
+    lines[5] = lines[5].slice(0, 4) + "Lark" + lines[5].slice(4);
+    const block = tableLib.blockAt(lines, 5);
+    const oneTable = !!block && block.start === 1 && block.end === 5;
+    // and a click anywhere in an empty name cell lands there too
+    lines[5] = lines[5].replace("Lark", "");
+    pin();
+    editor.selection = new vscode.Selection(5, 0, 5, 0);
+    vscode.window._selectionChanged({ textEditor: editor, selections: editor.selections, kind: vscode.TextEditorSelectionChangeKind.Mouse });
+    const clicked = sel() === "5:4-5:4";
+    console.log(added && oneTable && clicked
+      ? "PASS (cells: a row Tab adds to an indented table starts at the table's indent, and a click in its empty name lands there)"
+      : "UNEXPECTED new row " + JSON.stringify({ added, oneTable, clicked, lines, sel: sel() }));
   } finally {
     vscode.window.activeTextEditor = before;
   }
@@ -2846,14 +3576,16 @@ async function hoistAndReconcile() {
     revealRange: () => {},
   };
   registeredCommands.get("aot.table.jumpDown")(editor);
-  // the cell it lands on is selected whole, the caret at its start: Ready
-  const jumped = editor.selection.active.line === 3 && editor.selection.active.character === 7
-    && editor.selection.anchor.character === 8;
+  // the cell it lands on is selected whole, the caret after its last character: Ready
+  const jumped = editor.selection.active.line === 3 && editor.selection.anchor.character === 7
+    && editor.selection.active.character === 8;
   await registeredCommands.get("aot.table.selectToEdgeUp")(editor);
-  // Ctrl+Shift+↑ selects the cells to the edge of the data, one selection a
-  // cell, the active one (Ollie's 5) first; Pebble's empty cell a caret
+  // Ctrl+Shift+↑ selects the cells to the edge of the data: a rectangle of
+  // three, and one selection only, on its active cell (Ollie's 5)
   const at = (s) => `${s.anchor.line}:${s.anchor.character}-${s.active.line}:${s.active.character}`;
-  const selected = editor.selections.map(at).join(",") === "1:8-1:7,2:7-2:7,3:8-3:7";
+  const held = ext._test.rangeOf(editor);
+  const selected = editor.selections.map(at).join(",") === "1:7-1:8"
+    && !!held && held.rect.top === 1 && held.rect.bottom === 3 && held.rect.left === 1 && held.rect.right === 1;
   registeredCommands.get("aot.table.lastCell")(editor);
   const last = editor.selection.active.line === 3 && editor.selection.isEmpty;
   vscode.commands._calls.length = 0;
@@ -2951,7 +3683,7 @@ async function hoistAndReconcile() {
   // AutoSum (Alt+=) writes the column's total under the Concept, as a formula
   editor.selection = new vscode.Selection(6, 13, 6, 13); // Bob's age
   await registeredCommands.get("aot.table.autoSum")(editor);
-  const summed = lines[lines.length - 1] === "    total age: =@Person@age.sum()";
+  const summed = lines[lines.length - 1] === "    total age: =sum(@age)";
   await registeredCommands.get("aot.table.autoSum")(editor);
   const once = lines.filter((l) => /total age/.test(l)).length === 1;
   lines = lines.filter((l) => !/total age/.test(l)); // the checks below read the grid as it was
@@ -3001,19 +3733,12 @@ async function hoistAndReconcile() {
 // 7d5) Alt+Shift+← in a table deletes the cursor's column, and never the
 // first one, which names the Concept and its Examples
 (async () => {
-  let lines = ["Otter|size|colour", "Ollie|5   |brown"];
-  const doc = makeDoc("c:\\repo\\Cols.aot", lines.join("\n"));
-  doc.eol = vscode.EndOfLine.LF;
-  doc.getText = () => lines.join("\n");
-  doc.lineAt = (i) => ({ range: new vscode.Range(i, 0, i, lines[i].length), text: lines[i] });
-  Object.defineProperty(doc, "lineCount", { get: () => lines.length });
+  const lines = ["Otter|size|colour", "Ollie|5   |brown"];
+  const doc = liveDoc("c:\\repo\\Cols.aot", lines);
   const editor = {
     document: doc,
     selection: new vscode.Selection(1, 6, 1, 6), // in Ollie's size
-    edit: (cb) => {
-      cb({ replace: (range, t) => { lines = t.split("\n"); } });
-      return Promise.resolve(true);
-    },
+    edit: editInPlace(lines),
     revealRange: () => {},
   };
   await registeredCommands.get("aot.table.deleteColumn")(editor);
@@ -3279,16 +4004,18 @@ async function hoistAndReconcile() {
     : "UNEXPECTED formula diagnostics " + JSON.stringify(calcDiags.map((d) => d.message)));
 
   // Tab aligns and computes nothing: the 15 stays until the file calculates
-  let applied8 = null;
+  const lines8 = doc8.getText().split("\n");
+  const live8 = liveDoc(doc8.fileName, lines8);
   const editor8 = {
-    document: doc8,
+    document: live8,
     selection: new vscode.Selection(2, 7, 2, 7),
-    edit: (cb) => { cb({ replace: (range, t) => { applied8 = t; } }); return Promise.resolve(true); },
+    edit: editInPlace(lines8),
     revealRange: () => {},
   };
   registeredCommands.get("aot.table.nextCell")(editor8);
   Promise.resolve().then(() => {
-    console.log(applied8 && applied8.includes("15 =@price*2")
+    const applied8 = lines8.join("\n");
+    console.log(applied8.includes("15 =@price*2")
       ? "PASS (derivation: Tab computes nothing itself — the value waits for the file to calculate)"
       : "UNEXPECTED recompute on Tab " + JSON.stringify(applied8));
   });
@@ -3553,7 +4280,8 @@ late(3200, async () => {
   const doc9 = makeDoc("c:\\repo\\World.aot", text);
   vscode.workspace._open(doc9);
   const hover = hoverProvider.provideHover(doc9, new vscode.Position(5, 1));
-  const hoverOk = hover && hover.contents.value.includes("Car ─owner person→ Person ─home address→ Address")
+  const hoverOk = hover && unlinked(hover.contents.value).includes("Car ─owner person→ Person ─home address→ Address")
+    && /\[Person\]\([^)]*#L8\)/.test(hover.contents.value) && /\[home address\]\([^)]*#L9\)/.test(hover.contents.value)
     && hover.contents.value.includes("3 Concepts");
   console.log(hoverOk
     ? "PASS (hover: 'Car' shows the chain Car → Person → Address, 3 Concepts)"
@@ -3570,7 +4298,7 @@ late(3200, async () => {
   // chains from its target: Person ─home address→ Address
   const hoverLink = hoverProvider.provideHover(doc9, new vscode.Position(6, 11));
   console.log(hoverLink && hoverLink.contents.value.includes("'Person' dependency chains")
-    && hoverLink.contents.value.includes("Person ─home address→ Address")
+    && unlinked(hoverLink.contents.value).includes("Person ─home address→ Address")
     ? "PASS (hover: a crosslink to a Concept shows the target's chains)"
     : "UNEXPECTED crosslink hover " + JSON.stringify(hoverLink && hoverLink.contents.value));
 
@@ -3646,7 +4374,7 @@ late(3200, async () => {
   // chain leads — without restating the linked Concept itself
   const hints = inlayProvider.provideInlayHints(docV, new vscode.Range(0, 0, 7, 99));
   const hint = hints.find((h) => (h.position.a ? h.position.a[0] : h.position.line) === 7);
-  console.log(hint && hint.label === "→Address"
+  console.log(hint && labelOf(hint) === "→Address" && hint.label[1].location && hint.label[1].location.uri === docV.uri
     ? "PASS (inlay: the dependency chain appears in small print at the line's end)"
     : "UNEXPECTED inlay hints " + JSON.stringify(hints));
 
@@ -4629,13 +5357,13 @@ setTimeout(async () => {
     {
       const answerWas = vscode.window._warningAnswer;
       vscode.window._warningAnswer = "Enable";
-      const s = live(path.join(root, "Swiss.aot"), ["Swiss", "    total: =1+1", "Unit", "    Money|factor|format", "    CHF|1|CHF #", "    Rappen|0.01|# Rp"]);
+      const s = live(path.join(root, "Swiss.aot"), ["Swiss", "    total: =1+1", "Money", "    format: CHF #", "    Rappen (Rp)", "        factor: 0.01"]);
       await run(s, 1);
       const opened = requests.filter((r) => r.op === "open").pop();
       const sent = opened && opened.units;
-      console.log(Array.isArray(sent) && sent.some((u) => u.name === "CHF" && u.prefix === "CHF" && u.kind === "Money")
-        && sent.some((u) => u.name === "Rappen" && u.suffix === "Rp" && u.factor === "0.01")
-        ? "PASS (python: the repository's own units go with the open, read off the file's lines)"
+      console.log(Array.isArray(sent) && sent.some((u) => u.name === "Money" && u.prefix === "CHF" && u.kind === "money" && u.first === true)
+        && sent.some((u) => u.name === "Rp" && u.words.includes("rappen") && u.factor === "0.01" && u.kind === "money")
+        ? "PASS (python: the repository's units go with the open, read off the file's lines)"
         : "UNEXPECTED units sent " + JSON.stringify(sent));
       vscode.window._warningAnswer = answerWas;
     }
@@ -5696,15 +6424,24 @@ setTimeout(async () => {
     await hoistAndReconcile();
     await gitMergeEdges();
     await cellKeys();
+    await excelKeys();
+    await typingAligns();
+    await deletedFilesLeave();
+    await valueDropdown();
+    await referenceLinks();
+    await chainLinks();
+    await filterView();
     await firstSubtypeOpens();
     await identicalRowsFix();
     await foldAndFilter();
     vscode.workspace.workspaceFolders = [{ uri: { fsPath: root } }];
 
-    // Ctrl+Enter is VS Code's own again: nothing here binds it, and no command stands behind it
+    // Ctrl+Enter calculates nothing: it is VS Code's own, but over a rectangle
+    // of cells, which it fills as a spreadsheet's does — and no run stands behind it
     const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
     const bound = manifest.contributes.keybindings;
-    console.log(!bound.some((k) => /^(ctrl|cmd)\+enter$/.test(k.key || "") || /^(ctrl|cmd)\+enter$/.test(k.mac || "")) && !registeredCommands.has("aot.runPython")
+    const ctrlEnter = bound.filter((k) => /^(ctrl|cmd)\+enter$/.test(k.key || "") || /^(ctrl|cmd)\+enter$/.test(k.mac || ""));
+    console.log(ctrlEnter.every((k) => k.command === "aot.table.fillRange" && /aot\.cellRange/.test(k.when)) && !registeredCommands.has("aot.runPython")
       && bound.some((k) => k.key === "f9" && k.command === "aot.recomputeFormulas") && bound.some((k) => k.key === "ctrl+alt+f9" && k.command === "aot.runPythonFresh")
       ? "PASS (calculation: F9 and Ctrl+Alt+F9 calculate, and Ctrl+Enter is VS Code's own)"
       : "UNEXPECTED keys " + JSON.stringify(bound.filter((k) => /enter|f9/.test(k.key || ""))));
@@ -5715,6 +6452,16 @@ setTimeout(async () => {
     console.log(plainRun.ran === 0 && !plainRun.blocked && spawns === spawnsAtPlain
       ? "PASS (python: in a file with no formulas, F9 starts nothing)"
       : "UNEXPECTED F9 without formulas " + JSON.stringify({ plainRun, spawned: spawns - spawnsAtPlain }));
+
+    // the log (1.16): a provider or a handler that throws is said once and
+    // answers its fallback — and through everything above, none did
+    const thrower = ext._test.guarded("test.thrower", () => { throw new Error("boom"); }, "fallback");
+    const answered = thrower() === "fallback" && thrower() === "fallback";
+    const said = ext._test.log().filter((l) => /test\.thrower failed — /.test(l));
+    const others = ext._test.log().filter((l) => / failed — /.test(l) && !/test\.thrower/.test(l));
+    console.log(answered && said.length === 1 && !others.length
+      ? "PASS (log: a call that throws is logged once and answers its fallback, and nothing else in this run threw)"
+      : "UNEXPECTED log " + JSON.stringify({ answered, said: said.length, others }));
 
     ext.deactivate();
     console.log(ext._test.sessions.size === 0

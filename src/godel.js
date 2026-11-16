@@ -685,16 +685,6 @@ function slotDiff(a, b, tables) {
       : `~ ${label(aKey)}: ${valueOfCode(aKey, ea, valueCode)} | ${valueOfCode(aKey, eb, valueCode)}`));
 }
 
-// What a node is, for the clash: its content — and, for an Example, its
-// name as well. An Example is an individual, and an individual is told
-// apart by what it is called before anything it carries: two payments of
-// 100 to one shop on one day, P1 and P2, are two payments, the way two rows
-// of a spreadsheet are two rows. So only Examples that share a name (case
-// and a numbering prefix are presentation) can be one idea written twice.
-// A Concept is a kind, and a kind is its definition: two Concepts with one
-// content still clash whatever they are called.
-const identityOf = (n) => (n.kind === INDIVIDUAL ? `${numberless(n.name).trim().toLowerCase()}\0` : "");
-
 // Two distinct, unrelated substance nodes that carry the same attributes are a
 // clash. Reported in two strengths: identical full content (G equal) is a
 // stronger finding than a shared attribute-name set with differing values
@@ -703,26 +693,26 @@ const identityOf = (n) => (n.kind === INDIVIDUAL ? `${numberless(n.name).trim().
 // editor hint does) while the CLI reports both. Nodes that assert no attribute
 // of their own (an implied `...`, even when they inherit attributes that make G
 // match a sibling's), and `...`-Map-marked nodes (intentionally incomplete),
-// are skipped — as the differentia/FCA/subsumption checks do. An Example's
-// name is part of what it is (identityOf), so two Examples clash only when
-// they share their name as well as their content.
+// are skipped — as the differentia/FCA/subsumption checks do. Examples are
+// not compared: an Example is told apart by its name and the Concept it is an
+// Example of, which the linter holds to account (one name, one Example of a
+// Concept), so two of them carrying the same values are two things alike.
 function clashes(root, nodes) {
   buildGodel(root, nodes);
   const eligible = [root, ...nodes].filter(
     (n) =>
-      isSubstance(n) &&
+      isSubstance(n) && n.kind !== INDIVIDUAL &&
       n.gvec && n.gvec.p.length > 0 &&
       assertsOwnSlot(n) &&
-      !n.children.some((c) => c.kind === MAP),
+      !n.children.some((c) => c.kind === MAP && !/^showing\b/i.test(c.name)),
   );
   const findings = [];
   // Two nodes can only clash when their radicals agree: an identical G is the
   // strong reading, an equal radical with a differing G the weak one. Both
   // tests are equalities — of a factorisation's key, of its support — so the
   // pairs worth looking at are the ones that share a support, and grouping
-  // finds them without comparing every node with every other. An Example's
-  // name joins the key, so differently named Examples never meet.
-  const keyOfNode = (n) => identityOf(n) + n.gvec.support;
+  // finds them without comparing every node with every other.
+  const keyOfNode = (n) => n.gvec.support;
   const byRadical = new Map();
   for (let i = 0; i < eligible.length; i++) {
     const key = keyOfNode(eligible[i]);
@@ -1070,7 +1060,7 @@ function profile(root, nodes, node, tables) {
 // State a fact once, at the most general place it holds: a value every child
 // of X sets for itself is a fact about X, written once per child. And a
 // default X sets that every child overrides is in force for nothing under X.
-// Both are warnings — the file still verifies — found one attribute prime at
+// Both are warnings — never counted in V — found one attribute prime at
 // a time, for every node X with two or more children — three when they are
 // all Examples — and no `...` Map (an open division may yet gain a child
 // that differs). A value a derivation computes is its own row's, never
@@ -1089,7 +1079,7 @@ function hoists(root, nodes) {
     // an Example states is no fact about that Example (a part inherits
     // nothing from its whole), so it would leave them if it moved there
     if (!isSubstance(x) || !x.gvec || x.kind === INDIVIDUAL) continue;
-    if (x.children.some((c) => c.kind === MAP)) continue;
+    if (x.children.some((c) => c.kind === MAP && !/^showing\b/i.test(c.name))) continue;
     const kids = x.children.filter((c) => isSubstance(c) && c.gvec && c.line !== x.line);
     // two kinds agreeing is a rule; two rows of data agreeing is as often
     // chance, so Examples alone need three before their agreement says
@@ -1138,7 +1128,7 @@ function hoists(root, nodes) {
         out.push({
           line: own ? own.line : x.line || related[0].line, kind: "hoist", parent: x, attr: label(aKey), key: aKey, value,
           replaces: own ? own.value : null,
-          message: `write '${label(aKey)}: ${value}' once under '${display(x)}'${replacing} and drop it from each child — every child of '${display(x)}' sets it (lines ${lines}), and a fact that holds for ${every} '${display(x)}' belongs to '${display(x)}' (advisory: the file still verifies)`,
+          message: `write '${label(aKey)}: ${value}' once under '${display(x)}'${replacing} and drop it from each child — every child of '${display(x)}' sets it (lines ${lines}), and a fact that holds for ${every} '${display(x)}' belongs to '${display(x)}' (advisory: not counted in V)`,
           related,
         });
         continue;
@@ -1146,7 +1136,7 @@ function hoists(root, nodes) {
       if (own && !derived(own) && xv >= 2 && vs.every((v) => v >= 2 && v !== xv)) {
         out.push({
           line: own.line, kind: "dead", parent: x, attr: label(aKey), key: aKey, value: own.value,
-          message: `keep just '${label(aKey)}', or drop the line — '${display(x)}' sets '${label(aKey)}: ${own.value}' but every child overrides it, and a default no child keeps is never in force for anything under '${display(x)}' (advisory: the file still verifies)`,
+          message: `keep just '${label(aKey)}', or drop the line — '${display(x)}' sets '${label(aKey)}: ${own.value}' but every child overrides it, and a default no child keeps is never in force for anything under '${display(x)}' (advisory: not counted in V)`,
           related,
         });
       }
@@ -1172,7 +1162,7 @@ function twins(docs, file, opts) {
   const candidates = [];
   for (const d of docs) {
     for (const n of d.nodes) {
-      if (n.kind !== CONCEPT || !(n.gvec && n.gvec.p.length) || !assertsOwnSlot(n) || n.children.some((c) => c.kind === MAP)) continue;
+      if (n.kind !== CONCEPT || !(n.gvec && n.gvec.p.length) || !assertsOwnSlot(n) || n.children.some((c) => c.kind === MAP && !/^showing\b/i.test(c.name))) continue;
       candidates.push({ file: d.file, node: n });
     }
   }

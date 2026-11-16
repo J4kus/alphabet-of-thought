@@ -132,10 +132,10 @@ Release Check
 
 
 Ledger|region|amount|vat =@amount*0.2
-Agate |North |$1,000|$200
-Basalt|South |$250  |$50
 Cobalt|North |$100  |$20
+Basalt|South |$250  |$50
 Dune  |      |$500  |$100
+Agate |North |$1,000|$200
 ------+------+------+----------------
 Ember |North |$40   |$8
 Flint |West  |$75   |$15

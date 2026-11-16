@@ -6,7 +6,7 @@
 const {
   cells, isSeparator, align, blockAt, widthsOf, render, cellStart, colAt,
   padRows, dataRow, nextCell, prevCell, nextRow, moveColumn, moveRow,
-  insertColumn, deleteColumn, insertRow, deleteRow,
+  insertColumn, deleteColumn, insertRow, insertRows, deleteRow,
   sortRows, fromRegion, cleanName, tablesOf, toCsv, fromCsv, updateTable,
   splitCell, splitConstraint, formatValue, tableCtx,
   valueType, copyFormulaDown, copyFormulaAcross, referenceNames,
@@ -87,7 +87,7 @@ function check(name, ok) {
       "Child 1     |Parent        |10", "Other Parent|              |", "Child 3     |Other Parent  |7"].join("\n"));
   check("nesting: no row moves over the header", op((x, r, c) => moveRow(x, r, c, -1), 1) === null);
   check("nesting: a new row is the Concept's own until it names a parent",
-    op(insertRow, 3)[3] === "            |              |");
+    op(insertRow, 3)[4] === "            |              |");
 
   // Nest Row Under the Row Above, Lift Row Out: the parent cell, written
   check("nesting: lifting a row out of its parent empties its parent cell",
@@ -309,8 +309,24 @@ const fresh = () => blockAt(doc, 2);
   check("moveRow: refuses to leave the block", moveRow(fresh(), 0, 0, -1) === null);
 
   b = fresh();
-  insertRow(b, 1, 1);
-  check("insertRow: an empty row above the cursor's", b.rows.length === 4 && b.rows[1].cells.length === 0 && b.rows[2].cells[0] === "Ollie");
+  const below = insertRow(b, 1, 1);
+  check("insertRow: an empty row below the cursor's, where the cursor then waits",
+    b.rows.length === 4 && b.rows[1].cells[0] === "Ollie" && b.rows[2].cells.length === 0 && below.row === 2 && below.col === 0);
+  b = fresh();
+  const underHeader = insertRow(b, 0, 0);
+  check("insertRow: on the header, the first row under it — the header stays first",
+    headerIndex(b) === 0 && b.rows[0].cells[0] === "name" && b.rows[1].cells.length === 0 && underHeader.row === 1);
+  // over a selection of rows: as many, below the last of them (Alt+Shift+↓),
+  // or above the first (a spreadsheet's Ctrl+Plus)
+  b = fresh();
+  const span = { anchor: { row: 1, col: 0 }, active: { row: 2, col: 0 } };
+  const under = insertRows(b, span, true);
+  check("insertRows: below a selection, as many rows as it covers",
+    b.rows.length === 5 && under.row === 3 && b.rows[3].cells.length === 0 && b.rows[4].cells.length === 0 && b.rows[2].cells[0] === "Pebble");
+  b = fresh();
+  const over = insertRows(b, span);
+  check("insertRows: above it, as a spreadsheet's insert",
+    b.rows.length === 5 && over.row === 1 && b.rows[1].cells.length === 0 && b.rows[3].cells[0] === "Ollie");
 
   b = fresh();
   deleteRow(b, 1, 0);
@@ -320,6 +336,23 @@ const fresh = () => blockAt(doc, 2);
 // ---------------------------------------------------------------------------
 // sortRows: the data rows around the cursor, the header standing first
 // ---------------------------------------------------------------------------
+{
+  // several columns selected: by each, left to right
+  const orders = ["Order|region|price", "A|US|30", "B|EU|20", "C|US|10", "D|EU|", "E|EU|5"];
+  const span = { anchor: { row: 1, col: 1 }, active: { row: 1, col: 2 } };
+  const names = (x) => x.rows.slice(1).map((r) => r.cells[0].trim()).join("");
+  let m = blockAt(orders, 0);
+  const first = sortRows(m, 1, 2, span);
+  check("sortRows: several columns sort by each, left to right, numbers as numbers and a blank last in its group",
+    names(m) === "EBDCA" && JSON.stringify(first.sorted) === JSON.stringify(["region", "price"]) && first.descending === false, [names(m), first]);
+  const again = sortRows(m, 1, 2, span);
+  check("sortRows: pressed again it turns every column round, blanks still last",
+    names(m) === "ACBED" && again.descending === true, [names(m), again]);
+  m = blockAt(orders, 0);
+  check("sortRows: one column says which it sorted by", JSON.stringify(sortRows(m, 1, 2).sorted) === JSON.stringify(["price"]) && names(m) === "ECBAD", names(m));
+  m = blockAt(orders, 0);
+  check("sortRows: a selection inside one column is that column", names((sortRows(m, 1, 1, { anchor: { row: 1, col: 1 }, active: { row: 3, col: 1 } }), m)) === "BDEAC", names(m));
+}
 {
   const money = [
     "    name | basket size",

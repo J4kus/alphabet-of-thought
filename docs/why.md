@@ -60,10 +60,10 @@ Fifteen minutes of Alphabet of Thought later, the same claim is `Sales.aot`, wri
 What the notation caught before the meeting could:
 
 1. **"Growth and Retention" is two kinds.** The first draft filed the measurements under a `Growth and Retention` Concept, and it squiggled red on the spot (error 8, no "and" in a Concept). Growth and retention have different levers and different measurements; the model forces the split the slide fudged.
-2. **"Churn improving" had no definition of good.** `churn` carries an `actual:` but no `target:` (warning 2). The yellow squiggle is the question *"improving relative to what?"* asked mechanically, before anyone has to ask it out loud.
-3. **"On track" contradicted its own children.** 11% against a target of 15%, with the leading driver Red — visible at a glance once every measurement is forced to carry `actual`, `target`, and `influence` side by side. No rule fired here, because nothing stated how the status follows from the numbers. State it, with `influence ="Green" if @actual>=@target else "Red"` on the attribute, and a status that contradicts its numbers reads `'Green' is written here, and its formula gives 'Red'`.
+2. **"Churn improving" had no definition of good.** `churn` carries an `actual:` but no `target:`, where its three siblings carry both. Side by side the gap is plain, and once the status is stated as a formula (point 3) it is a finding: the formula reads `@target`, and on `churn` that names nothing. The question *"improving relative to what?"* is asked mechanically, before anyone has to ask it out loud.
+3. **"On track" contradicted its own children.** 11% against a target of 15%, with the leading driver Red — visible at a glance once every measurement carries `actual`, `target`, and `influence` side by side. No rule fired here, because nothing stated how the status follows from the numbers. State it, with `influence ="Green" if @actual>=@target else "Red"` on the attribute, and a status that contradicts its numbers reads `'Green' is written here, and its formula gives 'Red'`.
 
-The file ends in the honest state: structure verified, one warning left on `churn` — an open question the team must answer, not a formatting task. And the review doesn't die in a deck: next quarter extends the same tree, and git shows exactly which line changed and who changed it.
+The file ends in the honest state: structure verified, one finding left on `churn` — an open question the team must answer, not a formatting task. And the review doesn't die in a deck: next quarter extends the same tree, and git shows exactly which line changed and who changed it.
 
 ## Incompleteness is a feature
 
@@ -146,7 +146,7 @@ Focus: **what is measured, why, and who benefits from it.**
 
 The Motivation rationale describes what you are trying to achieve and who owns it: goals and KPIs with a beneficiary, an `actual`, a `target`, and a Red/Amber/Green `influence` at each level of the tree. This is an OKR tree or a metrics dashboard as text — exactly what a quarterly business review tries to communicate — with every measurement recording its owner.
 
-Every measurement carries both a `target` value and an `actual` value. Alphabet of Thought requires both because a measurement only means something when you can compare the actual against the target (the linter warns when either is missing).
+Every measurement carries both a `target` value and an `actual` value, because a measurement only means something when you can compare the actual against the target. No check knows these words: they are the rationale's own, as any attribute's name is the writer's. To hold a file to the pair, state how the status follows from them, `influence ="Green" if @actual>=@target else "Red"`, and a measurement missing either one has a formula that reads nothing there.
 
 ### Graph
 

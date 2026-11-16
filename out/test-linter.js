@@ -535,10 +535,11 @@ check("verify: sibling slots differing only in case still share a signature",
     both.length === 2
     && both[0].related && both[0].related.length === 1 && both[0].related[0].line === both[1].line
     && both[1].related && both[1].related.length === 1 && both[1].related[0].line === both[0].line);
-  const twins = lintTree(aot("Person", "    - Socrates", "Note", "    person: value", "        - socrates"), "World")
-    .report.warnings.filter((w) => /differs only in case/.test(w.message));
-  check("verify: the case-only Example warning reports at both spellings",
-    twins.length === 2 && twins.every((w) => w.related && w.related.length === 1));
+  const twins = lintTree(aot("Person", "    - Socrates", "    Greek", "        - socrates"), "World")
+    .report.errors.filter((e) => /^rename one, or keep just one — Example/.test(e.message));
+  check("verify: one name under a Concept and a kind of it reports at both, each related to the other",
+    twins.length === 2 && twins.every((e) => e.related && e.related.length === 1)
+    && twins[0].related[0].line === twins[1].line && twins[1].related[0].line === twins[0].line);
 }
 
 // an identifier resolves to exactly one target: shared aliases, self-aliases
@@ -550,14 +551,36 @@ check("verify: an alias repeating its own Concept's name is an error",
 check("verify: an alias naming another Concept is a duplicate-identity error",
   hasError(lintTree(aot("Car", "Auto (Car)"), "Fleet").report, /is the name of another Concept.*one duplicated identity/));
 
-// Example references resolve case-insensitively, so case-only twins warn
+// One name is one Example of a Concept, and of every Concept above it. Under
+// Concepts neither of which is above the other, two Examples may share a name.
 {
-  const twins = lintTree(aot("Person", "    - Socrates", "Note", "    person: value", "        - socrates"), "World").report;
-  check("verify: Examples differing only in case warn",
-    twins.warnings.some((w) => /differs only in case from '- Socrates'/.test(w.message)));
-  const same = lintTree(aot("Person", "    - Socrates", "Crowd", "    - Socrates"), "World").report;
-  check("verify: same-spelling Examples in different scopes stay quiet",
-    !same.warnings.some((w) => /differs only in case/.test(w.message)));
+  const named = (...lines) => lintTree(aot(...lines), "World").report.errors
+    .filter((e) => /^rename one, or keep just one — Example/.test(e.message));
+  check("names: one name twice under one Concept is an error at both",
+    named("Person", "    - Socrates", "    - Plato", "    - Socrates").length === 2);
+  check("names: case and numbering set no two names apart",
+    named("Person", "    - Socrates", "    - 2. socrates").some((e) => /spelled '- Socrates' there/.test(e.message)));
+  const kind = named("Person", "    - Socrates", "    Greek", "        age", "        - Socrates");
+  check("names: one name under a Concept and under a kind of it is an error, saying which is above",
+    kind.length === 2 && kind.some((e) => /under 'Greek' and under 'Person', which 'Greek' is a kind of/.test(e.message))
+    && kind.some((e) => /under 'Person' and under 'Greek', a kind of 'Person'/.test(e.message)));
+  check("names: the same name under Concepts neither above the other is two things",
+    named("Planet", "    - Mercury", "Element", "    - Mercury").length === 0);
+  check("names: ...and under two kinds of one Concept, which are not above each other",
+    named("Body", "    Planet", "        - Mercury", "    Element", "        - Mercury").length === 0);
+  check("names: a sub-Example is an Example of the Concept its parent is",
+    named("Order", "    - A", "        - Part", "        - Bolt", "    - B", "        - Part", "        - Nut").length === 2);
+  check("names: the file's top level is a Concept above every other",
+    named("- Mercury", "Planet", "    - Mercury").length === 2);
+  check("names: an Example listed under an attribute is that attribute's vocabulary, and is left out",
+    named("Person", "    - Socrates", "Note", "    person: value", "        - socrates").length === 0);
+  check("names: a table's rows are held to it too, on the name's cell",
+    named("Order|price", "A|1", "B|2", "A|3").every((e) => e.startCol === 0 && e.endCol === 1)
+    && named("Order|price", "A|1", "B|2", "A|3").length === 2);
+  const part = lintTree(aot("Thing", "    - A", "        - A", "        - B"), "World").report.errors;
+  check("names: a sub-Example named as the Example it sits under keeps its own finding, said once",
+    part.filter((e) => /has the same name as the Example it sits under/.test(e.message)).length === 1
+    && !part.some((e) => /^rename one, or keep just one — Example/.test(e.message)));
 }
 
 // a data row's first cell names its Example, so an empty one is an error —
@@ -609,11 +632,11 @@ check("verify: a plural possessive still warns",
 check("verify: an accepted possessive is not flagged plural",
   !lint(aot("Farmers'"), "Zoo", new Set(["farmers'"])).warnings.some((w) => /appears plural/.test(w.message)));
 
-// actual without target / target without actual (warnings)
-check("verify: 'actual' without 'target' warns",
-  lintTree(aot("Metric", "    actual: 5")).report.warnings.some((w) => /'actual' without 'target'/.test(w.message)));
-check("verify: 'target' without 'actual' warns",
-  lintTree(aot("Metric", "    target: 5")).report.warnings.some((w) => /'target' without 'actual'/.test(w.message)));
+// no attribute's name means anything to the checks: 'actual' and 'target' are
+// words a writer chose, and a file that pairs them says so with a rule of its own
+check("verify: no name is special — 'actual' without 'target' is an attribute like any other",
+  lintTree(aot("Metric", "    actual: 5", "    note: x")).report.warnings.every((w) => !/actual|target/.test(w.message))
+  && lintTree(aot("Metric", "    target: 5", "    note: x")).report.warnings.every((w) => !/actual|target/.test(w.message)));
 
 // more than eight sub-Concepts (warning)
 check("verify: more than eight sub-Concepts warns",
@@ -664,19 +687,17 @@ check("verify: a well-formed tree yields no errors",
 // HINTS — godel.clashes (content): identical-content nodes
 // ---------------------------------------------------------------------------
 {
-  // one name, one content, two places: an Example's name is part of what it
-  // is, so only same-named Examples can be one idea written twice
+  // one content under two names: two Concepts nothing in the data tells apart
   const twins = aot(
-    "Left",
-    "    - Twin",
+    "Pair",
+    "    Left",
     "        height: tall",
-    "        mood: calm",
-    "Right",
-    "    - Twin",
+    "    Right",
     "        height: tall",
-    "        mood: calm",
+    "    Other",
+    "        height: short",
   );
-  const { root, nodes, errors } = lint(twins, "Pair");
+  const { root, nodes, errors } = lint(twins, "Twins");
   check("hint/clash: twins fixture verifies", errors.length === 0);
   const content = godel.clashes(root, nodes).findings.filter((f) => f.kind === "content");
   check("hint/clash: identical-content twins raise a content clash", content.length >= 1);
@@ -710,8 +731,12 @@ check("verify: a well-formed tree yields no errors",
     "    Payment|amount|payee",
     "    P1     |100   |Shop",
   ), "Books");
-  check("name identity: the same Example written twice, name and all, still clashes",
-    godel.clashes(again.root, again.nodes).findings.some((f) => f.kind === "content" && /'- P1' and '- P1'/.test(f.message)));
+  check("name identity: Examples are never compared by content — a name and its Concept tell one apart",
+    godel.clashes(again.root, again.nodes).findings.every((f) => !/'- P1'/.test(f.message)));
+  const sameContent = lint(aot("Left", "    - Twin", "        height: tall", "Right", "    - Twin", "        height: tall"), "Pair");
+  check("name identity: the same name and values under two unrelated Concepts verify",
+    sameContent.errors.length === 0
+    && godel.clashes(sameContent.root, sameContent.nodes).findings.filter((f) => f.kind === "content" && /Twin/.test(f.message)).length === 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -759,6 +784,15 @@ check("verify: a well-formed tree yields no errors",
   for (let i = 0; i < 20; i++) flags.push(`R${i}|${["yes", "no"][i % 2]}|${["yes", "no"][(i >> 1) % 2]}|${["yes", "no"][(i >> 2) % 2]}`);
   check("identical rows: rows agreeing only on common values (three yes/no columns, 20 rows) do not warn",
     same(...flags).length === 0);
+  // a blank is something not yet said: it sets a row apart, even from a row
+  // leaving the same cell blank
+  check("identical rows: a row leaving a column blank is no copy, though another leaves the same one blank",
+    same("Payment|amount|payee|date|note", "P1|1,234.56|Shop|2026-01-05|", "P2|1,234.56|Shop|2026-01-05|", "P3|250|Rent|2026-01-06|late").length === 0
+    && same("Payment|amount|payee|date|note", "P1|1,234.56|Shop|2026-01-05|", "P2|1,234.56|Shop|2026-01-05|").length === 0);
+  check("identical rows: a column the Concept gives a default for is not blank, and one a formula fills is not a row's to state",
+    same("Payment|amount|payee|date|currency: EUR|vat =@amount*0.2", "P1|1,234.56|Shop|2026-01-05||", "P2|1,234.56|Shop|2026-01-05||").length === 2);
+  check("identical rows: line form alike, blanks too",
+    same("Person", "    - Ann", "        age: 30", "        city: Paris", "        role: Lead", "    - Anne", "        age: 30", "        city: Paris", "        role: Lead", "    - Bob", "        age: 41", "        city: Rome", "        role: Lead", "        team: Ops").length === 0);
   check("identical rows: line form alike",
     same("Person", "    - Ann", "        age: 30", "        city: Paris", "        role: Lead", "    - Anne", "        age: 30", "        city: Paris", "        role: Lead").length === 2);
 }

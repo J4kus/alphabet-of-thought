@@ -82,7 +82,7 @@ Org's table automations are built in. While the cursor is on a table row — any
 | `Alt+↑` / `Alt+↓` | Move the cursor's row up / down — with cells selected, every row they touch |
 | `Alt+Shift+→` | Insert an empty column where the cursor stands (on the name column, just after it) |
 | `Alt+Shift+←` | Delete the cursor's column. The first column, which names the Concept and its Examples, is never moved, copied or deleted by a column key |
-| `Alt+Shift+↓` | Insert an empty row above the cursor's |
+| `Alt+Shift+↓` | Insert an empty row below the cursor's, where the arrow points. `Ctrl+Shift+=` inserts above, as Excel does |
 | `Alt+Shift+↑` | Delete the cursor's row |
 | `Ctrl+Alt+↑` / `Ctrl+Alt+↓` | **Copy** the cursor's whole row above / below it — the next Example is usually the last one with two fields changed |
 | `Ctrl+Alt+←` / `Ctrl+Alt+→` | **Copy** the cursor's whole column to its left / right, header and every value |
@@ -127,7 +127,7 @@ Person
 ```
 
 - **`Tab` indents the line and `Shift+Tab` outdents it**, by 4 spaces, wherever the cursor stands in the line and with several lines selected alike. Only a table row takes them for its cells, and an open suggestion list or snippet keeps them as usual.
-- **Rows:** `Alt+↑`/`↓` moves an Example over its neighbour (sub-Examples travel with it, a blank line between them stays between them), `Ctrl+Alt+↑`/`↓` copies one, `Alt+Shift+↓` inserts an empty `- ` above, `Alt+Shift+↑` deletes one with its sub-Examples.
+- **Rows:** `Alt+↑`/`↓` moves an Example over its neighbour (sub-Examples travel with it, a blank line between them stays between them), `Ctrl+Alt+↑`/`↓` copies one, `Alt+Shift+↓` inserts an empty `- ` below, `Alt+Shift+↑` deletes one with its sub-Examples.
 - **Columns:** `Alt+←`/`→` swaps the attribute's lines with its neighbour's in every Example that states both, `Alt+Shift+←` deletes the attribute everywhere (declaration included), `Alt+Shift+→` opens an empty declaration line for a new one, `Ctrl+Alt+←`/`→` duplicates it. These column keys work from the attribute's **declaration line** too (`age` under the Concept), which is the column's header.
 - **Cells and the spreadsheet keys** behave as in a table: a value filled or copied into an Example that lacks the attribute gets a new line, placed in column order under the name; a value emptied loses its line, since an empty cell asserts nothing. A derivation a key copies arrives alone and computes when the file next calculates.
 
@@ -166,8 +166,9 @@ Attributes the enclosing line **inherits from its ancestors arrive as ready-made
 
 Excel has two modes for a cell: **Ready**, where the cell is selected and the arrow keys move between cells, and **Edit**, where a caret stands in its text. Here the selection says which, so there is no mode to lose track of:
 
-- **The whole cell highlighted is Ready**, and so is a caret in an empty cell. `Ctrl+←`/`→` jump cells, `Shift+`arrow grows the selection by a cell, and typing replaces the cell.
-- **A caret in the text is Edit.** `Ctrl+←`/`→` step a word and `Ctrl+Shift+←`/`→` select one, as anywhere in VS Code. `↑` and `↓` still move a line, as they move a row in Excel.
+- **The whole cell highlighted is Ready**, and so is a caret in an empty cell. The arrow keys move between cells, `Ctrl+`arrow jumps to the edge of the data, `Shift+`arrow grows the selection by a cell, `Home` goes to the row's first cell, and typing replaces the cell. The caret stands after the cell's last character, as it does in Excel.
+- **A caret in the text is Edit.** `←` and `→` move in the text, `Ctrl+←`/`→` step a word and `Ctrl+Shift+←`/`→` select one, as anywhere in VS Code. `↑` and `↓` still change row, and land on a highlighted cell.
+- **`F2` goes from Ready to Edit**: the highlight becomes a caret at the end of the value. `Esc` while editing puts the cell back as it was, highlighted. With a caret already in the text, `F2` is still rename.
 
 **A click highlights.** Clicking a value or an Example's name highlights it whole, so the next keystroke replaces it. Clicking the same cell again gives a caret where you clicked. A drag or a double-click selects as it always does. Header cells, attribute names and `...` lines stay plain carets, since they are not values. In free text, the same holds for an Example's `- ` name and for what follows an attribute's colon.
 
@@ -175,7 +176,11 @@ Excel has two modes for a cell: **Ready**, where the cell is selected and the ar
 - **A formula you can't see in the cell** shows in the status bar, as Excel's formula bar does. A column defined on the header (`vat =@price*0.2`) calculates every cell under it, so the cell holds only its value: the status bar says `Order ▸ Acme ▸ vat  =@price*0.2`, and clicking it goes to the header. A [parked](formulas.md#parking-the-derivations) formula is shown the same way, with no line to go to.
 - **`Tab`, `Enter` and `Ctrl+`arrow land on a highlighted cell**, so a second `Ctrl+→` jumps again, and typing straight after `Tab` replaces the next cell, as in Excel.
 
-**Selected cells are whole cells.** `Ctrl+Shift+`arrow and `Shift+`arrow select a rectangle of cells, each one whole and no pipe ever selected, so typing writes into every cell and `Delete` empties them all. A table whose columns are out of line is redrawn first, so every cell has a place to stand. VS Code allows 10,000 cursors by default (`editor.multiCursorLimit`), so a longer column is cut short there, and the status bar says so. With two or more cells selected, the status bar adds them up: [Adding up a column](#adding-up-a-column).
+**A range is one selection.** `Ctrl+Shift+`arrow and `Shift+`arrow select a rectangle of cells, shown as a highlight with the active cell selected inside it, as in Excel. Typing goes into the active cell alone; `Ctrl+Enter` fills the whole range with what the active cell holds, and `Delete` empties every cell of it. A range is one selection however many cells it covers, so a column of fifty thousand rows selects at once.
+
+**Copy and paste carry cells.** `Ctrl+C` and `Ctrl+X` on a range, or on a drag across cells, copy the cells: as tab-separated values for Excel, and as written, formulas included, for a paste back into a table. A dashed border marks what was copied until the next edit or `Esc`. One cell pasted into a range fills it, and a block pasted into a range it fits a whole number of times is tiled across it. A formula pasted from your own copy is carried as a fill carries it.
+
+**The table stays aligned as you type.** Each character redraws the row, in the same undo step, so the dividers never drift and `Tab` has nothing left to tidy. A table of more than 2,000 rows re-pads only the row being typed, and widens a column when the cell is left. `aot.alignWhileTyping` turns it off, for an input method it gets in the way of.
 
 **Moves and fills take the selection.** `Alt+`arrow moves every row or column the selected cells touch, and the selection follows them. `Alt+Shift+`arrow inserts or deletes as many rows or columns as the selection spans. `Ctrl+D` and `Ctrl+R` fill the selected rows and columns. The name column and the header stay where they are.
 
@@ -185,28 +190,30 @@ Excel has two modes for a cell: **Ready**, where the cell is selected and the ar
 
 `Ctrl+Alt+S`, or **AOT Table: Sort Rows by Column at Cursor**, sorts the rows of the cursor's group by its column, the header safe where it stands. On the name column it sorts by name.
 
-- **Numbers sort as numbers** when every cell that holds something reads as one, with `$`, `%`, units and thousands commas aside. Otherwise they sort as text, `Item 2` before `Item 10`.
+- **Numbers sort as numbers** when every cell that holds something reads as one, with currency signs, `%`, units and thousands commas aside. Otherwise they sort as text, `Item 2` before `Item 10`.
 - **Blank cells go last**, whichever way.
-- **Pressed again on a sorted column, it sorts the other way.**
+- **With several columns selected, it sorts by each, left to right**: the rows in order of the first, ties in order of the second. Select the columns in the order you want them to count.
+- **Pressed again on sorted rows, it sorts the other way**, every column of them.
+- **The status bar says what it sorted by**: `sorted by region, price`.
 - **On the header, it sorts every group of the table**, each within itself.
 - A row keeps its `parent` cell, so a child sorted above its parent still names it.
 
-Free text sorts the same way: the Examples under the Concept, by the attribute on the cursor's line.
+Sorting is an action: it reorders the lines, once. Free text sorts the same way: the Examples under the Concept, by the attribute on the cursor's line.
 
 ### Adding up a column
 
 **The status bar adds up what you select**, as Excel's does: `Sum $1,350 · Average $450 · Count 3`. It reads what the cells say and runs nothing. Cells in different units show their count and `mixed units`, since `$100 + €200` is no total. Rows hidden by a [filter](#folding-and-filtering) are left out.
 
-**`Alt+=` is AutoSum.** It writes the total as a formula one level under the table, where a value is the Concept's:
+**`Alt+=` is AutoSum.** It writes the total as a formula one level under the table, on a line the Concept owns:
 
 ```aot
 Order|price
 Acme |$100
 Bolt |$250
-    total price: =@Order@price.sum()
+    total price: =sum(@price)
 ```
 
-The line is an ordinary formula: it calculates, and it is checked, like any other. With several columns selected, it writes a line for each. If the line is there already, the cursor goes to it. **AOT Table: Summarise Column**, or a click on the status bar's sum, offers Sum, Average, Count, Min, Max and Median, and writes `average price: =@Order@price.mean()` and so on.
+On such a line a column's name is the whole column, so the formula reads as it would in a spreadsheet. It calculates, and it is checked, like any other. With several columns selected, it writes a line for each. If the line is there already, the cursor goes to it. **AOT Table: Summarise Column**, or a click on the status bar's sum, offers Sum, Average, Count, Min, Max and Median, and writes `average price: =average(@price)` and the rest the same way. See [Totals](formulas.md#totals) for ranges, rows a formula defines and tables grouped by a column.
 
 **Hover a column's header** for its profile: how many cells, how many blank, how many different values and the commonest, and, for numbers, their minimum, maximum, sum and average. It is worked out when you hover and kept nowhere. In free text, hover the attribute's declaration line.
 
@@ -222,11 +229,23 @@ A text editor cannot freeze a column the way a spreadsheet does: there is one sc
 
 ### Folding and filtering
 
-A long table can be made short without changing a character of it.
+A long table can be made short without changing a row of it.
 
 - **Fold a table, or one group of its rows.** The arrow beside a table's header folds the whole table to that line, and the arrow beside a divider folds its group, to the next divider or the table's end. The tree folds as before: a Concept or an Example to its line.
-- **Filter to a value.** `Ctrl+Shift+L` on a cell shows only the rows holding that cell's value, as Excel's filter does, and the status bar says `12 of 5,000 rows`. Pressed on a cell in another column, it adds that column's value as a second condition. Pressed on a cell the filter already holds to, on the header, or on the status bar item, it shows every row again, and so does **AOT Table: Clear Filter**.
-- **Hidden rows are folds**, so nothing in the file changes, and nothing is saved: the filter is gone when the file closes. Selections, the status bar's sum and a column's profile leave hidden rows out.
+- **Filter a column.** `Ctrl+Shift+L` on a cell opens that column's list: its values, each with how many rows hold it, and the cell's own value ticked. `Enter` shows only the rows holding what is ticked, as Excel's filter does, and the status bar says `12 of 5,000 rows`. Tick several values to show any of them.
+- **Type a condition in the list** to hold the column to it: `>1000`, `<=5`, `!= Acme`, `contains acme`, `blank`, `not blank`. Numbers compare as numbers and dates as dates.
+- **A second column narrows it.** A row shows when it passes every column's condition. `Ctrl+Shift+L` on the header, or a click on the status bar's count, shows every row again.
+- **The filter is saved with the file**, as one line under its table, which the editor keeps:
+
+  ```aot
+  Order|region|price
+  A    |EU    |$1,200
+  B    |US    |$900
+      ... showing region = EU, US; price > 1000
+  ```
+
+  Opening the file applies it, and so does a pull that brings one in. Edit the line by hand and the rows follow; delete it and every row shows.
+- **It is a view.** Hidden rows are folds, so no row changes, and every formula still reads every row. The line excuses nothing: unlike a `...` you write among the rows, it does not say rows are missing, so the checks that read all of a Concept's rows still do. Selections, the status bar's sum and a column's profile leave hidden rows out.
 - **An edit leaves the filter as it is**, as in Excel: a row you change stays in view until you filter again.
 
 ## The CSV mirror
@@ -306,7 +325,7 @@ Every editor feature reaches inside the cells too:
 - **Aliases**: a header cell may carry a parenthetical alias, `size (length)`, which strips, colours, and crosslinks exactly as it would on a bare attribute line — the first header cell's `(alias)` naming the Concept.
 - **Linting in place**: a table finding pins the offending cell rather than the whole line — a lowercase or empty first cell, a capitalised column, a row's extra cells, and an empty name cell each squiggle where they sit.
 
-That last point is how Alphabet of Thought answers org's `#+TBLFM` formula line. Org's spreadsheet re-computes derived columns; Alphabet of Thought's linter audits them (a [Python](formulas.md) derivation computes a value when the file calculates, and the linter judges what it wrote like any other value). Two rows with the same name are an identical-siblings error; two rows with identical content are a Gödel clash; a row that carries every attribute another Concept's Examples share is drift; and a column whose values are pinned down by another column — the very thing org would compute with a formula — is what the Armstrong dependency warnings flag. In Alphabet of Thought a computed column is not a formula to store but a dependency to model once, against its determinant. See [`examples/features.aot`](../examples/features.aot).
+That last point is how Alphabet of Thought answers org's `#+TBLFM` formula line. Org's spreadsheet re-computes derived columns; Alphabet of Thought's linter audits them (a [Python](formulas.md) derivation computes a value when the file calculates, and the linter judges what it wrote like any other value). Two rows with the same name are an identical-siblings error; two rows with identical content are a Gödel clash; a row that carries every attribute another Concept's Examples share is drift; and a column whose values are pinned down by another column — the very thing org would compute with a formula — is what `verify.js --fd` lists. In Alphabet of Thought a computed column is not a formula to store but a dependency to model once, against its determinant. See [`examples/features.aot`](../examples/features.aot).
 
 ## Flipping between a table and free text
 

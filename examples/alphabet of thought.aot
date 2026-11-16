@@ -21,55 +21,60 @@
         newline
     
 
+
     Token
         Idea
             is present in
             is said of
+            recognise
+            is
+            predicate
+            begin
+            end
+            allow special value override
+            allow special value override two
+            example
+            characters
+            ordering
+            present in
+            start
+            allow folding
+            is special value override
             - Example (Individual Substance)
-                recognise: must start with dash and space
                 is present in: no
                 is said of: no
+                recognise: must start with dash and space
                 is: content
                 predicate: Is An Example Of
-                begin
-                    - Dash
-                    - End of Line
-                    - : after concept
-                    - ` inside a concept or attribute
                 end: end of line
-                allow special value override
-                    - Ellipsis
-                    - Boolean
+                allow special value override two: Boolean
             - Concept (Universal Substance)
-                recognise: first letter is capitalised
                 is present in: no
                 is said of: yes
+                recognise: first letter is capitalised
                 example: Human
             - Attribute (Universal Accident)
+                recognise: all lowercase
+                example: full name
                 characters: lowercase
                 ordering: Most Essential To Most Accidental
-                recognise: all lowercase
                 present in: True
-                example: full name
-            
+
             - Default Value (Individual Accident)
-                start: :
-                end: End of line
                 recognise: colon separated value
-                present in: True
-                example: colour: red
-                allow special value override
-                    - Boolean
-                    - Ellipses
-                allow folding: Yes
-                allow special value override: No
                 predicate: Detailed By
+                end: End of line
+                allow special value override: No
+                example: colour: red
+                present in: True
+                start: :
+                allow folding: Yes
             - Map
                 recognise: starts with ellipsis
+                predicate: Explained By
                 begin: ...
                 end: End Of Line
                 is special value override: Yes
-                predicate: Explained By
         Connection
             Indented Hierarchy
                 ...
@@ -195,10 +200,10 @@
             - fix all misspellings
         Setup Rationale
             scaffold: Rationale
-            - Motivation
-            - Network
-            - Function
-            - Factor
+            - Motivation Rationale
+            - Network Rationale
+            - Function Rationale
+            - Factor Rationale
         Code Token
             encode: Token
             - Ideas
@@ -230,13 +235,9 @@
             - Abstraction
             - Synthesis
             after: grappling with a subject
-        - Abstraction
-            after: grappling with a subject
-        - Synthesis
-            after: grappling with a subject
+grappling with a subject
     Philosopher
         - When the language changes Epistemology makes sense
             - Aristotle
             - Logic
-        ... 2 more in release 1.13.aot:153
             

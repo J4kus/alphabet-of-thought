@@ -1,0 +1,82 @@
+Length (Meter)
+    format: # m
+    Millimetre (mm)
+        factor: 0.001
+        format: # mm
+    Centimetre (cm)
+        factor: 0.01
+    Kilometre (km)
+        factor: 1000
+    Inch (in.)
+        factor: 0.0254
+    Foot (ft)
+        factor: 0.3048
+    Yard (yd)
+        factor: 0.9144
+    Mile (mi)
+        factor: 1609.344
+    - Length test
+        length: 1 m
+    - Length test 2
+        length mm: 1 m =@Length test@length
+    - Length test 3
+        length (mm): 1,000 =@Length test@length
+
+
+Mass (Kilogram)
+    format: # kg
+    Gram (g)
+        factor: 0.001
+    Tonne (t)
+        factor: 1000
+    Pound (lb)
+        factor: 0.45359237
+    Ounce (oz)
+        factor: 0.028349523125
+Duration
+    format: # s
+    Minute (min)
+        factor: 60
+    Hour (h)
+        factor: 3600
+    Day (d)
+        factor: 86400
+    Week (wk)
+        factor: 604800
+Temperature
+    format: # °C
+    Fahrenheit (°F)
+        factor: 5/9
+        offset: -160/9
+    Kelvin (K)
+        offset: -273.15
+Volume
+    format: # l
+    Millilitre (ml)
+        factor: 0.001
+    Gallon (gal)
+        factor: 3.785411784
+Work
+    format: # J
+    Kilowatt Hour (kWh)
+        factor: 3600000
+    Calorie (cal)
+        factor: 4.184
+Power
+    format: # W
+    Kilowatt (kW)
+        factor: 1000
+    Decibel Watt (dBW)
+        exponent: 0.2302585093
+Storage
+    format: # B
+    Kilobyte (kB)
+        factor: 1000
+    Megabyte (MB)
+        factor: 1000000
+    Gigabyte (GB)
+        factor: 1000000000
+Rand (R)
+    format: R#
+Franc (CHF)
+    format: CHF #

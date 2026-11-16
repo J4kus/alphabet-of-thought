@@ -4,9 +4,10 @@
 // extension's analyse() runs on a keystroke's pause — and, apart, what a
 // calculation lists before it runs anything (python.calcHosts, every formula
 // and every value a rule holds, which check.js and verify.js list too), and
-// the inferred dependencies (armstrong), which only run when asked for and
-// stop past gates.MAX_FD_OBJECTS rows. Every pass's cost should grow with the
-// rows, not with their square: twice the rows, about twice the time.
+// the inferred dependencies (armstrong), which only `verify.js --fd` runs and
+// which compare rows pairwise, so they are timed up to MAX_FD_OBJECTS rows.
+// Every pass's cost should grow with the rows, not with their square: twice
+// the rows, about twice the time.
 //
 // Not part of `npm test`: it measures, it does not check. Run with
 //     node out/bench-rows.js [rows ...]       (default 1000 5000 20000 50000)
@@ -21,7 +22,7 @@ const crosslinks = require("../src/crosslinks");
 const python = require("../src/python");
 const derive = require("../src/derive");
 const spelling = require("../src/spelling");
-const { MAX_FD_OBJECTS } = require("../src/gates");
+const MAX_FD_OBJECTS = 5000;
 
 const sizes = process.argv.slice(2).map(Number).filter((n) => n > 0);
 const SIZES = sizes.length ? sizes : [1000, 5000, 20000, 50000];

@@ -135,6 +135,9 @@ function containedConcepts(concept, concepts, keyOf) {
 // Derive subsumption from the Concepts' definitions and audit the written
 // tree against it. Returns { findings, edges }: findings are { line, message }
 // sorted by line (all errors), edges is the count of derived is-a links.
+// a partner of a finding, as a place to go: its line and what it is there
+const where = (n, message) => ({ line: Math.max(n.line || 1, 1), message });
+
 function subsume(root, nodes) {
   const { concepts, individuals } = index(root, nodes);
   const keyOf = (text) => text.trim().toLowerCase();
@@ -202,7 +205,7 @@ function subsume(root, nodes) {
   // An open definition (a `...` Map child) is merely necessary, not
   // sufficient: more differentiae may come. Such a Concept never classifies
   // another (excluded as a genus) and is itself left unjudged below.
-  const isOpen = (c) => c.children.some((ch) => ch.kind === MAP);
+  const isOpen = (c) => c.children.some((ch) => ch.kind === MAP && !/^showing\b/i.test(ch.name));
 
   // Every Concept whose whole definition C satisfies — ancestors included,
   // because the placement is correct only when C's genus is one of them. A
@@ -254,6 +257,7 @@ function subsume(root, nodes) {
           for (const n of loop) cycleMembers.add(n);
           findings.push({
             line: Math.max(...loop.map((n) => n.line)),
+            related: loop.filter((n) => n.line !== Math.max(...loop.map((m) => m.line))).map((n) => where(n, `'${n.name}' is in the loop`)),
             message: `give one a differentia the others lack, to break the loop — ${loop.map((n) => `'${n.name}'`).join(" is a ")} is a '${loop[0].name}': the definitions form a loop of mutual is-a, which no hierarchy can hold`,
           });
         }
@@ -284,6 +288,7 @@ function subsume(root, nodes) {
       const [a, b] = groups.map((grp) => grp[0]);
       findings.push({
         line: c.line,
+        related: [where(a, `'${a.name}' is one kind its facts satisfy`), where(b, `'${b.name}' is the other`)],
         message: `place it under one and crosslink the other's attributes, or split '${c.name}' — '${c.name}' is a '${a.name}' and a '${b.name}', neither of which is the other: a Concept names one kind, but its facts satisfy two`,
       });
       continue;
@@ -293,6 +298,7 @@ function subsume(root, nodes) {
     const who = group.map((d) => `'${d.name}'`).join(" or ");
     findings.push({
       line: c.line,
+      related: group.map((d) => where(d, `'${d.name}' is defined by attributes '${c.name}' declares`)),
       message: `file it under ${who}, or give it a differentia they lack — '${c.name}' declares every attribute that defines ${who}, yet it is filed under '${c.parent.name}': by its definition '${c.name}' is a ${group.length === 1 ? group[0].name : "kind of one of them"}`,
     });
   }
@@ -311,6 +317,7 @@ function subsume(root, nodes) {
         const other = late === d ? c : d;
         findings.push({
           line: late.line,
+          related: [where(other, `'${other.name}' carries the same definition`)],
           message: `give one a differentia, or merge them — '${late.name}' and '${other.name}' carry the same definition: their declared attributes are identical, so the facts cannot tell the two kinds apart`,
         });
       }

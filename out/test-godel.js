@@ -82,29 +82,26 @@ const clash = [
     clashes(root, nodes).findings.length === 0);
 }
 {
-  // the same name, the same content, two places: one idea written twice
+  // the same name, the same content, under two Concepts neither above the
+  // other: two things that share a name, told apart by the Concept each is of
   const same = clash.replace("Twin A", "Twin").replace("Twin B", "1. twin");
   const { root, nodes, errors } = lint(same, "Pair");
   check("clash: same-name fixture parses clean", errors.length === 0);
-  const twins = nodes.filter((n) => /twin/i.test(n.name));
-  const report = clashes(root, nodes);
-  const pair = report.findings.filter((f) => f.kind === "content");
-  check("clash: same-named twins both report, each related to the other (case and numbering aside)",
-    pair.length === 2
-    && pair[0].line === twins[0].line && pair[1].line === twins[1].line
-    && pair[0].related[0].line === twins[1].line && pair[1].related[0].line === twins[0].line);
-  check(
-    "clash: identical-content finding for the twins",
-    report.findings.some((f) => /^clash:/.test(f.message) && f.message.includes("identical attributes and values")),
-  );
+  check("clash: Examples are never compared — its name and its Concept tell an Example apart",
+    clashes(root, nodes).findings.length === 0);
 }
 {
   // a Concept is its definition: two Concepts of one content clash, whatever
   // they are called
   const kinds = ["Left", "    Tall One", "        height: tall", "Right", "    High One", "        height: tall"].join("\n");
   const { root, nodes } = lint(kinds, "Pair");
-  check("clash: differently named Concepts of one content still clash",
-    clashes(root, nodes).findings.filter((f) => f.kind === "content").length === 2);
+  const pair = clashes(root, nodes).findings.filter((f) => f.kind === "content");
+  const [tall, high] = [node(root, nodes, "Tall One"), node(root, nodes, "High One")];
+  check("clash: differently named Concepts of one content still clash", pair.length === 2);
+  check("clash: both report, each related to the other",
+    pair.length === 2 && pair[0].line === tall.line && pair[1].line === high.line
+    && pair[0].related[0].line === high.line && pair[1].related[0].line === tall.line
+    && pair.every((f) => /^clash:/.test(f.message) && f.message.includes("identical attributes and values")));
 }
 
 // 4) valuation: an absent attribute has exponent 0, a present one >= 1
@@ -208,9 +205,9 @@ const aot = (...lines) => lines.join("\n");
   const late = G.profile(second.root, second.nodes, second.nodes.find((n) => n.name === "Dog"), t2);
   check("registry: a factorisation lists its primes in order, though the attributes sort otherwise",
     /^2\S* · 3\S* · 5\S*$/.test(late.factors) && late.slots.map((s) => s.attr).join() === "age,legs,sound");
-  const clashA = aot("Thing", "    - Cherry", "        colour: red", "    - Cherry", "        colour: red");
+  const clashA = aot("Thing", "    Cherry", "        colour: red", "    Berry", "        colour: red", "    Lime", "        colour: green");
   const cl = lint(clashA, "World");
-  check("registry: clashes are unchanged by it", clashes(cl.root, cl.nodes).findings.length === 2);
+  check("registry: clashes are unchanged by it", clashes(cl.root, cl.nodes).findings.filter((f) => f.kind === "content").length === 2);
 }
 
 // 10) pool: one numbering over several documents
@@ -404,7 +401,7 @@ const aot = (...lines) => lines.join("\n");
     check("verify.js --godel: with the registry, one content is one number in every file",
       !!pooled[0] && pooled[0] === pooled[1]);
 
-    // a file that does not verify has no content to compare yet: its twin is not said
+    // a file that does not verify is compared all the same: every finding at once
     write("broken.aot", "Heater", "    power: 1800", "    racks: 2", "Heater", "    power: 900");
     const ws = node("--workspace", ".");
     fs.rmSync(path.join(dir, "broken.aot"));
@@ -412,7 +409,9 @@ const aot = (...lines) => lines.join("\n");
       ws.status === 0 && /Concept 'Lantern' is written in 2 places/.test(ws.stdout)
       && /shop\.aot:5  warning: rename one to the other.* — 'Toaster' and 'Grill' \(depot\.aot:5\) carry exactly the same attributes and values/.test(ws.stdout)
       && /depot\.aot:5  warning: rename one to the other.* — 'Grill' and 'Toaster' \(shop\.aot:5\)/.test(ws.stdout));
-    check("verify.js --workspace: a file with errors is left out of the comparison", !/Heater/.test(ws.stdout));
+    check("verify.js --workspace: a file with errors is compared too, its twin said from both sides",
+      /broken\.aot:1  warning: rename one to the other.* — 'Heater' and 'Toaster' \(shop\.aot:5\)/.test(ws.stdout)
+      && /shop\.aot:5  warning: rename one to the other.* — 'Toaster' and 'Heater' \(broken\.aot:1\)/.test(ws.stdout), ws.stdout);
 
     const rec = node("--workspace", ".", "--reconcile");
     check("verify.js --workspace --reconcile: the shared Concept's notes are written",

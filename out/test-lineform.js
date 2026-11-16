@@ -149,8 +149,14 @@ check("Tab: line form has no next-cell or previous-cell operation",
   check("Ctrl+Alt+↑: a copy above, of the Example's own lines without its sub-Examples",
     copiedUp && copiedUp.lines.slice(8, 11).join("|") === "    - Cid|        age: 50|    - Cid");
   const inserted = run(PEOPLE, 6, "insertRow");
-  check("Alt+Shift+↓: an empty Example above, waiting for its name",
-    inserted && inserted.lines[5] === "    - " && at(inserted) === "5:6");
+  check("Alt+Shift+↓: an empty Example below the cursor's, waiting for its name",
+    inserted && inserted.lines[5] === "    - Bob" && inserted.lines[7] === "    - " && inserted.lines[8] === "" && at(inserted) === "7:6");
+  const insertedUnder = run(PEOPLE, 8, "insertRow");
+  check("Alt+Shift+↓: below the whole Example, its sub-Examples included",
+    insertedUnder && insertedUnder.lines[11] === "            age: 2" && insertedUnder.lines[12] === "    - " && at(insertedUnder) === "12:6");
+  const insertedAbove = run(PEOPLE, 6, "insertRowAbove");
+  check("Ctrl+Plus, entire row: an empty Example above, as a spreadsheet's insert",
+    insertedAbove && insertedAbove.lines[5] === "    - " && insertedAbove.lines[6] === "    - Bob" && at(insertedAbove) === "5:6");
   const gone = run(PEOPLE, 9, "deleteRow");
   check("Alt+Shift+↑: the Example goes with its sub-Examples",
     gone && gone.lines.length === 8 && !gone.lines.some((l) => /Cid|Kid/.test(l)));

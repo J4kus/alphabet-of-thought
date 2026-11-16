@@ -22,7 +22,8 @@
 const pluralize = require("pluralize");
 const { writtenForm, cells: tableCells, isSeparator, isRowText, pipeBehindColon, splitCell, splitConstraint, readValue, numberless, lineDerivation, defaultColon, isParentColumn, startsLower, startsUpper, startsCaseless } = require("./table");
 const { bigPrimes } = require("./primes");
-const { isUnit, parseFormat } = require("./units");
+const { isUnit, parseFormat, ONE_WORD } = require("./units");
+const { readsAsExpression } = require("./pyshape");
 
 const INDENT = 4;
 
@@ -500,10 +501,22 @@ function parse(text, rootName, report) {
         // A table never nests by indentation: a row that sits under another
         // names it in the `parent (thing)` column, and is filed there once the
         // table is complete (refile).
+        // A formula in the name cell defines every cell of the row, as one in
+        // a header cell defines its column: `Margin =@Revenue-@Cost`. Believed
+        // when what follows the '=' reads as an expression, so a name that
+        // merely holds one (`E =mc squared`) stays a name.
+        const named = splitCell(row[0].text);
+        const rowFormula = named.eq > 0 && named.value.trim() ? row[0].text.slice(named.eq + 1).trim() : "";
+        const defines = rowFormula !== "" && readsAsExpression(rowFormula);
         const example = {
-          line, depth, kind: INDIVIDUAL, name: row[0].text, value: null,
+          line, depth, kind: INDIVIDUAL, name: defines ? named.value.trim() : row[0].text, value: null,
           alias: null, parent: table.owner, children: [], nameCol: row[0].col,
         };
+        if (defines) {
+          example.rowFormula = rowFormula;
+          example.rowFormulaCol = row[0].col + named.eq;
+          example.rowFormulaEnd = row[0].col + row[0].text.length;
+        }
         table.owner.children.push(example);
         nodes.push(example);
         table.rows.push(example);
@@ -807,7 +820,8 @@ function verify(root, nodes, report, accepted) {
     }
     const other = conceptByName.get(low);
     if (other && other !== node) {
-      report.error(node.line, `merge '${node.name}' and '${node.alias}', or if '${node.name}' is a kind of '${node.alias}' file it under '${node.alias}' instead — alias '(${node.alias})' on '${node.name}' is the name of another Concept (line ${other.line}), and an alias is a second name for the *same* idea, so this makes them one duplicated identity`);
+      report.error(node.line, `merge '${node.name}' and '${node.alias}', or if '${node.name}' is a kind of '${node.alias}' file it under '${node.alias}' instead — alias '(${node.alias})' on '${node.name}' is the name of another Concept (line ${other.line}), and an alias is a second name for the *same* idea, so this makes them one duplicated identity`,
+        { related: [{ line: other.line, message: `'${other.name}' is the Concept the alias names` }] });
     }
   }
   eachDuplicate(groupBy(aliased, (n) => n.alias.toLowerCase()), (dup, where, group, others) => {
@@ -815,34 +829,60 @@ function verify(root, nodes, report, accepted) {
       { related: others.map((o) => ({ line: o.line, message: `alias '(${o.alias})' on '${o.name}'` })) });
   });
 
-  // Example references resolve case-insensitively, so two Examples whose
-  // names differ only in case are one name to every link and audit — align
-  // the spelling. A warning, not an error: same-named Examples in
-  // different scopes are legitimate.
-  const individualsByCase = groupBy(nodes.filter((n) => n.kind === INDIVIDUAL), (n) => n.name.toLowerCase());
-  for (const group of individualsByCase.values()) {
-    if (new Set(group.map((n) => n.name)).size < 2) continue;
-    for (const dup of group) {
-      const others = group.filter((o) => o.name !== dup.name);
-      if (!others.length) continue;
-      report.warn(dup.line, `align the spelling — Example '- ${dup.name}' differs only in case from '- ${others[0].name}' (line ${others[0].line}), and Example references resolve case-insensitively, so these are one name to every link`,
-        { related: others.map((o) => ({ line: o.line, message: `spelled '- ${o.name}' here` })) });
+  // One name is one Example of a Concept. An Example's Concept is the nearest
+  // Concept above it — a sub-Example is an Example of the Concept its parent
+  // is, and one at the file's top level of the file itself — and an Example of
+  // a Concept is an Example of every Concept above that one. So a name written
+  // twice under one Concept, or under a Concept and one above it, is two things
+  // answering to one name there, and nothing can say which is meant. Under
+  // Concepts neither of which is above the other the two are different things
+  // that happen to share a name, as two people do: `- Mercury` the planet and
+  // `- Mercury` the element. Case and numbering are presentation, as they are
+  // to every reference. An Example listed under an attribute is that
+  // attribute's vocabulary, not an Example of the Concept, and is left out; a
+  // sub-Example named as the Example it sits under has its own finding below.
+  {
+    const conceptOf = (ex) => {
+      let p = ex.parent;
+      while (p && p.kind === INDIVIDUAL) p = p.parent;
+      return p && p.kind === CONCEPT ? p : null;
+    };
+    const above = (a, b) => { for (let p = b.parent; p; p = p.parent) if (p === a) return true; return false; };
+    const examples = nodes.filter((n) => n.kind === INDIVIDUAL && n.name && n.name.trim() !== "..." && conceptOf(n));
+    for (const group of groupBy(examples, (n) => numberless(n.name).trim().toLowerCase()).values()) {
+      if (group.length < 2) continue;
+      for (const dup of group) {
+        const mine = conceptOf(dup);
+        const others = group.filter((o) => {
+          if (o === dup || above(o, dup) || above(dup, o)) return false; // the whole and its part: said below
+          const theirs = conceptOf(o);
+          return theirs === mine || above(theirs, mine) || above(mine, theirs);
+        });
+        if (!others.length) continue;
+        const first = others[0], theirs = conceptOf(first);
+        // the file's top level is the Concept the file is, above every other
+        const top = "at the file's top level";
+        const where = theirs === mine ? (mine === root ? `twice ${top}` : `twice under '${mine.name}'`)
+          : theirs === root ? `under '${mine.name}' and ${top}, which is above every Concept`
+          : mine === root ? `${top} and under '${theirs.name}': the top level is above every Concept`
+          : above(theirs, mine) ? `under '${mine.name}' and under '${theirs.name}', which '${mine.name}' is a kind of`
+          : `under '${mine.name}' and under '${theirs.name}', a kind of '${mine.name}'`;
+        const spelled = first.name !== dup.name ? ` (spelled '- ${first.name}' there: case and numbering set no two names apart)` : "";
+        const cell = dup.nameCol !== undefined ? { startCol: dup.nameCol, endCol: dup.nameCol + dup.name.length } : {};
+        report.error(dup.line, `rename one, or keep just one — Example '- ${dup.name}' is written ${where}${spelled}: one name is one Example of a Concept and of every Concept above it, so nothing can say which of them is meant`,
+          { ...cell, related: others.slice(0, 10).map((o) => ({ line: o.line, message: `'- ${o.name}' is also written here, under '${conceptOf(o).name}'` })) });
+      }
     }
   }
 
   // Ambiguity: identical siblings (same name AND same value) collapse meaning.
   // A differing alias sets them apart: `type (category)` and `type (Tag)` name
   // the same attribute but type it by different Concepts, so they are distinct.
+  // (Examples are held to their names by the rule above.)
   for (const node of all) {
-    const byContent = groupBy(realChildren(node), (c) =>
+    const byContent = groupBy(realChildren(node).filter((c) => c.kind !== INDIVIDUAL), (c) =>
       `${c.kind} ${c.name.toLowerCase()} ${String(c.value).toLowerCase()} ${(c.alias || "").toLowerCase()}`);
     eachDuplicate(byContent, (d, where, group, others) => {
-      // an Example holds no value of its own to differ by: its name is what is repeated
-      if (d.kind === INDIVIDUAL) {
-        report.error(d.line, `rename one, or keep just one — Example '${d.name}' is written ${group.length} times under '${node.name}' (lines ${where}), and one name is one Example, so nothing can say which of them is meant`,
-          { related: others.map((o) => ({ line: o.line, message: `'${o.name}' repeated here` })) });
-        return;
-      }
       report.error(d.line, `give each '${d.name}' a different value, or keep just one — ${TYPE_NAME[d.kind]} '${d.name}' repeated under '${node.name}' with the same value (lines ${where}): two identical siblings add nothing and blur the meaning`,
         { related: others.map((o) => ({ line: o.line, message: `'${o.name}' repeated here` })) });
     });
@@ -924,19 +964,6 @@ function verify(root, nodes, report, accepted) {
     }
   }
 
-  // Every measurement carries both a target and an actual value
-  for (const node of all) {
-    const defs = node.children.filter((c) => c.kind === DEFAULT);
-    const actual = defs.find((c) => c.name === "actual");
-    const target = defs.find((c) => c.name === "target");
-    if (actual && !target) {
-      report.warn(actual.line, `add a 'target', or remove 'actual' — '${node.name}' has 'actual' without 'target', and a measurement needs both: an 'actual' is a reading with nothing to judge it against`);
-    }
-    if (target && !actual) {
-      report.warn(target.line, `add an 'actual', or remove 'target' — '${node.name}' has 'target' without 'actual', and a measurement needs both: a 'target' is a goal with no reading yet to compare`);
-    }
-  }
-
   // Child counts: more than one child of the same kind, and no more
   // than eight sub-Concepts. Sub-Concepts partition the parent, and a
   // division into more than eight kinds is not graspable at a glance;
@@ -948,18 +975,19 @@ function verify(root, nodes, report, accepted) {
   // under it is accepted: the missing siblings are declared, not forgotten.
   for (const node of nodes) {
     const kids = realChildren(node);
-    const subConcepts = kids.filter((c) => c.kind === CONCEPT).length;
+    // a Concept a formula defines (`Big Order =@price > 1000`) is a reading of
+    // the rows already there, not a division of the kind: it is no subtype here
+    const subConcepts = kids.filter((c) => c.kind === CONCEPT && c.formula === undefined).length;
     if (subConcepts > 8) {
       report.warn(node.line, `gather related sub-Concepts under an in-between kind — '${node.name}' has ${subConcepts} sub-Concepts, more than the eight a reader can take in at a glance (Examples and attributes may be any number)`);
     }
-    if (node.children.some((c) => c.kind === MAP)) continue;
+    if (node.children.some((c) => c.kind === MAP && !/^showing\b/i.test(c.name))) continue;
     // a repository's own kind of unit has the built-in kinds (Length, Mass …)
-    // for siblings, as a subtype may have them in another file (units.js)
-    const isUnit = node.kind === CONCEPT && numberless(node.name).trim().toLowerCase() === "unit";
-    if (node.kind === CONCEPT && subConcepts === 1 && !isUnit) {
+    // a unit with one unit under it divides into two: itself, the first, and that one (units.js)
+    if (node.kind === CONCEPT && subConcepts === 1 && !require("./crosslinks").isUnitConcept(node)) {
       // `loneSubtype` lets the repo pass drop it when another file's copy of
       // the Concept writes a different subtype (repo.loneSubtypeExcused)
-      const sub = kids.find((c) => c.kind === CONCEPT);
+      const sub = kids.find((c) => c.kind === CONCEPT && c.formula === undefined);
       report.warn(node.line, `add a sibling subtype, or merge the two — '${node.name}' has 1 sub-Concept, expected 0 or more than one: a single subtype divides nothing (the parent simply is that subtype)`,
         { loneSubtype: { concept: node.name, sub: sub.name } });
     }
@@ -994,8 +1022,8 @@ function verify(root, nodes, report, accepted) {
     return slots.sort().join("\0");
   };
   for (const node of all) {
-    if (node.children.some((c) => c.kind === MAP)) continue;
-    const subConcepts = realChildren(node).filter((c) => c.kind === CONCEPT);
+    if (node.children.some((c) => c.kind === MAP && !/^showing\b/i.test(c.name))) continue;
+    const subConcepts = realChildren(node).filter((c) => c.kind === CONCEPT && c.formula === undefined);
     if (subConcepts.length < 2) continue;
     // no attributes (empty signature): the `...` is implied, differentia still to come
     const bySlots = groupBy(subConcepts, (c) => slotSignature(c) || null);
@@ -1022,7 +1050,9 @@ function verify(root, nodes, report, accepted) {
 // A `...` says the rows differ in something the file does not say: one on
 // either row, or under their parent, excuses them. The maintained `... N more
 // in` note does not. A warning: two rows may be meant to be identical.
-const MAINTAINED_NOTE = /^\d+ more in /;
+// a note the editor keeps: the count of rows written elsewhere, and a saved
+// filter's view of the rows (`... showing region = EU`). Neither says a row is missing.
+const MAINTAINED_NOTE = /^(?:\d+ more in |showing\b)/i;
 function identicalRows(all, report) {
   for (const parent of all) {
     const rows = parent.children.filter((c) => c.kind === INDIVIDUAL);
@@ -1046,12 +1076,27 @@ function identicalRows(all, report) {
       for (const f of new Set(own.map((x) => x.key))) counts.set(f, (counts.get(f) || 0) + 1);
     }
     const common = Math.max(2, Math.floor(Math.sqrt(rows.length)));
+    // the Concept's columns: what it declares and what any of its rows states.
+    // One the Concept gives a default for is never blank, and one a formula
+    // fills is not a row's to state.
+    const defaults = new Set(parent.children.filter((c) => c.kind === DEFAULT).map((c) => c.name.toLowerCase()));
+    const columns = new Set();
+    for (const c of parent.children) {
+      if (c.kind === ATTRIBUTE && !defined.has(c.name.toLowerCase())) columns.add(c.name.toLowerCase());
+    }
+    for (const own of facts.values()) for (const f of own) if (!defaults.has(f.name.toLowerCase())) columns.add(f.name.toLowerCase());
     const groups = new Map();
     for (const r of rows) {
       // a row that says it leaves something out, or that has rows of its own,
       // is more than the values it states here
       if (r.children.some((c) => c.kind === MAP || c.kind === INDIVIDUAL || c.kind === CONCEPT)) continue;
       const own = facts.get(r);
+      // a blank is something not yet said, and what is not yet said may be what
+      // tells the row apart: a row leaving any column blank is not called a copy
+      const has = new Set(own.map((f) => f.name.toLowerCase()));
+      let blank = false;
+      for (const col of columns) if (!has.has(col)) { blank = true; break; }
+      if (blank) continue;
       const keys = [...new Set(own.map((f) => f.key))].sort();
       if (keys.length < 3 || keys.length !== own.length) continue;
       const sig = keys.join("\u0001");
@@ -1074,46 +1119,81 @@ function identicalRows(all, report) {
   }
 }
 
-// A unit a repository writes itself (units.js): an Example of a kind filed
-// under a Concept called Unit. Its `factor` says how many of the kind's base
-// unit one of it is, so it is a plain number (`1000`, `0.0254`, or `1/3`);
-// its `format` shows where the number goes with a `#` (`CHF #`, `# km`). Either
+// A unit is a Concept that states how it is written or what it is worth
+// (units.js). Its `factor`, `offset` and `exponent` are plain numbers
+// (`1000`, `0.0254`, `5/9`, `-160/9`), since they are calculated with; its
+// `format` shows where the number goes with a `#` (`CHF #`, `# km`). Either
 // written any other way would leave every value in that unit read wrongly. A
-// value's unit is the one word after its number, so a unit's name, and the mark
-// its format writes behind the number, is one word: `5 FTE day` is text.
-const ONE_WORD = /^(?:\p{L}|[°$€£¥%])+$/u;
-const oneWordLike = (text, fallback) => String(text).replace(/[^\p{L}°$€£¥%]/gu, "") || fallback;
+// value's unit is the one word after its number, so a unit answers to one word:
+// its name, its alias, or the mark its format writes — `5 FTE day` is text.
+// And a word is one unit's: two units answering to one word, case aside, leave
+// a value in that word with two readings.
+const oneWordLike = (text, fallback) => String(text).replace(/[^\p{L}\p{Sc}°%]/gu, "") || fallback;
+const UNIT_NUMBER = /^-?(?:\d+(?:\.\d+)?|\d+(?:\.\d+)?\/\d+(?:\.\d+)?)$/;
 function unitDefinitions(nodes, report) {
-  const isUnitConcept = (n) => n.kind === CONCEPT && numberless(n.name).trim().toLowerCase() === "unit";
-  for (const unit of nodes.filter(isUnitConcept)) {
-    const walk = (kind) => {
-      for (const c of kind.children) {
-        if (c.kind === CONCEPT) walk(c);
-        if (c.kind !== INDIVIDUAL || kind === unit) continue;
-        const name = c.name.trim();
-        if (name && !ONE_WORD.test(name)) {
-          report.error(c.line, `name the unit in one word, as in '${oneWordLike(name, "km")}' — a value's unit is the one word after its number, so '5 ${name}' would read as text`);
-        }
-        for (const v of c.children) {
-          if (v.kind !== DEFAULT || v.value == null) continue;
-          const value = String(v.value).trim();
-          const at = v.valueCol !== undefined ? { startCol: v.valueCol, endCol: v.valueCol + value.length } : {};
-          if (v.name.toLowerCase() === "factor" && value && !/^(?:\d+(?:\.\d+)?|\d+\/\d+)$/.test(value.replace(/,/g, ""))) {
-            report.error(v.line, `write the factor as a plain number, as in 'factor: 1000' — the factor of unit '${c.name}' is '${value}', and a factor says how many of its kind's base unit one '${c.name}' is`, at);
-          }
-          if (v.name.toLowerCase() === "format" && value && !value.includes("#")) {
-            report.error(v.line, `put a '#' where the number goes, as in 'CHF #' or '# km' — the format of unit '${c.name}' is '${value}', which says nothing of where its number stands`, at);
-          } else if (v.name.toLowerCase() === "format" && value) {
-            const { suffix } = parseFormat(value, name);
-            if (suffix && !ONE_WORD.test(suffix)) {
-              report.error(v.line, `write the mark behind the number as one word, as in '# ${oneWordLike(suffix, name)}' — a value's unit is the one word after its number, so '5 ${suffix}' would read as text`, at);
-            }
-          }
-        }
+  const { isUnitConcept, unitsFromTree } = require("./crosslinks");
+  const said = new Map(); // a word, case aside -> the unit Concept that answers to it
+  for (const c of nodes) {
+    if (!isUnitConcept(c)) continue;
+    const own = (key) => c.children.find((k) => k.kind === DEFAULT && !k.cell && k.name.toLowerCase() === key && k.value != null && String(k.value).trim() !== "");
+    const at = (v) => (v.valueCol !== undefined ? { startCol: v.valueCol, endCol: v.valueCol + String(v.value).trim().length } : {});
+    const law = ["factor", "offset", "exponent"].map(own);
+    const [factor, offset, exponent] = law;
+    for (const v of law) {
+      if (!v) continue;
+      const value = String(v.value).trim().replace(/,/g, "");
+      const key = v.name.toLowerCase();
+      if (!UNIT_NUMBER.test(value)) {
+        report.error(v.line, `write the ${key} as a plain number, as in '${key}: ${key === "factor" ? "1000" : key === "offset" ? "-32" : "2"}' or '${key}: 5/9' — the ${key} of '${c.name}' is '${v.value}', and a unit's ${key} is a number its values are calculated with`, at(v));
+      } else if (key !== "offset" && /^-?0+(?:\.0+)?(?:\/|$)/.test(value)) {
+        report.error(v.line, key === "factor"
+          ? `write what one '${c.name}' is worth, or drop the line — a factor of 0 makes every value in '${c.name}' worth nothing`
+          : `write the scale's rate, or drop the line — an exponent of 0 makes every value in '${c.name}' the same`, at(v));
       }
-    };
-    walk(unit);
+    }
+    const format = own("format");
+    let mark = "";
+    if (format) {
+      const value = String(format.value).trim();
+      if (!value.includes("#")) {
+        // a unit by what it is worth: its format must say where the number goes
+        if (factor || offset || exponent) {
+          report.error(format.line, `put a '#' where the number goes, as in 'CHF #' or '# km' — the format of '${c.name}' is '${value}', which says nothing of where its number stands`, at(format));
+        }
+      } else {
+        const { prefix, suffix } = parseFormat(value, c.name);
+        if (suffix && !ONE_WORD.test(suffix)) {
+          report.error(format.line, `write the mark behind the number as one word, as in '# ${oneWordLike(suffix, c.name)}' — a value's unit is the one word after its number, so '5 ${suffix}' would read as text`, at(format));
+        }
+        mark = suffix || prefix;
+      }
+    }
+    // the words it answers to
+    const name = numberless(c.name).trim();
+    const words = [name, c.alias || "", mark].filter((w) => w && ONE_WORD.test(w));
+    if (!words.length && (factor || offset || exponent)) {
+      report.error(c.line, `give it a one-word alias, as in '${name} (${oneWordLike(name.split(/\s+/).map((w) => w[0]).join("").toLowerCase(), "km")})' — a value's unit is the one word after its number, so '5 ${name}' would read as text`);
+    }
+    for (const w of new Set(words.map((x) => x.toLowerCase()))) {
+      const other = said.get(w);
+      if (other && other !== c) {
+        report.error(c.line, `rename one, or give it another alias — '${c.name}' and '${other.name}' both answer to '${w}' (case sets no two units apart), so a value written in it has two readings`,
+          { related: [{ line: other.line, message: `'${other.name}' answers to '${w}' too` }] });
+      } else if (!other) said.set(w, c);
+    }
   }
+  void unitsFromTree;
+}
+
+// The tree alone: parsed and numbered, with nothing judged. What the editor
+// reads on a keystroke — colours, the cell under the cursor, the formulas a
+// line holds — needs the tree and none of the findings, and the full pass
+// below costs four times as much on a long table.
+const QUIET = { error() {}, warn() {} };
+function tree(text, rootName) {
+  const { root, nodes, generators } = parse(text, rootName, QUIET);
+  number(root, nodes);
+  return { root, nodes, generators };
 }
 
 // Full lint pass over a document's text. Returns the numbered tree along
@@ -1138,15 +1218,15 @@ function lint(text, rootName, accepted, repo) {
   // an error, counted in V, so primes only cache a hierarchy it has cleared.
   const { subsume } = require("./subsumption");
   const sub = subsume(root, nodes);
-  for (const { line, message } of sub.findings) report.error(line, message);
+  for (const { line, message, related } of sub.findings) report.error(line, message, { related });
   // Armstrong's axioms over the declared dependency graph (also a lazy
   // require — armstrong.js reads KIND from this module too). Structural like
   // the subsumption pass, so not gated on V = 0: a dependency cycle is an
   // error counted in V, a transitively implied direct edge a warning.
   const { axioms } = require("./armstrong");
   const ax = axioms(root, nodes);
-  for (const { line, message } of ax.errors) report.error(line, message);
-  for (const { line, message } of ax.warnings) report.warn(line, message);
+  for (const { line, message, related } of ax.errors) report.error(line, message, { related });
+  for (const { line, message, related } of ax.warnings) report.warn(line, message, { related });
   // The repo pass, when the caller supplied one (lazy for the same reason).
   // This file's own occurrences come from the tree just parsed, never from
   // the caller's index, so an unsaved edit is judged as it stands.
@@ -1174,6 +1254,6 @@ function lint(text, rootName, accepted, repo) {
 }
 
 module.exports = {
-  lint, parse, number, verify, gcd, primes, INDENT,
+  lint, tree, parse, number, verify, gcd, primes, INDENT,
   KIND: { INDIVIDUAL, DEFAULT, CONCEPT, ATTRIBUTE, MAP },
 };

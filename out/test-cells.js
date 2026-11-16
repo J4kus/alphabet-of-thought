@@ -27,6 +27,15 @@ function check(name, ok, detail) {
   const padded = "     |x";
   check("rowCellSpan: a row still waiting for its name puts the caret where the line starts",
     JSON.stringify(cells.rowCellSpan(padded, 0)) === JSON.stringify({ start: 0, end: 0, kind: "empty" }));
+  // in an indented table that is the table's indent, never the line's start:
+  // a name typed at column 0 would stand shallower than its header
+  const indented = "         |x";
+  check("rowCellSpan: in an indented table, the caret of an empty name waits at the table's indent",
+    JSON.stringify(cells.rowCellSpan(indented, 0, 4)) === JSON.stringify({ start: 4, end: 4, kind: "empty" }));
+  check("rowCellSpan: an indent past the cell stops at its divider",
+    cells.rowCellSpan("  |x", 0, 4).start === 2);
+  check("rowCellSpan: the indent moves no other empty cell, and no cell that holds something",
+    cells.rowCellSpan("    Ann||x", 1, 4).start === 8 && cells.rowCellSpan("    Ann|5", 0, 4).start === 4);
 }
 {
   const at = (t) => cells.lineCellSpan(t);
@@ -83,6 +92,17 @@ check("edge: from a filled cell over a gap, the next filled cell — the divider
     && sels.some((s) => s.r === 2 && s.c === 1 && s.start === s.end), sels);
   const texts = cells.rectTexts(grid, cells.rectOf({ r: 1, c: 1 }, { r: 3, c: 1 }));
   check("rectTexts: the cells of a rectangle, row by row", JSON.stringify(texts) === JSON.stringify([["5"], [""], ["3"]]));
+  // a rectangle is drawn a run a row, padding and dividers and all, and is
+  // held as its active cell alone
+  const rect = cells.rectOf({ r: 1, c: 1 }, { r: 3, c: 2 });
+  const drawn = cells.rectExtents(grid, rect);
+  check("rectExtents: one run a row, from the first cell's start to the last cell's end",
+    drawn.length === 3 && drawn.map((e) => `${e.line}:${e.start}-${e.end}`).join() === "1:7-17,2:7-16,4:7-12", drawn);
+  const some = cells.rectExtents(grid, rect, (line) => line === 2);
+  check("rectExtents: only the rows worth drawing, when told which", some.length === 1 && some[0].line === 2, some);
+  const active = cells.activeSpan(grid, { anchor: { r: 1, c: 1 }, active: { r: 3, c: 2 } });
+  check("activeSpan: the active cell, an empty one a caret where its text starts",
+    active.line === 4 && active.start === 12 && active.end === 12, active);
 }
 {
   // a Concept written as lines is a grid too
@@ -97,6 +117,14 @@ check("edge: from a filled cell over a gap, the next filled cell — the divider
   const col = cells.rectSelections(lg, { anchor: { r: 0, c: 2 }, active: { r: 1, c: 2 } });
   check("lineGrid: a column selected is the value of each Example that states it",
     col.length === 2 && col.every((s) => lines[s.line].slice(s.start, s.end) === (s.r === 0 ? "Paris" : "Rome")), col);
+  // in free text a cell is a line, so a rectangle is drawn cell by cell, and
+  // where its active cell was never written the first one that was stands in
+  const drawn = cells.rectExtents(lg, cells.rectOf({ r: 0, c: 1 }, { r: 1, c: 2 }));
+  check("rectExtents: in free text, each cell that has a line",
+    drawn.map((e) => lines[e.line].slice(e.start, e.end)).join() === "30,Paris,Rome", drawn);
+  const stand = cells.activeSpan(lg, { anchor: { r: 0, c: 1 }, active: { r: 1, c: 1 } });
+  check("activeSpan: a value nobody wrote hands the selection to the first cell that has one",
+    !!stand && lines[stand.line].slice(stand.start, stand.end) === "30", stand);
 }
 
 // --- the status bar's numbers -----------------------------------------------------

@@ -404,6 +404,15 @@ a	terms	2753
 a	total effort	2767
 a	privacy screen.aot	2777
 a	offset	2789
+a	grappling with a subject	2791
+a	allow special value override one	2797
+a	allow special value override two	2801
+a	begin four	2803
+a	begin one	2819
+a	begin three	2833
+a	begin two	2837
+a	length mm	2843
+a	millimetre	2851
 v	active	2	No
 v	actual	2	9
 v	actual	3	average
@@ -592,6 +601,8 @@ v	because	58	there is one language behind the equals sign, and it runs when the 
 v	because	59	a value arrives typed, and only a whole number is a number; the dollar sign is its unit and the comma is read away
 v	begin	2	(
 v	begin	3	...
+v	begin	4	dash
+v	begin	5	:
 v	beneficiary	2	Aristotle
 v	beneficiary	3	Socrates
 v	best units	2	1,380
@@ -979,6 +990,7 @@ v	expected	226	the whole row selected gets an empty row above it; one cell asks 
 v	expected	227	tip calculates CHF 1, and no notice says formulas came from outside this editor
 v	expected	228	total is CHF 10.5, left CHF 4.5, and total effort 3 FTE; the hover says Unit, Money, CHF, written in this repository; these units hold for every file of this repository
 v	exponent	2	1
+v	exponent	3	0.2302585093
 v	extension description	2	alphabet of thought
 v	extension identifier	2	aot
 v	extension name	2	alphabet of thought
@@ -1063,6 +1075,16 @@ v	flag	2	Yes
 v	format	2	plain text
 v	format	3	# Rp
 v	format	4	CHF #
+v	format	5	# B
+v	format	6	# J
+v	format	7	# W
+v	format	8	# kg
+v	format	9	# l
+v	format	10	# m
+v	format	11	# s
+v	format	12	# °C
+v	format	13	R#
+v	format	14	# mm
 v	from the ledger	2	12
 v	from the ledger	3	20
 v	fuel	2	gas
@@ -1146,6 +1168,8 @@ v	legs	3	4
 v	length	2	3
 v	length	3	2
 v	length	4	6
+v	length	5	1 m
+v	length	6	1,000
 v	location	2	building 3
 v	location	3	entrance hall
 v	location	4	tank 1
@@ -1829,6 +1853,24 @@ v	date	3	2026-03-04
 v	factor	2	0.01
 v	factor	3	1
 v	factor	4	1/220
+v	factor	5	0.001
+v	factor	6	0.0254
+v	factor	7	0.028349523125
+v	factor	8	0.3048
+v	factor	9	0.45359237
+v	factor	10	0.9144
+v	factor	11	1000
+v	factor	12	1000000
+v	factor	13	1000000000
+v	factor	14	1609.344
+v	factor	15	3.785411784
+v	factor	16	3600
+v	factor	17	3600000
+v	factor	18	4.184
+v	factor	19	5/9
+v	factor	20	60
+v	factor	21	604800
+v	factor	22	86400
 v	lunch	2	CHF 10
 v	measures	2	work
 v	measures	3	worth
@@ -1847,3 +1889,13 @@ v	terms	2	net 30
 v	terms	3	net 60
 v	total effort	2	3 FTE
 v	offset	2	0
+v	offset	3	-160/9
+v	offset	4	-273.15
+v	allow special value override one	2	Ellipsis
+v	allow special value override two	2	Boolean
+v	begin four	2	` inside a concept or attribute
+v	begin one	2	dash
+v	begin three	2	: after concept
+v	begin two	2	end of line
+v	length mm	2	<Series 0 rows>
+v	length mm	3	1 m

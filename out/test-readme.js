@@ -167,7 +167,7 @@ if (!interpreter) {
   const twice = run(CHECK, { [NAME]: `${model}\n\nCustomer\n    - Bolt\n        segment: Standard\n` }, [NAME]);
   check("a Concept defined twice fails", twice.status === 1 && /Concept 'Customer' defined 2 times/.test(twice.out), twice.out);
   const repeated = run(CHECK, { [NAME]: model.replace("    - Kite\n", "    - Kite\n        segment: Standard\n    - Kite\n") }, [NAME]);
-  check("an Example listed twice fails", repeated.status === 1 && /Example 'Kite' is written 2 times/.test(repeated.out), repeated.out);
+  check("an Example listed twice fails", repeated.status === 1 && /Example '- Kite' is written twice under 'Customer'/.test(repeated.out), repeated.out);
   const rolled = run(CHECK, { [NAME]: `${model}\n\nSummary\n    total net: $87,000 =@Contract@net.sum()\n` }, [NAME]);
   check("a total rolls up every kind of contract", rolled.status === 0, rolled.out);
 
@@ -197,13 +197,15 @@ if (!interpreter) {
     "Bolt|South|$40|||draft|1",
     "",
     "Total",
-    "    all: =@Order@price.sum()",
+    "    all: =sum(@Order@price)",
     "    one cell: =@Order@price@Acme",
-    "By Region =@Order.groupby(\"region\", as_index=False)[\"price\"].sum()",
+    "By Region =@Order by @region|total =sum(@price)|orders =count()",
+    "North|$100|1",
+    "South|$40|1",
   ].join("\n");
   const excel = run(CHECK, { "R.aot": EXCEL }, ["R.aot"]);
   check("the translations from Excel in docs/formulas.md all calculate", excel.status === 0, excel.out);
-  for (const cell of ["=@Order@price.sum()", "vat =@price*@tax rate", "=@Order@price@Acme", "status =(\"draft\", \"sent\", \"paid\")", "By Region =@Order.groupby(\"region\", as_index=False)[\"price\"].sum()"]) {
+  for (const cell of ["=sum(@Order@price)", "vat =@price*@tax rate", "=@Order@price@Acme", "status =(\"draft\", \"sent\", \"paid\")", "By Region =@Order by @region\\|total =sum(@price)\\|orders =count()"]) {
     check(`docs/formulas.md has the translation ${cell.slice(0, 40)}`, read("docs/formulas.md").includes(cell));
   }
 

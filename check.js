@@ -176,6 +176,7 @@ async function calculate(e, others, root, exe) {
         return;
       }
       if (h.kind === "generator" || out.file) return; // it ran: nothing here to compare
+      if (h.kind === "concept" && out.kindOf) return; // a kind: its rows are the Concept's above, nothing written to compare
       if (h.kind === "concept") {
         const differs = tableDiffers(lines, h, e.rootName, out.grid);
         if (differs === `the table isn't written yet`) tally.unwritten++;
@@ -340,18 +341,15 @@ async function main() {
     // a lone subtype another file's copy of the Concept answers is no finding,
     // as in the editor
     repo.dropExcusedLoneSubtypes(e.warnings, e.file, all);
-    for (const { line, message } of [...e.warnings, ...e.depWarnings, ...e.notes]) say(e.file, line, "warning", message);
+    for (const { line, message } of [...e.warnings, ...e.depWarnings]) say(e.file, line, "warning", message);
     const cross = repo.findings(e.file, all, { autoReconcile: false });
     for (const { line, message } of cross.errors) {
       tally.contradictions++;
       say(e.file, line, "error", message);
     }
     for (const { line, message } of cross.warnings) say(e.file, line, "warning", message);
-    // numbers over a broken tree mean nothing: the tree first, as everywhere
-    if (e.errors.length || e.deepErrors.length) {
-      console.log(`${shown(e.file)}: formulas not calculated: fix the errors above first`);
-      continue;
-    }
+    // a file with errors still calculates, as in the editor: every error, the
+    // model's and the numbers', shows at once
     // A list in this file says what it holds. One in another file is that file's
     // partial sample of the Concept (repo.js), so a name it lacks proves nothing:
     // that is said, and fails nothing.

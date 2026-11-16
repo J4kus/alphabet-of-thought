@@ -380,11 +380,13 @@ function copyRow(g, dir) {
   };
 }
 
-// Alt+Shift+↓: a new, empty Example above the cursor's, for its name.
-function insertRow(g) {
+// Alt+Shift+↓: a new, empty Example below the cursor's, for its name — under
+// the whole of it, its values and sub-Examples. `above` puts it over the
+// cursor's instead, as a spreadsheet's insert does (Ctrl+Plus).
+function insertRow(g, above) {
   return {
     edits: [{
-      type: "insert", after: g.row.line - 2,
+      type: "insert", after: above ? g.row.line - 2 : blockOf(g.row).to,
       lines: [{ text: `${indentOf(g.lines[g.row.line - 1])}- `, mark: "cursor" }],
     }],
     cursor: { mark: "cursor" },
@@ -742,6 +744,7 @@ const ops = {
   insertColumn: (g) => insertColumn(g),
   deleteColumn: (g) => deleteColumn(g),
   insertRow: (g) => insertRow(g),
+  insertRowAbove: (g) => insertRow(g, true),
   deleteRow: (g) => deleteRow(g),
   demoteRow: (g) => shiftDepth(g, 1),
   promoteRow: (g) => shiftDepth(g, -1),

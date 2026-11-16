@@ -1507,7 +1507,18 @@ function flipForm(lines, concept, rootName) {
 // are findings of the flip, never of the file: [{ line, message }], empty when
 // the flip can go ahead. A table flipping to lines loses nothing.
 function flipBlockers(lines, concept, rootName) {
-  if (!concept || !concept.name || concept.line < 1 || gridOfConcept(lines, concept, rootName)) return [];
+  if (!concept || !concept.name || concept.line < 1) return [];
+  if (gridOfConcept(lines, concept, rootName)) {
+    // a table flips to lines losing nothing — but for a row one formula
+    // defines: lines have a place for a value's formula, and none for a row's
+    const rows = [];
+    const walk = (n) => { for (const c of n.children) if (c.kind === KIND.INDIVIDUAL) { rows.push(c); walk(c); } };
+    walk(concept);
+    return rows.filter((r) => r.rowFormula !== undefined).map((r) => ({
+      line: r.line,
+      message: `write the formula in each cell of '${r.name}' before flipping — one formula defines its whole row (=${r.rowFormula}), and lines have a place for a value's formula but none for a row's`,
+    }));
+  }
   const out = [];
   const examples = rowableExamples(concept).map((e) => e.node);
   // an Example giving one attribute several values: a cell holds one
@@ -1789,7 +1800,7 @@ function hoistOps(lines, root, nodes, parentLine, attr, value, rootName, mode) {
 
 module.exports = {
   hoistOps,
-  derivationSpans, copyToSiblings, hostsOf, constraintOf, definitionOf, makeCtx, scopeOf, kindAbove, kindsAbove, rollupRowsOf,
+  derivationSpans, constraintSpanOf, copyToSiblings, hostsOf, constraintOf, definitionOf, makeCtx, scopeOf, kindAbove, kindsAbove, rollupRowsOf,
   referencesAt, conceptScope, conceptRegistry, addExample, updateExamples,
   mirrorGrids, updateScope, deleteExamples,
   lastLineOf, headerColName, renumberExamples, renumberConcepts, NOTE_RE,

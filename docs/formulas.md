@@ -65,9 +65,9 @@ Before its first run, the last Concept was the line `Sales =by_month(@raw)`. The
 | `@price`, `@basket size` | The same Example's (or row's) attribute. This is the longest case-insensitive match, spaces allowed, an `(alias)` too. On an Example, a value its Concept states is read when the Example states none | The value, typed **strictly**: `30%` is `0.3`, `$1,204` is 1,204 dollars and `120 km` 120 kilometres (see [Numbers and units](#numbers-and-units)), `2026-09-22` a `date`, `Yes`/`No` a `bool`, empty `None`. `2026-01` is not a whole number, so it stays text |
 | `@price@Acme` / `@Acme@price` | The named sibling Example's value, in either order — or, from a value on an Example, one of the sub-Examples beneath it | The value |
 | `@Order@price@Acme` | Another Concept's cell: the Concept first, then a column and an Example in either order. It may live in any `.aot` in the workspace; the current file's own names win a shared name | The value |
-| `@Measurement@alias` | A Concept's **own** value, the default its Examples inherit | The value |
+| `@Measurement@alias` | A Concept's **own** value, the default its Examples inherit: an attribute the Concept, or a kind above it, states on a line of its own, whether or not it has rows | The value, or what its formula computed |
 | `@Order` | A Concept, with its Examples written as rows or as `- ` lines — **sub-Examples included**, depth-first, and **the rows of the kinds beneath it** | A **DataFrame** (a list of dicts without pandas); a column of dates is a datetime column. Where the Examples nest, a `parent` column names the row each one sits under, exactly as the [CSV mirror](tables.md#the-csv-mirror) writes it. Where rows come from kinds beneath, a `kind` column names each one's, so `@Deal@net.sum()` is every deal's and `@Deal.groupby("kind")` splits them |
-| `@Order@price` | A Concept's column | A **Series** |
+| `@Order@price` | A Concept's column: an attribute its rows carry, or a default its table's header states. One the Concept states on a line of its own is its value, above; `@Order["price"]` is still the column | A **Series** |
 | `@Acme` | A sibling Example, or a sub-Example of the value's own Example | A `dict` of its values |
 | `@raw`, `@Sales` | Another derivation | Its **live result**: the DataFrame itself, not its summary. It runs first when it is stale |
 
@@ -85,21 +85,22 @@ A value is read the way you write it, and the whole text must be a number for it
 | Written | Reads as |
 |---|---|
 | `30%` | `0.3`, as a spreadsheet reads it. A cell that says `%` shows its result as a percent |
-| `$1,204`, `€5`, `£5`, `¥5`, `R1,204` | A number in that currency |
+| `$1,204`, `€5`, `£5`, `¥5`, `₹5` | A number in that currency: any currency sign. `R1,204` needs a Concept that writes `R` ([Units are Concepts](#units-are-concepts)) |
 | `(1,000)`, `($1,000)` | Negative, as an accountant writes it. A cell that brackets a negative keeps doing so |
 | `120 km`, `46 clients`, `3 m²`, `40 km/h`, `$10/kg` | A number with a unit |
-| `120km`, `5kg` | The same, glued on, for a built-in unit. `3D`, `12A` and `2nd` stay text |
+| `120km`, `5kg` | The same, glued on, for a unit a Concept writes. `3D`, `12A` and `2nd` stay text |
 | `1.2M`, `450k`, `1.204,50`, `15/01/2026`, `n/a` | **Text.** Arithmetic on text is a visible error, never `n/an/a` |
 
-**Any number followed by one word has a unit**, so `46 clients` needs no setup. About 80 units are built in, in a hierarchy: **Unit ▸ Length ▸ km**. Two units convert when they measure the same thing: length, area, volume, mass, time, speed, energy, power, data. `month`, `quarter` and `year` convert to each other but not to days, since a month is no fixed number of them. A currency converts to no other, and `$` and `USD` are two units. Any other word matches only itself, singular or plural. `°C` and `°F` do not convert yet.
+**Any number followed by one word has a unit**, so `46 clients` needs no setup. No unit is built in: a word is a unit of its own, which adds to itself and converts to nothing else, until a Concept says what it is worth ([Units are Concepts](#units-are-concepts)). Three things are notation and need no Concept: `%` is per hundred, a currency sign in front of a number is that number's unit (`$5`, `€5`, `₹5`, any currency sign, each converting to no other), and seconds, minutes, hours, days and weeks move a date (`=@start + 30 days`).
 
-A unit multiplies and divides with anything. It adds, subtracts and compares only with what it converts to:
+A unit multiplies and divides with anything, and the unit of the result needs no writing: `5 m * 3 m` is `15 m²`, and `120 km / 2 h` is `60 km/h`. It adds, subtracts and compares only with what it converts to:
 
 | Formula | Gives |
 |---|---|
 | `120 km / 2 h` | `60 km/h` |
+| `5 m * 3 m` | `15 m²` |
 | `$10/kg * 3 kg` | `$30` |
-| `5 km + 500 m` | `5.5 km` |
+| `5 km + 500 m` | `5.5 km`, once a Concept says a kilometre is 1,000 metres. Before that, an error: they don't convert |
 | `10 km / 1000 m` | `10`: a unit that cancels leaves a plain number |
 | `$100,000 * (1 - 30%)` | `$70,000` |
 | `$100 + 5`, `5 km > 3` | An error saying to write the unit: `$100 + $5`. Only `0` needs none |
@@ -116,44 +117,131 @@ B   |75 mi        |1       |120.7008
 
 - **A cell's own unit wins**, and is converted. `75 mi` above is 120.7 km to whatever adds it up.
 - **The same goes for an attribute on its line**: `distance (km)` on a Concept puts every `distance: 120` beneath it in km.
-- **A result lands in its cell's unit.** A cell that says `5 m` shows `120 km` as `120,000 m`. A cell holding only a built-in unit chooses it before the first calculation: `speed: mph =@distance/@time`. A result of the wrong kind is an error, and a plain number takes the unit the cell names.
+- **The alias needs no brackets.** The trailing words of an attribute's name that name a Concept are its alias ([Aliases and Maps](language.md#aliases-and-maps)): `length mm: 5` is 5 mm, as `length (mm): 5` is, in a header too (`Part|width mm`), and `mm` is coloured as an alias. A format's mark or a plural names no Concept, so `length m` and `time minutes` are names and no more.
+  - *Consequence:* a name ending in a word a unit Concept answers to is in that unit. With `Inch (in)` in the repository, `is present in: no` is typed by Inch; its value is no number, so nothing reads it in inches, but `seen in: 5` would be 5 in.
+- **On a line, a result lands in the unit its attribute names**, `length mm` or `length (mm)`, whatever unit its value was last written in: `length mm: 1 m =@length` becomes `1,000 mm`. A line writes every result with its unit, so the one it shows is no choice. Where the attribute names none, it lands in the unit the value is written in: `far: 5 m` shows `120 km` as `120,000 m`, and a value holding only a unit a Concept writes chooses it before the first calculation: `far: mi =@distance`.
+- **In a table, a result lands in its cell's unit.** A cell holds a plain number in its column's unit, so a unit written in one is a choice: a cell that says `150 mi` under `twice (km)` stays in miles. A result of the wrong kind is an error, and a plain number takes the unit the cell names.
+- **On a line, a result is written in its unit, by the unit's format**: `length mm: 1,000 mm =@length` and `length (mm): 1,000 mm =@length` alike, and `price (CHF): CHF 1,200` where `Franc (CHF)` says `format: CHF #`. A table's cell holds the number alone in its column's unit, so the CSV mirror still sums in Excel.
 - **A number written straight in a column's rule is in its unit**: `distance (km) <=500`, `discount (%) <=35`. Anywhere else, write it: `distance <=500 km`.
-- **The file's own Concept of that name wins**, as its own names always do: with a Concept `Hour` in the file, `start (hour)` is typed by that. A Concept filed under one called `Unit` is a unit of the file's own, which a column can use: `size (fte)`. To give your own units a worth and a written form, see [Your own units](#your-own-units).
-- **Consequence:** an alias that is also a unit is a unit. `height (h)` means hours, so a short name for `height` has to be another word.
+- **An alias names a unit only when a Concept is one.** `age (integer)` is typed by the Concept `Integer`, which is no unit, so `age: 5` stays a plain 5. An alias that names nothing is only another name.
 
 **In a formula or a rule** write them as you would anywhere: `=@price + $5,000`, `=@distance + 5 km`, `=@price*30%`, `=@start + 30 days`, `distance <=500 km`. No spaces inside a unit, so `5 km / rate` divides 5 km by a rate. `7 % 3`, with a space, stays the remainder.
 
-**A column with units is still a column:** `.sum()`, `.mean()`, `.median()`, `.min()`, `.max()`, `.std()`, `.cumsum()`, sorting, filtering, `merge` and `groupby(...).sum()` or `.mean()` keep the unit. `groupby(...).std()` is an error rather than a number. `@a.value` is the plain number and `@a.unit` its unit, `@a.to("mi")` converts, and `aot.quantity(5, "km")` makes one in a Python file. `float(@a)` and `math.sqrt(@a)` are errors until you write `.value`, because a function that takes a plain number would otherwise lose the unit without saying so. A value that only looks like a quantity (`12 Monkeys`, a code like `R100`) still behaves as the text it is, until it is calculated with.
+**A column with units is still a column:** `sum`, `average`, `min`, `max`, `median` and `count` keep the unit ([Totals](#totals)), and so do `.sum()`, `.mean()`, `.median()`, `.min()`, `.max()`, `.std()`, `.cumsum()`, sorting, filtering, `merge` and `groupby(...).sum()` or `.mean()`. `groupby(...).std()` is an error rather than a number. `@a.value` is the plain number and `@a.unit` its unit, `@a.to("mi")` converts, and `aot.quantity(5, "km")` makes one in a Python file. `float(@a)` and `math.sqrt(@a)` ask for `.value`.
 
-### Your own units
+### Units are Concepts
 
-A repository writes its own units as it writes anything else: as rows of a kind, under a Concept called `Unit`.
+A unit is a Concept that says how it is written or what it is worth. Nothing else marks it, and no Concept called `Unit` is needed.
 
 ```aot
-Unit
-    Money|factor|format: CHF #
-    CHF  |1     |CHF #
-    Rappen|0.01 |# Rp
-        measures: worth
-
-    Effort|factor
-    FTE   |1
-    PD    |1/220
-        measures: work
+Length
+    format: # m
+    Kilometre (km)
+        factor: 1000
+    Mile (mi)
+        factor: 1609.344
+Temperature
+    format: # °C
+    Fahrenheit (°F)
+        factor: 5/9
+        offset: -160/9
+Power
+    format: # W
+    Neper (Np)
+        exponent: 2
+Money
+    format: CHF #
+    Rappen (Rp)
+        factor: 0.01
 ```
 
-With that anywhere in the repository, `CHF 10` plus `50 Rp` is `CHF 10.5`, and `2 FTE` plus `220 PD` is `3 FTE`.
+With that anywhere in the repository, `5 km + 500 m` is `5.5 km`, `212 °F` is `100 °C`, and `CHF 10` plus `50 Rp` is `CHF 10.5`. [`examples/units.aot`](../examples/units.aot) holds the common ones in this form, to copy into a repository.
 
-- **A Concept under `Unit` is a kind, and each of its Examples is a unit.** Units convert only within their kind. A kind named as a built-in one (`Length`, `Mass`, `Time` and the rest) converts with the built-in units of that kind too: `league|4828` under `Length` makes `@a.to("km")` of `2 league` give `9.656 km`.
-- **`factor` is what one unit is worth in the kind's base**, the unit whose factor is `1`: a whole number, a decimal, `1,000`, or a fraction such as `1/220`. A unit with no factor converts to nothing, as `46 clients` doesn't.
-- **`format` says how a value in it is written**, `#` standing for the number: `CHF #` writes `CHF 1,200`, `# Rp` writes `50 Rp`, and `CHF #.00` keeps two decimals. The mark names the unit too, so `50 Rp` is 50 Rappen and `CHF 5` is 5 CHF. With no format, a value reads `5 FTE`.
-- **A unit you write wins over a built-in one of the same name.** `CHF` above is your `Money`, which converts to Rappen and to no built-in currency.
-- **Every file of the repository reads them**, wherever they are written: the editor, `verify.js` and `check.js` alike. Two files giving one unit two factors contradict each other, and both go red ([rule 22](checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify)).
-- **They work wherever a unit does:** in a cell, in a column's alias (`price (CHF)`), in a formula (`=@price + CHF 5`) and in a rule (`price <=CHF 500`). Hover the alias for where the unit sits and what it is worth: *Unit ▸ Money ▸ Rappen, written in this repository. 1 Rappen = 0.01 CHF.*
+- **A Concept is a unit** once it states a `format` holding `#`, or a `factor`, an `offset` or an `exponent`, or a sub-Concept directly under it states one of those three. Any other Concept is not, which is what keeps `age (integer)` a plain number.
+- **The first** is the topmost unit of a chain: `Length` above. Every unit under it says how it differs from the first. What a unit doesn't state comes from the Concept above it, as any value does, and at the first the factor is 1, the offset 0, and there is no exponent.
+- **With no exponent a unit is linear**: `first = value × factor + offset`. A kilometre is 1,000 of the first, and a degree Fahrenheit is 5/9 of a degree Celsius, shifted. A factor is a number or a fraction: `1000`, `0.0254`, `5/9`, `-160/9`.
+- **With an exponent it is a natural-log scale**: `first = factor × e^(exponent × value) + offset`. One neper above is e² watts, and 7.389 W is 1 Np.
+- **Units of one first convert into each other.** Units under different firsts don't, and neither does a word no Concept answers to.
+- **`format` is how a value in the unit is written**, `#` standing for the number: `# m` writes `120 m`, `CHF #` writes `CHF 1,200`, `R#` writes `R1,200`, and `CHF #.00` keeps two decimals. It is the Concept's own, so an attribute typed by the Concept, `width (length): 5`, reads and writes `5 m`. A unit worth exactly what the Concept above is worth takes that one's format. Any other unit with none is written with its word: `5 km`.
+- **The word behind a number** is the Concept's name or its alias, where that is one word, with case aside, one or many: `5 km`, `5 Kilometre`, `5 kilometres`. A format's mark names the unit too, so `120 m` is a Length and `CHF 5` is Money. A name of several words needs a one-word alias: `Person Day (PD)`.
+- **Every file of the repository reads them**, wherever they are written: the editor, `verify.js` and `check.js` alike. Hover an alias that names one for what it is worth: *Length ▸ Kilometre (km). 1 km = 1000 m.*
+- **They work wherever a unit does:** in a cell, in a column's alias (`price (CHF)`), in a formula (`=@price + CHF 5`) and in a rule (`price <=CHF 500`).
 
-**Each kind says what it measures.** The kinds are sibling Concepts, so they need a [differentia](checks.md#warnings--yellow-squiggle-in-the-problems-panel-but-not-counted-in-v) like any others: two kind tables with the same columns and nothing else carry one definition, which is an error. A line one level under each table, `measures: worth` and `measures: work` above, tells them apart. Two kind tables need a blank line between them, as any two tables do. A `Unit` with a single kind of its own is fine, since the built-in kinds are its siblings.
+**What to know before relying on it:**
 
-**A definition must be readable** ([rule 27](checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify)): a factor that is a plain number, a `#` in a format, and a unit's name, and the mark its format writes behind the number, of one word each, since a value's unit is the one word after its number. `FTE day` is two words, so `5 FTE day` would read as text; `PD` is one.
+- **`exponent` has no default of 1.** Unstated means linear. A stated 1 is a plain natural log, which is a different unit. So the three don't default alike: factor 1, offset 0, exponent absent.
+- **`factor` means two things.** In a linear unit it scales the value. Beside an exponent it scales the result of the exponential.
+- **A base-10 scale needs ln(10) written out.** A decibel of power is `exponent: 0.2302585093`, since the law is in e.
+- **A log unit can't be undone further down.** A sub-Concept inherits the exponent, so a linear unit goes beside a log one, never under it.
+- **Sums across a log scale are refused.** `3 Np + 2 Np` is `5 Np`, which multiplies the watts, as a log scale is meant to. `3 Np + 5 W` is an error that says to convert one of them first; comparisons convert by themselves.
+- **A unit with an offset or an exponent doesn't convert inside a compound.** `3 dB / 2 km` is `1.5 dB/km` as written, and converts to nothing. Zero has no place on a log scale, so converting it to one is an error.
+- **A named unit made of others can't be tied to its parts.** Hectare, litre, kWh and mph are products or powers of units, and a Concept has one parent, so `2 ha + 500 m²` won't convert. Write the area in `m²`, or give `Hectare` a first of its own.
+- **These four words are reserved on every Concept.** A `Document` with `format: PDF` is safe, since there is no `#`. A `Scaling` with `factor: 2` becomes a unit.
+- **Names fold case.** `mW` and `MW` can't both be aliases: two units answering to one word is an error.
+- **Sibling units still need a differentia.** `Kilometre` and `Kilogram` stating only `factor: 1000` under firsts that state nothing are one definition twice. A `format` on each first settles it.
+
+**A definition must be readable** ([rule 27](checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify)): a factor, an offset and an exponent that are plain numbers, a factor and an exponent that are not 0, a `#` in a unit's format, and one word to answer to.
+
+## Totals
+
+What a spreadsheet does with `SUM`, `B2:D2`, a totals row and a pivot table.
+
+**Six functions read cells**: `sum`, `average`, `count`, `min`, `max` and `median`. Each takes columns, ranges and plain values, in any mix, keeps the unit of what it adds up, and leaves a blank out. Text among the numbers is an error, as it is wherever a formula calculates with it; `count` counts it. Called as Python calls them, with a list, a generator or a named argument (`sum([1, 2])`, `max(xs, key=len)`), `sum`, `min` and `max` are Python's own.
+
+**A column's total goes on a line its Concept owns.** There a name only the rows carry is the whole column:
+
+```aot
+Order|price |qty
+A    |$1,200|2
+B    |$900  |
+    total price: =sum(@price)
+    orders: =count(@price)
+```
+
+`Alt+=` writes the first of those lines. A name the Concept gives a value for on a line of its own is still that value. From anywhere else, name the Concept: `=sum(@Order@price)`.
+
+**A range is two names and a colon**, as `B2:D2` is:
+
+```aot
+Ledger |jan|feb|mar|q1 =sum(@jan:@mar)
+Revenue|10 |20 |30 |60
+Cost   |4  |5  |6  |15
+Total  |=sum(@Revenue:@Cost)|||
+```
+
+`@jan:@mar` is this row's cells from one column to the other, and `@Revenue:@Cost` this column's from one row to the other, either way round, both ends in. The formula's own cell is left out, so a total standing inside its range adds up the rest. A colon inside `[ ]` or `{ }` is Python's own, so no slice or dict changes meaning. Ranges are a table's.
+
+**A formula in a row's name cell defines the whole row**, as one in a header cell defines its column:
+
+```aot
+Ledger |jan|feb|mar
+Revenue|10 |20 |30
+Cost   |4  |5  |6
+Margin =@Revenue-@Cost|6|15|24
+```
+
+In it a row's name is that row's cell in the same column, so each cell of `Margin` is that month's revenue less that month's cost. Where more than one formula could fill a cell, the nearest wins: the cell's own, then its row's, then its column's. A table with such a row doesn't flip to free text, which has a place for a value's formula and none for a row's, and the flip says so.
+
+**A formula that says yes or no for each row names a kind**:
+
+```aot
+Order|price |region
+A    |$500  |EU
+B    |$2,000|US
+    Big Order =@price > $1,000
+```
+
+`Big Order` is those rows of `Order`, read where they stand: nothing is copied, and its line shows `1 of 2 rows`. `@Big Order` and `@Big Order@price` read them like any Concept's. It is a reading of the rows, not a division of the kind, so it is no lone subtype and needs no sibling.
+
+**A table grouped by a column** has one row for each value of it, in the order first seen:
+
+```aot
+By Region =@Order by @region|total =sum(@price)|orders =count()
+EU                          |$500             |1
+US                          |$2,000           |1
+```
+
+Each header formula is worked out over one group's rows: there a column of `Order` is that group's, and `count()` with nothing in it is how many rows the group has. A reference to anything else is the whole of it, so `=sum(@price)/sum(@Order@price)` is a group's share. The rows are written by the calculation, and the header keeps what it says when they are written again. `@By Region@total@EU` reads a cell of it.
 
 ## Constraints
 
@@ -408,12 +496,15 @@ More about parking:
 
 | In Excel | Here |
 |---|---|
-| `=SUM(B2:B10)` | `=@Order@price.sum()` |
+| `=SUM(B2:B10)` | `total price: =sum(@price)` under the table, or `=sum(@Order@price)` from anywhere |
+| `=SUM(B2:D2)` | `=sum(@jan:@mar)` |
+| A totals row | `Margin =@Revenue-@Cost` in the row's name cell |
 | `$B$1` | A default, `tax rate: 20%`, read as `@tax rate` |
 | A formula filled down a column | One formula on the header: `vat =@price*@tax rate` |
 | `XLOOKUP` | `=@Order@price@Acme`, or a pandas merge |
 | Data validation | `status =("draft", "sent", "paid")`, `qty >=1` |
-| Pivot table | `By Region =@Order.groupby("region", as_index=False)["price"].sum()` |
+| Pivot table | `By Region =@Order by @region\|total =sum(@price)\|orders =count()` |
+| AutoFilter | `Ctrl+Shift+L`, saved as `... showing region = EU` |
 | Master check cell | The status bar's `0 problems` |
 | Trace precedents and dependents | Hover, Ctrl+click, Shift+F12 |
 | Spreadsheet Compare | `git diff` |

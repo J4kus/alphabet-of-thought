@@ -75,8 +75,8 @@ const caught = [
   ["a broken formula", one(lines("Order|price|vat", "Acme|100|20 =@price/0", "Bolt|40|8 =(((")),
     /fix this formula — (division by zero|this isn't a formula yet)/],
   ["a row name repeated with different values", one(lines("Customer|discount", "Acme|10%", "Acme|15%", "Bolt|5%")),
-    /Example 'Acme' is written 2 times under 'Customer'/],
-  ["a row copied", one(lines("Order|price", "Acme|100", "Acme|100")), /Example 'Acme' is written 2 times/],
+    /Example '- Acme' is written twice under 'Customer'/],
+  ["a row copied", one(lines("Order|price", "Acme|100", "Acme|100")), /Example '- Acme' is written twice under 'Order'/],
   ["a metric defined twice", one(lines("Revenue", "    definition: gross of refunds", "Finance", "    Revenue", "        definition: net of refunds")),
     /Revenue/],
   ["a row filed under the wrong kind", one(lines("Fish", "    fins", "    water type", "    - Trout", "        fins: 2", "        water type: fresh", "Fowl", "    wings", "    - Hen", "        wings: 2", "    - Goldfish", "        fins: 2", "        water type: fresh")),
@@ -90,9 +90,20 @@ for (const [name, files, re] of caught) {
   const r = checked(files);
   check(`caught: ${name}`, r.status === 1 && re.test(r.out), r.out);
 }
+// one column deciding another is no error: only verify.js --fd lists it
 {
-  const r = checked(one(lines("Order|country|currency", "A|France|EUR", "B|France|EUR", "C|France|EUR", "D|Japan|JPY", "E|Japan|JPY", "F|Japan|JPY")));
-  check("said, as a warning: one column deciding another", r.status === 0 && /warning: .*currency/.test(r.out), r.out);
+  const files = one(lines("Order|country|currency", "A|France|EUR", "B|France|EUR", "C|France|EUR", "D|Japan|JPY", "E|Japan|JPY", "F|Japan|JPY"));
+  const r = checked(files);
+  check("not an error: one column deciding another", r.status === 0 && !/keep one of|derive the other/.test(r.out), r.out);
+  const dir = folder(files);
+  try {
+    const fd = spawnSync(process.execPath, [VERIFY, "Report.aot", "--fd"], { cwd: dir, encoding: "utf8", timeout: 60000 });
+    check("verify --fd: lists it, confirmed",
+      /\[derivable ·conf 4\] dependency: keep whichever reads clearer and derive the other — '(country' and 'currency|currency' and 'country)' are equivalent/.test(fd.stdout)
+      && /\(1 confirmed, 0 with too few repeats, provisional or implied\)/.test(fd.stdout), fd.stdout);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // the two no check can see as written, and how to make them seeable
@@ -124,15 +135,12 @@ for (const [name, files, re] of caught) {
 {
   const r = run(VERIFY, { "Plain.aot": lines("Order|qty", "Acme|5") }, "Plain.aot");
   check("verify: a file with no formulas is told nothing more", r.status === 0 && !/not calculated/.test(r.out), r.out);
-  // the row checks run on a table of any length; only the inferred
-  // dependencies stop, past 5,000 rows, and the tools say so
-  const big = ["Big|n", ...Array.from({ length: 205 }, (_, i) => `row ${i}|${i}`)].join("\n");
-  const said = run(VERIFY, { "Big.aot": big }, "Big.aot");
-  check("verify: a 205-row file keeps every row check, with nothing said of a limit", said.status === 0 && !/move the long table/.test(said.out), said.out);
+  // the row checks run on a table of any length, and no check stops at a
+  // row count (the inferred dependencies, which would, are --fd's alone)
   const huge = ["Big|n", ...Array.from({ length: 5005 }, (_, i) => `row ${i}|${i}`)].join("\n");
   const told = run(VERIFY, { "Big.aot": huge }, "Big.aot");
-  check("verify: says when the dependency inference stopped",
-    /warning: move the long table into a file of its own .* this file has 5,005 rows, and inferred dependencies/.test(told.out), told.out);
+  check("verify: a 5,005-row file keeps every check, with nothing said of a limit",
+    told.status === 0 && !/move the long table/.test(told.out), told.out);
 }
 
 // the brief's table of wrong numbers, each now right or a visible error
@@ -142,7 +150,7 @@ for (const [name, files, re] of caught) {
     ["€20,000 less 15%", lines("Deal|list price|discount|net", "Kite|€20,000|15%|€17,000 =@list price*(1-@discount)"), true],
     ["€100 × 2", lines("Deal|p|q", "A|€100|€200 =@p*2"), true],
     ["the sum of €100 and €200", lines("Deal|p", "A|€100", "B|€200", "", "Summary", "    all: €300 =@Deal@p.sum()"), true],
-    ["R1,204 × 2", lines("Deal|p|q", "A|R1,204|R2,408 =@p*2"), true],
+    ["R1,204 × 2", lines("Rand (R)", "    format: R#", "Deal|p|q", "A|R1,204|R2,408 =@p*2"), true],
     ["£1,204 × 2", lines("Deal|p|q", "A|£1,204|£2,408 =@p*2"), true],
     ["(1,000) + 1", lines("Deal|p|q", "A|(1,000)|-999 =@p+1"), true],
     ["a default on Deal, read two levels down", lines("Deal", "    limit: 100", "    Kind", "        Big", "            - A", "                price: 5", "                over: No =@price>@limit"), true],

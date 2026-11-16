@@ -4,6 +4,70 @@ All notable changes to the "aot" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+
+Design notes, and what is not elegant: [docs/features-1.16.md](docs/features-1.16.md).
+
+- **The editor no longer freezes on a long table.** Three things did it, and each is gone.
+  - **A range of cells is one selection**, shown as a highlight, where it was one cursor for each cell (up to 10,000).
+  - **A table key edits only what changed.** `Tab` in an aligned table edits nothing, where every key replaced the whole table and put it on the undo stack.
+  - **Moving the cursor never checks the file.** A keystroke in a 5,000-row table cost about 300 ms of re-reading; what a version of the text says is now read once.
+  - Colours in a file of more than 2,000 lines are worked out in slices, so typing is never held up by them.
+  - **AOT has a log**: the *Alphabet of Thought* output channel records anything that throws, once, and anything that takes over half a second.
+- **A deleted file's findings leave the other files.** Deleting a folder, deleting or renaming in a folder VS Code can't watch (a `\\wsl.localhost` path), or deleting a file whose tab stayed open, used to leave its Concepts in the index.
+- **Tables behave more like Excel.** See [Selecting cells](docs/tables.md#selecting-cells-as-in-a-spreadsheet).
+  - **The arrow keys move between cells** when a cell is highlighted, and `↑`/`↓` always change row. `Home` goes to the row's first cell. The caret stands after the cell's last character.
+  - **`F2` edits the highlighted cell**: a caret at the end of its value. `Esc` puts the cell back as it was.
+    - *Consequence:* with a cell highlighted, `F2` no longer renames. With a caret in the text it still does.
+  - **Typing with a range selected goes into the active cell**, as in Excel. `Ctrl+Enter` fills the range, and `Delete` empties it.
+    - *Breaking:* typing used to write into every selected cell.
+  - **Copy and paste carry cells**: formulas come along in a paste of your own copy, one cell pasted into a range fills it, a block is tiled where it fits, and a dashed border marks what was copied.
+  - **`Alt+Shift+↓` inserts the row below**, where the arrow points. `Ctrl+Shift+=` still inserts above.
+    - *Breaking:* it inserted above.
+  - **A table stays aligned while you type**, in the same undo step. `aot.alignWhileTyping` turns it off.
+  - **A new row from `Tab` starts at the table's indent.** In an indented table the caret landed at column 0, and the name typed there began a second table.
+- **Picking a value from a list works in line form and across files.** After `city: ` the Examples of the Concept that types the attribute are offered, including the ones other files list and those of the kinds beneath it, and a pick replaces the whole value (`New York` after `New Y` no longer writes `New New York`).
+- **`@` references are links.** `Ctrl`+click each name of `@Order@price@Acme` to go to the Concept, its column and its row, in this file or another; a name in a rule's bound too. Hover says what the reference reads, and `Shift+F12` on a column lists the formulas that read it.
+- **`@Test@length` reads the value `Test` states**, `length: 1 m` on a line of its own, as [`@` references](docs/formulas.md#-references) always said. It read Test's rows instead, and a Concept with none gave `<Series 0 rows>`. Its unit converts as any value's does: `length mm: =@Test@length` writes `1,000 mm`.
+  - *Consequence:* where a Concept states an attribute on a line of its own and its rows carry it too, `@Order@currency` is the Concept's value, not the column. `@Order["currency"]` is the column.
+- **An alias needs no brackets.** The trailing words of an attribute's name that name a Concept, the part that is highlighted, are its alias, as [the language](docs/language.md#aliases-and-maps) says: `length mm` is in millimetres as `length (mm)` is, on a line and in a table's header, and `mm` is coloured as an alias. A table header's `(alias)` is coloured as an alias too, where it took the attribute's colour.
+  - *Consequence:* a name ending in a word a unit Concept answers to is in that unit. With `Inch (in)` in the repository, `seen in: 5` is 5 inches. A format's mark (`m`) or a plural (`hours`) names no Concept, so it is no alias.
+- **A result on a line is written in its unit, by the unit's format**: `length (mm): 1,000 mm`, where it wrote `1,000`. A table's cell still holds the number alone, which a spreadsheet sums.
+- **On a line, a result lands in the unit its attribute names**, before the unit its value was last written in: `length mm: 1 m =@length` becomes `1,000 mm`. Where the attribute names no unit, the value's own still chooses (`far: mi =@distance`). In a table a cell's own unit still wins, since a unit written in a plain-number column is a choice.
+  - *Consequence:* a formula on a line in a unit writes the unit after its number, and in the attribute's unit, the next time it calculates. `Ctrl+Alt+F9` makes that now.
+- **Every dependency chain shows, each part a link**: on hover, and in the small print at a line's end (three, then `+N more`). A header with several typed columns shows each one's chains, and a chain runs on into the file that continues it. `verify.js --depends` prints every chain.
+- **A finding links to what it names.** The other Concept of the same name, the rest of a loop, the rule a value broke, the formula that failed first: each is under Related, and the first is a link on the finding's own line.
+- **Every error shows at once.** Misfiled rows, gaps, Tidy Data, content clashes and the warnings beside them waited for a file's other errors to be fixed, so fixing one could uncover another that was there all along. They run on every file now, in the editor, `verify.js` and `check.js`.
+  - *Consequence:* a file with errors shows more of them at once.
+  - `check.js` calculates a file with errors, where it said `formulas not calculated: fix the errors above first`. `verify.js --fd` and `--suggest` print the file's errors and then their report, where they stopped.
+  - One content under two names in two files is asked of every file, not only a clean one.
+- **One name is one Example of a Concept** (error 10). One name written twice under a Concept, or under a Concept and one above it, sub-Examples and the file's top level included, is an error. Under Concepts neither above the other, two Examples may share a name, and identical values no longer make them a clash.
+  - *Breaking:* Examples differing only in case were a warning, and same-named Examples under a Concept and its kind were allowed.
+- **No check knows a rationale's words.** The `actual` without `target` warnings are gone. To hold a file to the pair, state how the status follows from them as a formula.
+- **Tidy Data is checked** (errors 28–30, [checks](docs/checks.md)): columns named after values, two variables in one column, and several values in one cell.
+- **The `aot.dependencyFindings` setting is gone.** A column another determines is no longer a warning in the editor. `verify.js --fd` lists them.
+- **A row leaving a column blank is never called a copy of another**, even of one leaving the same cell blank (warning 18).
+- **Units are Concepts, and none is built in.** A Concept stating a `format` with `#`, a `factor`, an `offset` or an `exponent` is a unit; its sub-Concepts convert to it. `exponent` makes a unit a natural-log scale. Products and powers need no writing: `5 m * 3 m` is `15 m²`. See [Units are Concepts](docs/formulas.md#units-are-concepts).
+  - *Breaking:* `5 km + 500 m` is an error until the repository writes `Length`. [`examples/units.aot`](examples/units.aot) has the common units to copy.
+  - *Breaking:* units written as rows under a Concept called `Unit` are no longer read.
+  - *Breaking:* `R1,204` is text until a Concept writes `R`: `Rand (R)` with `format: R#`. Any currency *sign* is still a number's unit with nothing written.
+  - `%`, currency signs, and seconds to weeks moving a date stay notation.
+- **Sort by several columns.** With several selected, `Ctrl+Alt+S` sorts by each, left to right, and the status bar says what it sorted by.
+- **`Ctrl+Shift+L` opens the column's list**: its values with their counts, the cell's own ticked. Type `>1000`, `contains acme`, `blank` or `not blank` for a condition.
+- **A filter is saved with the file**, as a `... showing region = EU; price > 1000` line under its table. It is a view: formulas read every row, and it excuses no check.
+  - *Consequence:* filtering now writes one line to the file, and clearing the filter removes it.
+- **Totals.** See [Totals](docs/formulas.md#totals).
+  - **`sum`, `average`, `count`, `min`, `max`, `median`** read columns, ranges and values, keep units and skip blanks.
+    - *Consequence:* `sum`, `min` and `max` called with a list, a generator or a named argument are still Python's own; `sum(@a, @b)` of two values now adds them.
+  - **`total price: =sum(@price)`** on a line the Concept owns reads the whole column. `Alt+=` writes this form.
+    - *Consequence:* on such a line a name only the rows carry used to read empty.
+  - **Ranges by name**: `@jan:@mar` along a row, `@Revenue:@Cost` down a column.
+  - **A formula in a row's name cell defines the row**: `Margin =@Revenue-@Cost`.
+    - *Consequence:* a row whose name holds ` =` followed by something that reads as a formula is now a defined row named by what stands before it.
+  - **A kind by a formula**: `Big Order =@price > 1000` under `Order` is those rows, nothing copied.
+  - **A grouped table**: `By Region =@Order by @region|total =sum(@price)|orders =count()`.
+  - A table a formula writes keeps its header's aliases, units, rules and formulas when its rows are written again.
+
 ## [1.15.0] - 2026-11-08
 
 - **Tables behave like Excel under the hands.** See [Selecting cells, as in a spreadsheet](docs/tables.md#selecting-cells-as-in-a-spreadsheet).
@@ -31,7 +95,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
   - The `...` column stays out of the CSV, and an edit coming back from the CSV leaves it as it is.
 - **Identical Examples are a warning.** Rows stating the same three or more values, at least one of them uncommon, are likely one entered twice. A `...` excuses them, and the lightbulb writes it.
 - **A lone subtype is fine when another file writes its siblings**, in the editor and `check.js`. **A first subtype gets a `...`** under its parent when the cursor leaves, so the warning doesn't show while you write. It stays until you delete it.
-- **Your own units and formats**, in plain Alphabet of Thought: rows of a kind under a Concept called `Unit`, each with a `factor` and, if you like, a `format` (`CHF #`, `# Rp`, `#.00`). They convert within their kind, win over a built-in unit of the same name, and are read by every file of the repository, in the editor, `verify.js` and `check.js`. A factor or format that can't be read is an error (rule 27). See [Your own units](docs/formulas.md#your-own-units).
+- **Your own units and formats**, in plain Alphabet of Thought: rows of a kind under a Concept called `Unit`, each with a `factor` and, if you like, a `format` (`CHF #`, `# Rp`, `#.00`). They convert within their kind, win over a built-in unit of the same name, and are read by every file of the repository, in the editor, `verify.js` and `check.js`. A factor or format that can't be read is an error (rule 27). See [Your own units](docs/formulas.md#units-are-concepts).
 - **No 200-row limit.** Misfiled rows, overlapping sub-Concepts and gaps are checked in a file of any length. Only inferred dependencies stop, at 5,000 rows, and say so. Four passes that grew with the square of the rows now grow with the rows: a 50,000-row table is read in about 1.5 seconds, and `check.js` calculates one in 8.5 seconds, where it took about two minutes.
   - Twenty or more findings alike show as one in the Problems panel, the rest under Related. Every count stays true.
   - The pause before a reading grows with how long the last one took.

@@ -243,7 +243,7 @@ function auditWith(root, nodes, withLattice) {
 
   // a Map child marks a node intentionally incomplete, as in the
   // linter: what is missing is declared, not forgotten, so don't flag it
-  const incomplete = (n) => n.children.some((c) => c.kind === MAP);
+  const incomplete = (n) => n.children.some((c) => c.kind === MAP && !/^showing\b/i.test(c.name));
 
   // a Concept that declares no attribute of its own has an implied `...`:
   // with nothing of its own yet to tell it apart its differentia is still to
@@ -348,6 +348,7 @@ function auditWith(root, nodes, withLattice) {
       const differentia = group.length === 1 ? `give ${names} a differentia` : `give them a differentia`;
       findings.push({
         line: g.line,
+        related: group.map((c) => ({ line: Math.max(c.line || 1, 1), message: `'${c.name}', whose Examples share those attributes` })),
         message: `drift: ${move}, or ${differentia} that genuinely excludes it — '- ${g.name}' carries every attribute the Examples of ${names} share, yet it is filed under '${g.parent.name}'`,
       });
     }
@@ -367,6 +368,7 @@ function auditWith(root, nodes, withLattice) {
         if (setKey(infos.get(subs[i]).intent) === setKey(infos.get(subs[j]).intent)) {
           findings.push({
             line: subs[j].line,
+            related: [{ line: Math.max(subs[i].line || 1, 1), message: `'${subs[i].name}', whose Examples carry the same attributes` }],
             message: `exhaustion: give each a differentia the other lacks, or merge them — '${subs[i].name}' and '${subs[j].name}' under '${p.name}' read as different kinds, but their Examples carry identical attributes`,
           });
         }
@@ -380,6 +382,7 @@ function auditWith(root, nodes, withLattice) {
       const who = leftovers.map((g) => `'- ${g.name}' (line ${g.line})`).join(", ");
       findings.push({
         line: Math.max(p.line, 1),
+        related: leftovers.slice(0, 10).map((g) => ({ line: g.line, message: `'- ${g.name}' matches no sub-Concept` })),
         message: `exhaustion: add the kind the division misses, or give the Example the attributes of its kind — '${p.name}' divides into { ${subs.map((s) => s.name).join(", ")} }, but only ${covered} of its ${pInfo.extent.length} Examples match a sub-Concept by attributes: ${who} match${leftovers.length === 1 ? "es" : ""} none`,
       });
     }

@@ -53,7 +53,7 @@ Bolt|n/a       |10%     |
 
 ### What changed
 
-Any number followed by one word has a unit, so `46 clients` needs no setup. About 80 units are built in, in a hierarchy (Unit ▸ Length ▸ km, in [`src/units.json`](../src/units.json)), and convert within their kind. A unit multiplies and divides with anything; it adds, subtracts and compares only with what it converts to, and with `0`.
+Any number followed by one word has a unit, so `46 clients` needs no setup. About 80 units are built in, in a hierarchy (Unit ▸ Length ▸ km, in `src/units.json`, which 1.16 removed: [units are Concepts now](formulas.md#units-are-concepts)), and convert within their kind. A unit multiplies and divides with anything; it adds, subtracts and compares only with what it converts to, and with `0`.
 
 A column takes its unit through its **normal alias**. `distance (km)` needs no new syntax: an alias already types an attribute by the Concept it names, and `km` is a Concept every file has. The file's own Concept of that name wins, and a Concept filed under one called `Unit` is a unit of the file's own.
 

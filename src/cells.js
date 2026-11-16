@@ -15,10 +15,11 @@
 // `attribute: value` line under it the value cell (src/lineform.js), so the same
 // keys mean the same things in both.
 //
-// A rectangle of cells — Ctrl+Shift+arrow, Shift+arrow — is held as one
-// selection per cell, so what is typed lands in every cell and no divider is
-// ever selected. The active cell's selection comes first: it is the editor's
-// primary selection, which the status bar and every other key read.
+// A rectangle of cells — Ctrl+Shift+arrow, Shift+arrow — is its anchor and its
+// active cell. The editor's one selection is the active cell, where typing
+// lands, as in a spreadsheet; the rest of the rectangle is drawn as a highlight
+// (rectExtents). One selection a cell, as it once was, gave the editor a cursor
+// for every cell, and ten thousand cursors bring it to a halt.
 //
 // The status bar's numbers (stats) and a column's profile (profile) are read
 // here too, from the cells' text alone: nothing is calculated, nothing run.
@@ -34,7 +35,13 @@ const lineform = require("./lineform");
 // first column), "value", "formula" (the formula alone, the value in front of
 // it left out) or "empty" (an empty span at the cell's start, where typing
 // lands). null when the row stops short of the column.
-function rowCellSpan(text, col) {
+//
+// `indent` is how far the row's table is indented. An empty name cell is padded
+// to its column, so its leading spaces are the cell and not an indent: the
+// caret goes where the table's names start. Left at the line's own start, the
+// name typed there stood shallower than its header, and read as a table of its
+// own.
+function rowCellSpan(text, col, indent) {
   const t = String(text || "");
   const ds = table.dividers(t);
   if (col < 0 || col > ds.length) return null;
@@ -43,9 +50,8 @@ function rowCellSpan(text, col) {
   const seg = t.slice(segStart, segEnd);
   const body = seg.trim();
   if (!body) {
-    // an empty name cell is padded to its column: the caret goes where the line
-    // starts, as a row being filled starts there
-    return { start: segStart, end: segStart, kind: "empty" };
+    const at = col === 0 ? Math.min(Math.max(indent || 0, 0), segEnd) : segStart;
+    return { start: at, end: at, kind: "empty" };
   }
   const start = segStart + (seg.length - seg.trimStart().length);
   const end = start + body.length;
@@ -121,8 +127,21 @@ function tableGrid(lines, block, skip) {
     span: (r, c) => {
       if (r < 0 || r >= idx.length) return null;
       const line = block.start + idx[r];
-      const s = rowCellSpan(lines[line], c);
+      const s = rowCellSpan(lines[line], c, (block.indent || "").length);
       return s && { line, ...s };
+    },
+    // where a run of cells stands on its row, dividers and padding and all:
+    // from the first cell's own start to the last one's end
+    extent: (r, left, right) => {
+      if (r < 0 || r >= idx.length) return null;
+      const line = block.start + idx[r];
+      const t = String(lines[line] || "");
+      const ds = table.dividers(t);
+      if (left > ds.length) return null;
+      const lead = t.length - t.trimStart().length;
+      const start = left === 0 ? Math.min(lead, t.length) : ds[left - 1] + 1;
+      const end = right < ds.length ? ds[right] : t.length;
+      return end > start ? { line, start, end } : { line, start, end: start };
     },
     at: (line, ch) => {
       const r = idx.indexOf(line - block.start);
@@ -220,6 +239,44 @@ function rectSelections(grid, state) {
   return out;
 }
 
+// What a rectangle is drawn as: on a table one run a row, from its first cell
+// to its last, so it reads as one block; in free text, where a cell is a line,
+// each cell that has one. [{ line, start, end }]. `shown`, when given, says
+// whether a line is worth drawing (the ones on screen): a column of fifty
+// thousand cells is fifty rows of highlight.
+function rectExtents(grid, rect, shown) {
+  const out = [];
+  for (let r = rect.top; r <= rect.bottom; r++) {
+    if (shown && grid.lineOf && !shown(grid.lineOf(r)) && grid.extent) continue;
+    if (grid.extent) {
+      const e = grid.extent(r, rect.left, rect.right);
+      if (e) out.push(e);
+      continue;
+    }
+    for (let c = rect.left; c <= rect.right; c++) {
+      const s = grid.span(r, c);
+      if (s && (!shown || shown(s.line))) out.push({ line: s.line, start: s.start, end: s.end });
+    }
+  }
+  return out;
+}
+
+// The cell a rectangle's one selection stands on: its active cell, or, where
+// that cell has no place to stand (a value nobody wrote, in free text), the
+// first cell of the rectangle that has. null when none has.
+function activeSpan(grid, state) {
+  const at = grid.span(state.active.r, state.active.c);
+  if (at) return at;
+  const rect = rectOf(state.anchor, state.active);
+  for (let r = rect.top; r <= rect.bottom; r++) {
+    for (let c = rect.left; c <= rect.right; c++) {
+      const s = grid.span(r, c);
+      if (s) return s;
+    }
+  }
+  return null;
+}
+
 // Where a list of selections (as { line, start, end }) stands on a grid: the
 // rectangle they cover, in cells, or null when one of them stands in no cell.
 function boundsOf(grid, sels) {
@@ -313,6 +370,6 @@ function profile(texts) {
 
 module.exports = {
   rowCellSpan, lineCellSpan, isWhole,
-  tableGrid, lineGrid, edge, extend, rectOf, rectSelections, boundsOf, rectTexts, sameCell,
+  tableGrid, lineGrid, edge, extend, rectOf, rectSelections, rectExtents, activeSpan, boundsOf, rectTexts, sameCell,
   stats, statsText, profile, valueOf,
 };

@@ -27,9 +27,9 @@
 //      chain already implies is a warning (Transitivity makes the
 //      declaration redundant). A direct self-edge stays legal recursion.
 //
-// Inferred-FD findings are advisory, like the FCA / Gödel-clash hints: surfaced
-// only over a tree that verifies (V = 0), never counted in V. Pure: no I/O,
-// depends only on ./linter, ./crosslinks and ./godel.
+// Inferred-FD findings are reported on demand only, by `verify.js --fd`: no
+// check in the editor or check.js reads them, and they never count in V. Pure:
+// no I/O, depends only on ./linter, ./crosslinks and ./godel.
 
 const { KIND } = require("./linter");
 const { index, conceptType, individualsIndex, valueTarget, listedTarget, owningConcept } = require("./crosslinks");
@@ -41,8 +41,9 @@ const { CONCEPT, INDIVIDUAL, ATTRIBUTE, DEFAULT, MAP } = KIND;
 // children — either a `...` Map (the README's marker, which excuses the
 // structural warnings) or a `- ...` Example. Examples under such a node are an
 // admitted partial sample, so any FD read off them is provisional: still worth
-// reporting on demand, but never confident enough for an editor squiggle.
-const isEllipsis = (c) => c.kind === MAP || (c.kind === INDIVIDUAL && c.name === "...");
+// reporting, but never confirmed.
+// (a saved filter's `... showing` line is a view of the rows, and says nothing is missing)
+const isEllipsis = (c) => (c.kind === MAP && !/^showing\b/i.test(c.name)) || (c.kind === INDIVIDUAL && c.name === "...");
 const isIncomplete = (node) => node.children.some(isEllipsis);
 
 // An inferred FD needs a few Examples behind it; one or two coincidences are
@@ -54,12 +55,11 @@ const MIN_SUPPORT = 3;
 // the count of distinct X-values. It is the evidence that Y collapses with X
 // rather than merely lining up with it. Zero means a pure bijection (every
 // Example distinct on both sides): the attributes covary one-to-one but no
-// collapse is ever witnessed, so it could be coincidence. The editor flags
-// only findings at or above this threshold; weaker ones stay on demand via
-// `verify.js --fd`. At 2, a single confirming repeat is not enough — a
-// 3-Example case (where a varying attribute can muster at most one repeat)
-// never squiggles; it takes >= 4 Examples with a genuine repeat. Drop to 1 to
-// flag any witnessed repeat, or 0 to flag bare one-to-one covariation too.
+// collapse is ever witnessed, so it could be coincidence. `verify.js --fd`
+// calls findings at or above this threshold confirmed, and tags the weaker
+// ones. At 2, a single confirming repeat is not enough — a 3-Example case
+// (where a varying attribute can muster at most one repeat) is never
+// confirmed; it takes >= 4 Examples with a genuine repeat.
 const MIN_CONFIDENCE = 2;
 
 // The Concepts named inside a Concept's own name (concept-contains-Concept):
@@ -168,8 +168,8 @@ function findings(root, nodes) {
   const { holds, label, lineOf } = inferFDs(root, nodes);
   const byPair = new Map(holds.map((h) => [`${h.x} ${h.y}`, h]));
   // Transitivity's minimal cover over the inferred set: an X -> Z that
-  // X -> Y and Y -> Z already give is implied, so the squiggle channel skips
-  // it (verify.js --fd still prints it, tagged with its witnessing chain).
+  // X -> Y and Y -> Z already give is implied (verify.js --fd tags it with
+  // its witnessing chain).
   // A member of an equivalence (the back pair holds too) is immune —
   // dropping one direction could cost the pair's consequences both ways.
   // Removal is iterative in a fixed order (a dropped FD covers nothing
@@ -217,6 +217,8 @@ function findings(root, nodes) {
     if (reported.has(key)) continue;
     reported.add(key);
     const lx = lineOf.get(h.x) || 1, ly = lineOf.get(h.y) || 1;
+    // the other attribute of a pair, the finding standing on the later one
+    const pairOf = (hh, a, b) => (a === b ? [] : [a < b ? { line: a, message: `'${label(hh.x)}' is the other` } : { line: b, message: `'${label(hh.y)}' is the other` }]);
     // an ellipsis under either side's Examples makes the whole finding provisional
     const incomplete = back ? (h.incomplete || back.incomplete) : h.incomplete;
     if (back) {
@@ -224,19 +226,20 @@ function findings(root, nodes) {
       const confidence = Math.max(h.confirms, back.confirms);
       if (confidence === 0) {
         out.push({
-          line: Math.max(lx, ly), kind: "covaries", confidence, incomplete,
-          message: `dependency: if they are meant to be the same distinction, model it once — '${label(h.x)}' and '${label(h.y)}' covary one-to-one across the Examples (${h.support} pairs, no value repeats): they track each other, but with no Example repeating a value this could be coincidence rather than a real equivalence (advisory: the file still verifies)`,
+          line: Math.max(lx, ly), kind: "covaries", confidence, incomplete, related: pairOf(h, lx, ly), x: h.x, y: h.y, both: true, support: h.support,
+          message: `dependency: if they are meant to be the same distinction, model it once — '${label(h.x)}' and '${label(h.y)}' covary one-to-one across the Examples (${h.support} pairs, no value repeats): they track each other, but with no Example repeating a value this could be coincidence rather than a real equivalence (advisory: not counted in V)`,
         });
       } else {
         out.push({
-          line: Math.max(lx, ly), kind: "derivable", confidence, incomplete,
-          message: `dependency: keep whichever reads clearer and derive the other — '${label(h.x)}' and '${label(h.y)}' are equivalent across the Examples (${h.support} agree, ${confidence} repeated value${confidence === 1 ? "" : "s"} confirm${confidence === 1 ? "s" : ""} it, none disagree): they record the same distinction twice, so one is redundant (advisory: the file still verifies)`,
+          line: Math.max(lx, ly), kind: "derivable", confidence, incomplete, related: pairOf(h, lx, ly), x: h.x, y: h.y, both: true, support: h.support,
+          message: `dependency: keep whichever reads clearer and derive the other — '${label(h.x)}' and '${label(h.y)}' are equivalent across the Examples (${h.support} agree, ${confidence} repeated value${confidence === 1 ? "" : "s"} confirm${confidence === 1 ? "s" : ""} it, none disagree): they record the same distinction twice, so one is redundant (advisory: not counted in V)`,
         });
       }
     } else {
       out.push({
-        line: ly, kind: "derivable", confidence: h.confirms, incomplete, implied: h.implied,
-        message: `dependency: set '${label(h.y)}' once from '${label(h.x)}' instead of repeating it — '${label(h.y)}' looks derivable: across ${h.support} Examples, every one with the same '${label(h.x)}' also has the same '${label(h.y)}' (${h.confirms} repeated '${label(h.x)}' value${h.confirms === 1 ? "" : "s"} confirm${h.confirms === 1 ? "s" : ""} it), so '${label(h.x)}' determines '${label(h.y)}' (advisory: the file still verifies)`,
+        line: ly, kind: "derivable", confidence: h.confirms, incomplete, implied: h.implied, x: h.x, y: h.y, both: false, support: h.support, xLine: lx, yLine: ly,
+        related: lx !== ly ? [{ line: lx, message: `'${label(h.x)}' determines it` }] : [],
+        message: `dependency: set '${label(h.y)}' once from '${label(h.x)}' instead of repeating it — '${label(h.y)}' looks derivable: across ${h.support} Examples, every one with the same '${label(h.x)}' also has the same '${label(h.y)}' (${h.confirms} repeated '${label(h.x)}' value${h.confirms === 1 ? "" : "s"} confirm${h.confirms === 1 ? "s" : ""} it), so '${label(h.x)}' determines '${label(h.y)}' (advisory: not counted in V)`,
       });
     }
   }
@@ -328,27 +331,38 @@ const MAX_CHAINS = 32;
 // would revisit a Concept already on the path marks it a cycle and stops. A
 // Concept with several crosslinked attributes has several chains — one per
 // edge — and a chain grows by one Concept for every dependency the previous
-// link declares. Returns [{ path: [node...], via: [label...], cycle }] with
-// via[i] naming the crosslink that carries the hop path[i] -> path[i+1].
-function chains(root, nodes, concept) {
+// link declares. Returns [{ path: [node...], via: [label...], lines: [line...],
+// cycle }] with via[i] naming the crosslink that carries the hop path[i] ->
+// path[i+1], and lines[i] the line that declares it (in path[i]'s file).
+//
+// `more(node)` (optional) answers the edges this tree does not hold: those of
+// a Concept another file writes, read from that file's own graph, and those
+// that leave this file for one. A chain then runs on across files.
+function chains(root, nodes, concept, more) {
   const { edges } = dependencyGraph(root, nodes);
   const out = [];
-  const walk = (node, path, via) => {
+  const edgesOf = (node) => {
+    const own = edges.get(node) || [];
+    const others = more ? more(node) || [] : [];
+    return others.length ? own.concat(others.filter((e) => !own.some((o) => o.to === e.to && o.via === e.via))) : own;
+  };
+  const walk = (node, path, via, lines) => {
     if (out.length >= MAX_CHAINS) return;
-    const next = edges.get(node) || [];
+    const next = edgesOf(node);
     if (!next.length) {
-      if (path.length > 1) out.push({ path, via, cycle: false });
+      if (path.length > 1) out.push({ path, via, lines, cycle: false });
       return;
     }
-    for (const { to, via: label } of next) {
+    for (const { to, via: label, line } of next) {
+      if (out.length >= MAX_CHAINS) return;
       if (path.includes(to)) {
-        out.push({ path: [...path, to], via: [...via, label], cycle: true });
+        out.push({ path: [...path, to], via: [...via, label], lines: [...lines, line], cycle: true });
         continue;
       }
-      walk(to, [...path, to], [...via, label]);
+      walk(to, [...path, to], [...via, label], [...lines, line]);
     }
   };
-  walk(concept, [concept], []);
+  walk(concept, [concept], [], []);
   return out;
 }
 
@@ -378,10 +392,10 @@ function axioms(root, nodes) {
       for (const e of edges.get(n) || []) {
         if ((banned && banned.has(e)) || seen.has(e.to)) continue;
         seen.add(e.to);
-        prev.set(e.to, { node: n, via: e.via });
+        prev.set(e.to, { node: n, via: e.via, line: e.line });
         if (e.to === goal) {
           const hops = [];
-          for (let at = goal; at !== start; at = prev.get(at).node) hops.unshift({ node: at, via: prev.get(at).via });
+          for (let at = goal; at !== start; at = prev.get(at).node) hops.unshift({ node: at, via: prev.get(at).via, line: prev.get(at).line });
           return hops;
         }
         queue.push(e.to);
@@ -405,6 +419,8 @@ function axioms(root, nodes) {
       const loop = chainText(from, [{ node: e.to, via: e.via }, ...back]);
       errors.push({
         line: e.line,
+        // the other lines that carry the loop: removing any one of them breaks it
+        related: back.filter((h) => h.line && h.line !== e.line).map((h) => ({ line: h.line, message: `'${h.via}' carries the loop on to '${h.node.name}'` })),
         message: `dependency cycle: remove or retype one of the attributes that carry the loop — '${from.name}' rests on itself (${loop}): a dependency chain must ground out, but this one leads back to where it began; the loop derives only '${from.name} -> ${from.name}' (Reflexivity, trivially true), so it asserts nothing and no member ever reaches solid ground`,
       });
     }
@@ -425,6 +441,7 @@ function axioms(root, nodes) {
         if (onCycle.has(e)) continue; // the cycle error already sits on this line
         warnings.push({
           line: e.line,
+          related: witness.filter((h) => h.line && h.line !== e.line).map((h) => ({ line: h.line, message: `'${h.via}' leads to '${h.node.name}'` })),
           message: `redundant dependency: drop '${e.via}', or drop an intermediate link if the direct dependency is the one you mean — '${e.via}' makes '${from.name}' rest on '${to.name}' directly, but the chain ${chain} already implies that (Transitivity), so the direct declaration adds nothing`,
         });
       }

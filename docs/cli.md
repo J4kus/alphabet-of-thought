@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-`verify.js` is the extension's referee without the editor: it wraps the same `src/` modules, applies the same gates and filters, and prints every finding with its `file:line`. The whole-file check ends in a verdict and an exit code, which makes `V = 0` scriptable — in CI, in a git hook, or as the acceptance test in an LLM loop. It judges **what is in front of it** and nothing else — a file whose derivations are [parked](formulas.md#parking-the-derivations) is judged on the values it carries, and the store is never read. One thing comes from beside it: the [units a repository writes itself](formulas.md#your-own-units) are every file's, so it first reads them off the other `.aot` files of the file's repository, as the editor does, parsing only a file with a line that could open a Concept called `Unit`:
+`verify.js` is the extension's referee without the editor: it wraps the same `src/` modules, applies the same gates and filters, and prints every finding with its `file:line`. The whole-file check ends in a verdict and an exit code, which makes `V = 0` scriptable — in CI, in a git hook, or as the acceptance test in an LLM loop. It judges **what is in front of it** and nothing else — a file whose derivations are [parked](formulas.md#parking-the-derivations) is judged on the values it carries, and the store is never read. One thing comes from beside it: the [units a repository writes itself](formulas.md#units-are-concepts) are every file's, so it first reads them off the other `.aot` files of the file's repository, as the editor does, parsing only a file with a line that could open a Concept called `Unit`:
 
 ```
 $ node verify.js examples/thought.aot
@@ -27,8 +27,8 @@ The flags turn the arithmetic into queries:
 | `--find "a: v" ["b" …]` | Query by example: every idea whose content satisfies the terms, by one divisibility test |
 | `--common X Y` | The shared content core of two ideas — every attribute both carry at the same value |
 | `--near X [k]` | The `k` nearest ideas by content distance, with the slots that differ |
-| `--fd` | The full set of inferred functional dependencies, including the covariations, provisional findings, and transitively implied ones (tagged `[implied by …]`) the editor holds back |
-| `--depends X` | A Concept's declared dependencies, direct and transitive with a witnessing path |
+| `--fd` | The full set of inferred functional dependencies, including the covariations, provisional findings, and transitively implied ones (tagged `[implied by …]`). The only place they are reported |
+| `--depends X` | A Concept's declared dependencies, direct and transitive, then **every chain** out of it, each hop with the attribute that carries it and the line that declares it |
 | `--diff old new` | Version diff as factorisation comparison: added, removed, and changed nodes per attribute — and **renamed** and **moved** ones recognised, when the pairing is unambiguous, so a renamed Concept is one finding rather than everything under it removed and added again. It compares values and structure, so a changed rule or formula does not show: `git diff` shows those |
 | `--diff-rev REV file` | The same, against the file as it stood at a git revision (`--diff-rev HEAD~1 "examples/godel.aot"`) |
 | `--suggest` | The FCA audit, plus the positive report the editor never shows: which Concepts the Examples' attributes *confirm* |
@@ -37,7 +37,7 @@ The flags turn the arithmetic into queries:
 | `--workspace [dir] --primes` | Extends the [stable Gödel numbers](checks.md#gödel-numbering) with every attribute and value under `dir` and writes `aot.files/godel.tsv` |
 | `--merge %O %A %B %P` | git's merge driver — see [Merging with git](#merging-with-git) |
 
-Two views are CLI-exclusive: `--suggest`'s `confirmed` line (the lattice agreeing with your tree is worth seeing, but it is not a squiggle), and the full `--fd` / `--clashes` sets (the editor surfaces only the confident, strong cases).
+Three views are CLI-exclusive: `--suggest`'s `confirmed` line (the lattice agreeing with your tree is worth seeing, but it is not a squiggle), the `--fd` dependencies (nothing else reports them), and the full `--clashes` set (the editor surfaces only the strong case).
 
 ## The calculating check
 
@@ -68,7 +68,7 @@ $ echo $?
 - a broken rule;
 - a value differing from what its formula computes, to 15 significant digits.
 
-An empty cell in front of a formula, or one holding only a unit, is a note: the formula has not written yet. A chart or a long text is only checked for running, and so is what a bare `=` line writes. It exits `2` when it could not look: no such path, no `.aot` files, no Python. It never writes to a file.
+A file with errors in its model is still calculated, so every error shows at once. An empty cell in front of a formula, or one holding only a unit, is a note: the formula has not written yet. A chart or a long text is only checked for running, and so is what a bare `=` line writes. It exits `2` when it could not look: no such path, no `.aot` files, no Python. It never writes to a file.
 
 What it cannot see is a typed number with nothing stating what it should be. `total: 60000` with no formula is just a value, and so is `influence: Green` against a missed target. State the relationship, with a formula or a rule, and they are caught. **It can't tell you a number is true.** It tells you when your model disagrees with itself, with a rule you wrote, or with another file. A rule or a defined column governs the file it is written in, so rows in another file are not held to it. And an edited rule or formula passes, because the file still agrees with itself: `git diff` is where you see that.
 

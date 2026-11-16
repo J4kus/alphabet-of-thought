@@ -85,7 +85,7 @@ function readsAsExpression(src) {
       // a number's own percent sign, straight after it, or its unit
       if (s[i] === "%") i++;
       else {
-        const unit = /^ +((?:\p{L}|[°$€£¥])+)(?:[²³]|\^-?\d+|\d)?(?:\/(?:\p{L}|[°$€£¥])+(?:[²³]|\^-?\d+|\d)?)*/u.exec(s.slice(i));
+        const unit = /^ +((?:\p{L}|\p{Sc}|°)+)(?:[²³]|\^-?\d+|\d)?(?:\/(?:\p{L}|\p{Sc}|°)+(?:[²³]|\^-?\d+|\d)?)*/u.exec(s.slice(i));
         if (unit && !KEYWORDS.has(unit[1])) i += unit[0].length;
       }
       continue;

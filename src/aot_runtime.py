@@ -211,100 +211,95 @@ def _loaded(module):
 
 # --- the units ---------------------------------------------------------------
 # `120 km` is a number with a unit, and a formula calculates with it: a speed
-# comes out of a distance over a time, `5 km + 500 m` is `5.5 km`, and `3 kg + 2 km`
-# is an error rather than a number. The built-in units and the hierarchy they sit
-# in are in units.json, beside this file, which the editor reads too; any other
-# word is a unit of its own that matches only itself, singular or plural.
+# comes out of a distance over a time, `5 m * 3 m` is `15 m²`, and `3 kg + 2 km`
+# is an error rather than a number. No unit is built in. A word behind a number
+# is a unit of its own that matches only itself, singular or plural, until a
+# repository writes what it is worth: a Concept stating a `factor`, an `offset`
+# or an `exponent` against the first of its kind (the editor reads them; see
+# units.js), after which `5 km + 500 m` is `5.5 km`.
+#
+#     no exponent    first = value × factor + offset
+#     an exponent    first = factor × e^(exponent × value) + offset
+#
+# Three things are notation and need no writing: a percent is per hundred, a
+# currency sign in front of a number is that number's unit, and seconds to
+# weeks move a date.
 #
 # A Quantity is deliberately not a float. numpy and pandas take a float's value
 # and drop whatever else it carries, so a `.median()` of one would quietly lose
 # the unit, and a column in two units would come out wrong with no error.
 
-_SYMBOLS = "$€£¥R"
+# every currency sign (Unicode's Sc), as the inside of a character class
+_SYMBOLS = ("$¢-¥֏؋߾߿৲৳৻૱௹฿៛"
+            "₠-⃀꠸﷼﹩＄￠￡￥￦")
+_CURRENCY_SIGN = re.compile(f"^[{_SYMBOLS}]$")
 _SUPERS = {"²": 2, "³": 3}
-# the base of each kind of thing, marked so no word of a file can be taken for one
+# the first of each kind of thing, marked so no word of a file can be taken for one
 _BASE_MARK = "\0"
 
-
-# each built-in kind's dimensions, by its name lowercased: a unit a repository
-# writes under a kind of the same name (Length) converts with these
-_KIND_DIMS = {}
-
-
-def _load_units():
-    """{word: (factor, dims)}, and the same by lowercase for words of three
-    letters or more: `Hours` is `hours` and `kwh` is `kWh`, but `M` is never `m`."""
-    exact, folded = {}, {}
-    try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "units.json"), encoding="utf-8") as fh:
-            table = json.load(fh)
-    except (OSError, ValueError):
-        return exact, folded
-    for kind_name, entry in table.items():
-        measures = tuple(sorted((_BASE_MARK + base, power) for base, power in entry.get("measures", {}).items()))
-        if measures:
-            _KIND_DIMS[kind_name.lower()] = measures
-        for row in entry["units"]:
-            factor = fractions.Fraction(row[0])
-            # each currency is a thing of its own: nothing converts it to another
-            dims = ((_BASE_MARK + row[1], 1),) if entry.get("each") else measures
-            for name in row[1:]:
-                exact[name] = (factor, dims)
-                if len(name) >= 3:
-                    folded[name.lower()] = (factor, dims)
-    return exact, folded
-
-
-_UNITS, _UNITS_FOLDED = _load_units()
-_BUILT_IN = (dict(_UNITS), dict(_UNITS_FOLDED))
-# the marks a repository's own units are written with in front of a number
-# (`CHF 1,200`): mark -> unit word
+# what a repository's units are worth, by each word one answers to, case aside:
+# (kind, factor, offset, exponent or None, the word it is written with)
+_LAWS = {}
+# the words of each kind's first, by kind
+_FIRSTS = {}
+# the marks a repository's units are written with in front of a number
+# (`CHF 1,200`, `R1,200`): mark -> (unit word, whether a space follows the mark)
 _OWN_PREFIX = {}
+# the words that move a date, in seconds
+_DATE_WORDS = {
+    "s": 1, "sec": 1, "second": 1,
+    "min": 60, "minute": 60,
+    "h": 3600, "hr": 3600, "hrs": 3600, "hour": 3600,
+    "d": 86400, "day": 86400,
+    "wk": 604800, "week": 604800,
+}
+
+
+def _fraction(text, default):
+    """A factor, an offset or an exponent as written: `1000`, `0.0254`, `5/9`,
+    `-160/9`. `default` when nothing is written, None when it is no number."""
+    t = str(text if text is not None else "").strip().replace(",", "")
+    if not t:
+        return default
+    try:
+        return fractions.Fraction(t)
+    except (ValueError, ZeroDivisionError):
+        return None
 
 
 def _define_units(units):
-    """The units a repository writes itself, as rows of a kind under a Concept
-    called Unit (the editor reads them; see units.js): each one's factor in its
-    kind's base unit, and the mark its format puts in front of a number. A kind
-    named as a built-in one (Length) converts with the built-in units of that
-    kind; a kind of the repository's own (Money) converts within itself. A unit
-    with no factor converts to nothing. Each call replaces the last: the units
-    are the repository's as it stands."""
+    """The units a repository writes, each a Concept (the editor reads them; see
+    units.js): the words it answers to, the first of its kind, and what it is
+    worth there. Units of one kind convert into each other. Each call replaces
+    the last: the units are the repository's as it stands."""
     global _VALUE
-    _UNITS.clear()
-    _UNITS.update(_BUILT_IN[0])
-    _UNITS_FOLDED.clear()
-    _UNITS_FOLDED.update(_BUILT_IN[1])
+    _LAWS.clear()
+    _FIRSTS.clear()
     _OWN_PREFIX.clear()
     _MEASURES.clear()
     for u in units or []:
         name = str(u.get("name") or "").strip()
         if not name:
             continue
-        kind = str(u.get("kind") or "").strip()
-        factor_text = str(u.get("factor") or "").strip().replace(",", "")
-        if factor_text:
-            try:
-                factor = fractions.Fraction(factor_text)
-            except (ValueError, ZeroDivisionError):
-                continue
-            dims = _KIND_DIMS.get(kind.lower()) or ((_BASE_MARK + "own " + kind.lower(), 1),)
-        else:
-            factor, dims = fractions.Fraction(1), ((_BASE_MARK + "own " + name, 1),)
-        words = [name] + [m for m in (u.get("suffix"), u.get("prefix")) if m and m != name]
+        kind = str(u.get("kind") or name).strip().lower()
+        factor = _fraction(u.get("factor"), fractions.Fraction(1))
+        offset = _fraction(u.get("offset"), fractions.Fraction(0))
+        exponent = _fraction(u.get("exponent"), None)
+        if factor is None or offset is None or factor == 0 or exponent == 0:
+            continue
+        if exponent is None and str(u.get("exponent") or "").strip():
+            continue
+        words = {str(w).lower() for w in (u.get("words") or []) if w} | {name.lower()}
+        law = (kind, factor, offset, exponent, name)
         for w in words:
-            _UNITS[w] = (factor, dims)
-            if len(w) >= 3:
-                _UNITS_FOLDED[w.lower()] = (factor, dims)
+            _LAWS.setdefault(w, law)
+        if u.get("first"):
+            _FIRSTS.setdefault(kind, set()).update(words)
         if u.get("prefix"):
-            _OWN_PREFIX[str(u["prefix"])] = name
+            _OWN_PREFIX[str(u["prefix"])] = (name, bool(u.get("prefixSpace")))
     marks = sorted(_OWN_PREFIX, key=len, reverse=True)
     front = "|".join([re.escape(m) for m in marks] + [f"[{_SYMBOLS}]"])
     _VALUE = re.compile(rf"^([-+]?)(?:({front}) ?)?([-+]?)({_DIGITS})(.*)$", re.S)
-
-
-def _known(word):
-    return _UNITS.get(word) or (_UNITS_FOLDED.get(word.lower()) if len(word) >= 3 else None)
 
 
 def _singular(word):
@@ -321,12 +316,86 @@ def _singular(word):
     return word
 
 
+def _law(word):
+    """What a repository says a word is worth, or None when it writes no such unit."""
+    low = word.lower()
+    return _LAWS.get(low) or _LAWS.get(_singular(low))
+
+
+def _known(word):
+    """Whether a word is a unit without a number in front to say so: one a
+    repository writes, a currency sign, or a percent."""
+    return _law(word) is not None or bool(_CURRENCY_SIGN.match(word)) or word == "%"
+
+
 def _atom(word):
-    """(factor, dims) of one unit word."""
-    hit = _known(word)
-    if hit is not None:
-        return hit
+    """(factor, dims) of one unit word. A unit with an offset or on a log scale
+    is a thing of its own inside a product: it scales with nothing."""
+    law = _law(word)
+    if law is not None:
+        kind, factor, offset, exponent, name = law
+        if offset == 0 and exponent is None:
+            return (factor, ((_BASE_MARK + kind, 1),))
+        return (fractions.Fraction(1), ((_BASE_MARK + kind + " in " + name.lower(), 1),))
     return (fractions.Fraction(1), ((_singular(word).lower(), 1),))
+
+
+def _lone(unit):
+    """The law of a unit standing alone (`°F`, never `°F/h`), or None."""
+    if len(unit) == 1 and unit[0][1] == 1:
+        return _law(unit[0][0])
+    return None
+
+
+def _bent(unit):
+    """Whether a unit standing alone has an offset or is a log scale: one that
+    converts by its law, and not by a ratio."""
+    law = _lone(unit)
+    return law is not None and (law[2] != 0 or law[3] is not None)
+
+
+def _exactly(v):
+    return fractions.Fraction(repr(v)) if isinstance(v, float) else fractions.Fraction(v)
+
+
+def _across(q, unit, message):
+    """A number from one unit to another through the first of their kind."""
+    a, b = _lone(q._unit), _lone(unit)
+    if a is None or b is None or a[0] != b[0]:
+        raise UnitError(message or f"use one unit for both — {q} and {_label(unit)} don't convert into each other")
+    _, factor, offset, exponent, _ = a
+    if exponent is None:
+        first = _exactly(q.value) * factor + offset
+    else:
+        first = float(factor) * math.exp(float(exponent) * float(q.value)) + float(offset)
+    _, factor, offset, exponent, name = b
+    if exponent is None:
+        out = (first - offset) / factor
+        if isinstance(out, fractions.Fraction):
+            return int(out) if out.denominator == 1 and not isinstance(q.value, float) else float(out)
+        return out
+    ratio = (float(first) - float(offset)) / float(factor)
+    if ratio <= 0:
+        raise UnitError(f"change the value — {q} has no place on the {name} scale: a log scale holds only what is above its zero")
+    return math.log(ratio) / float(exponent)
+
+
+def _date_seconds(q):
+    """How many seconds a quantity moves a date by, or None when it is no
+    length of time: a word that is one, or a unit a repository writes under one."""
+    if len(q._unit) != 1 or q._unit[0][1] != 1:
+        return None
+    word = q._unit[0][0].lower()
+    each = _DATE_WORDS.get(word) or _DATE_WORDS.get(_singular(word))
+    if each is None:
+        law = _law(word)
+        if law is None or law[2] != 0 or law[3] is not None:
+            return None
+        firsts = [w for w in sorted(_FIRSTS.get(law[0], ())) if w in _DATE_WORDS or _singular(w) in _DATE_WORDS]
+        if not firsts:
+            return None
+        each = (_DATE_WORDS.get(firsts[0]) or _DATE_WORDS.get(_singular(firsts[0]))) * law[1]
+    return float(_scale(q.value, fractions.Fraction(each)))
 
 
 _MEASURES = {}
@@ -349,7 +418,7 @@ def _measure(unit):
 
 
 # (a superscript is a word character to `\w`, and a power here, never a letter)
-_UNIT_WORD = re.compile(r"^((?:[^\W\d_²³¹]|[°$€£¥])+)(?:\^(-?\d+)|([²³])|(\d))?$")
+_UNIT_WORD = re.compile(r"^((?:[^\W\d_²³¹]|[°" + _SYMBOLS + r"])+)(?:\^(-?\d+)|([²³])|(\d))?$")
 _UNIT_SEP = re.compile(r"([/*·])")
 
 
@@ -415,7 +484,7 @@ def _label(unit):
         power = abs(power)
         return name + ({2: "²", 3: "³"}.get(power) or (f"^{power}" if power != 1 else ""))
     top = [u for u in unit if u[1] > 0]
-    top.sort(key=lambda u: 0 if u[0] in _SYMBOLS else 1)
+    top.sort(key=lambda u: 0 if _CURRENCY_SIGN.match(u[0]) else 1)
     head = "*".join(word(n, p) for n, p in top) or "1"
     return head + "".join("/" + word(_singular(n), p) for n, p in unit if p < 0)
 
@@ -444,8 +513,8 @@ def _compose(digits, label):
     `120 km`."""
     if label in _OWN_PREFIX:
         sign = "-" if digits.startswith("-") else ""
-        return f"{sign}{label} {digits.lstrip('-')}"
-    if re.match(r"^[$€£¥R](?=$|[/*·])", label):
+        return f"{sign}{label}{' ' if _OWN_PREFIX[label][1] else ''}{digits.lstrip('-')}"
+    if re.match(r"^[" + _SYMBOLS + r"](?=$|[/*·])", label):
         sign = "-" if digits.startswith("-") else ""
         return f"{sign}{label[0]}{digits.lstrip('-')}{label[1:]}"
     return f"{digits} {label}"
@@ -490,6 +559,8 @@ class Quantity:
         """The number in another unit."""
         if unit == self._unit:
             return self.value
+        if _bent(self._unit) or _bent(unit):
+            return _across(self, unit, message)
         f, d = _measure(self._unit)
         g, e = _measure(unit)
         if d != e:
@@ -501,6 +572,10 @@ class Quantity:
         it is nothing a number could be."""
         other = _scalar(other)
         if isinstance(other, Quantity):
+            if doing != "compare":
+                mine, theirs = _lone(self._unit), _lone(other._unit)
+                if (mine is not None and mine[3] is not None) != (theirs is not None and theirs[3] is not None):
+                    raise UnitError(f"convert one of them first, with .to(...) — {self} and {other} can't be {_PAST[doing]}: one is on a log scale, where adding multiplies, and the other is not")
             return other._in(self._unit, f"use one unit for both — {self} and {other} don't convert into each other, so they can't be {_PAST[doing]}")
         if isinstance(other, (int, float, decimal.Decimal)):
             if other == 0:
@@ -521,10 +596,10 @@ class Quantity:
         """A date or a span of time moved by this many seconds, hours or days."""
         if not isinstance(other, (_dt.date, _dt.timedelta)):
             return None
-        f, d = _measure(self._unit)
-        if d != ((_BASE_MARK + "time", 1),):
+        seconds = _date_seconds(self)
+        if seconds is None:
             raise UnitError(f"write a number of days or hours — {self} isn't a length of time a date can move by")
-        return other + sign * _dt.timedelta(seconds=float(_scale(self.value, f)))
+        return other + sign * _dt.timedelta(seconds=seconds)
 
     # adding and subtracting
 
@@ -719,7 +794,7 @@ class _CellText(str):
 
 
 _CellText.__name__ = "text"
-_STARTS_NUMERIC = re.compile(r"^[-+(]?[$€£¥R]?\s?\d")
+_STARTS_NUMERIC = re.compile(r"^[-+(]?[" + _SYMBOLS + r"]?\s?\d")
 
 
 def _object_array(values):
@@ -1046,12 +1121,15 @@ def _cell_unit(text):
     return unit if unit is not None and any(_known(w) for w, _ in unit) else None
 
 
-def _landed(v, own, column):
-    """A result as it stands in its cell: (the number, the unit's label). The cell's
-    own unit wins, then its column's, and a result in another unit of the same kind
-    is converted. A plain number takes the unit the cell names; a percent cell holds
-    a share, so 0.7 stands as 70%."""
-    form = _cell_unit(own) or _cell_unit(column)
+def _landed(v, own, column, line=False):
+    """A result as it stands in its cell: (the number, the unit's label), a result
+    in another unit of the same kind converted. On a line the unit its attribute
+    names wins — `length mm`, `length (mm)` — then the unit the value is written
+    in: a line writes every result with its unit, so the one it shows is no
+    choice. In a table a cell holds a plain number in its column's unit, so a unit
+    written in one is a choice, and wins. A plain number takes the unit the cell
+    names; a percent cell holds a share, so 0.7 stands as 70%."""
+    form = (_cell_unit(column) or _cell_unit(own)) if line else (_cell_unit(own) or _cell_unit(column))
     if isinstance(v, Quantity):
         if form == "%":
             raise UnitError(f"change the formula, or the cell's unit — the formula gives {v.unit}, and this cell holds a percent")
@@ -1101,6 +1179,29 @@ class _Column(list):
 
     def copy(self):
         return _Column(self)
+
+    # a column against a value is a yes or no for each row, as pandas answers:
+    # what a named kind's formula says (`Big Order =@price > 1000`)
+    def _each(self, other, test):
+        out = _Column()
+        for v in self:
+            try:
+                out.append(False if v is None else bool(test(v, other)))
+            except TypeError:
+                out.append(False)
+        return out
+
+    def __gt__(self, other):
+        return self._each(other, lambda a, b: a > b)
+
+    def __ge__(self, other):
+        return self._each(other, lambda a, b: a >= b)
+
+    def __lt__(self, other):
+        return self._each(other, lambda a, b: a < b)
+
+    def __le__(self, other):
+        return self._each(other, lambda a, b: a <= b)
 
 
 def _frame_from(header, names, rows):
@@ -1445,7 +1546,7 @@ def _envelope(v, host, cell=None):
     if isinstance(v, bool):
         return {"kind": "text", "text": "Yes" if v else "No"}
     if isinstance(v, (int, float, decimal.Decimal, Quantity)):
-        number, unit = _landed(v, (cell or {}).get("value"), (cell or {}).get("unit"))
+        number, unit = _landed(v, (cell or {}).get("value"), (cell or {}).get("unit"), line=bool((cell or {}).get("line")))
         if (isinstance(number, float) and math.isinf(number)) or (isinstance(number, decimal.Decimal) and number.is_infinite()):
             raise ValueError("the result is infinite")
         return {"kind": "number", "text": _number_text(number), "unit": unit}
@@ -1891,11 +1992,110 @@ def _target(t):
     raise LookupError(f"unknown reference kind {kind!r}")
 
 
+# --- the totals ----------------------------------------------------------------
+# `=sum(@price)`, `=average(@jan:@mar)`, `=count(@Order)`: what a spreadsheet
+# reaches for, over a column, a range of cells, a table or plain values. Each
+# keeps the unit of what it adds up, converts where units differ, and leaves a
+# blank out. Text among the numbers is an error, as it is everywhere a formula
+# calculates with it. Called as Python calls them — `sum([1, 2])`, `sum(x for x
+# in y)`, `max(a, key=len)` — `sum`, `min` and `max` are Python's own.
+
+def _is_cells(v):
+    """Whether a value is cells to open up: a column, a range or a table."""
+    return isinstance(v, _Column) or _is(v, "pandas", "Series", "DataFrame", "Index")
+
+
+def _cells_of(args):
+    """Every value the arguments hold, a column, a range or a table opened up,
+    blanks left out."""
+    out = []
+    for a in args:
+        if _is(a, "pandas", "DataFrame"):
+            values = [v for column in a.columns for v in a[column].tolist()]
+        elif _is(a, "pandas", "Series", "Index") or _is(a, "numpy", "ndarray"):
+            values = a.tolist()
+        elif isinstance(a, (list, tuple, set, frozenset)):
+            values = list(a)
+        else:
+            values = [a]
+        for v in values:
+            v = _scalar(v)
+            if _is_missing(v) or (isinstance(v, str) and not v.strip()):
+                continue
+            out.append(v)
+    return out
+
+
+def _numbers_of(args, doing):
+    values = _cells_of(args)
+    for v in values:
+        if isinstance(v, str):
+            raise TypeError(f"change the value, or leave it out of the formula — '{v}' is text, so it can't be {doing}")
+    return values
+
+
+def _pythons(args, kwargs):
+    """Whether a call is one Python's own function answers: it names an
+    argument, or hands over one plain collection (a list, a generator)."""
+    if kwargs:
+        return True
+    if not args:
+        return False
+    first = args[0]
+    plain = not _is_cells(first) and not isinstance(_scalar(first), (Quantity, int, float, decimal.Decimal, str, type(None)))
+    return plain and len(args) <= 2
+
+
+def _total_sum(*args, **kwargs):
+    if _pythons(args, kwargs):
+        return builtins.sum(*args, **kwargs)
+    values = _numbers_of(args, "added")
+    return functools.reduce(lambda a, b: a + b, values) if values else 0
+
+
+def _total_average(*args):
+    values = _numbers_of(args, "averaged")
+    return functools.reduce(lambda a, b: a + b, values) / len(values) if values else None
+
+
+def _total_count(*args):
+    return len(_cells_of(args))
+
+
+def _total_min(*args, **kwargs):
+    if _pythons(args, kwargs):
+        return builtins.min(*args, **kwargs)
+    values = _numbers_of(args, "compared")
+    return builtins.min(values) if values else None
+
+
+def _total_max(*args, **kwargs):
+    if _pythons(args, kwargs):
+        return builtins.max(*args, **kwargs)
+    values = _numbers_of(args, "compared")
+    return builtins.max(values) if values else None
+
+
+def _total_median(*args):
+    values = sorted(_numbers_of(args, "compared"))
+    if not values:
+        return None
+    mid = len(values) // 2
+    return values[mid] if len(values) % 2 else (values[mid - 1] + values[mid]) / 2
+
+
+_TOTALS = {
+    "sum": _total_sum, "average": _total_average, "count": _total_count,
+    "min": _total_min, "max": _total_max, "median": _total_median,
+}
+
+
 def _scope(targets):
     """A derivation's names — or a bound's: the preloaded modules, `aot`, the
     sidecar's names, and every `@` reference as _aot_ref(k)."""
     scope = _Scope({"__builtins__": builtins})
     scope.update(_BASE)
+    scope.update(_TOTALS)
     scope["aot"] = _api
     scope.update(_sidecar["names"])
     scope["_aot_ref"] = lambda k: _target(targets[k])
@@ -2227,6 +2427,67 @@ class _SharedTargets:
         return made.copy() if hasattr(made, "copy") else made
 
 
+def _grouped(spec, reads, scope, address):
+    """A table grouped by a column: one row for each value of the key, in the
+    order first seen, and in each a result for every column the header defines,
+    worked out over that group's rows alone. `count()` with nothing in it is
+    how many rows the group has."""
+    frame = reads[spec["frame"]]
+    key = spec["key"]
+    whole = _is(frame, "pandas", "DataFrame")
+    if whole:
+        match = [c for c in frame.columns if str(c).lower() == str(key).lower()]
+        if frame.index.name is not None and str(frame.index.name).lower() == str(key).lower():
+            keys = list(frame.index)
+        elif match:
+            keys = frame[match[0]].tolist()
+        else:
+            raise LookupError(f"name a column to group by — '{key}' is no column of the table")
+    elif isinstance(frame, list):
+        keys = [next((v for k, v in row.items() if str(k).lower() == str(key).lower()), None) for row in frame]
+    else:
+        raise TypeError("group a table — what stands before 'by' is no table of rows")
+    groups = {}
+    for i, k in enumerate(keys):
+        k = _scalar(k)
+        label = "" if _is_missing(k) else str(k).strip()
+        # a row is named by its group, and a name is never empty
+        groups.setdefault(label or "(blank)", []).append(i)
+    names = [c["name"] for c in spec["columns"]]
+    codes = [compile(c["code"], f"<{address}@{c['name']}>", "eval") for c in spec["columns"]]
+    rows = []
+    for at in groups.values():
+        part = frame.iloc[at] if whole else [frame[i] for i in at]
+
+        def column(name, part=part):
+            if whole:
+                hit = [c for c in part.columns if str(c).lower() == str(name).lower()]
+                if not hit:
+                    raise LookupError(f"name a column of the table — '{name}' is none")
+                return part[hit[0]]
+            return _Column([next((v for k, v in row.items() if str(k).lower() == str(name).lower()), None) for row in part])
+
+        local = _Scope(scope)
+        local["_aot_col"] = column
+        local["count"] = lambda *a, n=len(at): n if not a else _total_count(*a)
+        rows.append([eval(code, local) for code in codes])
+    # a grid, so each row is named by its group and not numbered
+    return _Grid([str(key)] + names, [[label] + row for label, row in zip(groups, rows)])
+
+
+def _kind_rows(value, frame):
+    """The rows of a Concept a formula says yes to, or None when the formula
+    says no such thing: a yes or no for each of the Concept's rows."""
+    if _is(value, "pandas", "Series"):
+        if str(value.dtype) != "bool" or not _is(frame, "pandas", "DataFrame") or len(value) != len(frame):
+            return None
+        return frame[value.to_numpy()]
+    if isinstance(value, list) and isinstance(frame, list) and len(value) == len(frame) and value \
+            and all(isinstance(v, bool) for v in value):
+        return [row for row, keep in zip(frame, value) if keep]
+    return None
+
+
 def _eval_one(item, shared):
     """One formula. A failed one leaves no result behind, so what reads it does not
     run at all: everything it reads is read first, and no part of its code runs on
@@ -2241,15 +2502,31 @@ def _eval_one(item, shared):
     try:
         reads = [shared.read(k) for k in refs]
         scope["_aot_ref"] = lambda k: reads[k]
-        code = compile(item["code"], f"<{address}>", "eval")
         with contextlib.redirect_stdout(buf):
-            value = eval(code, scope)
+            if item.get("group"):
+                value = _grouped(item["group"], reads, scope, address)
+            else:
+                value = eval(compile(item["code"], f"<{address}>", "eval"), scope)
         if item.get("host") == "defined":
             if _alternatives(value) is not None:
                 _registry[address] = _typed(item.get("value"))
                 return {"ok": True, "many": True, "ms": round((time.perf_counter() - started) * 1000)}
             _registry[address] = value
             envelope = _envelope(value, "value", item)
+        elif item.get("group"):
+            # read by the group each row is: `@By Region@total@EU`
+            _registry[address] = _frame_from(
+                value.header, [r[0] for r in value.rows],
+                [[None if _is_missing(_scalar(v)) else str(_scalar(v)) for v in r[1:]] for r in value.rows])
+            envelope = _envelope(value, "concept", item)
+        elif item.get("host") == "concept" and item.get("parent") is not None \
+                and _kind_rows(value, reads[item["parent"]]) is not None:
+            # a kind: the rows of the Concept above that the formula says yes to.
+            # They are read where they stand; nothing is written under the kind.
+            frame = reads[item["parent"]]
+            rows = _kind_rows(value, frame)
+            _registry[address] = rows
+            envelope = {"kind": "kind", "shown": len(rows), "of": len(frame)}
         else:
             _registry[address] = value
             envelope = _envelope(value, item.get("host"), item)

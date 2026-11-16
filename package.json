@@ -29,7 +29,7 @@
   "bugs": {
     "url": "https://github.com/J4kus/alphabet-of-thought/issues"
   },
-  "version": "1.14.3",
+  "version": "1.15.0",
   "publisher": "Jakus",
   "icon": "alpha.png",
   "engines": {
@@ -61,14 +61,19 @@
     }
   },
   "scripts": {
-    "test": "node out/test-linter.js && node out/test-table.js && node out/test-cells.js && node out/test-extension.js && node out/test-armstrong.js && node out/test-fca.js && node out/test-godel.js && node out/test-derive.js && node out/test-repo.js && node out/test-urls.js && node out/test-hold.js && node out/test-synonyms.js && node out/test-park.js && node out/test-lineform.js && node out/test-python.js && node out/test-uv.js && node out/test-merge.js && node out/test-csvsync.js && node out/test-messages.js && node out/test-recalc.js && node out/test-units.js && node out/test-mistakes.js && node out/test-check.js && node out/test-readme.js"
+    "test": "node out/test-linter.js && node out/test-table.js && node out/test-cells.js && node out/test-livealign.js && node out/test-tidy.js && node out/test-filters.js && node out/test-totals.js && node out/test-extension.js && node out/test-armstrong.js && node out/test-fca.js && node out/test-godel.js && node out/test-derive.js && node out/test-repo.js && node out/test-urls.js && node out/test-hold.js && node out/test-synonyms.js && node out/test-park.js && node out/test-lineform.js && node out/test-python.js && node out/test-uv.js && node out/test-merge.js && node out/test-csvsync.js && node out/test-messages.js && node out/test-recalc.js && node out/test-units.js && node out/test-mistakes.js && node out/test-check.js && node out/test-readme.js"
   },
   "contributes": {
     "configurationDefaults": {
       "[aot]": {
         "editor.tabSize": 4,
         "editor.insertSpaces": true,
-        "editor.detectIndentation": false
+        "editor.detectIndentation": false,
+        "editor.quickSuggestions": {
+          "other": "on",
+          "comments": "off",
+          "strings": "on"
+        }
       }
     },
     "languages": [
@@ -112,6 +117,11 @@
           "default": "auto",
           "description": "When the CSV mirror syncs. Either way the rule is the same, the file saved last overrides the other; manual only chooses the moment."
         },
+        "aot.alignWhileTyping": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep a table aligned while you type in it: the row is drawn again after each character, so its dividers stand still, and a column widens as its widest cell grows. A table of more than 2,000 rows has only the typed row drawn, and is drawn whole when the cursor leaves a cell that outgrew its column. Turn it off if your input method (an IME composing a character) is interrupted by it; Tab and Enter still align the table."
+        },
         "aot.spellingHints": {
           "type": "boolean",
           "default": true,
@@ -152,11 +162,6 @@
           },
           "default": [],
           "description": "Your own vocabulary, case-insensitive: the spelling hints accept these words, and a Concept whose last word is one of them is not flagged as plural. The Quick Fix on either finding adds the word here."
-        },
-        "aot.dependencyFindings": {
-          "type": "boolean",
-          "default": false,
-          "description": "Surface inferred functional-dependency warnings (derivable / equivalent attributes) as editor squiggles. Off by default \u2014 correlated attributes are allowed; 'node verify.js --fd' always shows the full set."
         },
         "aot.chainHints": {
           "type": "boolean",
@@ -291,6 +296,10 @@
       {
         "id": "aotPython",
         "description": "A formula"
+      },
+      {
+        "id": "aotAlias",
+        "description": "An alias: the trailing words of an attribute's name that name a Concept (`mm` of `length mm`), or a table header's (alias)"
       }
     ],
     "semanticTokenScopes": [
@@ -308,6 +317,9 @@
           ],
           "aotPython": [
             "meta.embedded.inline.python.aot"
+          ],
+          "aotAlias": [
+            "entity.other.attribute-name.alias.aot"
           ]
         }
       }
@@ -369,7 +381,7 @@
       },
       {
         "command": "aot.table.insertRow",
-        "title": "Insert Row Above",
+        "title": "Insert Row Below",
         "category": "AOT Table",
         "enablement": "editorLangId == aot"
       },
@@ -429,7 +441,7 @@
       },
       {
         "command": "aot.table.filter",
-        "title": "Filter the Table to This Cell's Value",
+        "title": "Filter the Table by This Column",
         "category": "AOT Table",
         "enablement": "editorLangId == aot"
       },
@@ -739,6 +751,30 @@
         "enablement": "editorLangId == aot"
       },
       {
+        "command": "aot.table.editCell",
+        "title": "Edit the Highlighted Cell",
+        "category": "AOT Table",
+        "enablement": "editorLangId == aot"
+      },
+      {
+        "command": "aot.table.escape",
+        "title": "Put the Cell Back as It Was",
+        "category": "AOT Table",
+        "enablement": "editorLangId == aot"
+      },
+      {
+        "command": "aot.table.clearRange",
+        "title": "Empty the Selected Cells",
+        "category": "AOT Table",
+        "enablement": "editorLangId == aot"
+      },
+      {
+        "command": "aot.table.fillRange",
+        "title": "Fill the Selected Cells with the Active Cell",
+        "category": "AOT Table",
+        "enablement": "editorLangId == aot"
+      },
+      {
         "command": "aot.insertDate",
         "title": "Insert Today's Date",
         "category": "AOT",
@@ -933,14 +969,59 @@
         "when": "editorTextFocus && editorLangId == aot && aot.cellSelected && !suggestWidgetVisible && (aot.cellRange || aot.inTable)"
       },
       {
+        "command": "aot.table.cellUp",
+        "key": "up",
+        "when": "editorTextFocus && editorLangId == aot && aot.inTable && !suggestWidgetVisible && !parameterHintsVisible && !editorHasMultipleSelections"
+      },
+      {
+        "command": "aot.table.cellDown",
+        "key": "down",
+        "when": "editorTextFocus && editorLangId == aot && aot.inTable && !suggestWidgetVisible && !parameterHintsVisible && !editorHasMultipleSelections"
+      },
+      {
+        "command": "aot.table.cellLeft",
+        "key": "left",
+        "when": "editorTextFocus && editorLangId == aot && aot.inTable && aot.cellSelected && !suggestWidgetVisible && !editorHasMultipleSelections"
+      },
+      {
+        "command": "aot.table.cellRight",
+        "key": "right",
+        "when": "editorTextFocus && editorLangId == aot && aot.inTable && aot.cellSelected && !suggestWidgetVisible && !editorHasMultipleSelections"
+      },
+      {
+        "command": "aot.table.rowStart",
+        "key": "home",
+        "when": "editorTextFocus && editorLangId == aot && aot.inTable && aot.cellSelected && !suggestWidgetVisible && !editorHasMultipleSelections"
+      },
+      {
+        "command": "aot.table.editCell",
+        "key": "f2",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && aot.cellSelected"
+      },
+      {
+        "command": "aot.table.escape",
+        "key": "escape",
+        "when": "editorTextFocus && editorLangId == aot && (aot.cellEditing || aot.copyMarks) && !suggestWidgetVisible && !findWidgetVisible && !inSnippetMode && !parameterHintsVisible && !inlineSuggestionVisible && !renameInputVisible && !editorHasMultipleSelections && !referenceSearchVisible && !markersNavigationVisible"
+      },
+      {
+        "command": "aot.table.clearRange",
+        "key": "delete",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && aot.cellRange"
+      },
+      {
+        "command": "aot.table.fillRange",
+        "key": "ctrl+enter",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && aot.cellRange && !suggestWidgetVisible"
+      },
+      {
         "command": "aot.table.copyRange",
         "key": "ctrl+c",
-        "when": "editorTextFocus && editorLangId == aot && aot.cellRange"
+        "when": "editorTextFocus && editorLangId == aot && aot.inGrid"
       },
       {
         "command": "aot.table.cutRange",
         "key": "ctrl+x",
-        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && aot.cellRange"
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && aot.inGrid"
       },
       {
         "command": "aot.table.paste",

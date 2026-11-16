@@ -63,7 +63,7 @@
 // still reads as one, and any redraw writes it with '+'.
 
 const { readsAsExpression } = require("./pyshape");
-const { isUnit, wordsOf, ownUnit, prefixes, unitsGeneration } = require("./units");
+const { isUnit, wordsOf, ownUnit, prefixes, unitsGeneration, ONE_WORD } = require("./units");
 
 // Case says what a term is, and case belongs to every alphabet that has it, so
 // these read Unicode's letter classes rather than a to z: `ête`, `één` and
@@ -683,10 +683,11 @@ function deleteColumn(block, row, col) {
   return { row, col: Math.max(0, Math.min(col, numCols - 2)) };
 }
 
-// M-S-down: a new empty row above the cursor's.
+// Alt+Shift+↓: a new empty row below the cursor's, where the arrow points. On
+// the header that is the first row under it, so the header stays first.
 function insertRow(block, row, col) {
-  block.rows.splice(row, 0, { sep: false, cells: [] });
-  return { row, col: 0 };
+  block.rows.splice(row + 1, 0, { sep: false, cells: [] });
+  return { row: row + 1, col: 0 };
 }
 
 // M-S-up: kill the cursor's row (or divider). A row's sub-Examples go with
@@ -763,12 +764,14 @@ const spanDataRows = (block, span) => {
   return out;
 };
 
-// As many empty rows as the span covers, above it — the header stays first.
-function insertRows(block, span) {
+// As many empty rows as the span covers: above it, as a spreadsheet's insert
+// puts them (Ctrl+Plus), or `below` it, where Alt+Shift+↓ points. The header
+// stays first either way.
+function insertRows(block, span, below) {
   const head = headerIndex(block);
   const { top, bottom } = spanBounds(span);
   const n = Math.max(1, spanDataRows(block, span).length || bottom - top + 1);
-  const at = Math.max(top, head + 1);
+  const at = below ? Math.max(bottom, head) + 1 : Math.max(top, head + 1);
   block.rows.splice(at, 0, ...Array.from({ length: n }, () => ({ sep: false, cells: [] })));
   return { row: at, col: 0 };
 }
@@ -879,11 +882,41 @@ function sortOrder(keys) {
   return { order: down, descending: true };
 }
 
+// The same over several columns: rows in order of the first, ties by the
+// second, and so on. Each column is read as sortOrder reads one — numbers as
+// numbers when every filled key is one, blanks last — and rows already in
+// that order sort the other way round, every column of them, blanks still last.
+function sortOrderBy(columns) {
+  const n = columns.length ? columns[0].length : 0;
+  const text = (k) => String(k == null ? "" : k).trim();
+  const readers = columns.map((keys) => {
+    const filled = keys.map(text).filter((k) => k !== "");
+    const numeric = filled.length > 0 && filled.every((k) => !isNaN(numericValue(k)));
+    return (a, b) => (numeric ? numericValue(a) - numericValue(b) : a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+  });
+  const compare = (dir) => (i, j) => {
+    for (let c = 0; c < columns.length; c++) {
+      const a = text(columns[c][i]), b = text(columns[c][j]);
+      if ((a === "") !== (b === "")) return a === "" ? 1 : -1;
+      const d = a === "" ? 0 : readers[c](a, b) * dir;
+      if (d) return d;
+    }
+    return i - j;
+  };
+  const rows = Array.from({ length: n }, (_, i) => i);
+  const up = [...rows].sort(compare(1));
+  if (!up.every((v, j) => v === j)) return { order: up, descending: false };
+  return { order: [...rows].sort(compare(-1)), descending: true };
+}
+
 // C-c ^: sort the data rows around the cursor — the header standing first
 // is what keeps it out of the run — by the cursor's column (sortOrder): the
 // name column sorts by Example name. Pressed on the header, every group of
-// rows (a divider bounds one) sorts by that column, each within itself.
-function sortRows(block, row, col) {
+// rows (a divider bounds one) sorts by that column, each within itself. With
+// several columns selected (`span`) the rows sort by each, left to right.
+// Answers the cursor's cell with `sorted`, the columns' names, and
+// `descending`, for whoever says what happened.
+function sortRows(block, row, col, span) {
   if (block.rows[row].sep) return null;
   const head = headerIndex(block);
   if (row < head) return null;
@@ -902,19 +935,26 @@ function sortRows(block, row, col) {
     while (b < block.rows.length - 1 && !block.rows[b + 1].sep) b++;
     runs.push([a, b]);
   }
-  const key = (r) => readValue(splitCell((r.cells[col] || "").trim()).value);
-  let moved = false;
+  const cols = [];
+  if (span) for (let c = Math.min(span.anchor.col, span.active.col); c <= Math.max(span.anchor.col, span.active.col); c++) cols.push(c);
+  if (cols.length < 2) cols.splice(0, cols.length, col);
+  const key = (c) => (r) => readValue(splitCell((r.cells[c] || "").trim()).value);
+  let moved = false, descending = false;
   for (const [a, b] of runs) {
     if (a === b) continue;
     // A row names its parent rather than standing under it, so the run sorts
     // as the flat list it is and the tree comes through whole: a child sorted
     // above its parent still names it.
     const run = block.rows.slice(a, b + 1);
-    const { order } = sortOrder(run.map(key));
-    block.rows.splice(a, run.length, ...order.map((i) => run[i]));
+    const found = cols.length === 1 ? sortOrder(run.map(key(cols[0]))) : sortOrderBy(cols.map((c) => run.map(key(c))));
+    block.rows.splice(a, run.length, ...found.order.map((i) => run[i]));
+    descending = found.descending;
     moved = true;
   }
-  return moved ? { row, col } : null;
+  if (!moved) return null;
+  const header = block.rows[head].cells;
+  const sorted = cols.map((c) => columnTerm(header[c] || "") || (c === 0 ? "name" : `column ${c + 1}`));
+  return { row, col, sorted, descending };
 }
 
 // Nest Row Under the Row Above, and Lift Row Out: the row's place in the
@@ -1488,7 +1528,7 @@ const numericValue = (text) => {
   const sign = /^[-+]/.test(body) ? body[0] : "";
   const mark = prefixes().find((p) => body.slice(sign.length).startsWith(p));
   if (mark) body = sign + body.slice(sign.length + mark.length);
-  const n = parseFloat(body.replace(/^([-+]?)R(?=[\d\s])/, "$1").replace(/[$€£¥,%\s]/g, ""));
+  const n = parseFloat(body.replace(/[\p{Sc},%\s]/gu, ""));
   return bracketed ? -n : n;
 };
 
@@ -1541,27 +1581,29 @@ function fixedDecimals(digits, decimals) {
 const composed = (digits, unit, glued) => {
   if (!unit) return digits;
   const mine = ownUnit(unit);
-  if (mine && (mine.format.prefix || mine.format.suffix)) {
+  // a unit with a format is written by it; one with none keeps the word it was
+  // written with, unless that is no one word (`Person Day`), which its own is
+  if (mine && (mine.formatted || !ONE_WORD.test(unit)) && (mine.format.prefix || mine.format.suffix)) {
     const f = mine.format;
     const d = f.decimals === null ? digits : fixedDecimals(digits, f.decimals);
     const behind = f.suffix ? `${f.suffixSpace ? " " : ""}${f.suffix}` : "";
     return f.prefix ? `${f.prefix}${f.prefixSpace ? " " : ""}${d}${behind}` : `${d}${behind}`;
   }
-  if (/^[$€£¥R](?=$|[/*·])/.test(unit)) return `${unit[0]}${digits}${unit.slice(1)}`;
+  if (/^\p{Sc}(?=$|[/*·])/u.test(unit)) return `${unit[0]}${digits}${unit.slice(1)}`;
   return unit === "%" || glued ? `${digits}${unit}` : `${digits} ${unit}`;
 };
 
 // How a cell writes its number: its unit, whether that is glued on (`5km`), and
 // whether a negative stands in brackets. A text that is no number has no form.
-// The marks in front of a number are the currencies Alpha knows and the
-// prefixes of the repository's own units, longest first, so the pattern is
+// The marks in front of a number are any currency sign and the prefixes of
+// the repository's units (`R`, `CHF`), longest first, so the pattern is
 // built again whenever those change (units.unitsGeneration).
 const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 let writtenNumberMemo = { gen: -1, re: null };
 function writtenNumber() {
   const gen = unitsGeneration();
   if (writtenNumberMemo.gen !== gen) {
-    const marks = [...prefixes().map(escapeRe), "[$€£¥R]"].join("|");
+    const marks = [...prefixes().map(escapeRe), "\\p{Sc}"].join("|");
     writtenNumberMemo = { gen, re: new RegExp(`^([-+]?)(${marks})? ?([-+]?)((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?)(.*)$`, "su") };
   }
   return writtenNumberMemo.re;
@@ -1661,8 +1703,8 @@ function shortPattern() {
   if (shortMemo.gen !== gen) {
     // a repository's own prefix may stand a space from its number: `CHF 1.5`
     const own = prefixes().map(escapeRe);
-    const front = own.length ? `(?:(?:${own.join("|")}) ?|[$€£¥R])?` : "[$€£¥R]?";
-    shortMemo = { gen, re: new RegExp(`^(-?${front}-?)((?:\\d{1,3}(?:,\\d{3})+|\\d+))(?:\\.(\\d+))?(%|\\s*(?:\\p{L}|[°$€£¥/])\\S*)?$`, "u") };
+    const front = own.length ? `(?:(?:${own.join("|")}) ?|\\p{Sc})?` : "\\p{Sc}?";
+    shortMemo = { gen, re: new RegExp(`^(-?${front}-?)((?:\\d{1,3}(?:,\\d{3})+|\\d+))(?:\\.(\\d+))?(%|\\s*(?:\\p{L}|\\p{Sc}|[°/])\\S*)?$`, "u") };
   }
   return shortMemo.re;
 }
@@ -2260,11 +2302,11 @@ module.exports = {
   startsLower, startsUpper, startsCaseless,
   cells, dividers, isSeparator, isRowText, isRowAt, pipeBehindColon, align, blockAt, widthsOf, render, cellStart, colAt, padRows, dataRow,
   nextCell, prevCell, nextRow, moveColumn, moveRow, insertColumn, deleteColumn,
-  insertRow, deleteRow, sortRows, sortOrder, fromRegion,
+  insertRow, deleteRow, sortRows, sortOrder, sortOrderBy, fromRegion,
   moveRows, moveColumns, insertRows, deleteRows, insertColumns, deleteColumns, shiftCells, copyFormulaDown, copyFormulaAcross, columnDefinition, defineColumn,
   demoteRow, promoteRow, parentsOf, branchOf, breaksOf, notesOf, rowsBetween,
   headerTerm, isParentColumn, parentColumnOf, parentHeader, PARENT_TERM,
-  copyCell, moveCell, copyRow, copyColumn,
+  copyCell, moveCell, copyRow, copyColumn, carried,
   jumpCell, cornerCell, fill, fillDown, fillRight, copyFormulaFromAbove, copyValueFromAbove,
   columnTerm, columnAlias, defaultColon, withUnit, writtenForm,
   padCell, headerIndex,
