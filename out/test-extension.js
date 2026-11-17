@@ -4157,6 +4157,61 @@ async function hoistAndReconcile() {
     : "UNEXPECTED value nudge " + JSON.stringify(value));
 }
 
+// 8e') the nudge after an edit. Once the text has changed since its last
+// reading, a move of the cursor draws no count: every keystroke is one, and
+// reading the file's links and formulas on each held every key back. The
+// reading the pause makes draws it again. A document that keeps versions reads
+// its formulas' names once for each, and F2 on a formula's name finds the same
+// edits there as in a document that keeps none.
+{
+  const lines = [
+    "Registry",
+    "    Person",
+    "        - Socrates",
+    "    - Emp",
+    "        person: Socrates",
+    "        boss: =@person",
+  ];
+  const doc = liveDoc("c:\\repo\\NudgeWait.aot", lines);
+  doc.version = 1;
+  const shown = [];
+  const editor = {
+    document: doc,
+    selections: [new vscode.Selection(1, 5, 1, 5)], // in 'Person'
+    get selection() { return this.selections[0]; },
+    setDecorations: (type, opts) => shown.push(opts),
+  };
+  const wasActive = vscode.window.activeTextEditor;
+  vscode.window.activeTextEditor = editor;
+  vscode.workspace._open(doc); // a reading: it draws the nudge where the cursor stands
+  const drawn = shown.pop();
+  lines[5] = "        boss: =@person+1";
+  doc.version = 2;
+  vscode.window._selectionChanged({ textEditor: editor, selections: editor.selections });
+  const waiting = shown.pop();
+  vscode.workspace._open(doc); // the pause's reading
+  const again = shown.pop();
+  const said = (opts) => opts && opts.length === 1 && opts[0].renderOptions.after.contentText;
+  console.log(said(drawn) === "2 uses elsewhere" && waiting && waiting.length === 0 && said(again) === "2 uses elsewhere"
+    ? "PASS (nudge: after an edit it waits for the pause's reading, which draws it again)"
+    : "UNEXPECTED nudge after an edit " + JSON.stringify({ drawn, waiting, again }));
+
+  // F2 on '@person' in the formula: what it names is found in the records kept
+  // for this version, and renames as it does where none are kept
+  const at = new vscode.Position(5, lines[5].indexOf("@person") + 2);
+  const editsOf = (d) => {
+    try {
+      return renameProvider.provideRenameEdits(d, at, "worker").ops.map((o) => o.range.a.join(",") + ":" + o.text).sort().join(" ");
+    } catch (e) { return "threw: " + e.message; }
+  };
+  const kept = editsOf(doc);
+  const unkept = editsOf(makeDoc("c:\\repo\\NudgeWait.aot", lines.join("\n")));
+  vscode.window.activeTextEditor = wasActive;
+  console.log(kept === unkept && /^5,/.test(kept.split(" ").find((e) => e.startsWith("5,")) || "")
+    ? "PASS (rename: a formula's name renames alike with its version's records kept or not)"
+    : "UNEXPECTED rename with kept records " + JSON.stringify({ kept, unkept }));
+}
+
 // 8f) a name typed over: the uses it leaves behind — here and in another
 // file — are offered for updating once the cursor leaves the name, in one
 // notice and on the lightbulb; F2 reaches the other file too; undo never

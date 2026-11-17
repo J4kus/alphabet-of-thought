@@ -1149,5 +1149,37 @@ const parsed = (text) => {
   check("flip goes ahead: an ordinary Concept", !blockers("Order", "    - A1", "        tag: red", "    - A2", "        tag: blue").length);
 }
 
+// ---------------------------------------------------------------------------
+// a Concept's scope reads in time that grows with its cells, not with their
+// square: each column's type default, and what each kind lends a column, is read
+// once. Read cell by cell, `=len(@Concept)` over 713 Examples and 77 columns
+// took most of a second, on every reading of the formula and every move of the
+// cursor onto a name; this grid of 5,000 took over six seconds
+// ---------------------------------------------------------------------------
+{
+  const { tree } = require("../src/linter");
+  const KINDS = 50, PER = 100, COLS = 60;
+  const lines = ["Currency: EUR", "    - USD", "Ledger", "    currency"];
+  for (let k = 0; k < KINDS; k++) {
+    lines.push(`    Kind ${k}`);
+    if (k === 0) lines.push("        rate: 7"); // lent to every Example of this kind alone
+    for (let e = 0; e < PER; e++) {
+      lines.push(`        - Entry ${k} ${e}`, `            field ${(k * 7 + e) % COLS}: v${e}`);
+    }
+  }
+  const { nodes } = tree(lines.join("\n"), "Books");
+  const ledger = nodes.find((n) => n.name === "Ledger");
+  const began = Date.now();
+  const grid = conceptScope(ledger).grid();
+  const took = Date.now() - began;
+  const header = grid[0];
+  const cell = (name, column) => grid.find((r) => r[0] === name)[header.indexOf(column)];
+  check(`a Concept's scope: 5,000 Examples by ${header.length - 1} columns read in ${took} ms, under a second`,
+    grid.length === KINDS * PER + 1 && took < 1000);
+  check("a Concept's scope read once a column: the type's default, and the kind's value only under that kind",
+    cell("Entry 0 5", "currency") === "EUR" && cell("Entry 0 5", "rate") === "7"
+    && cell("Entry 3 5", "currency") === "EUR" && cell("Entry 3 5", "rate") === "" && cell("Entry 3 5", "field 26") === "v5");
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nall passed");
 process.exit(failures ? 1 : 0);

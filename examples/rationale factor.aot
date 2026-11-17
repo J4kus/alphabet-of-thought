@@ -5,8 +5,8 @@
             actual: many different untested results
 
 - factor
-    Signal
-        - low explanatory power
+    Causation
+        - low explanatory power 
         - explain result compared to others
             - extra cost
             - mistakes
@@ -244,7 +244,7 @@
                 - reduce time to repair
         - value-add
     Time (Timing)
-        - Milestone
+        Milestone
             precision
             interval count: 0
             format
@@ -257,22 +257,30 @@
                     precision: no seconds
                 - Precise Date Time
                     precision: microseconds
-        - Duration
+        Duration
             interval count: 1
-        - Cycle
+            format: # s
+            Minute (min)
+                factor: 60
+            Hour (h)
+                factor: 3600
+            Day (d)
+                factor: 86400
+            Week (wk)
+                factor: 604800
+        Cycle
             interval count: 2 or more
+            duration
         result
         is done
         exception
         start condition (after)
-        interval: 5 seconds
+        interval duration: 5 s
         interval count
         timeout
         polling duration
         precision: up to minutes
         displacement from greenwich meridian hours: +0
-    Causation
-        ...
     
 - function
     List Worker

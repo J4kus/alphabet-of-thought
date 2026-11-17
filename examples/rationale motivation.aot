@@ -65,43 +65,6 @@
                     - ...
             - Refinement
         data type
-            - Numeric
-                - Count
-                    - Lines Of Code
-                    - ...
-                - Amps
-                - Meter
-                - Candela
-                - Kilogram
-                - Kelvin
-                - Duration
-                - Frequency
-                - Cyclomatic Complexity
-            - Text (characters)
-            - Audio
-            - Video
-            - Image
-            - Ignore
-            is integer: No
-            numeric base: 10
-            is signed: true
-            offset scaling magnitude: 0
-            relative zero point: 0
-            multiplier measurement
-            minimum number of elements: 1
-            maximum number of elements (length): 1
-                - 1
-                - container
-                    - 2
-                    - ...
-                - stream
-                    end of stream
-            validation rule
-                - Valid Value Enumeration
-                - ...
-            minimum bit count: 0
-            maximum bit count: infinite
-            is constant value: No
         parent measurement influence
             - Red
             - Amber
@@ -112,3 +75,108 @@
         start time
         updated time
         updating author
+    Data Type
+        Numeric
+            Length (Meter)
+                format: # m
+                Millimetre (mm)
+                    factor: 0.001
+                    format: # mm
+                Centimetre (cm)
+                    factor: 0.01
+                Kilometre (km)
+                    factor: 1000
+                Inch (in.)
+                    factor: 0.0254
+                Foot (ft)
+                    factor: 0.3048
+                Yard (yd)
+                    factor: 0.9144
+                Mile (mi)
+                    factor: 1609.344
+                - Length test
+                    length: 1 m
+                - Length test 2
+                    length mm: 1,000 mm =@Length test@length
+                - Length test 3
+                    length (mm): 1,000 mm =@Length test@length
+            Mass (Kilogram)
+                format: # kg
+                Gram (g)
+                    factor: 0.001
+                Tonne (t)
+                    factor: 1000
+                Pound (lb)
+                    factor: 0.45359237
+                Ounce (oz)
+                    factor: 0.028349523125
+            Temperature
+                format: # °C
+                Fahrenheit (°F)
+                    factor: 5/9
+                    offset: -160/9
+                Kelvin (K)
+                    offset: -273.15
+            Volume
+                format: # l
+                Millilitre (ml)
+                    factor: 0.001
+                Gallon (gal)
+                    factor: 3.785411784
+            Work
+                format: # J
+                Kilowatt Hour (kWh)
+                    factor: 3600000
+                Calorie (cal)
+                    factor: 4.184
+            Power
+                format: # W
+                Kilowatt (kW)
+                    factor: 1000
+                Decibel Watt (dBW)
+                    exponent: 0.2302585093
+            Storage
+                format: # B
+                Kilobyte (kB)
+                    factor: 1000
+                Megabyte (MB)
+                    factor: 1000000
+                Gigabyte (GB)
+                    factor: 1000000000
+            Rand (R)
+                format: R#
+            Franc (CHF)
+                format: CHF #
+                - Count
+                    - Lines Of Code
+                    - ...
+            Amps
+            Candela
+            
+            Frequency
+            Cyclomatic Complexity
+        Text (characters)
+        Audio
+        Video
+        Image
+        Ignore        
+        is integer: No
+        numeric base: 10
+        is signed: true
+        offset scaling magnitude: 0
+        relative zero point: 0
+        multiplier
+        minimum number of elements: 1
+        maximum number of elements (length): 1
+            - 1
+            - container
+                - 2
+                - ...
+            - stream
+                end of stream
+        validation rule
+            - Valid Value Enumeration
+            - ...
+        minimum bit count: 0
+        maximum bit count: infinite
+        is constant value: No

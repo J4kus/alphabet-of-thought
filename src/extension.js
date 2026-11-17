@@ -398,6 +398,16 @@ function parsedDoc(doc) {
   return entry;
 }
 
+// Whether a tree a caller holds is the shared parse of the text as it stands,
+// the very nodes and not an older reading: analyse() seeds the parse and
+// linkAnalysis reads it, so a current analysis is one. What is kept for a
+// version of the text may then serve it.
+function isCurrentParse(doc, parsed) {
+  if (!parsed || typeof doc.version !== "number") return false;
+  const hit = parsedByDoc.get(doc.uri.toString());
+  return !!hit && hit.version === doc.version && hit.nodes === parsed.nodes;
+}
+
 // What is read off a document's text, read once for each version of it. A
 // keystroke asks the same thing of the same text from several places — which
 // lines hold formulas, what a calculation would run — and each used to work it
@@ -439,8 +449,9 @@ const registryByDoc = new Map(); // uri string -> { version, generation, registr
 // over, which is what every other file's references still resolve against.
 function formulaRegistry(doc, parsed, swap) {
   // a caller passing its own tree gets a registry built on that tree; only
-  // the shared parse is cached, so a caller's older tree can never be served
-  const cacheable = !parsed && !swap && typeof doc.version === "number";
+  // the shared parse is cached, so a caller's older tree can never be served.
+  // A caller holding the shared parse itself (a current analysis) is served it.
+  const cacheable = (!parsed || isCurrentParse(doc, parsed)) && !swap && typeof doc.version === "number";
   const key = doc.uri.toString();
   if (cacheable) {
     const hit = registryByDoc.get(key);
@@ -460,6 +471,12 @@ function formulaRegistry(doc, parsed, swap) {
   const registry = table.mergeRegistries(...maps);
   if (cacheable) registryByDoc.set(key, { version: doc.version, generation: indexGeneration, registry });
   return registry;
+}
+
+// Whether a registry is the one kept for the document as it stands.
+function isOwnRegistry(doc, registry) {
+  const hit = registryByDoc.get(doc.uri.toString());
+  return !!hit && hit.registry === registry && hit.version === doc.version && hit.generation === indexGeneration;
 }
 
 function externalFor() {
@@ -795,18 +812,34 @@ function shortSpans(doc) {
   shortSpansByDoc.set(key, { version: doc.version, spans });
   return spans;
 }
+// What `read` answers for a document, as a move of the cursor may ask it: what
+// `byDoc` keeps for the text as it stands, or read now for a document never
+// read; undefined once the text has changed since `byDoc` kept it. A cursor
+// move is every keystroke, and reading the file again on each of them held each
+// key back; what it would draw waits for the reading a pause makes (refresh).
+function readForCursor(byDoc, doc, read) {
+  const hit = byDoc.get(doc.uri.toString());
+  if (hit && typeof doc.version === "number" && hit.version !== doc.version) return undefined;
+  return read(doc);
+}
+
 const SHORT_MARGIN = 50; // lines either side of what is on screen
-function paintShortNumbers(editor, decorationTypes) {
+// `fromCursor`: drawn for a move of the cursor. Once the text has changed
+// since its last reading, the numbers stay as drawn (the editor carries them
+// with the edit) until the pause's reading draws them again (decorate).
+function paintShortNumbers(editor, decorationTypes, fromCursor) {
   if (!decorationTypes.shortNumber || !editor.setDecorations) return;
   const doc = editor.document;
   if (doc.languageId !== "aot" || !isRealDoc(doc) || !pyConfig().get("shortNumbers", true)) {
     editor.setDecorations(decorationTypes.shortNumber, []);
     return;
   }
+  const spans = fromCursor ? readForCursor(shortSpansByDoc, doc, shortSpans) : shortSpans(doc);
+  if (!spans) return;
   const cursors = cursorsOf(editor);
   const visible = editor.visibleRanges;
   const options = [];
-  for (const s of shortSpans(doc)) {
+  for (const s of spans) {
     if (visible && visible.length && !visible.some((r) => s.line >= r.start.line - SHORT_MARGIN && s.line <= r.end.line + SHORT_MARGIN)) continue;
     const at = cellAtPosition(doc, { line: s.line, character: s.start });
     if (cursors.some((c) => c.line === at.line && c.cell === at.cell)) continue;
@@ -956,7 +989,6 @@ function refresh(diagnostics, decorationTypes, doc) {
   if (!textBefore.has(doc.uri.toString())) textBefore.set(doc.uri.toString(), doc.getText());
   const began = Date.now();
   const { errors, warnings, hints, root, nodes } = analyse(doc);
-  analysisCost.set(doc.uri.toString(), Date.now() - began);
   try { syncSavedFilter(doc); } catch { /* a filter that cannot be read is no finding */ }
   const toDiagnostic = (severity) => ({ line, message, startCol, endCol, related }) => {
     // lines are 1-based; a finding that carries columns (a table cell)
@@ -1026,11 +1058,18 @@ function refresh(diagnostics, decorationTypes, doc) {
     if (editor.document === doc) decorate(editor, decorationTypes);
   }
   chainHintsChanged.fire(); // the inlay chains track the fresh analysis
-  // the rename nudge reads this analysis, and in a long file waited for it
+  // what a cursor move draws from this reading waited for it once the text
+  // had changed: the rename nudge, and the formula the status bar shows
   const active = vscode.window.activeTextEditor;
-  if (active && active.document === doc && doc.lineCount > LONG_FILE) {
+  if (active && active.document === doc) {
     try { renameHint(active); } catch { /* a nudge that cannot be drawn is no finding */ }
+    try { updateCellStatus(); } catch { /* the status bar is drawn again on the next move */ }
   }
+  // the whole reading, findings and formulas and what is drawn: the next pause
+  // waits twice as long as it took, and the log keeps it when it was slow
+  const took = Date.now() - began;
+  analysisCost.set(doc.uri.toString(), took);
+  if (took >= SLOW_MS) log(`refresh took ${took} ms on a file of ${doc.lineCount.toLocaleString("en-US")} lines`);
 }
 
 // --- `@` references as links -------------------------------------------------
@@ -1993,12 +2032,24 @@ const underConcept = (n, c) => n.parent === c
   || (n.parent && n.parent.kind === KIND.INDIVIDUAL && n.parent.parent === c);
 
 function renameRecords(doc, analysis, registry) {
+  // The text as it stands is read once for each version of it. The nudge asks
+  // on every move of the cursor onto a name, and reading every formula again
+  // there held each move back by the slowest formula. It reads them as the `@`
+  // links do, through the same index, so a Concept both read is read once.
+  if (isCurrentParse(doc, analysis) && isOwnRegistry(doc, registry)) {
+    return once(doc, "renameRecords", () => recordsWith(analysis, referenceCtx(doc), pythonHostsIn(doc)), calcStamp());
+  }
   const lines = doc.getText().split(/\r?\n/);
   const rootName = docRootName(doc);
-  const out = [];
   let hosts;
-  try { hosts = python.hostsOf(analysis.nodes, lines, rootName); } catch { return out; }
-  const ctx = { lines, registry, rootName, index: pyHostIndex(doc, hosts) };
+  try { hosts = python.hostsOf(analysis.nodes, lines, rootName); } catch { return []; }
+  return recordsWith(analysis, { lines, registry, rootName, index: pyHostIndex(doc, hosts) }, hosts);
+}
+
+// The names the formulas and rules of a tree hold, resolved in `ctx`.
+function recordsWith(analysis, ctx, hosts) {
+  const lines = ctx.lines;
+  const out = [];
   // where the source begins on its line: past the '=' (or the operator) and
   // the spaces after it — the resolver counts from there
   const from = (raw, col) => { while (raw[col] === " ") col++; return col; };
@@ -2547,10 +2598,11 @@ function renameHint(editor) {
   const sel = editor.selections && editor.selections.length === 1 ? editor.selections[0] : null;
   const clear = () => editor.setDecorations(renameHintType, []);
   if (!sel || !sel.active) return clear();
-  // In a long file the nudge waits for the reading a pause in the typing makes
-  // (refresh draws it again): reading the whole file's links here, on the
-  // cursor move every keystroke is, held each key back by that reading.
-  const analysis = currentAnalysis(doc) || (doc.lineCount > LONG_FILE ? null : linkAnalysis(doc));
+  // Once the text has changed since its last reading, the nudge waits for the
+  // reading a pause in the typing makes (refresh draws it again): reading the
+  // whole file's links here, on the cursor move every keystroke is, held each
+  // key back by that reading. A file never read yet is read now.
+  const analysis = currentAnalysis(doc) || (analysisByDoc.has(doc.uri.toString()) ? null : linkAnalysis(doc));
   if (!analysis) return clear();
   // a usage first, exactly as F2 reads the cursor (renameContext)
   const link = analysis.links.find((l) => !l.file && l.target.line && linkRange(l).contains(sel.active));
@@ -9128,12 +9180,15 @@ function parkedSpansOf(doc) {
   parkedSpansByDoc.set(key, { version: doc.version, spans });
   return spans;
 }
-function hiddenFormula(editor, found) {
+// `fromCursor`: for a move of the cursor, which reads the parked store's spans
+// only as the last reading of the text left them (readForCursor).
+function hiddenFormula(editor, found, fromCursor) {
   if (!found || found.isHeader || found.col < 1) return null;
   const own = table.splitCell(String(found.row[found.col] || "").trim());
   if (own.eq !== -1) return null; // the formula is there to read
   const at = editor.selection.active;
-  const parked = parkedSpansOf(editor.document).find((s) => !s.constraint && s.line === at.line + 1
+  const spans = (fromCursor ? readForCursor(parkedSpansByDoc, editor.document, parkedSpansOf) : parkedSpansOf(editor.document)) || [];
+  const parked = spans.find((s) => !s.constraint && s.line === at.line + 1
     && at.character >= s.startCol && at.character <= s.endCol);
   if (parked) return { formula: String(parked.formula).trim(), parked: true };
   const definition = table.splitConstraint(String(found.header[found.col] || "")).constraints.find((c) => c.op === "==");
@@ -9141,12 +9196,12 @@ function hiddenFormula(editor, found) {
   return null;
 }
 
-function updateCellStatus() {
+function updateCellStatus(fromCursor) {
   if (!cellStatus) return;
   const editor = vscode.window.activeTextEditor;
   const found = editor ? cellAtCursor(editor) : null;
   if (!found) return cellStatus.hide();
-  const hidden = hiddenFormula(editor, found);
+  const hidden = hiddenFormula(editor, found, fromCursor);
   const shownFormula = hidden && (hidden.formula.length > 60 ? hidden.formula.slice(0, 57) + "…" : hidden.formula);
   cellStatus.text = `$(table) ${found.address}${hidden ? `  $(symbol-function) ${shownFormula}` : ""}`;
   cellStatus.tooltip = !hidden ? "The cell at the cursor: Concept ▸ Example ▸ attribute"
@@ -9872,11 +9927,11 @@ function activate(context) {
       // a cursor move is every keystroke, and each of these reads the table.
       const long = !!doc && doc.lineCount > LONG_FILE;
       const draw = () => {
-        updateCellStatus();
+        updateCellStatus(true);
         updateRangeStatus();
         if (!doc || doc.languageId !== "aot") return;
         // the cell the cursor stands in shows every digit; the one it left, the short form
-        paintShortNumbers(event.textEditor, decorationTypes);
+        paintShortNumbers(event.textEditor, decorationTypes, true);
         // standing in a used name shows the F2 nudge; leaving it clears it
         renameHint(event.textEditor);
       };

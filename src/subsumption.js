@@ -223,11 +223,13 @@ function subsume(root, nodes) {
   };
 
   // The most-specific subsumers: C's genera. A subsumer another subsumer is
-  // a kind of is left out.
+  // a kind of is left out. "Kind of" is the is-a above, read with inherited
+  // facts: Duration under Time declares only its differentiae, so its own
+  // intent never repeats Time's, yet its effective intent satisfies Time.
   const generaOf = (c) => {
     const cands = subsumers(c);
     return cands.filter((d) =>
-      !cands.some((e) => e !== d && intent.get(e).size > intent.get(d).size && isSuperset(intent.get(e), intent.get(d))));
+      !cands.some((e) => e !== d && isSuperset(effIntent.get(e), intent.get(d)) && !isSuperset(effIntent.get(d), intent.get(e))));
   };
   const genera = new Map();
   for (const c of all) genera.set(c, generaOf(c));

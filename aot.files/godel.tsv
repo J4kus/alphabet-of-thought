@@ -535,6 +535,7 @@ a	written as	3847
 a	written by	3851
 a	called	3853
 a	actor count	3863
+a	interval duration	3877
 v	active	2	No
 v	actual	2	9
 v	actual	3	average
@@ -912,6 +913,7 @@ v	displacement from greenwich meridian hours	2	+0
 v	doors	2	3
 v	doors	3	5
 v	due	2	2026-09-22
+v	duration	2	
 v	encode	2	Token
 v	encoding	2	utf-8
 v	end	2	)
@@ -1319,6 +1321,7 @@ v	information rate	2	39 bits a minute
 v	initialise git repository	2	Yes
 v	interval	2	5 seconds
 v	interval	3	every new thought on a unfamiliar subject
+v	interval	4	5 s
 v	interval count	2	0
 v	interval count	3	1
 v	interval count	4	2 or more
@@ -1364,6 +1367,7 @@ v	length	3	2
 v	length	4	6
 v	length	5	1 m
 v	length	6	1,000
+v	length	7	1,000 mm
 v	location	2	building 3
 v	location	3	entrance hall
 v	location	4	tank 1
@@ -2203,6 +2207,7 @@ v	begin three	2	: after concept
 v	begin two	2	end of line
 v	length mm	2	<Series 0 rows>
 v	length mm	3	1 m
+v	length mm	4	1,000 mm
 v	achieves	2	a formula written where its value stands, reaching any value by name
 v	achieves	3	a result written into the file as data, and its state shown beside it
 v	achieves	4	every contradiction in a file found, said where it stands, and how to fix it said first
@@ -4022,3 +4027,4 @@ v	called	71	the lightbulb on a formula
 v	called	72	the lightbulb on tab-separated lines
 v	called	73	the rename notice and the declaration's lightbulb
 v	actor count	2	43
+v	interval duration	2	5 s

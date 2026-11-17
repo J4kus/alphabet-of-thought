@@ -683,6 +683,46 @@ check("verify: a well-formed tree yields no errors",
   check("lint: errors and warnings are reported separately", Array.isArray(bad.errors) && Array.isArray(bad.warnings));
 }
 
+// subsumption: a three-level chain is one kind, not two. Minute satisfies
+// both Time and Duration; Duration declares only its differentiae, so its own
+// facts never repeat Time's, but what it inherits makes it a Time.
+{
+  const twoKinds = (r) => r.errors.filter((e) => /facts satisfy two/.test(e.message));
+  const chain = lint(aot(
+    "Time",
+    "    result",
+    "    timeout",
+    "    Duration",
+    "        interval count: 1",
+    "        format: # s",
+    "        Minute",
+    "            factor: 60",
+    "        Hour",
+    "            factor: 3600",
+  ), "World");
+  check("subsumption: a Concept under a Concept under a Concept is not two kinds",
+    twoKinds(chain).length === 0 && chain.subsumption.consistent === true);
+
+  const duck = lint(aot(
+    "Animal",
+    "    Swimmer",
+    "        fins",
+    "        gills",
+    "    Flyer",
+    "        wings",
+    "        feathers",
+    "    Bird",
+    "        Duck",
+    "            fins",
+    "            gills",
+    "            wings",
+    "            feathers",
+  ), "World");
+  const found = twoKinds(duck);
+  check("subsumption: two unrelated kinds are still caught",
+    found.length === 1 && found[0].line === 9 && /'Swimmer' and a 'Flyer'/.test(found[0].message));
+}
+
 // ---------------------------------------------------------------------------
 // HINTS — godel.clashes (content): identical-content nodes
 // ---------------------------------------------------------------------------

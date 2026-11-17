@@ -258,6 +258,16 @@ function conceptScope(concept) {
     }
     return undefined;
   };
+  // The same, read once for each kind and column: every Example under a kind
+  // inherits alike, and its nearest kind decides all the kinds above it.
+  const byKind = new Map(); // nearest kind -> Map(id -> what it lends)
+  const inheritedAt = (ex, id) => {
+    const kind = kindAbove(ex);
+    let lends = byKind.get(kind);
+    if (!lends) byKind.set(kind, (lends = new Map()));
+    if (!lends.has(id)) lends.set(id, inheritedFrom(kindsAbove(ex), id));
+    return lends.get(id);
+  };
   // the default of the Concept that types an attribute, read off its first
   // declaration in the scope (`Currency: EUR` for a `currency`)
   const declOf = (id) => {
@@ -267,10 +277,17 @@ function conceptScope(concept) {
     }
     return null;
   };
+  // Read once a column. declOf walks every Example, and a grid asks for every
+  // cell its row leaves empty: a Concept of 700 Examples and 77 columns took
+  // most of a second to read, on every reading of a formula that names it.
+  const typeDefaults = new Map(); // id -> the type's default, or undefined
   const typeDefault = (id) => {
     if (id === PARENT_COLUMN || id === KIND_COLUMN) return undefined;
-    const td = typeDefaultOf(declOf(id));
-    return td ? td.value : undefined;
+    if (!typeDefaults.has(id)) {
+      const td = typeDefaultOf(declOf(id));
+      typeDefaults.set(id, td ? td.value : undefined);
+    }
+    return typeDefaults.get(id);
   };
   const valueAt = (r, id) => {
     const ex = examples[r];
@@ -279,7 +296,7 @@ function conceptScope(concept) {
     if (own !== undefined && (own !== "" || id !== PARENT_COLUMN)) return own;
     if (id === PARENT_COLUMN && (tree.addParent || tree.owned)) return tree.parentOf(ex);
     if (id === KIND_COLUMN && addKind) return kindAbove(ex).name;
-    const inherited = inheritedFrom(kindsAbove(ex), id);
+    const inherited = inheritedAt(ex, id);
     if (inherited !== undefined) return inherited;
     const fromType = typeDefault(id); // the type's
     return fromType === undefined ? "" : fromType;

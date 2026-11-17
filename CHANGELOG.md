@@ -12,9 +12,14 @@ Design notes, and what is not elegant: [docs/features-1.16.md](docs/features-1.1
   - **A range of cells is one selection**, shown as a highlight, where it was one cursor for each cell (up to 10,000).
   - **A table key edits only what changed.** `Tab` in an aligned table edits nothing, where every key replaced the whole table and put it on the undo stack.
   - **Moving the cursor never checks the file.** A keystroke in a 5,000-row table cost about 300 ms of re-reading; what a version of the text says is now read once.
+  - **Moving onto a name no longer reads every formula.** The ghost text *2 uses elsewhere* read every formula in the file again each time the cursor reached a name. With one formula over a large Concept, that took about a second per move, and the table keys waited behind it. The names the formulas hold are now read once for each version of the text.
+    - *Consequence:* after an edit, the ghost text and the short form of computed numbers wait for the reading a pause in the typing makes, in a file of any length. Before, only files over 2,000 lines waited.
+  - **A formula naming a large Concept reads in milliseconds.** `=len(@Concept)` over 713 Examples and 77 columns took 800 ms, because every empty cell looked up its column's default by reading every Example again. Each column's default is now read once: 20 ms.
+  - **The log also records a slow reading of the file**, as `refresh took … ms`. A pause in the typing that took over a second never showed there before.
   - Colours in a file of more than 2,000 lines are worked out in slices, so typing is never held up by them.
   - **AOT has a log**: the *Alphabet of Thought* output channel records anything that throws, once, and anything that takes over half a second.
 - **A deleted file's findings leave the other files.** Deleting a folder, deleting or renaming in a folder VS Code can't watch (a `\\wsl.localhost` path), or deleting a file whose tab stayed open, used to leave its Concepts in the index.
+- **A Concept three levels deep is no longer two kinds.** In `Time` › `Duration` › `Minute`, `Minute` was reported as "a 'Time' and a 'Duration', neither of which is the other" as soon as `Duration` declared two attributes of its own. Whether one kind is a kind of another now counts what it inherits, so `Duration` is a `Time`.
 - **Tables behave more like Excel.** See [Selecting cells](docs/tables.md#selecting-cells-as-in-a-spreadsheet).
   - **The arrow keys move between cells** when a cell is highlighted, and `↑`/`↓` always change row. `Home` goes to the row's first cell. The caret stands after the cell's last character.
   - **`F2` edits the highlighted cell**: a caret at the end of its value. `Esc` puts the cell back as it was.
