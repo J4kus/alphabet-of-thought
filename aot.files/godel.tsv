@@ -413,6 +413,128 @@ a	begin three	2833
 a	begin two	2837
 a	length mm	2843
 a	millimetre	2851
+a	achieves	2857
+a	actor	2861
+a	acts through	2879
+a	address	2887
+a	answers	2897
+a	arranges	2903
+a	arrives as	2909
+a	brings	2917
+a	calculates	2927
+a	call	2939
+a	called by	2953
+a	catches	2957
+a	category	2963
+a	check reports	2969
+a	cited	2971
+a	command count	2999
+a	command id	3001
+a	computes	3011
+a	controls	3019
+a	counts in v	3023
+a	counts toward v	3037
+a	decides	3041
+a	declared as	3049
+a	declares	3061
+a	default	3067
+a	defines	3079
+a	difference	3083
+a	drawn as	3089
+a	draws	3109
+a	edits	3119
+a	extension id	3121
+a	feature count	3137
+a	finds	3163
+a	flags	3167
+a	formula	3169
+a	formula returns	3181
+a	gives	3187
+a	glob	3191
+a	held to	3203
+a	holds	3209
+a	hovered	3217
+a	implements	3221
+a	indexes	3229
+a	keeps	3251
+a	key	3253
+a	layer	3257
+a	links to	3259
+a	loaded	3271
+a	loads	3299
+a	looks	3301
+a	marks	3307
+a	means	3313
+a	measurement count	3319
+a	merged as	3323
+a	mirrors	3329
+a	module	3331
+a	moment	3343
+a	moment count	3347
+a	name in formula	3359
+a	names	3361
+a	numbers	3371
+a	offers	3373
+a	on click	3389
+a	on save	3391
+a	package version	3407
+a	paints	3413
+a	parks	3433
+a	passes down	3449
+a	places	3457
+a	produces	3461
+a	protects	3463
+a	questions	3467
+a	reacts	3469
+a	reads	3491
+a	reference	3499
+a	registers	3511
+a	relief	3517
+a	renames	3527
+a	reshapes	3529
+a	returns	3533
+a	rule number	3539
+a	run as	3541
+a	runs	3547
+a	runs as	3557
+a	says	3559
+a	scope	3571
+a	selects	3581
+a	served by	3583
+a	sets up	3593
+a	setting count	3607
+a	severity	3613
+a	shows	3617
+a	shows as	3623
+a	side	3631
+a	source label	3637
+a	source module	3643
+a	spots	3659
+a	stage	3671
+a	started by	3673
+a	starts when	3677
+a	stops after	3691
+a	summarises	3697
+a	surface	3701
+a	sync point	3709
+a	tells	3719
+a	total syntax	3727
+a	totals	3733
+a	traces	3739
+a	travels to	3761
+a	typed	3767
+a	typed as	3769
+a	underline	3779
+a	used for	3793
+a	user setting only	3797
+a	verifies	3803
+a	visual studio code	3821
+a	waits	3823
+a	watches	3833
+a	written as	3847
+a	written by	3851
+a	called	3853
+a	actor count	3863
 v	active	2	No
 v	actual	2	9
 v	actual	3	average
@@ -443,6 +565,30 @@ v	actual	27	unnatural functional decomposition
 v	actual	28	new way of thinking causes it's own problems
 v	actual	29	
 v	actual	30	many different untested results
+v	actual	31	57% fewer on a taxonomy of 155 ideas, 23% fewer on a grid of 100 rows, 45% more on a single row, as out/token-experiment.js measures
+v	actual	32	Ctrl+C copies the selected cells as tab-separated values Excel pastes as cells, and Ctrl+V spreads cells from Excel across a table, adding rows as it needs
+v	actual	33	Python runs in its own process, with 15 s for one formula, 4,096 MB of memory, four BLAS threads and 8 MB for one result
+v	actual	34	Tab, Enter, ranges, fills, F9, sorting, filtering and AutoSum work in tables and in Examples written as lines
+v	actual	35	a ... Map excuses its parent from the completeness checks, and advisory findings never count in V
+v	actual	36	a CSV saved last overwrites cells and deletes the rows it no longer lists with nothing asked; Ctrl+Z or git brings them back
+v	actual	37	a table of 50,000 rows is read in about 1.5 s in the editor, 2.5 s by verify.js, and 8.5 s by check.js with a formula column
+v	actual	38	an edited rule or formula still passes both checks, so git diff is where it shows
+v	actual	39	any Python file of the repository is there by its module name, the sidecar's functions are in every formula's scope, and aot.use reaches a file by its path
+v	actual	40	attributes pass down the kinds, defaults fill silent values, and a rule or a defined column sits on the attribute it governs
+v	actual	41	case is read from Unicode, a script with no capitals by the shape of its lines, and the English spelling checks are one Ctrl+. away from off
+v	actual	42	check.js exits 1 on any problem, so an agent loops on it until the file agrees with itself, its rules, its formulas and the other files
+v	actual	43	findings show after a pause of 300 ms to 2 s, and findings about other lines wait until the cursor leaves what is being edited
+v	actual	44	formulas are off until turned on, never run in an untrusted workspace, and code from outside the editor waits for consent by its hash
+v	actual	45	formulas calculate as a spreadsheet does, and check.js fails a written value its formula disagrees with
+v	actual	46	one CSV per Concept in aot.files at the repository root, written on every save
+v	actual	47	one fact per line or row, so a pull request shows which idea changed, and verify.js --diff names renamed and moved ideas
+v	actual	48	the file saved last overrides the other, and a CSV folds back by Example name
+v	actual	49	the merge driver replays both sides by name and by content, and falls back to git's own merge whenever a check cannot vouch for the result
+v	actual	50	the places credentials are kept are refused, secrets are withheld from the environment, and a result that looks like a credential is not written; the guards stop ordinary code, not code written to escape
+v	actual	51	there is no telemetry; hovering a URL makes one HEAD request, never to an internal address, and aot.urlMetadata turns it off
+v	actual	52	univocity, one name one Example, and contradicted values and kinds across files are errors on every side
+v	actual	53	verify.js answers --ask, --genus, --depends, --find and --near by dividing integers, at no token cost
+v	actual	54	verify.js never starts Python; check.js runs the code in the files and is for trusted branches
 v	after	2	#ERR
 v	after	3	confusing time
 v	after	4	grappling with a subject
@@ -705,6 +851,22 @@ v	case	92	the hover on any computed value
 v	case	93	typing in a cell, a cursor moving inside it
 v	case	94	$1,205
 v	case	95	$1,500
+v	case	96	Set Up Git Merge for .aot Files
+v	case	97	`node verify.js --merge base.aot ours.aot theirs.aot path.aot`
+v	case	98	a check that cannot vouch
+v	case	99	a driver pointing at an older copy
+v	case	100	a move, a reorder, an edited Map
+v	case	101	a row added above every row
+v	case	102	any merge
+v	case	103	both setting one attribute differently
+v	case	104	each side changing another cell of one row
+v	case	105	each side replayed on the ancestor
+v	case	106	one side adding Fish, the other Bird
+v	case	107	one side removing Cat, the other changing it
+v	case	108	one side renaming Dog, the other changing its sound
+v	case	109	one side setting sound, the other colour
+v	case	110	the result
+v	case	111	the result's Gödel numbers
 v	change log entry	2	1.3.0
 v	characters	2	lowercase
 v	chart	2	aot.files/rationale graph.chart.Example.png
@@ -1072,6 +1234,38 @@ v	fixture	68	Unit, Outing and Staffing below
 v	fixture	69	the region column of Ledger
 v	fixture	70	the vat column of Ledger
 v	flag	2	Yes
+v	flag	3	`--ask X Y`
+v	flag	4	`--clashes`
+v	flag	5	`--common X Y`
+v	flag	6	`--depends X`
+v	flag	7	`--diff old new`
+v	flag	8	`--diff-rev REV file`
+v	flag	9	`--fd`
+v	flag	10	`--fd`, `--suggest`
+v	flag	11	`--find "a: v" ["b" …]`
+v	flag	12	`--genus X Y`
+v	flag	13	`--godel X`
+v	flag	14	`--near X [k]`
+v	flag	15	`--number X`
+v	flag	16	`--overrides`
+v	flag	17	`--python <path>`
+v	flag	18	`--suggest`
+v	flag	19	`--workspace [dir] --primes`
+v	flag	20	`--workspace [dir] --reconcile`
+v	flag	21	`--workspace [dir]`
+v	flag	22	`node check.js [file or folder]`
+v	flag	23	`node verify.js file.aot`
+v	flag	24	a chart, a long text, a bare line's tables
+v	flag	25	a file with errors
+v	flag	26	a file with formulas
+v	flag	27	a parked file
+v	flag	28	a subtype another file completes
+v	flag	29	a table of 50,000 rows with a formula column
+v	flag	30	an empty cell before a formula, or one holding only a unit
+v	flag	31	any problem
+v	flag	32	any run
+v	flag	33	no path, no .aot, no Python
+v	flag	34	one file
 v	format	2	plain text
 v	format	3	# Rp
 v	format	4	CHF #
@@ -1234,6 +1428,21 @@ v	parent measurement	2	None
 v	path	2	config/
 v	path	3	src/
 v	path	4	tests/
+v	path	5	.git/config
+v	path	6	.gitattributes
+v	path	7	allowed-python in the extension's storage
+v	path	8	aot.files/.venv
+v	path	9	aot.files/<Concept>.csv
+v	path	10	aot.files/<address>.md
+v	path	11	aot.files/<address>.png
+v	path	12	aot.files/<file>.formulas
+v	path	13	aot.files/<file>.py
+v	path	14	aot.files/<name>
+v	path	15	aot.files/_<Concept>.csv
+v	path	16	aot.files/godel.tsv
+v	path	17	aot.files/pyproject.toml
+v	path	18	aot.files/uv.lock
+v	path	19	workspace state of VS Code
 v	person	2	Aristotle
 v	person	3	Bob
 v	person	4	Charlie
@@ -1334,6 +1543,22 @@ v	speed	4	80
 v	start	2	:
 v	state	2	open
 v	state	3	paid
+v	state	4	a Concept a bare line did not write
+v	state	5	a block of one to three digits repeating at least three times
+v	state	6	a common error
+v	state	7	a computed number
+v	state	8	a computed number shown short
+v	state	9	a computed value hovered
+v	state	10	a failure
+v	state	11	a formula overwriting a number typed by hand
+v	state	12	a formula that calculated
+v	state	13	a formula that did not calculate
+v	state	14	a row of several formulas
+v	state	15	a short form
+v	state	16	a table Python wrote
+v	state	17	a value older than its formula
+v	state	18	any other long number
+v	state	19	one Concept returned from two places
 v	status	2	void
 v	status	3	draft
 v	status	4	sent
@@ -1350,6 +1575,26 @@ v	syntax	4	@Person@alias@Socrates
 v	syntax	5	@Sales Ledger@total@Alpha
 v	syntax	6	@price
 v	syntax	7	@price@Alpha
+v	syntax	8	`- Socrates`
+v	syntax	9	`-----+---`
+v	syntax	10	`... 4 more in bank recon.aot:14`
+v	syntax	11	`... showing region = EU`
+v	syntax	12	`... still to do`
+v	syntax	13	`...` as a header cell
+v	syntax	14	`1. Mix`, `1.1 Trip`
+v	syntax	15	`20 =@price*0.2`
+v	syntax	16	`==load_all()`
+v	syntax	17	`Acme¦100¦20`
+v	syntax	18	`Currency: EUR`
+v	syntax	19	`Human (Natural Person)`
+v	syntax	20	`Human`
+v	syntax	21	`Order¦price¦vat`
+v	syntax	22	`age >=18`
+v	syntax	23	`is alive: No`
+v	syntax	24	`is alive`
+v	syntax	25	`parent (thing)`
+v	syntax	26	`¦`
+v	syntax	27	`↵`
 v	tag	2	green
 v	tag	3	red
 v	tail	2	long
@@ -1381,6 +1626,30 @@ v	target	25	functional rationale don't contradict itself
 v	target	26	functional rationale understanding between reader and writer
 v	target	27	function objectives and types are well remembered elements of thought
 v	target	28	a driver of results that is not noise
+v	target	29	a cell changed in Excel reaches the model
+v	target	30	a contradiction shows on the line that makes it, as it is typed
+v	target	31	a definition, rule or assumption stated once reaches everything under it
+v	target	32	a formula cannot hang the editor or exhaust the machine
+v	target	33	a formula reaches no credential and writes none into a file
+v	target	34	a model written in any language reads as one in English does
+v	target	35	a name means one thing across the whole repository
+v	target	36	a pull request nobody has read is checked without running its code
+v	target	37	a rule or formula an agent changed is seen before it is merged
+v	target	38	a table edits as a spreadsheet edits cells
+v	target	39	a table of any length is checked and calculated
+v	target	40	cells copied between Excel and a table keep their shape
+v	target	41	every Concept with Examples opens in Excel
+v	target	42	every claim an agent makes stands in a file, as a value a check holds
+v	target	43	every derived figure agrees with its definition
+v	target	44	every fact is a line that git can diff and merge
+v	target	45	fewer tokens than prose wherever the knowledge has structure
+v	target	46	is-a, genus, dependency and shared content answered by arithmetic rather than by reading
+v	target	47	no edit is lost without notice
+v	target	48	no formula or Python file runs before its writer allows it
+v	target	49	nothing leaves the machine unasked
+v	target	50	the Python a team already has serves its formulas
+v	target	51	two people editing one Concept merge without a conflict
+v	target	52	what is written verifies even while not everything is written
 v	tax rate	2	0.2
 v	team	2	Back-end
 v	team	3	Content
@@ -1416,6 +1685,13 @@ v	true when	2	an odd number of arguments are true
 v	true when	3	any argument is true
 v	true when	4	every argument is true
 v	true when	5	its argument is false
+v	true when	6	a dashed border marks copied cells
+v	true when	7	a highlighted cell is being edited
+v	true when	8	a range of cells is selected
+v	true when	9	a whole cell is highlighted
+v	true when	10	the cursor is in a column, a header cell or an attribute's declaration
+v	true when	11	the cursor is in a table or on an Example written as lines
+v	true when	12	the cursor is on a table row
 v	try	2	Ctrl+Enter on it
 v	try	3	Ctrl+Enter on orchard rows
 v	try	4	Ctrl+Enter on row P1
@@ -1569,6 +1845,33 @@ v	width	3	3
 v	write off method	2	not applicable
 v	written	2	a = b
 v	written	3	a == b
+v	written	4	`$1,204`, `€5`, `₹5`
+v	written	5	`(1,000)`, `($1,000)`
+v	written	6	`1,204`
+v	written	7	`1.2M`, `450k`, `1.204,50`, `15/01/2026`, `n/a`
+v	written	8	`120 km`, `46 clients`, `3 m²`, `40 km/h`, `$10/kg`
+v	written	9	`120km`
+v	written	10	`20 =@price*0.2` in a cell
+v	written	11	`2026-01`
+v	written	12	`2026-09-22 14:30`
+v	written	13	`2026-09-22`
+v	written	14	`30%`
+v	written	15	`==load_all()`
+v	written	16	`@start + 30 days`
+v	written	17	`Big Order =@price > $1,000`
+v	written	18	`By Region =@Order by @region`
+v	written	19	`Margin =@Revenue-@Cost`
+v	written	20	`Order¦price¦vat =@price*0.2`
+v	written	21	`Sales =by_month(@raw)`
+v	written	22	`Yes`, `No`
+v	written	23	`total: =load()`
+v	written	24	`vat =@price*0.2`
+v	written	25	`↵`
+v	written	26	a Concept formula a header cell cannot hold, as one whose quote would swallow the divider
+v	written	27	a formula of the removed spreadsheet language
+v	written	28	a pipe outside every bracket
+v	written	29	nothing after the colon or in the cell
+v	written	30	one line, one expression
 v	youngest	2	
 v	youngest	3	10
 v	parcels	2	12
@@ -1796,6 +2099,7 @@ v	validated	2	on commit only
 v	worker pool	2	1
 v	worker pool	3	many
 v	worker pool	4	permit count
+v	worker pool	5	one per open document
 v	test	2	2026-11-05 08:57
 v	test	3	<dict 1 key>
 v	test	4	999,999
@@ -1899,3 +2203,1822 @@ v	begin three	2	: after concept
 v	begin two	2	end of line
 v	length mm	2	<Series 0 rows>
 v	length mm	3	1 m
+v	achieves	2	a formula written where its value stands, reaching any value by name
+v	achieves	3	a result written into the file as data, and its state shown beside it
+v	achieves	4	every contradiction in a file found, said where it stands, and how to fix it said first
+v	achieves	5	every derived value calculated from what it reads, as a spreadsheet calculates, and every rule held
+v	achieves	6	every file, spreadsheet and branch of a repository saying the same thing
+v	achieves	7	every idea one click or one hover from what it names
+v	achieves	8	every line read as the one idea it states
+v	achieves	9	tables and Examples edited as a spreadsheet edits its cells
+v	achieves	10	the editor's verdict and queries from a terminal, a hook or CI
+v	achieves	11	the repository's own Python run in a process held to its writer's consent
+v	actor	2	Extension Host
+v	actor	3	Formula Session
+v	actor	4	Model Writer
+v	actor	5	Spreadsheet Program
+v	actor	6	Version Control
+v	actor	7	Web Server
+v	actor	8	Command Line Check Terminal Run
+v	actor	9	Completion Trigger
+v	actor	10	Git Merge
+v	actor	11	Hover
+v	actor	12	Key Press
+v	actor	13	Lightbulb
+v	actor	14	Typing Pause
+v	actor	15	Will Save
+v	acts through	2	the files, node check.js and git
+v	acts through	3	typing, the keys, the mouse, the Command Palette and the lightbulb
+v	address	2	Ctrl+Shift+`
+v	address	3	`@=Sales@Region: =load_all()`
+v	address	4	`@Invoice@tax rate`, `@Sales`
+v	address	5	`@Invoice@vat@INV-1`
+v	address	6	`@Person@age: >=18`
+v	address	7	`aot.files/<file>.formulas`
+v	address	8	a bare line with no Concept beneath it
+v	address	9	a cell holding only a formula
+v	address	10	a file that does not parse
+v	address	11	a parked constraint
+v	address	12	a parked value or attribute
+v	address	13	a store pulled, edited by hand or deleted
+v	address	14	a value the store owns
+v	address	15	after parking
+v	address	16	an address that names nothing now
+v	address	17	before parking
+v	address	18	one segment per Example, outermost first
+v	address	19	putting the formulas back
+v	address	20	the store existing
+v	answers	2	Ctrl+click and F12 on a crosslink or a reference
+v	answers	3	Examples after a pipe or a space
+v	answers	4	F2
+v	answers	5	Format Document
+v	answers	6	Shift+F12
+v	answers	7	URLs, files, Python definitions and the places of a maintained note
+v	answers	8	a Concept's dependencies, direct and transitive, then every chain, each hop with its attribute and line
+v	answers	9	added, removed and changed nodes per attribute, renames and moves recognised
+v	answers	10	both strengths of content clash, the weaker of which the editor never shows
+v	answers	11	every Quick Fix and refactoring
+v	answers	12	every attribute both carry at the same value
+v	answers	13	every hover of a .aot
+v	answers	14	every idea whose content satisfies the terms, by one divisibility test
+v	answers	15	every inferred functional dependency with its confidence, covariations, provisional ones and those implied; nothing else reports them
+v	answers	16	every node overriding an inherited default
+v	answers	17	functions after an equals sign, members after a dot
+v	answers	18	names after an at sign
+v	answers	19	the FCA audit, and the Concepts the Examples confirm
+v	answers	20	the Gödel factorisation with a legend prime by prime, the exact integer and its digit count
+v	answers	21	the Outline, breadcrumbs, sticky scroll and Go to Symbol
+v	answers	22	the characteristic number as a prime product, with its ancestry
+v	answers	23	the colours of a whole document
+v	answers	24	the colours of the lines on screen
+v	answers	25	the dependency chains and the formulas' notes at a line's end
+v	answers	26	the file's errors, then the report
+v	answers	27	the folds of the tree, a table and a group
+v	answers	28	the k nearest ideas by content distance, with the slots that differ
+v	answers	29	the nearest common kind, by gcd
+v	answers	30	the same against the file at a git revision
+v	answers	31	whether X is a Y, by the divisibility of characteristic numbers
+v	arranges	2	`12 of 5,000 rows` in the status bar
+v	arranges	3	`>1000`, `<=5`, `!= Acme`, `contains acme`, `blank`, `not blank`, numbers and dates compared as such
+v	arranges	4	`sorted by region, price` in the status bar
+v	arranges	5	a changed row in view until the next filter, as in Excel
+v	arranges	6	a child sorted above its parent still naming it
+v	arranges	7	as numbers when every filled cell reads as one, currency, `%`, units and commas aside; otherwise as text, `Item 2` before `Item 10`
+v	arranges	8	blank cells last, whichever way
+v	arranges	9	by each column left to right, ties by the next
+v	arranges	10	every group of the table, each within itself
+v	arranges	11	every row again
+v	arranges	12	hidden rows as folds: every formula reads every row, no check is excused, and selections, sums and profiles leave them out
+v	arranges	13	it folded to its line
+v	arranges	14	its group folded, to the next divider or the table's end
+v	arranges	15	one `... showing region = EU, US; price > 1000` line under the table, applied on open and after a pull, followed when edited by hand, every row shown when deleted
+v	arranges	16	the Examples under the Concept by the attribute on the cursor's line
+v	arranges	17	the column's values with how many rows hold each, the cell's ticked; Enter shows only the rows holding what is ticked
+v	arranges	18	the cursor's group of rows by its column, the header safe, by name on the name column
+v	arranges	19	the first `... showing` line and the table above it
+v	arranges	20	the other way, every column of it
+v	arranges	21	the rows passing every column's condition
+v	arranges	22	the whole table folded to its header line
+v	arrives as	2	a DataFrame of its Examples, sub-Examples depth-first and the rows of the kinds beneath, with `parent` and `kind` columns where needed
+v	arrives as	3	a Series; `@Order["price"]` is the column even where the Concept states a value of its own
+v	arrives as	4	a dict of its values
+v	arrives as	5	a sibling Example's value in either order, or a sub-Example's
+v	arrives as	6	another Concept's cell, in any .aot of the workspace; this file's own names win
+v	arrives as	7	another formula's live result, run first when stale
+v	arrives as	8	every digit the formula computed, never the cell's text
+v	arrives as	9	text; one straight after an operand is Python's matrix operator
+v	arrives as	10	the Example named `35`, never a column position
+v	arrives as	11	the local reading first, a Concept when that names nothing or goes further
+v	arrives as	12	the same Example's or row's value, the longest name matching, case aside, an alias too, typed strictly
+v	arrives as	13	the value a Concept, or a kind above it, states on a line of its own
+v	arrives as	14	the value of the nearest kind above that states it, the longest name winning
+v	arrives as	15	the whole column, on a line the Concept owns
+v	arrives as	16	this column's cells from one row to the other
+v	arrives as	17	this row's cells from one column to the other, both ends in, the formula's own cell out
+v	brings	2	a new link, nothing copied
+v	brings	3	a question before replacing, keeping both offered as `name (2).ext`
+v	brings	4	clicks and hovers going through to the copy that travels with the repository
+v	brings	5	the lightbulb Copy into aot.files: the file copied and the value rewritten to `aot.files/<name>`
+v	calculates	2	check.js only
+v	call	2	`@a.to("mi")`
+v	call	3	`@a.unit`
+v	call	4	`@a.value`
+v	call	5	`aot.concept(name)`
+v	call	6	`aot.examples(name)`
+v	call	7	`aot.frame(name)`
+v	call	8	`aot.grid(header, rows)`
+v	call	9	`aot.image(value)`
+v	call	10	`aot.quantity(5, "km")`
+v	call	11	`aot.text(value)`
+v	call	12	`aot.tree`, `aot.file`, `aot.root`, `aot.files`
+v	call	13	`aot.use("tools/my helpers.py")`
+v	called by	2	Ctrl+C in a table or in Examples written as lines
+v	called by	3	Ctrl+V in a table
+v	called by	4	Ctrl+X in a table or in Examples written as lines
+v	called by	5	Down in a table
+v	called by	6	Home on a highlighted cell
+v	called by	7	Left on a highlighted cell
+v	called by	8	Right on a highlighted cell
+v	called by	9	Shift+Down on a highlighted cell
+v	called by	10	Shift+Left on a highlighted cell
+v	called by	11	Shift+Right on a highlighted cell
+v	called by	12	Shift+Up on a highlighted cell
+v	called by	13	Up in a table
+v	called by	14	a click on the cell address in the status bar
+v	called by	15	the Quick Fix on a spelling hint or a plural warning
+v	called by	16	the Quick Fix on identical Examples
+v	called by	17	the lightbulb on a call the sidecar lacks
+v	called by	18	the lightbulb on a formula
+v	called by	19	the lightbulb on tab-separated lines
+v	called by	20	the rename notice and the declaration's lightbulb
+v	catches	2	`name:` with nothing after the colon, on a line, a Concept's default or a header's
+v	catches	3	a `...` Map with any child that is not a Map
+v	catches	4	a capitalised column
+v	catches	5	a dash with no space after it
+v	catches	6	a default on the Concept's line and another in its table's header
+v	catches	7	a definition that does not read as Python, a derived default, an empty formula on a Concept or attribute, a lone equals sign, or a bound with no attribute
+v	catches	8	a factor, offset or exponent that is no plain number, a factor or exponent of 0, a format with no `#`, a mark of more than one word, no one word to answer to, or two units answering to one word
+v	catches	9	a line more than one level deeper than the line above
+v	catches	10	a row whose first cell is empty
+v	catches	11	a row with more cells than the header names
+v	catches	12	a tab in the indentation, a name or a value, a table's cells included, with a lightbulb replacing it with a space; a tab inside a formula is the formula's own
+v	catches	13	a table's first header cell empty or lowercase
+v	catches	14	a top-level line repeating the file's name
+v	catches	15	leading spaces not divisible by four
+v	catches	16	one attribute set to two different numbers on one node; several texts stay allowed
+v	catches	17	the word `and` in a Concept's name, two kinds under one name
+v	category	2	Python computing the value in front of it
+v	category	3	Python every value of the attribute is held to
+v	category	4	Python writing several Concepts; no idea of the model
+v	category	5	a group of rows, as a blank line groups lines
+v	category	6	a line break inside one cell
+v	category	7	a pipe inside a cell, as the CSV mirror bends one
+v	category	8	a second name for the same idea; on an attribute, the Concept that types it
+v	category	9	an Example, then its value for each column
+v	category	10	how many of a Concept's Examples other files list, and where
+v	category	11	individual accident: an attribute and the value it takes, on one line
+v	category	12	individual substance: a concrete individual, a dash and a space
+v	category	13	presentation, read off the name everywhere
+v	category	14	the Concept, then its attributes as columns
+v	category	15	the row each row sits under: a tree in a flat grid
+v	category	16	the rows a table shows; a view, and no Map
+v	category	17	the value an attribute typed by the Concept reads where nothing values it; no Example
+v	category	18	universal accident: a property its parent has, a lowercase line
+v	category	19	universal substance: a kind of thing, a capitalised line
+v	category	20	what each row leaves out, as a Map under it would say
+v	category	21	what is left out, still to do or uncertain; it excuses its parent from the completeness checks
+v	check reports	2	Python started as the editor starts it: no other program, credentials refused, secrets withheld
+v	check reports	3	a note, not a failure
+v	check reports	4	calculated anyway, so every error shows
+v	check reports	5	calculated in about 8.5 seconds
+v	check reports	6	checked for running alone
+v	check reports	7	every file, agreement, formula and rule, the current folder by default
+v	check reports	8	excused, as in the editor
+v	check reports	9	exit 1 on a violation, a contradiction, a value naming a row its own file's list lacks, a formula or rule that fails, a broken rule, or a value differing from its formula to 15 significant digits
+v	check reports	10	exit 2, since it could not look
+v	check reports	11	files and V, contradictions and values naming no row; formulas calculated, failed, differing and not written; rules checked, broken and unchecked; the count of problems
+v	check reports	12	its parked bounds checked
+v	check reports	13	no file changed
+v	check reports	14	running it is the consent to run the files' code, so never on a branch you have not read
+v	check reports	15	that file, reading the rest of its repository, since a formula may reach any of it
+v	check reports	16	that interpreter, else `python` on PATH, never one in the repository
+v	cited	2	a cited file whose name aot.files holds
+v	cited	3	a file there that differs
+v	cited	4	a file there with the same bytes
+v	cited	5	a path value pointing outside aot.files
+v	command count	2	78
+v	command count	3	99
+v	command id	2	aot.acceptDistinct
+v	command id	3	aot.addExample
+v	command id	4	aot.copyFileIntoRepo
+v	command id	5	aot.copyFormulaToSiblings
+v	command id	6	aot.hoistValue
+v	command id	7	aot.importCsvFiles
+v	command id	8	aot.insertDate
+v	command id	9	aot.insertTime
+v	command id	10	aot.recomputeFormulas
+v	command id	11	aot.reconcileAcrossFiles
+v	command id	12	aot.renameConcept
+v	command id	13	aot.runPythonFresh
+v	command id	14	aot.setUpGitMerge
+v	command id	15	aot.setUpPython
+v	command id	16	aot.setValueEverywhere
+v	command id	17	aot.showHeldFindings
+v	command id	18	aot.showPythonEnvironment
+v	command id	19	aot.stopCalculating
+v	command id	20	aot.table.autoSum
+v	command id	21	aot.table.clearFilter
+v	command id	22	aot.table.clearRange
+v	command id	23	aot.table.copyCellDown
+v	command id	24	aot.table.copyCellLeft
+v	command id	25	aot.table.copyCellRight
+v	command id	26	aot.table.copyCellUp
+v	command id	27	aot.table.copyColumnLeft
+v	command id	28	aot.table.copyColumnRight
+v	command id	29	aot.table.copyFormulaAcross
+v	command id	30	aot.table.copyFormulaDown
+v	command id	31	aot.table.copyFormulaFromAbove
+v	command id	32	aot.table.copyRowDown
+v	command id	33	aot.table.copyRowUp
+v	command id	34	aot.table.copyValueFromAbove
+v	command id	35	aot.table.defineColumn
+v	command id	36	aot.table.deleteCells
+v	command id	37	aot.table.deleteColumn
+v	command id	38	aot.table.deleteRow
+v	command id	39	aot.table.demoteRow
+v	command id	40	aot.table.editCell
+v	command id	41	aot.table.escape
+v	command id	42	aot.table.fillDown
+v	command id	43	aot.table.fillRange
+v	command id	44	aot.table.fillRight
+v	command id	45	aot.table.filter
+v	command id	46	aot.table.firstCell
+v	command id	47	aot.table.fromSelection
+v	command id	48	aot.table.insertCells
+v	command id	49	aot.table.insertColumn
+v	command id	50	aot.table.insertRow
+v	command id	51	aot.table.jumpDown
+v	command id	52	aot.table.jumpLeft
+v	command id	53	aot.table.jumpRight
+v	command id	54	aot.table.jumpUp
+v	command id	55	aot.table.lastCell
+v	command id	56	aot.table.moveCellDown
+v	command id	57	aot.table.moveCellLeft
+v	command id	58	aot.table.moveCellRight
+v	command id	59	aot.table.moveCellUp
+v	command id	60	aot.table.moveColumnLeft
+v	command id	61	aot.table.moveColumnRight
+v	command id	62	aot.table.moveRowDown
+v	command id	63	aot.table.moveRowUp
+v	command id	64	aot.table.nextCell
+v	command id	65	aot.table.nextRow
+v	command id	66	aot.table.prevCell
+v	command id	67	aot.table.promoteRow
+v	command id	68	aot.table.selectTable
+v	command id	69	aot.table.selectToEdgeDown
+v	command id	70	aot.table.selectToEdgeLeft
+v	command id	71	aot.table.selectToEdgeRight
+v	command id	72	aot.table.selectToEdgeUp
+v	command id	73	aot.table.selectToFirstCell
+v	command id	74	aot.table.selectToLastCell
+v	command id	75	aot.table.sortRows
+v	command id	76	aot.table.summarise
+v	command id	77	aot.toggleFormulaPark
+v	command id	78	aot.toggleSpelling
+v	command id	79	aot.toggleTableForm
+v	command id	80	aot.acceptWord
+v	command id	81	aot.applyTypedRename
+v	command id	82	aot.createPythonFunction
+v	command id	83	aot.markOpen
+v	command id	84	aot.movePythonToSidecar
+v	command id	85	aot.table.cellDown
+v	command id	86	aot.table.cellLeft
+v	command id	87	aot.table.cellRight
+v	command id	88	aot.table.cellUp
+v	command id	89	aot.table.copyRange
+v	command id	90	aot.table.cutRange
+v	command id	91	aot.table.extendDown
+v	command id	92	aot.table.extendLeft
+v	command id	93	aot.table.extendRight
+v	command id	94	aot.table.extendUp
+v	command id	95	aot.table.fromLines
+v	command id	96	aot.table.goToLine
+v	command id	97	aot.table.paste
+v	command id	98	aot.table.rowStart
+v	computes	2	a divider of the header, so it is wrapped in brackets
+v	computes	3	every cell of the column, each holding its value alone
+v	computes	4	every cell of the row, a row's name standing for its cell in the same column
+v	computes	5	every value of the attribute without a formula of its own
+v	computes	6	its own line kept, with the table beneath it
+v	computes	7	one row per value in the order first seen, each header formula worked out over a group's rows
+v	computes	8	several Concepts at once, from a dict or a list of grids, each as its Concept's table
+v	computes	9	statements, loops and definitions live in a Python file
+v	computes	10	text until it runs, when Python says on its line what it makes of it
+v	computes	11	the Concept's table from a DataFrame, a list of dicts or `aot.grid(header, rows)`, its line becoming the header, the name column as wide as the formula until it is parked
+v	computes	12	the cell's value; several in a row stand side by side, and a pipe inside brackets or strings is Python's
+v	computes	13	the value in front of it
+v	computes	14	those rows of the Concept, read where they stand, `1 of 2 rows` on its line, no lone subtype
+v	controls	2	`auto` syncs on every save, every CSV edit and at start; `manual` only on Sync CSVs Now
+v	controls	3	`automatic` as a spreadsheet does, or `manual` on F9 and Ctrl+Alt+F9 alone
+v	controls	4	calculate the formulas a file carries
+v	controls	5	fetch a hovered URL's status, type and date with one cached HEAD request
+v	controls	6	hint a value naming no Example of the Concept that types its attribute
+v	controls	7	hint words no English dialect knows, and warn when a Concept's name looks plural
+v	controls	8	how long an idle session is kept once its file is off screen
+v	controls	9	how long one formula may run before its session stops
+v	controls	10	keep a Concept written in several files in step on save; off, the drift is a warning
+v	controls	11	keep a table aligned while you type, in the same undo step
+v	controls	12	keep the Gödel numbers stable in aot.files/godel.tsv
+v	controls	13	let Python open connections beyond this machine
+v	controls	14	let Python start other programs
+v	controls	15	longer text, or text with a line break, goes to a file in aot.files
+v	controls	16	mirror every Concept with Examples to its CSV in aot.files, the file saved last overriding the other
+v	controls	17	pairs declared different, written `client¦customer`, fed by the Quick Fix
+v	controls	18	refuse Python the places credentials are kept, and withhold the editor's secrets
+v	controls	19	show a computed number's first useful digits
+v	controls	20	the interpreter as an absolute path
+v	controls	21	the largest result one formula may send back
+v	controls	22	the memory Python may take, enforced by the operating system; 0 for no limit
+v	controls	23	tint every value and attribute whose formula or constraint is parked
+v	controls	24	uv as an absolute path, for the setup
+v	controls	25	warn when two Concepts look like two names for one idea, repo-wide
+v	controls	26	which Python runs: `auto`, `uv` or `python`
+v	controls	27	write the dependency chains in small print at the end of a crosslinked line
+v	controls	28	your own vocabulary, case aside, fed by the Quick Fix
+v	counts in v	2	no
+v	counts in v	3	yes
+v	counts toward v	2	its errors
+v	counts toward v	3	never
+v	decides	2	what no tool settles alone, one attribute with two values, one Concept under two kinds, a rename, and running code from outside
+v	declared as	2	`>=(1, 9)`
+v	declared as	3	`Order¦qty >=1`
+v	declared as	4	`age >=18 <=65`
+v	declared as	5	`age >=18`
+v	declared as	6	`age: 15` under `age >=18`
+v	declared as	7	`age: 25 >=18`
+v	declared as	8	`cap <=@price*1.5`, `start <=date(2026, 12, 31)`
+v	declared as	9	`distance (km) <=500`
+v	declared as	10	`speed > none noted`
+v	declared as	11	`status =("draft", "sent", "paid")`
+v	declared as	12	`vat =@price*0.2`
+v	declared as	13	a bound that cannot compute
+v	declared as	14	a rule in one file
+v	declared as	15	an empty value
+v	declared as	16	every bound of a file
+v	declares	2	Programming Languages, Linters and Data Science
+v	declares	3	VS Code 1.84 or later
+v	declares	4	`aot`, the aliases alphabet of thought and aot, the extension .aot
+v	declares	5	aotAttribute, aotExample, aotValue, aotPython and aotAlias, each with a scope to fall back on
+v	declares	6	limited support: formulas never run there, and the Python settings are restricted
+v	declares	7	source.aot, from syntaxes/aot.tmLanguage.json
+v	declares	8	src/extension.js, CommonJS with no bundler
+v	declares	9	tab size 4, spaces, no indentation detection, and suggestions in strings for a .aot
+v	declares	10	the comment mark `...`, brackets, and the pairs that close and surround
+v	declares	11	the display name alphabet of thought, the icon alpha.png, and keywords such as ontology, knowledge graph and ai agents
+v	declares	12	the flip on the right-click menu
+v	declares	13	workspaceContains for any .aot
+v	default	2	120
+v	default	3	15000
+v	default	4	300000
+v	default	5	4096
+v	default	6	8000000
+v	default	7	an empty list
+v	default	8	auto
+v	default	9	automatic
+v	default	10	empty
+v	default	11	false
+v	default	12	true
+v	defines	2	`%`, a currency sign, and seconds to weeks moving a date, needing no Concept
+v	defines	3	`format`, `factor`, `offset` and `exponent` reserved on every Concept
+v	defines	4	a format's mark naming the unit too: `120 m` is a Length and `CHF 5` is Money
+v	defines	5	a sub-Concept's exponent from its parent, so a linear unit goes beside a log one, never under it
+v	defines	6	a unit: any Concept stating a `format` with `#`, a `factor`, an `offset` or an `exponent`, or with a sub-Concept directly under it stating one
+v	defines	7	how a value in the unit is written, `#` standing for the number: `# m`, `CHF #`, `R#`, `CHF #.00`; a unit worth its parent takes the parent's format
+v	defines	8	no unit built in: a word no Concept writes is a unit of its own, adding to itself and converting to nothing
+v	defines	9	the Concept's name or one-word alias, singular or plural, case aside, after a number
+v	defines	10	the topmost unit of a chain, at factor 1, offset 0 and no exponent; every unit under it says how it differs
+v	defines	11	units written in any file of the repository, read by the editor, verify.js, check.js and the runtime
+v	defines	12	with an exponent, a natural-log scale: the first as the factor times e to the exponent times the value, plus the offset
+v	defines	13	with no exponent, the first as the value times the factor plus the offset
+v	difference	2	Reconcile Concepts Across Files
+v	difference	3	a Concept written as a table
+v	difference	4	a Map you wrote
+v	difference	5	a lone subtype another file's copy completes
+v	difference	6	a peer declaring an attribute or value this file lacks
+v	difference	7	a value naming no Example of a list in another file
+v	difference	8	an Example given an attribute elsewhere
+v	difference	9	any save
+v	difference	10	aot.autoReconcile off
+v	difference	11	different Examples in each file
+v	difference	12	each file saved in turn
+v	difference	13	no other file listing the Concept
+v	difference	14	one Concept in several files
+v	difference	15	one Concept under two kinds
+v	difference	16	one attribute with two values
+v	difference	17	one side saying nothing of an attribute
+v	difference	18	the maintained note
+v	drawn as	2	a note that a formula is out of date while formulas are off or manual
+v	drawn as	3	a red squiggle in the Problems panel
+v	drawn as	4	a yellow squiggle in the Problems panel
+v	drawn as	5	faint dots on its span and on hover, never in the Problems panel
+v	draws	2	CSV, TSV or space-aligned lines as an aligned table, the first cell kept and the rest lowercased into columns
+v	draws	3	a Map under the Example, and back
+v	draws	4	a blank line between the two, so they never merge
+v	draws	5	a column for every Example, the flip saying so
+v	draws	6	a divider above its row, and back
+v	draws	7	a header and an empty row, the Concept's name filled in under its line, inherited attributes as columns; one Ctrl+Z
+v	draws	8	a row ending at its last written cell; an empty name cell keeps its spaces so the columns line up
+v	draws	9	a row naming its parent in a `parent (thing)` column added second, and back as a line under its parent
+v	draws	10	a table of lines pasted outside one
+v	draws	11	an attribute line declaring the column
+v	draws	12	an error on the exact line, and nothing changed
+v	draws	13	drawn to its columns' widths with `+` where a pipe stands; the older form rewritten
+v	draws	14	dropped by every redraw
+v	draws	15	each value padded on its right and nowhere else
+v	draws	16	every Example, value and formula as typed, an alias and constraints riding on the header; it computes nothing
+v	draws	17	every table aligned, each column padded to its widest cell with no gutter spaces, and `N. ` numbering renewed; it computes nothing
+v	draws	18	its header alone, and back
+v	draws	19	its rows closed with a pipe, which reads back as the empty last cell it looks like
+v	draws	20	its values under a dash waiting for one
+v	draws	21	never broken to fit: a column is as wide as its widest cell
+v	draws	22	no flip on the lightbulb, which it would light on every line
+v	draws	23	one level under the table, coming back first
+v	draws	24	only the lines that change, so Tab in an aligned table edits nothing
+v	draws	25	the Concept at the cursor written as free text, and back as a table, the cursor staying on the same idea
+v	draws	26	the default in the header, as `Invoice: EUR¦…`
+v	draws	27	the row drawn again with each character in the same undo step; over 2,000 rows the typed row alone, widened when the cell is left; aot.alignWhileTyping
+v	edits	2	Entire row inserting or deleting an Example, Entire column an attribute
+v	edits	3	VS Code's own key, since allowed values are no Example
+v	edits	4	a Map under its parent once the cursor leaves, kept until deleted, so the lone-subtype warning never shows while you write
+v	edits	5	a new line in column order under the name
+v	edits	6	all its Concept's Examples numbered in order on save and Format Document, references following
+v	edits	7	an Example and its lines
+v	edits	8	an Example and its sub-Examples
+v	edits	9	an Example over its neighbour, sub-Examples along, a blank line between them staying between them
+v	edits	10	an empty dashed line below
+v	edits	11	an empty declaration line
+v	edits	12	closed as typed; an apostrophe is a letter of a name and never paired
+v	edits	13	each Example a row, each attribute a column, each value line a cell, for every key but Tab and Enter
+v	edits	14	every Concept in its scope numbered `1.`, `1.1`, `1.1.1` in document order, kept true to position
+v	edits	15	its line removed, since an empty cell asserts nothing
+v	edits	16	only the lines it is about: nothing reordered, re-indented, declared or re-spelled
+v	edits	17	tab size 4, spaces, no indentation detection, suggestions in strings
+v	edits	18	the attribute duplicated
+v	edits	19	the attribute everywhere, its declaration included
+v	edits	20	the attribute's lines with its neighbour's in every Example stating both
+v	edits	21	the column it heads
+v	edits	22	the formula of an Example's value to the same attribute of every sibling Example, also from the lightbulb, each arriving without a value
+v	edits	23	the line in or out four spaces wherever the cursor stands, several lines alike
+v	edits	24	the line taken out of the model as a Map, and back
+v	edits	25	the selection surrounded, by an apostrophe too
+v	edits	26	the time now
+v	edits	27	the whole scope's numbering off on the next save
+v	edits	28	today's date, `YYYY-MM-DD`, anywhere in a .aot
+v	extension id	2	Jakus.alphabet-of-thought
+v	feature count	2	713
+v	finds	2	a Concept listing no Examples holding no value to a list, a number never missing a list of names, and a truth value nominating nothing
+v	finds	3	a parent's Examples matching none of its sub-Concepts by attributes
+v	finds	4	a value every child overrides, which the lightbulb reduces to the bare attribute
+v	finds	5	a value naming no Example of the Concept that types its attribute, with Add as an Example on the lightbulb, which lists it where the Concept is written
+v	finds	6	an Example carrying every attribute another Concept's Examples share, filed elsewhere; both sides must assert something explicitly
+v	finds	7	every child setting one attribute to one value, which the lightbulb moves up to the parent
+v	finds	8	sibling Examples stating the same three or more values, one of them uncommon; blanks, inherited values, formula results and the parent and note columns never count, and a Map excuses them, which the lightbulb writes, in a table as a cell of a note column it adds if missing
+v	finds	9	the row checks on a file of any length, each row hashed once
+v	finds	10	two sibling sub-Concepts whose Examples carry identical attributes
+v	finds	11	two unrelated Concepts with equal Gödel numbers, or two Examples sharing their name as well
+v	flags	2	Ctrl+. anywhere in a .aot offering to turn the spelling checks off, or on again, for writing in another language
+v	flags	3	a Concept whose last word is plural, irregular plurals included; off with the spelling checks
+v	flags	4	a sub-Example named like an Example it sits under
+v	flags	5	a word in aot.acceptedWords passing, case aside, and a lowercase word passing when its capitalised form is known
+v	flags	6	a word over four letters neither British nor American English knows, with up to three suggestions
+v	flags	7	an alias two Concepts share, an alias repeating its own Concept's name, or an alias that is another Concept's name
+v	flags	8	each suggestion a Replace with Quick Fix, a lone one preferred so Ctrl+. then Enter applies it, and Accept adding the word to aot.acceptedWords
+v	flags	9	one Concept name defined twice, case and numbering aside, squiggled at every definition
+v	flags	10	one name written twice under a Concept, or under a Concept and one above it; Examples under an attribute are its vocabulary
+v	flags	11	two Concepts in different files with identical attributes and values under unrelated names
+v	flags	12	two Concepts whose names match word for word through the synonym groups, or by a stem of six letters, repo-wide and on both sides, with Rename one to the other and Keep apart on the lightbulb; an alias between them settles it
+v	flags	13	two attributes or values of one parent with the same name and value
+v	formula	2	`$10/kg * 3 kg`
+v	formula	3	`$100 + 5`, `5 km > 3`
+v	formula	4	`$100,000 * (1 - 30%)`
+v	formula	5	`$100,000 - 30%`
+v	formula	6	`$5 + €5`, `3 kg + 2 km`
+v	formula	7	`.sum()`, `.mean()`, `.median()`, `.min()`, `.max()`, `.std()`, `.cumsum()`, sorting, filtering, `merge`, `groupby(...).sum()`
+v	formula	8	`10 km / 1000 m`
+v	formula	9	`120 km / 2 h`
+v	formula	10	`150 mi` under `twice (km)`
+v	formula	11	`3 Np + 2 Np`
+v	formula	12	`3 dB / 2 km`
+v	formula	13	`5 km + 500 m`
+v	formula	14	`5 km / rate`
+v	formula	15	`5 m * 3 m`
+v	formula	16	`@price + $5,000`, `@distance + 5 km`, `@price*30%`
+v	formula	17	`float(@a)`, `math.sqrt(@a)`
+v	formula	18	`groupby(...).std()`
+v	formula	19	`length mm: 1 m =@length`
+v	formula	20	`m²`, `m^2`, `kg·m`, `km/h`
+v	formula	21	`price (CHF): =@cost`
+v	formula	22	zero converted to a log scale
+v	formula returns	2	`None`, NaN
+v	formula returns	3	`True`, `False`
+v	formula returns	4	a DataFrame on an attribute
+v	formula returns	5	a date, a datetime
+v	formula returns	6	a dict or a list of grids from a bare line
+v	formula returns	7	a frame, records or a grid on a Concept
+v	formula returns	8	a matplotlib Figure or Axes, a PIL image, image bytes
+v	formula returns	9	a number
+v	formula returns	10	a number typed by hand
+v	formula returns	11	a private key, or an AWS, GitHub, Slack, Anthropic, OpenAI-style or Google key
+v	formula returns	12	a result over aot.python.maxResultBytes
+v	formula returns	13	a result written as a file
+v	formula returns	14	a table written again
+v	formula returns	15	an equals sign that would open a formula, an operator in a column or row name
+v	formula returns	16	anything else
+v	formula returns	17	text
+v	formula returns	18	text in a table a formula wrote
+v	formula returns	19	text over aot.python.maxInlineText, or with a line break
+v	gives	2	5 km divided by a rate; `7 % 3` stays the remainder
+v	gives	3	`$30`
+v	gives	4	`$70,000`
+v	gives	5	`1,000 mm`: a line's result in the unit its attribute names, else in the unit its value is written in
+v	gives	6	`1.5 dB/km` as written, converting to nothing
+v	gives	7	`10`, a plain number
+v	gives	8	`15 m²`
+v	gives	9	`5 Np`; `3 Np + 5 W` is an error saying to convert one first, and comparisons convert by themselves
+v	gives	10	`5.5 km` once a Concept says a kilometre is 1,000 metres, and an error before
+v	gives	11	`60 km/h`
+v	gives	12	`CHF 1,200` on a line, by the unit's format; a cell holds the number alone so a spreadsheet can sum it
+v	gives	13	a quantity written in a formula or a rule as anywhere else
+v	gives	14	an error
+v	gives	15	an error asking for `.value`
+v	gives	16	an error rather than a number
+v	gives	17	an error saying to write the unit; only `0` needs none
+v	gives	18	an error: they don't convert
+v	gives	19	kept in miles; a plain number takes the cell's unit, and a result of the wrong kind is an error
+v	gives	20	powers, products and quotients of units, read as written
+v	gives	21	the same error, since 0.3 is no amount of money
+v	gives	22	the unit kept
+v	glob	2	`**/*.aot`
+v	glob	3	`**/*.py`
+v	glob	4	`**/aot.files/*.csv`
+v	glob	5	`**/aot.files/*.formulas`
+v	glob	6	aot.files above the open folder
+v	glob	7	the editor's own delete and rename
+v	held to	2	the rules of the file it edits, and the diff a person reads
+v	holds	2	`*.aot merge=aot` and `aot.files/godel.tsv merge=union`, committed
+v	holds	3	a CSV no file speaks for any more, offered as completions and never folded back
+v	holds	4	a chart or an image
+v	holds	5	a file a value cites, travelling with the repository
+v	holds	6	a plain name, since the right side does not read as Python; `age >= 18 years` is a bound
+v	holds	7	a plain number in the column's unit; anywhere else the unit is written, as in `distance <=500 km`
+v	holds	8	a text over aot.python.maxInlineText characters, or holding a line break
+v	holds	9	a value meeting any member
+v	holds	10	a warning on the value under the source `formula`, standing until edited or calculated again; never in V
+v	holds	11	anything Python can say, its references resolved per value, dates compared as dates
+v	holds	12	checked in one round trip when the file calculates, only where a value or an input changed, never on a keystroke
+v	holds	13	every cell of the column
+v	holds	14	every value the attribute takes: its Concept's Examples, its table's cells and the whole subtree; a nearer declaration shadows
+v	holds	15	held to nothing
+v	holds	16	membership: a tuple, list or set fills nothing in
+v	holds	17	one Concept's Examples, the union across files
+v	holds	18	one error, on the clause that wrote it
+v	holds	19	the attribute both ways
+v	holds	20	the exact packages to install
+v	holds	21	the formulas and Python files allowed to run, by hash
+v	holds	22	the functions every formula of the file can call
+v	holds	23	the installed packages on Windows; .venv-linux and .venv-darwin on the others
+v	holds	24	the libraries asked for
+v	holds	25	the merge driver's command, never committed
+v	holds	26	the one value it computes, written into every value without a formula of its own; a differing own formula is a warning
+v	holds	27	the parked formulas and constraints by address, with the versions that computed them
+v	holds	28	the prime of every attribute and the code of every value
+v	holds	29	the rows of that file alone; its text is never compared across files
+v	holds	30	the value `25 >=18`: values never carry bounds
+v	holds	31	the version allowed, for Show Changes to compare
+v	holds	32	when each formula last calculated, in how long, with which versions
+v	hovered	2	`N more` of a maintained note
+v	hovered	3	a Concept or anything linking to it
+v	hovered	4	a Concept's or an Example's name
+v	hovered	5	a Concept, a crosslink to one, or a header of typed columns
+v	hovered	6	a URL
+v	hovered	7	a cell's value
+v	hovered	8	a computed value
+v	hovered	9	a file name in a maintained note
+v	hovered	10	a function a formula calls
+v	hovered	11	a linked Example or its own line
+v	hovered	12	a parked value or attribute
+v	hovered	13	a table Python wrote
+v	hovered	14	an `@` reference
+v	hovered	15	an alias naming a unit
+v	hovered	16	an image as a URL, a file value, a cell or an Example
+v	hovered	17	any hover
+v	hovered	18	anywhere else on a maintained note
+v	implements	2	Concepts across files: the save-time reconcile, maintained notes, error rules 22 and 23
+v	implements	3	Gödel numbers: the clash, warnings 15 to 17, the registry, a node's content for the hover, the queries and the rename-aware diff
+v	implements	4	URL and file-path spans, HEAD metadata, images, and the guard against internal addresses
+v	implements	5	a file at a git revision, and git's own line merge
+v	implements	6	a table's filter conditions and the saved filter line
+v	implements	7	cell spans, Ready and Edit, ranges, the selection's statistics and a column's profile
+v	implements	8	commands, keys, settings, the menu, colours, activation and the untrusted-workspace limits
+v	implements	9	crosslink resolution, typing by Concept, defaults, units from the tree, and values against their Concept
+v	implements	10	dependency inference, the declared dependency graph and its chains, error rule 21 and warning 11
+v	implements	11	drawing the typed row again, so a table stays aligned
+v	implements	12	findings that wait while you write, and the family whose leaving ends the wait
+v	implements	13	formula hosts and references, their order, the session protocol, what a result may write, and finding Python on PATH
+v	implements	14	line-form formulas, constraints, the reference registry, Example edits, the flip, numbering and the mirror's union grids
+v	implements	15	parking formulas and constraints: the addresses, the round trip and the store
+v	implements	16	reading the notation, the characteristic numbers, and the syntactic and arithmetic checks
+v	implements	17	spelling hints in British and American English
+v	implements	18	the CSV mirror's last-save rule and a Concept's union across files
+v	implements	19	the Python process: typed values, units, totals, libraries, the repository's modules and the guards
+v	implements	20	the Tidy Data checks, error rules 28 to 30
+v	implements	21	the calculating check
+v	implements	22	the comment mark, brackets, and the pairs that close and surround
+v	implements	23	the editor: every provider, command, key, notice and status bar item, the calculation's editor half, the CSV mirror's file work and the watchers
+v	implements	24	the formal concept analysis audit, error rules 17 to 19, and verify.js --suggest
+v	implements	25	the grammar's colours
+v	implements	26	the primes: one cached sieve sized by the Rosser–Schoenfeld bound
+v	implements	27	the semantic three-way merge, its replay guard and its arithmetic check
+v	implements	28	the structural check and its queries, and the git merge driver
+v	implements	29	the subsumption reasoner, error rules 13 to 16
+v	implements	30	the table grammar, the table editor's operations, a cell's value and formula apart, the short form of a number, and the mirror's grids
+v	implements	31	the table keys over Examples written as lines
+v	implements	32	the units a repository writes as Concepts
+v	implements	33	the uv environment: the project, the lock's review, the environment's place and uv as a child process
+v	implements	34	the verdict gates verify.js and check.js share, the units of a repository and its root
+v	implements	35	two names for one idea: the synonym groups, the stem rule and the dismissal key
+v	implements	36	when a file calculates: typing that waits, one pass at a time, and the smallest edits that land a result
+v	implements	37	whether text reads as a Python expression, without running it
+v	indexes	2	each parsed once, so links and checks reach across files; `node_modules`, `.git` and `aot.files` skipped
+v	indexes	3	found wherever it is
+v	indexes	4	inside a folder only by its resolved relative path, so a sibling sharing a prefix is never inside
+v	indexes	5	its Concepts dropped, by the watcher, the editor's own delete and rename, or the sweep when the window comes back
+v	indexes	6	one file under one key where the file system ignores case, as on Windows and macOS
+v	indexes	7	read again, its peers checked again and its CSVs written
+v	indexes	8	the extension started
+v	indexes	9	the nearest `.git` above it, so a subfolder, several workspace folders and a lone file share one aot.files; a submodule keeps its own, and outside a repository the workspace root
+v	indexes	10	watchers of its own, once, so no event is heard twice
+v	keeps	2	anything that throws, once, and anything slower than half a second, the last 200 lines kept
+v	keeps	3	what uv and the Python sessions print, shown from a failure's Show Output
+v	key	2	Alt+=
+v	key	3	Alt+= in line form
+v	key	4	Alt+Down
+v	key	5	Alt+Left
+v	key	6	Alt+Left, Alt+Right
+v	key	7	Alt+Right
+v	key	8	Alt+Shift+Down
+v	key	9	Alt+Shift+Left
+v	key	10	Alt+Shift+Right
+v	key	11	Alt+Shift+Up
+v	key	12	Alt+Up
+v	key	13	Alt+Up, Alt+Down
+v	key	14	Copy Formula Across the Row
+v	key	15	Copy Formula Down the Column
+v	key	16	Copy Formula to Sibling Examples
+v	key	17	Create Table from Selected Lines
+v	key	18	Ctrl+'
+v	key	19	Ctrl++, Ctrl+-
+v	key	20	Ctrl+-, Ctrl+Numpad Minus
+v	key	21	Ctrl+.
+v	key	22	Ctrl+/
+v	key	23	Ctrl+;
+v	key	24	Ctrl+A
+v	key	25	Ctrl+A then Tab or Shift+Tab
+v	key	26	Ctrl+Alt+Down
+v	key	27	Ctrl+Alt+F9
+v	key	28	Ctrl+Alt+Left
+v	key	29	Ctrl+Alt+Left, Ctrl+Alt+Right
+v	key	30	Ctrl+Alt+Right
+v	key	31	Ctrl+Alt+S
+v	key	32	Ctrl+Alt+S again
+v	key	33	Ctrl+Alt+S in line form
+v	key	34	Ctrl+Alt+S on the header
+v	key	35	Ctrl+Alt+S with columns selected
+v	key	36	Ctrl+Alt+Shift+Down
+v	key	37	Ctrl+Alt+Shift+Left
+v	key	38	Ctrl+Alt+Shift+Right
+v	key	39	Ctrl+Alt+Shift+Up
+v	key	40	Ctrl+Alt+Shift+arrow
+v	key	41	Ctrl+Alt+T, Ctrl+K T
+v	key	42	Ctrl+Alt+T, Ctrl+K T, the right-click menu
+v	key	43	Ctrl+Alt+Up
+v	key	44	Ctrl+Alt+Up, Ctrl+Alt+Down
+v	key	45	Ctrl+C
+v	key	46	Ctrl+D
+v	key	47	Ctrl+Down
+v	key	48	Ctrl+End
+v	key	49	Ctrl+Enter
+v	key	50	Ctrl+Home
+v	key	51	Ctrl+Home, Ctrl+End
+v	key	52	Ctrl+K Y
+v	key	53	Ctrl+Left
+v	key	54	Ctrl+R
+v	key	55	Ctrl+Right
+v	key	56	Ctrl+Shift+'
+v	key	57	Ctrl+Shift+;
+v	key	58	Ctrl+Shift+=, Ctrl+Numpad Plus
+v	key	59	Ctrl+Shift+Down
+v	key	60	Ctrl+Shift+End
+v	key	61	Ctrl+Shift+Home
+v	key	62	Ctrl+Shift+Home, Ctrl+Shift+End
+v	key	63	Ctrl+Shift+L
+v	key	64	Ctrl+Shift+L on a second column
+v	key	65	Ctrl+Shift+L on the header, or a click on the count
+v	key	66	Ctrl+Shift+Left
+v	key	67	Ctrl+Shift+Right
+v	key	68	Ctrl+Shift+Up
+v	key	69	Ctrl+Shift+`
+v	key	70	Ctrl+Shift+arrow
+v	key	71	Ctrl+Up
+v	key	72	Ctrl+V
+v	key	73	Ctrl+V of your own copy
+v	key	74	Ctrl+V on a range
+v	key	75	Ctrl+X
+v	key	76	Ctrl+], Ctrl+[
+v	key	77	Ctrl+arrow
+v	key	78	Cut Cell Up, Down, Left or Right
+v	key	79	Define the Column by Its Formula
+v	key	80	Delete
+v	key	81	Down
+v	key	82	Enter
+v	key	83	Escape
+v	key	84	F2
+v	key	85	F9
+v	key	86	Home
+v	key	87	Left
+v	key	88	Lift Row Out of Its Parent Row
+v	key	89	Nest Row Under the Row Above
+v	key	90	Right
+v	key	91	Shift+Alt+F
+v	key	92	Shift+Tab
+v	key	93	Shift+arrow
+v	key	94	Summarise Column, or a click on the sum
+v	key	95	Tab
+v	key	96	Tab in a table
+v	key	97	Tab with a suggestion list open
+v	key	98	Tab, Shift+Tab
+v	key	99	Tab, Shift+Tab, Enter
+v	key	100	Up
+v	key	101	`1. ` on a Concept
+v	key	102	a .aot opened
+v	key	103	a Concept with no Examples
+v	key	104	a `...` column or line
+v	key	105	a blank line above an Example
+v	key	106	a bracket or a double quote
+v	key	107	a click on a cell with a formula
+v	key	108	a click on a header, an attribute name or a `...` line
+v	key	109	a click on a value or a name
+v	key	110	a click on an Example's name or a value in line form
+v	key	111	a column key on a declaration line
+v	key	112	a condition typed in the list
+v	key	113	a default a row needs
+v	key	114	a divider
+v	key	115	a fill or copy into an Example lacking the attribute
+v	key	116	a first sub-Concept typed
+v	key	117	a flip
+v	key	118	a flip beside another table
+v	key	119	a flip of an attribute one Example declares
+v	key	120	a header cell coming back
+v	key	121	a key on `- draft` under `status`
+v	key	122	a long cell
+v	key	123	a pipe typed on an empty line
+v	key	124	a quote or a bracket over a selection
+v	key	125	a range
+v	key	126	a row with no name
+v	key	127	a saved filter
+v	key	128	a second click
+v	key	129	a sub-Example
+v	key	130	a table key
+v	key	131	a table with no attributes
+v	key	132	a value emptied
+v	key	133	a value no row states, a formula's line, a Map, a sub-Concept
+v	key	134	after a copy
+v	key	135	after a sort
+v	key	136	an `N. ` prefix on one Example
+v	key	137	an edit while filtered
+v	key	138	an old rule row of dashes between pipes
+v	key	139	any fill or copy
+v	key	140	any of these keys
+v	key	141	any redraw
+v	key	142	any sort
+v	key	143	any table key
+v	key	144	any table key off a table
+v	key	145	cells in different units
+v	key	146	every column
+v	key	147	hovering a header or a declaration line
+v	key	148	no key
+v	key	149	one number deleted
+v	key	150	rows a filter hides
+v	key	151	selecting cells
+v	key	152	the arrow beside a Concept or an Example
+v	key	153	the arrow beside a divider
+v	key	154	the arrow beside a header
+v	key	155	the lightbulb on tab-separated lines
+v	key	156	the table keys on an Example's line or value
+v	key	157	two values for one attribute, allowed values as lines, a defined row
+v	key	158	typing in a row
+v	key	159	typing with a range selected
+v	key	160	while filtered
+v	layer	2	asked first
+v	layer	3	held at start
+v	layer	4	what may run
+v	links to	2	a cited file outside aot.files whose name is held there, opening the copy
+v	links to	3	a dashed Example or a row whose name is such a path
+v	links to	4	a function a formula calls, opened at its definition in the sidecar, a module or an imported file
+v	links to	5	a target in any .aot of the workspace, the local one winning ties
+v	links to	6	a unit, said on hover
+v	links to	7	a value that is a real file: absolute, beside the .aot, from the workspace root, or from home with `~/`; spaces allowed, an extension starting with a letter
+v	links to	8	an `http` or `https` URL in a value, opened outside the editor
+v	links to	9	each `file.aot:12` of a maintained note, opened at that Concept's current line
+v	links to	10	each longest run of words in a Concept's name or alias naming another Concept, never the whole name
+v	links to	11	each name of `@Order@price@Acme` to its Concept, column and row, a name in a bound too
+v	links to	12	every place a Concept or Example is declared and used; on a column, the formulas that read it
+v	links to	13	the Concept an attribute's trailing words name, the longest run winning; with an `(alias)`, the alias alone
+v	links to	14	the Concept line whose default the value equals
+v	links to	15	the Example a value names, case aside; a parent cell links its row
+v	links to	16	the defining line, in this file or another
+v	links to	17	the token's own colour, the kinds told apart by underline style
+v	loaded	2	always there
+v	loaded	3	in the background once formulas are on
+v	loaded	4	the first time a formula uses it
+v	loads	2	Calculate now
+v	loads	3	`finance.py` in aot.files, else at the root, else the one file of that name anywhere
+v	loads	4	`tools/finance.py` by its dotted path; a folder holding Python is a package
+v	loads	5	a failure on its line alone, naming what installs it
+v	loads	6	a file whose name is no identifier
+v	loads	7	a list of dicts, and a column a list with sum, mean, min, max and count
+v	loads	8	a stub with a docstring, written into the sidecar by the lightbulb
+v	loads	9	allowed as written, so the writer never approves their own click
+v	loads	10	an error naming both and the dotted path to write instead
+v	loads	11	imported again on the next calculation, its formulas fading until then
+v	loads	12	in every formula's scope; ordinary Python with ordinary tooling
+v	loads	13	in the background once formulas are on
+v	loads	14	its signature, docstring and file
+v	loads	15	moved into the sidecar as a function, each reference a parameter, the line calling it
+v	loads	16	never searched
+v	loads	17	not followed; Ctrl+Alt+F9 takes the change in
+v	loads	18	refused: a formula cannot end its session
+v	loads	19	refused: put the value in a cell and reference it
+v	loads	20	the file a formula stands in, as Python sees it
+v	loads	21	the first time a formula uses them
+v	loads	22	the interpreter, its libraries and versions, and the guards it is held to
+v	loads	23	the standard library and installed packages before the repository, submodules imported as reached, so an `os.py` shadows nothing
+v	loads	24	underlined, Ctrl+click opening the file at its definition
+v	loads	25	with the session
+v	looks	2	a dashed border in the focus colour
+v	looks	3	a dotted underline in the token's own colour
+v	looks	4	a solid underline in the token's own colour
+v	looks	5	an underline
+v	looks	6	ghost text after the line
+v	looks	7	opacity 0.55
+v	looks	8	the digits past the short form, hidden and squeezed
+v	looks	9	the inactive selection background
+v	looks	10	the inlay hint background with a dashed underline
+v	marks	2	a computed number shown short
+v	marks	3	a crosslink to a Concept
+v	marks	4	a crosslink to an Example or a default
+v	marks	5	a function a Python file of the repository defines
+v	marks	6	a value older than its formula
+v	marks	7	a value or attribute whose formula or constraint is parked
+v	marks	8	the cells just copied
+v	marks	9	the cells of a range other than the active one
+v	marks	10	the uses a name has elsewhere, or what a usage names
+v	means	2	`---+---` grouping rows as a blank line groups lines; the older `---¦---` still reads
+v	means	3	`Alice¦` closing the rows of a table with no attributes
+v	means	4	`Currency: EUR¦symbol` and `tax rate: 0.2` in a header as defaults, stated and never derived
+v	means	5	`¦` as a literal pipe inside a cell
+v	means	6	a `...` header cell: a row with something in it has a Map under it, holding what the cell says
+v	means	7	a `...` line among the rows as a note: no row, kept where it stands by every redraw
+v	means	8	a `parent (thing)` column naming the row each row sits under, the nearest above else the first below; structure, never an attribute
+v	means	9	a blank line, a line with no pipe, or a row shallower than the header ending the table; two tables need a blank line between them
+v	means	10	a line at the rows' indent with a pipe as a row, whatever colons it holds
+v	means	11	a line one level under a table as the Concept's own, never the last row's
+v	means	12	a pipe between each pair of cells and none at either end, so a table is as wide as its content
+v	means	13	a row's indent meaning nothing: only the parent column nests
+v	means	14	a table repeating its Concept's own line filling that Concept in, rather than declaring a twin
+v	means	15	a table typed so far as one row: a header whose rows are still to come, never an error
+v	means	16	an empty cell asserts nothing
+v	means	17	each later row as an Example named by its first cell, each further cell its value for the column
+v	means	18	outside a table, a lowercase or dashed line whose first pipe stands after a colon as a value holding a pipe, never a row
+v	means	19	the first row: its first cell names the Concept, the rest declare its attributes
+v	measurement count	2	24
+v	merged as	2	`*.aot merge=aot` and `aot.files/godel.tsv merge=union` in `.gitattributes`, and the driver `node "<extension>/verify.js" --merge %O %A %B %P` in the local git config, with Node on PATH
+v	merged as	3	a conflict marked on Cat's block
+v	merged as	4	a conflict marked on that line
+v	merged as	5	both applied
+v	merged as	6	both landing, each after the sibling it followed
+v	merged as	7	git's own conflicted text
+v	merged as	8	git's own line merge kept when it is clean, and any error it brought that neither side had printed
+v	merged as	9	git's own merge, conflicts and all
+v	merged as	10	no error neither side had
+v	merged as	11	placed by git
+v	merged as	12	pointed here again when the extension starts
+v	merged as	13	prime by prime, theirs where they changed it, else ours
+v	merged as	14	that side given back exactly, or no answer
+v	merged as	15	written into ours.aot, exit 0 when clean
+v	mirrors	2	`Input-Output.csv`; two Concepts writing one file are neither mirrored, and a warning says to rename one
+v	mirrors	3	`↵` in the .aot, a real line break in the CSV
+v	mirrors	4	`＝x()` and `…`, so no code comes in through a name
+v	mirrors	5	a `parent` column naming each row's parent; re-parenting a row in Excel files it again
+v	mirrors	6	a byte-order mark dropped, and semicolons read as dividers
+v	mirrors	7	a read that catches the swap trying again
+v	mirrors	8	bent to `¦`
+v	mirrors	9	by Example name wherever each lives: a row cell by cell, a line-form Example attribute by attribute, a new name in the Concept's own shape
+v	mirrors	10	every folder caught up by the same rule, silently; a folder in step costs nothing
+v	mirrors	11	its CSV rewritten from the files that still do
+v	mirrors	12	kept, with a notice
+v	mirrors	13	left to its formula
+v	mirrors	14	never archived
+v	mirrors	15	never in the CSV, and left as they are by an edit coming back
+v	mirrors	16	never overwritten, a warning saying to save or revert it
+v	mirrors	17	no difference, so nothing written
+v	mirrors	18	no mirror
+v	mirrors	19	no one's save, so two CSVs edited while the editor was closed both arrive
+v	mirrors	20	not read, since columns come from the .aot
+v	mirrors	21	not written down as its own
+v	mirrors	22	one CSV; two same-named Examples merging by name, the first winning
+v	mirrors	23	one `aot.files/<Concept>.csv` per Concept with Examples, table rows and dashed lines alike, a table under an Example mirroring into the first Concept up; columns the union of every attribute, a silent row the default
+v	mirrors	24	overriding nothing, however late
+v	mirrors	25	overriding the .aot when the folder opens; git shows it, and restoring the .aot makes it the newest
+v	mirrors	26	quoted as RFC 4180 says; plain commas and LF written
+v	mirrors	27	renamed `_Order.csv`, never deleted and never folded back
+v	mirrors	28	sync by hand alone
+v	mirrors	29	the .aot taking every differing cell and losing every row the CSV no longer lists, with nothing asked
+v	mirrors	30	the CSV rewritten, whatever it said
+v	mirrors	31	the mirror writing, archiving and folding back `*.csv` alone
+v	mirrors	32	the one aot.files at the repository root
+v	mirrors	33	the one saved last overriding the other, by the save times alone
+v	mirrors	34	the rule applied by hand to every CSV, the only sync in manual mode
+v	mirrors	35	the save saying it could not write, and leaving it alone
+v	mirrors	36	the table saying what the CSV says, Ctrl+Z bringing the edits back, the rest of the file left unsaved
+v	mirrors	37	written only when the content differs, so the two never chase each other
+v	module	2	PIL
+v	module	3	collections
+v	module	4	datetime
+v	module	5	dateutil
+v	module	6	decimal
+v	module	7	functools
+v	module	8	itertools
+v	module	9	json
+v	module	10	math
+v	module	11	matplotlib on the Agg backend, so no window opens
+v	module	12	numpy
+v	module	13	pandas
+v	module	14	pathlib
+v	module	15	random
+v	module	16	re
+v	module	17	requests
+v	module	18	scipy.stats
+v	module	19	seaborn
+v	module	20	statistics
+v	moment	2	Calculation Pass
+v	moment	3	Completion Trigger
+v	moment	4	Deactivation
+v	moment	5	Disk Change
+v	moment	6	Editor Switch
+v	moment	7	File Open
+v	moment	8	First Formula
+v	moment	9	Formula Timeout
+v	moment	10	Git Merge
+v	moment	11	Hover
+v	moment	12	Idle End
+v	moment	13	Key Press
+v	moment	14	Leaving A Cell
+v	moment	15	Lightbulb
+v	moment	16	Non Typing Edit
+v	moment	17	Save
+v	moment	18	Settings Change
+v	moment	19	Spreadsheet Save
+v	moment	20	Terminal Run
+v	moment	21	Typing
+v	moment	22	Typing Pause
+v	moment	23	Will Save
+v	moment	24	Window Blur
+v	moment count	2	37
+v	name in formula	2	Show Python Environment
+v	name in formula	3	`@Order` with pandas missing
+v	name in formula	4	`aot.concept`, `aot.examples`, `aot.frame`, `aot.image`, `aot.text`, `aot.quantity`, `aot.grid`, `aot.use`
+v	name in formula	5	`aot.use("tools/my helpers.py")`
+v	name in formula	6	`csv.QUOTE_ALL`, `scipy.stats.norm.cdf(1)`
+v	name in formula	7	`exit()`, `sys.exit()`
+v	name in formula	8	`finance.revenue(@Sales)`
+v	name in formula	9	`input()`
+v	name in formula	10	`math`, `statistics`, `re`, `json`, `random`, `itertools`, `functools`, `Path`, `date`, `datetime`, `timedelta`, `Decimal`, `Counter`, `defaultdict`
+v	name in formula	11	`pd`, `np`
+v	name in formula	12	`plt` on the Agg backend, `sns`, `stats`, `Image`, `requests`, `relativedelta`
+v	name in formula	13	`tools.finance.revenue(@Sales)`
+v	name in formula	14	a formula on its lightbulb
+v	name in formula	15	a function a Python file here defines
+v	name in formula	16	a function hovered
+v	name in formula	17	a function the sidecar lacks
+v	name in formula	18	a library not installed
+v	name in formula	19	a module another module imports
+v	name in formula	20	a module changed on disk
+v	name in formula	21	a stub or a moved formula the editor wrote
+v	name in formula	22	a virtual environment, `node_modules`, `__pycache__`, hidden folders
+v	name in formula	23	the public names of `aot.files/<file>.py`
+v	name in formula	24	two `finance.py` files
+v	names	2	`Human (Natural Person)`: a second name for the same idea, linking the Concepts its words name
+v	names	3	`duration (time)`: the attribute typed by the Concept its alias names, the alias its only link
+v	names	4	a header cell's `(alias)` stripped, coloured and linked as on a line, the first cell's naming the Concept
+v	names	5	an alias naming a unit puts the attribute's plain numbers in it: `distance (km)`
+v	names	6	an alias naming nothing is only another name, and `age (integer)` stays a plain number
+v	names	7	the trailing words of an attribute naming a Concept act as its alias without brackets: `length mm` reads as `length (mm)`
+v	numbers	2	G kept as its exponent vector and never built unless shown, so a hover on a table of 2,000 rows takes 0.6 ms
+v	numbers	3	`node verify.js --workspace [dir] --primes` writing it
+v	numbers	4	a deleted registry rebuilt with new numbers, since no file stores G
+v	numbers	5	a prime for every attribute and a code for every value, kept in `aot.files/godel.tsv` as `a⇥legs⇥2` and `v⇥legs⇥3⇥4`
+v	numbers	6	a save adding what is new without renumbering; off with aot.godelRegistry
+v	numbers	7	git's union driver merging it, a prime claimed twice going to the name sorting first and conflict markers skipped
+v	numbers	8	one attribute with one prime in every file and on every branch, so two files or two sides of a merge compare
+v	numbers	9	the primes from one cached sieve, sized by the Rosser–Schoenfeld bound
+v	numbers	10	the whole repository numbered as one, as verify.js --godel prints it
+v	offers	2	`@list price`, replacing what was typed
+v	offers	3	a value equal to the type's default, first
+v	offers	4	that module's functions
+v	offers	5	the Examples of the Concept that types the attribute, other files' and the kinds' beneath it included
+v	offers	6	the columns, then the Examples, then the repository's Concepts, tables last; a table inserts `Name@` and asks again
+v	offers	7	the sidecar's functions and the repository's modules
+v	offers	8	the table's columns
+v	offers	9	the values of an archived `_Person.csv`, after the live ones, marked archived
+v	offers	10	the whole value, so `New York` after `New Y` is written once
+v	on click	2	Summarise Column
+v	on click	3	every row shown again
+v	on click	4	the Problems panel
+v	on click	5	the header holding that formula
+v	on click	6	the run stopped, or the question asked again
+v	on click	7	the waiting findings shown now
+v	on save	2	a warning, since that list is a partial sample
+v	on save	3	every occurrence a peer, and no file owning it
+v	on save	4	its note one level under the grid
+v	on save	5	left alone: error 22 on every side, each pointing at the others, with Set 'attr' to 'value' everywhere on the lightbulb
+v	on save	6	left alone: error 23 on the nearest named ancestor, a top-level Concept contradicting nothing, with a rename to qualify one on the lightbulb
+v	on save	7	never touched: only the `N more in` shape is rewritten
+v	on save	8	no disagreement: the save fills it in
+v	on save	9	no warning, in the editor and in check.js
+v	on save	10	nothing you wrote deleted, and no other file touched
+v	on save	11	one `... N more in file.aot:12` line kept true, the Examples staying where they are
+v	on save	12	the drift reported as a warning instead
+v	on save	13	the files agreeing, each writing only itself
+v	on save	14	the maintained note deleted, with one left at the top of a file whose Concept went
+v	on save	15	the same for files that were not open, also offered on a stale note
+v	on save	16	the total first, each Example counted once, then up to three `file:line` places, then `…`
+v	on save	17	written in
+v	on save	18	written in; an attribute a peer only inherits is already in force
+v	package version	2	1.15.0, and the unreleased work in the change log
+v	paints	2	a `...` line, receding
+v	paints	3	a capitalised line and a table's first header cell
+v	paints	4	a dashed line and a row's first cell
+v	paints	5	a doubled equals sign in a value
+v	paints	6	a lowercase line and a header cell
+v	paints	7	a value after its colon and a row's further cells
+v	paints	8	an `(alias)` and the trailing words acting as one, receding
+v	paints	9	each cell as its line form is coloured, so no theme overrides a cell
+v	paints	10	everything from the operator to the end of a formula or a bound
+v	paints	11	pipes, dividers and their `+` in one upright colour
+v	paints	12	text from a tilde on, struck through
+v	paints	13	text in backticks
+v	paints	14	the lines on screen first, and a file over 2,000 lines in slices
+v	parks	2	a Concept's own value, or its own formula
+v	parks	3	a bare line filed whole by where it stood and what it wrote, coming home above the first Concept beneath it; `^` marks one it did not write
+v	parks	4	a constraint under its declaration's address, the declaration narrowed to its name
+v	parks	5	a value of an Example, a table row and a dashed line alike
+v	parks	6	an Example inside another
+v	parks	7	every formula and every constraint out of the data, and the same key puts them back
+v	parks	8	every formula run fresh and every constraint checked, so what parks is current; with Python off or untrusted the values park as they stand
+v	parks	9	kept in the file, the key saying so
+v	parks	10	neither parked nor unparked until it does
+v	parks	11	nothing run
+v	parks	12	parked, leaving its computed value
+v	parks	13	reported and kept in the store until it resolves
+v	parks	14	still checked by the editor and by check.js, not by verify.js; a parked definition still defines
+v	parks	15	the file parked; putting the formulas back deletes it; commit it, and review it as code
+v	parks	16	the formula or constraint, its address and store, and a click to put them back
+v	parks	17	the formulas by address, with the interpreter and library versions that computed them
+v	parks	18	the marks and constraints following at once
+v	parks	19	the tables aligned to their data alone; one Ctrl+Z undoes it all
+v	parks	20	tinted in the inlay hint colours, a background alone; off with aot.parkedValueMarks
+v	passes down	2	a Concept's Examples across files as one partial sample, the repository's union the whole
+v	passes down	3	a Concept's default to every attribute it types where nothing values it, a value equal to it linking to its line; a default is no Example, and no row of the CSV or of the Concept's frame
+v	passes down	4	a header's default to every empty cell of its column
+v	passes down	5	an Example's own value over the one it inherits
+v	passes down	6	an attribute declared and left unvalued as present but unvalued, a state of its own
+v	passes down	7	an attribute on a Concept to every kind and Example beneath it
+v	passes down	8	nothing from an Example to the Example beneath it, since a part is no kind of its whole
+v	passes down	9	nothing: an attribute an Example adds is its own, never its kind's
+v	places	2	VS Code's Find in Selection, Alt+L, for one column's values
+v	places	3	`Person ▸ Socrates ▸ occupation` for the cursor's cell, however far right it has scrolled
+v	places	4	a header's or a parked formula the cell does not show, a click going to the header
+v	places	5	a table's header pinned while its rows scroll, as the rows' parent symbol
+v	places	6	every Example by name, rows included
+v	places	7	its dependency chain in small print, `→Person→Address`, up to three then `+N more`, each a link; off with aot.chainHints
+v	places	8	the path to the cursor's line
+v	places	9	the tree as symbols
+v	produces	2	a patch, minor, major or given version, a package checked for strays, and the extension installed; --no-bump keeps the version
+v	produces	3	every out/test script, each a plain Node file exiting non-zero on failure
+v	produces	4	every pass timed from 1,000 to 50,000 rows
+v	produces	5	the Gödel numbers timed
+v	produces	6	the token counts behind the cost measurements
+v	protects	2	`GITHUB_TOKEN`, `AWS_SECRET_ACCESS_KEY`, the ssh agent's socket and VS Code's askpass handles kept out of the environment
+v	protects	3	`python` and `uv` resolved to absolute paths from PATH's absolute entries, never from the folder a run starts in
+v	protects	4	`~/.ssh`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube`, `~/.docker`, `~/.gnupg`, `.netrc`, `.git-credentials`, the browsers' profiles and the Windows credential store refused
+v	protects	5	a save the editor did not see through its will-save step counted as yours, measured against the file as it last stood on disk
+v	protects	6	an install listing what it will install before it happens
+v	protects	7	aot.python.allowNetwork off: connections beyond this machine refused
+v	protects	8	aot.python.allowSubprocess off: on Windows the job object admits no second process, elsewhere Python refuses the calls
+v	protects	9	aot.python.enabled off until turned on, the first formula offering it in one click
+v	protects	10	aot.python.maxMemoryMb, 4,096 MB: a job object on Windows, a data-size limit on Linux
+v	protects	11	code the editor brought in, from a store coming home, a CSV folded back or a peer reconciled, waiting too
+v	protects	12	each Python file by a SHA-256 of its content when a calculation first reaches it; a change from outside asked again, Show Changes opening the allowed version beside it
+v	protects	13	each formula and bound known by a hash: one written here runs, one from outside waits with `Formulas paused`, a notice naming the lines with Enable and Show Them
+v	protects	14	every answer in VS Code's workspace state, never in the repository
+v	protects	15	every guard set before any repository code runs and never lifted, reported by Show Python Environment
+v	protects	16	no folder put on Python's import path; the runtime finds the repository's files after the standard library
+v	protects	17	nothing run in a workspace VS Code does not trust
+v	protects	18	numpy's BLAS held to four threads unless the environment says otherwise
+v	protects	19	ordinary code and honest mistakes stopped by Python's audit hooks, code written to escape only by the operating system's limits
+v	protects	20	the switch, the interpreter, uv and every guard as user settings no repository can set
+v	questions	2	a Concept whose facts satisfy two genera, neither under the other
+v	questions	3	a Concept whose one most specific genus by its facts is filed elsewhere
+v	questions	4	a Concept with a Map child is open, and excused from these checks
+v	questions	5	a Concept with exactly one sub-Concept, excused by a Map, by being a unit, by a formula's kind or by another file's subtype
+v	questions	6	a genus resting on at least two declared attribute names, since one shared word is coincidence
+v	questions	7	a loop of mutual is-a in the derived order
+v	questions	8	an Example with exactly one sub-Example
+v	questions	9	each line given a prime and its ancestry as the product of primes, so is-a is divisibility and the nearest common kind a gcd
+v	questions	10	more than eight sub-Concepts under one node
+v	questions	11	sibling sub-Concepts with identical slots, told apart by position alone
+v	questions	12	two Concepts, neither above the other, with identical definitions
+v	reacts	2	a CSV changed or created folds back
+v	reacts	3	a file changed outside the editor is indexed again and its CSVs written; one deleted is forgotten
+v	reacts	4	a file or folder gone where no watcher can see it
+v	reacts	5	the CSV and store watchers for a repository opened by a subfolder
+v	reacts	6	the formulas naming a changed Python file go out of date, and a new or deleted one changes what a module name reaches
+v	reacts	7	the parked marks and constraints follow a store written, edited or deleted
+v	reads	2	`- 35` and `3 Body Problem` with their names whole: a number without its dot is no prefix
+v	reads	3	`...` as the comment mark, so Ctrl+/ takes a line out of the model as a Map and puts it back
+v	reads	4	`1. ` or `1.1 ` in front of a name as presentation, the name read without it everywhere
+v	reads	5	a doubled equals sign in a value as one, any run read one shorter, while the line keeps what was typed
+v	reads	6	a line's parent as the nearest line above it indented one level less
+v	reads	7	capitals and lowercase from Unicode, so `Éclair` is a Concept and `één: 1` an attribute with its value
+v	reads	8	each level of nesting as exactly four spaces; a tab in the indentation is an error, and one further along is only text
+v	reads	9	in a script with no capitals, a term with a colon as an attribute and its value, and a bare term as a Concept
+v	reads	10	names and values in any language; the extension's messages and its dictionaries stay English
+v	reads	11	the file's name as its root Concept, so its top lines are the root's children
+v	reference	2	`@35`
+v	reference	3	`@Acme`
+v	reference	4	`@Integer@is prime`
+v	reference	5	`@Measurement@alias`
+v	reference	6	`@Order@price@Acme`
+v	reference	7	`@Order@price`
+v	reference	8	`@Order`
+v	reference	9	`@Revenue:@Cost`
+v	reference	10	`@jan:@mar`
+v	reference	11	`@price@Acme`, `@Acme@price`
+v	reference	12	`@price`, `@basket size`
+v	reference	13	`@raw`, `@Sales`
+v	reference	14	`total price: =sum(@price)` under a table
+v	reference	15	a name the Example is silent on
+v	reference	16	a reference to a computed cell
+v	reference	17	an at sign in a string or a comment
+v	registers	2	registerCodeActionsProvider
+v	registers	3	registerCompletionItemProvider
+v	registers	4	registerDefinitionProvider
+v	registers	5	registerDocumentFormattingEditProvider
+v	registers	6	registerDocumentLinkProvider
+v	registers	7	registerDocumentRangeSemanticTokensProvider
+v	registers	8	registerDocumentSemanticTokensProvider
+v	registers	9	registerDocumentSymbolProvider
+v	registers	10	registerFoldingRangeProvider
+v	registers	11	registerHoverProvider
+v	registers	12	registerInlayHintsProvider
+v	registers	13	registerReferenceProvider
+v	registers	14	registerRenameProvider
+v	relief	2	a reading waits for a pause in typing, a long file colours and draws what is on screen first, and findings away from the edit wait
+v	renames	2	`2 uses elsewhere` in faint text; in a usage, `names 'Person' — typing changes just this one`
+v	renames	3	a Concept, Example or attribute, on a line or in a table's header or first column: its declaration, every crosslink to it and every `@` reference in a formula or bound
+v	renames	4	a lowercase span lowercase, every other span as typed, so Concepts stay capitalised
+v	renames	5	a span that resolves through an alias or a plural, kept in its own spelling
+v	renames	6	names inside a row's formula or a grouped table's header formulas, not followed yet
+v	renames	7	never a rename
+v	renames	8	once the cursor leaves, a save or another editor, `'Socrates' is now 'Sokrates' — 3 uses still say 'Socrates'` with Update 3 Uses and Dismiss, as one edit and one undo
+v	renames	9	one name folded into the other through the same engine, from the synonym lightbulb
+v	renames	10	the notice saying the update would merge the two, with Dismiss first
+v	renames	11	the same Concept and every reference in other files, left unsaved for review
+v	renames	12	the same-named copies its host's Examples carry, the constraint that governs it, and an attribute wearing a renamed Concept's name
+v	renames	13	the update, offered until taken, dismissed or moot
+v	reshapes	2	VS Code's own indent and outdent, filing a whole table under another parent
+v	reshapes	3	a formula every row shares moved onto the header, each cell keeping its value; offered by the lightbulb
+v	reshapes	4	an empty column where the cursor stands, after the name column when on it
+v	reshapes	5	an empty row below, as many as the selection spans
+v	reshapes	6	text as written, a formula arriving alone; the header and the name column are never a source
+v	reshapes	7	the cell above into the cursor's, or the first selected row into the rest
+v	reshapes	8	the cell into its neighbour, emptying it, from four palette commands with no key
+v	reshapes	9	the cell into its neighbour, following it; down past the last row it appends one, and sideways it never grows the table
+v	reshapes	10	the cell to the left into the cursor's, or the first selected column into the rest
+v	reshapes	11	the cell's formula along its row, also from the lightbulb
+v	reshapes	12	the cell's formula to every row of its column, also from the lightbulb
+v	reshapes	13	the cells alone, since a table nests only through its parent column
+v	reshapes	14	the column, header and all, or every column the selection touches
+v	reshapes	15	the cursor's column; the name column is never moved, copied or deleted by a column key
+v	reshapes	16	the formula of the cell above, without a value until the file calculates
+v	reshapes	17	the parent's parent in the parent cell, or an empty cell
+v	reshapes	18	the row above's name in the parent cell, the column added second when there is none
+v	reshapes	19	the row and every row whose parents lead back to it; one Ctrl+Z brings the branch back
+v	reshapes	20	the row or every selected row, hopping a divider into the next group, the selection following
+v	reshapes	21	the same, shifting up or left; a shift that would push a value past the last column does nothing and says why
+v	reshapes	22	the table and the lines under it that are its Concept's, one level in or out, kept selected
+v	reshapes	23	the value of the cell above, its formula left behind
+v	reshapes	24	the whole column, header and every value, beside it
+v	reshapes	25	the whole row above or below, its parent cell kept so it lands as a sibling
+v	reshapes	26	whole rows above or whole columns to the left; otherwise a list to shift down or right, or insert an entire row or column
+v	returns	2	a Figure, Axes, PIL image or image bytes written as a picture
+v	returns	3	a Python file of the repository by its path
+v	returns	4	a number with a unit, or one read from `"5 km"`
+v	returns	5	a table, its header's first cell naming the Concept
+v	returns	6	each Example as a dict of its typed values, defaults from the kinds above filled in
+v	returns	7	its unit
+v	returns	8	text written whole, however long, a long one as a file
+v	returns	9	the Concept as a dict of its line, kind, name, value, alias and children
+v	returns	10	the Examples as a DataFrame, or a list of dicts without pandas
+v	returns	11	the parsed file, its path, its root Concept and aot.files
+v	returns	12	the plain number of a quantity
+v	returns	13	the quantity in another unit
+v	rule number	2	1
+v	rule number	3	10
+v	rule number	4	11
+v	rule number	5	12
+v	rule number	6	13
+v	rule number	7	14
+v	rule number	8	15
+v	rule number	9	16
+v	rule number	10	17
+v	rule number	11	18
+v	rule number	12	19
+v	rule number	13	2
+v	rule number	14	20
+v	rule number	15	21
+v	rule number	16	24
+v	rule number	17	25
+v	rule number	18	26
+v	rule number	19	27
+v	rule number	20	28
+v	rule number	21	29
+v	rule number	22	3
+v	rule number	23	30
+v	rule number	24	4
+v	rule number	25	5
+v	rule number	26	6
+v	rule number	27	7
+v	rule number	28	8
+v	rule number	29	9
+v	run as	2	node out/bench-godel.js
+v	run as	3	node out/bench-rows.js
+v	run as	4	node out/token-experiment.js
+v	run as	5	npm test
+v	run as	6	python install.py
+v	runs	2	64 formulas at a time, a new edit stopping the pass between batches to plan again
+v	runs	3	Ctrl+Alt+F9: a new session, then every formula
+v	runs	4	F9: everything out of date, whatever reads nothing in the file, and anything that failed, then every constraint
+v	runs	5	Python not found or unable to start, said plainly, with Get Python and Set Up with uv, once when nobody asked
+v	runs	6	`Calculating 3/12` past half a second, a click stopping it with Stop Calculating; what it did not reach stays out of date
+v	runs	7	`date.today()` and `random.random()` updated when what they read changes, or on F9
+v	runs	8	`formulas are off` with Turn on formulas and Not now, once a session
+v	runs	9	a Map on one of them, or under their parent
+v	runs	10	a copied formula arriving without a value, filled when the file next calculates
+v	runs	11	a failure leaving the value as it was, saying why on its line, and stopping what reads it until it or its inputs change, or F9
+v	runs	12	a formula whose text, inputs or named Python files changed since it last ran
+v	runs	13	a result joining the last edit, so one Ctrl+Z takes back a change with what it calculated; an undo writes nothing unless an answer changed
+v	runs	14	a result touching only the characters that change; a cell a cursor stands in waits until it leaves
+v	runs	15	a stub of the function in the sidecar
+v	runs	16	a table made of those lines
+v	runs	17	each result found again by its address, so an added line moves it along; a formula changed meanwhile runs again
+v	runs	18	every Python session stopped with the extension
+v	runs	19	every formula after what it reads, a defined column one calculation per row in that order, constraints last
+v	runs	20	every formula naming a changed Python file faded and calculated again
+v	runs	21	every use of a name typed over, updated
+v	runs	22	formulas turned on, or calculation back to automatic, catching up at once
+v	runs	23	in an untrusted workspace, why nothing runs, with Manage Workspace Trust
+v	runs	24	nothing in a cycle, its members named as a circular reference
+v	runs	25	nothing, so a half-written number reaches no formula; the results it will change fade
+v	runs	26	one Python session per document, kept between calculations with its live results
+v	runs	27	other open files reading this one updated, closed ones when next opened
+v	runs	28	text pasted across the cells
+v	runs	29	the .aot the CSV folds into, saved too when it held no unsaved work
+v	runs	30	the cell above
+v	runs	31	the cell below
+v	runs	32	the cell to the left
+v	runs	33	the cell to the right
+v	runs	34	the cells copied
+v	runs	35	the cells cut
+v	runs	36	the formula moved into the sidecar as a function
+v	runs	37	the header holding the formula the cell does not show
+v	runs	38	the range grown a column left
+v	runs	39	the range grown a column right
+v	runs	40	the range grown a row down
+v	runs	41	the range grown a row up
+v	runs	42	the row's first cell
+v	runs	43	the session ended with its file off screen and idle, the file closing, or a Python setting changing
+v	runs	44	the session of a formula past its time limit stopped, the rest going on in a fresh one
+v	runs	45	the word added to aot.acceptedWords
+v	runs	46	what is out of date
+v	runs	47	what is out of date, and nothing when nothing is
+v	runs	48	what is out of date, and the other open files that read this one
+v	runs	49	what is out of date, straight away
+v	runs	50	with aot.calculation set to manual, only F9 and Ctrl+Alt+F9, an out-of-date formula saying so
+v	runs as	2	Excel or any program saving a CSV in aot.files
+v	runs as	3	git, calling the merge driver, the union driver for godel.tsv, and git show for verify.js --diff-rev
+v	runs as	4	node verify.js or node check.js in a terminal, a git hook or CI
+v	runs as	5	one Node event loop in VS Code, shared by every open .aot
+v	runs as	6	one Python process per document, speaking JSON lines
+v	runs as	7	the host of a hovered URL, asked one HEAD request
+v	runs as	8	uv, started for uv lock and uv sync, ten minutes at most
+v	says	2	`0 problems` or `3 problems`, violations and calculation together
+v	says	3	`12 of 5,000 rows`
+v	says	4	`2 waiting — leave 'Parent' to see them`
+v	says	5	`Calculating 3/12` past half a second, `Formulas paused`, or `formulas not calculated`
+v	says	6	`Person ▸ Socrates ▸ occupation`, or the formula a cell does not show
+v	says	7	`Sum $1,350 · Average $450 · Count 3`, or `mixed units`
+v	scope	2	comment.line.map
+v	scope	3	constant.character.escape
+v	scope	4	constant.language.individual, aotExample
+v	scope	5	entity.name.type.concept
+v	scope	6	entity.other.attribute-name.alias, aotAlias
+v	scope	7	invalid.deprecated
+v	scope	8	markup.inline.raw.literal
+v	scope	9	meta.embedded.inline.python, aotPython
+v	scope	10	punctuation.definition.table
+v	scope	11	semantic tokens
+v	scope	12	semantic tokens for a range
+v	scope	13	string.unquoted.value, aotValue
+v	scope	14	variable.other.property, aotAttribute
+v	selects	2	a caret where you clicked, for editing inside the text
+v	selects	3	a dashed border on what was copied, until the next edit or Escape
+v	selects	4	a plain caret, since they are no values
+v	selects	5	every cell of the range emptied
+v	selects	6	every cell of the range with what the active cell holds
+v	selects	7	formulas carried as a fill carries them
+v	selects	8	from Ready to Edit, a caret at the end of the value; with a caret already there F2 renames
+v	selects	9	highlighted whole, as in a table
+v	selects	10	one cell pasted into a range filling it; a block that fits a whole number of times tiled across it
+v	selects	11	one selection with a highlight over the rest, however many cells: fifty thousand rows at once
+v	selects	12	tab-separated values for Excel, and the cells as written, formulas included, for a paste back
+v	selects	13	tabbed or multi-line text across the cells from the cursor, adding rows but never columns; a leading equals sign stays text and a pipe becomes `¦`
+v	selects	14	the active cell alone
+v	selects	15	the cell as it was before editing, highlighted
+v	selects	16	the cells to the edge of the data, each whole; from the header or a name, the values below or beside
+v	selects	17	the cells to the table's first or last cell
+v	selects	18	the formula alone, so typing writes a new one and Delete leaves the value as typed
+v	selects	19	the range one row or column larger or smaller
+v	selects	20	the same, emptying the cells
+v	selects	21	the table; pressed again, the whole file
+v	selects	22	the whole value or Example name highlighted, so typing replaces it, the caret after its last character
+v	served by	2	Calculate Derived Value
+v	served by	3	Check Model Consistency
+v	served by	4	Edit Model Text
+v	served by	5	Guard Python Process
+v	served by	6	Hover Model Node
+v	served by	7	Load Python Module
+v	served by	8	Merge Model Version
+v	served by	9	Mirror Concept Spreadsheet
+v	served by	10	Query Model Arithmetic
+v	served by	11	Read Plain Text Notation
+v	served by	12	Report Finding
+v	served by	13	Run Headless Check
+v	served by	14	Select Table Cell
+v	served by	15	Verify File Structure
+v	sets up	2	`.venv-linux`, `.venv-darwin`, so Windows and WSL keep one each
+v	sets up	3	`auto` for aot.python.path, else the uv environment, else Python on PATH; `uv` for the environment alone; `python` for never one
+v	sets up	4	`python3` before `python`, since Debian, Ubuntu and WSL ship no bare `python`
+v	sets up	5	a pick of libraries, pandas, numpy and matplotlib ticked, written to `aot.files/pyproject.toml`; a repository already a uv project is used as it is
+v	sets up	6	every package the lock would install, any from outside PyPI named; nothing installs without Install
+v	sets up	7	exactly the lock in `aot.files/.venv`, from built wheels, compiled to bytecode
+v	sets up	8	installed again without asking; a project or lock changed since is reviewed again
+v	sets up	9	pandas, numpy, matplotlib, seaborn, scipy, pillow, requests, python-dateutil, openpyxl and pyarrow, each with what it is for
+v	sets up	10	replaced, never taken over
+v	sets up	11	started with `-I`: no PYTHON variables, no user site-packages, no current folder on the path
+v	sets up	12	stopped after ten minutes
+v	sets up	13	the environment's interpreter started only while its recorded hash matches; one a repository arrived with, or one changed since, never runs
+v	sets up	14	the project resolved into `uv.lock` from built wheels only
+v	sets up	15	the run saying so once and going on with what was installed
+v	sets up	16	uv as an absolute path, else found on PATH
+v	setting count	2	27
+v	severity	2	error
+v	severity	3	hint
+v	severity	4	warning
+v	shows	2	`0 problems` or `3 problems` in the status bar, the breakdown in its tooltip, the Problems panel on a click
+v	shows	3	`2 waiting — leave 'Parent' to see them` in the status bar, its tooltip listing them, a click showing them
+v	shows	4	`formulas not calculated` in the status bar while formulas are off, paused or out of date
+v	shows	5	a finding naming two places squiggled at both, each pointing at the other under Related
+v	shows	6	a new finding away from the lines being edited held until the cursor leaves their family, a save, or another editor; one that goes away goes at once
+v	shows	7	a provider or a handler that throws answering nothing and logged, rather than breaking the editor
+v	shows	8	a red squiggle counted in V; a file verifies when V is 0
+v	shows	9	a table finding squiggled on its cell rather than the whole line
+v	shows	10	a yellow squiggle in the Problems panel, never counted in V
+v	shows	11	each version of a file's text read once for the checks, the formulas and the colours, so moving the cursor checks nothing
+v	shows	12	every check run on a file with errors, so fixing one never uncovers another
+v	shows	13	every message saying how to fix it, then why, as `<fix> — <why>`
+v	shows	14	every open .aot read again when another file's entry changes, so a settled disagreement clears on both sides
+v	shows	15	every open file read again when a setting of the extension changes
+v	shows	16	formula failures, breaches and replaced values under the source `formula`, never in V
+v	shows	17	spelling and Example hints on their span and on hover, never in the Problems panel
+v	shows	18	the Alphabet of Thought output channel: anything that throws, once, and anything slower than half a second
+v	shows	19	the file read again after a pause twice its last reading, from 300 ms to 2 s
+v	shows	20	the other Concept, the rest of a loop, the broken rule or the failed formula under Related, the first also a link on the finding's own line
+v	shows	21	the reasons a flip stopped, in a collection of their own, cleared by the next edit
+v	shows	22	twenty or more findings sharing a rule and a fix as one, ending `and 24 more like it`, ten under Related; every count stays true
+v	shows as	2	`'su' isn't a known name`, `division by zero`, read plainly
+v	shows as	3	`Calculated 2026-09-23 16:04:11 in 12 ms · python 3.13.0 · pandas 2.2.2`, kept across restarts
+v	shows as	4	`– did not calculate · 16:04`
+v	shows as	5	`ⓘ 'Plan' left to its own formula`, or `'Old' no longer written`
+v	shows as	6	`✗ 'units' isn't a known name · 16:04`, with Python's message and traceback in the tooltip
+v	shows as	7	a sign or currency in front, a unit behind and brackets around, and in a table a space behind it with the padding at the end, so the pipes stay lined up
+v	shows as	8	a warning on the bare line: keep one
+v	shows as	9	a warning on the cell until it is edited or the file closes
+v	shows as	10	faded until it calculates; information when formulas are off or manual
+v	shows as	11	its first useful digits, `0.3`, `0.3̅`, `0.363...`; every digit with the cursor in the cell, on hover and in a copy; off with aot.shortNumbers
+v	shows as	12	nothing at the end of its line, as a spreadsheet cell says nothing
+v	shows as	13	one note naming the first cell in trouble, a line for each cell in its tooltip
+v	shows as	14	rounded to 15 significant digits with trailing zeros dropped, taking off a float's noise; a whole number shows every digit, and three decimals or fewer show in full
+v	shows as	15	the block shown once, an overline on each digit
+v	shows as	16	the leading decimal zeros and three digits, cut, then `...`
+v	shows as	17	tinted, its hover saying every row is the formula's
+v	side	2	left
+v	side	3	right
+v	source label	2	formula
+v	source label	3	the model's findings
+v	source label	4	the reasons a flip stopped
+v	source module	2	check.js
+v	source module	3	package.json
+v	source module	4	src/aot_runtime.py
+v	source module	5	src/armstrong.js
+v	source module	6	src/cells.js
+v	source module	7	src/crosslinks.js
+v	source module	8	src/csvsync.js
+v	source module	9	src/derive.js
+v	source module	10	src/extension.js
+v	source module	11	src/fca.js
+v	source module	12	src/filters.js
+v	source module	13	src/gates.js
+v	source module	14	src/godel.js
+v	source module	15	src/hold.js
+v	source module	16	src/lineform.js
+v	source module	17	src/linter.js
+v	source module	18	src/merge.js
+v	source module	19	src/park.js
+v	source module	20	src/python.js
+v	source module	21	src/recalc.js
+v	source module	22	src/repo.js
+v	source module	23	src/spelling.js
+v	source module	24	src/subsumption.js
+v	source module	25	src/synonyms.js
+v	source module	26	src/table.js
+v	source module	27	src/tidy.js
+v	source module	28	src/units.js
+v	source module	29	src/uvenv.js
+v	source module	30	syntaxes/aot.tmLanguage.json
+v	source module	31	verify.js
+v	spots	2	a column name joining two with `and`, `&` or `/`, or five filled cells each joining a word and a number
+v	spots	3	a parent cell naming no row, its own row, or a circle of rows
+v	spots	4	a second `...` column
+v	spots	5	a second parent column, or one carrying a default or a bound
+v	spots	6	a value naming no Example of its column's Concept while each of its parts does
+v	spots	7	two or more columns named after values of one variable: numbers, dates, or Examples of one Concept
+v	stage	2	Linux, macOS
+v	stage	3	Set Up Python Environment
+v	stage	4	`uv lock`
+v	stage	5	`uv sync --locked --no-build --no-install-project --compile-bytecode`
+v	stage	6	a `.venv` the setup did not make
+v	stage	7	a project moved on since the setup
+v	stage	8	an environment's Python
+v	stage	9	aot.python.manager
+v	stage	10	aot.uv.path
+v	stage	11	before installing
+v	stage	12	every run
+v	stage	13	off Windows
+v	stage	14	setup run again
+v	stage	15	the pick list
+v	stage	16	uv lock or uv sync
+v	started by	2	F2
+v	started by	3	F2 on an attribute
+v	started by	4	Rename Concept
+v	started by	5	a new name already naming another
+v	started by	6	standing in a used name
+v	started by	7	the declaration's lightbulb
+v	started by	8	typing over a used name
+v	started by	9	undo, redo
+v	starts when	2	AOT: Set Up Python Environment runs
+v	starts when	3	Enter, Tab, an arrow or a click takes the cursor out of a cell typed in
+v	starts when	4	Shift+Alt+F is pressed
+v	starts when	5	VS Code closes the window or stops the extension
+v	starts when	6	VS Code is about to save a .aot
+v	starts when	7	VS Code opens a folder holding a .aot
+v	starts when	8	a .aot closes
+v	starts when	9	a .aot is deleted or renamed, in the editor or on disk
+v	starts when	10	a .aot is saved
+v	starts when	11	a .aot opens or comes on screen
+v	starts when	12	a CSV in aot.files is saved
+v	starts when	13	a Quick Fix or a refactoring is chosen
+v	starts when	14	a calculation is committed
+v	starts when	15	a character is typed in a .aot
+v	starts when	16	a click lands on a value or a name
+v	starts when	17	a command runs from the Command Palette, the right-click menu or a status bar item
+v	starts when	18	a document's first calculation, or the first after a stop
+v	starts when	19	a formula needs calculating while formulas are off
+v	starts when	20	a hovered URL is asked for its metadata
+v	starts when	21	a key the extension binds is pressed
+v	starts when	22	a link is clicked with Ctrl held
+v	starts when	23	a paste, a fill, a deleted row, an undo, or any edit beyond typing on one line
+v	starts when	24	a pull or another program changes a .aot, a Python file or a formulas store on disk
+v	starts when	25	a setting of the extension changes
+v	starts when	26	an agent edits a file and runs node check.js
+v	starts when	27	an at sign, a pipe, a space, an equals sign or a dot is typed
+v	starts when	28	another editor takes over
+v	starts when	29	another program takes the window
+v	starts when	30	code that arrived from outside the editor would run
+v	starts when	31	git merges a .aot through the driver
+v	starts when	32	its file is off screen and the session idle
+v	starts when	33	node verify.js or node check.js runs
+v	starts when	34	one formula runs past aot.python.timeoutMs
+v	starts when	35	the cursor or a selection moves
+v	starts when	36	the mouse rests on a name, a value or a link
+v	starts when	37	the window comes back
+v	starts when	38	typing stops
+v	starts when	39	typing, the keys, the mouse, the Command Palette and the lightbulb;  one attribute with two values, one Concept under two kinds, a rename, and running code from outside
+v	stops after	2	one formula past its time limit, five idle minutes off screen, the file closing, or a Python setting changing
+v	summarises	2	Sum, Average, Count, Min, Max or Median, written the same way
+v	summarises	3	`Sum $1,350 · Average $450 · Count 3` in the status bar, read from the text and running nothing
+v	summarises	4	cells, blanks, distinct values and the commonest, and for numbers the minimum, maximum, sum and average, worked out on hover and kept nowhere
+v	summarises	5	left out of the sum
+v	summarises	6	the column's total as a formula one level under the table, `total price: =sum(@price)`, a line for each selected column, the cursor going to one already there
+v	summarises	7	the total under the Concept, as in a table
+v	summarises	8	their count and `mixed units`, since `$100 + €200` is no total
+v	surface	2	Ctrl+Shift+O
+v	surface	3	a selected column
+v	surface	4	sticky scroll
+v	surface	5	the Outline view
+v	surface	6	the breadcrumbs
+v	surface	7	the end of an attribute's line
+v	surface	8	the status bar
+v	sync point	2	Alt+Enter in Excel
+v	sync point	3	CRLF line endings, a byte-order mark
+v	sync point	4	Ctrl+K Y, Sync CSVs Now
+v	sync point	5	Excel saving by renaming a temporary file
+v	sync point	6	`Input/Output`
+v	sync point	7	a CSV Excel holds open
+v	sync point	8	a CSV a value points at
+v	sync point	9	a CSV folding back
+v	sync point	10	a CSV from Excel
+v	sync point	11	a CSV no file speaks for
+v	sync point	12	a CSV open with unsaved edits
+v	sync point	13	a CSV saved after unsaved edits
+v	sync point	14	a CSV saying what the saved .aot says
+v	sync point	15	a Concept a file stops speaking for, or a deleted .aot
+v	sync point	16	a Concept two files share
+v	sync point	17	a `...` column or line, a saved filter
+v	sync point	18	a column the CSV adds
+v	sync point	19	a committed CSV newer than its .aot
+v	sync point	20	a nested scope
+v	sync point	21	a new row named like a formula or a Map
+v	sync point	22	a pipe typed into a CSV cell
+v	sync point	23	a row whose sub-row the CSV still lists
+v	sync point	24	a value the Example reads from a default
+v	sync point	25	a value with a formula
+v	sync point	26	any .aot of the repository
+v	sync point	27	aot.files
+v	sync point	28	aot.tableCsvSync off
+v	sync point	29	aot.tableCsvSyncMode manual
+v	sync point	30	commas, quotes or line breaks in a cell
+v	sync point	31	either direction
+v	sync point	32	either file saved
+v	sync point	33	saving a .aot
+v	sync point	34	saving the .aot
+v	sync point	35	saving the CSV
+v	sync point	36	the editor starting
+v	sync point	37	the mirror's own writes, a calculation's save
+v	tells	2	Open Order.csv, once the CSV exists
+v	tells	3	`Length ▸ Kilometre (km)` and what one is worth
+v	tells	4	every dependency chain, each Concept a link, a chain running on into other files
+v	tells	5	file links alone, so no value can become a command link
+v	tells	6	its Gödel number as a factorisation, the integer up to thirty digits and its size past them, each attribute and where an inherited one came from, what it overrides, and the nearest sibling and how they differ
+v	tells	7	its owner, defining line and every value; on its own line, up to eight places it is used
+v	tells	8	its signature, docstring and file
+v	tells	9	status, content type and last modified from one HEAD request, cached five minutes for 200 URLs, with 3 s and three redirects at most; an internal address never contacted
+v	tells	10	that every row is the formula's
+v	tells	11	that file's Examples of the Concept
+v	tells	12	the formula or constraint, its address and store, and a click to put them back
+v	tells	13	the picture inline
+v	tells	14	the whole extension, this file's share and every peer's, a long list ending with how many more
+v	tells	15	those Examples grouped by the file each is written in, each a link
+v	tells	16	what computed that cell
+v	tells	17	what it names, where, and what the whole of it reads
+v	tells	18	when it calculated, how long it took, and with which Python and pandas
+v	total syntax	2	`count()` in a grouped header
+v	total syntax	3	`sum(@price)/sum(@Order@price)`
+v	total syntax	4	`sum([1, 2])`, `max(xs, key=len)`
+v	total syntax	5	`sum`, `average`, `count`, `min`, `max`, `median`
+v	total syntax	6	a cell's own formula, its row's, its column's
+v	total syntax	7	a grouped key with no value
+v	total syntax	8	text in a column added up
+v	totals	2	Python's own sum, min and max for a list, a generator or a named argument
+v	totals	3	a group named `(blank)`
+v	totals	4	a group's share of the whole
+v	totals	5	an error; `count` counts it
+v	totals	6	columns, ranges and values in any mix, keeping the unit and leaving blanks out
+v	totals	7	how many rows the group has
+v	totals	8	the nearest of them fills a cell more than one could fill
+v	traces	2	Reflexivity dropping self-edges, Transitivity building the chains, the cycles, the redundancy and a minimal cover; Augmentation, Union, Decomposition and Pseudotransitivity holding by construction
+v	traces	3	a Concept resting on itself through other Concepts, one error on each attribute carrying the loop
+v	traces	4	a column the Examples fix by another, with three Examples behind it and confirmed at two repeats, listed by verify.js --fd alone and never in the editor
+v	traces	5	a direct dependency that a chain through another Concept already implies
+v	traces	6	an attribute of a Concept's own kind as legitimate recursion, never flagged
+v	traces	7	inferred dependencies stopping at 5,000 rows, and saying so
+v	traces	8	only an attribute typed by a Concept, or a value naming another Concept's Example, as a dependency; containment and aliases are kinds
+v	travels to	2	VS Code's own command for the key
+v	travels to	3	each cursor in its own row, bottom up, so a new row shifts no other
+v	travels to	4	past a divider, which holds no cells
+v	travels to	5	the Concept's name or the last row's last cell; pressed again, the top or bottom of the file
+v	travels to	6	the cell above, landing highlighted
+v	travels to	7	the cell below, landing highlighted
+v	travels to	8	the cell to the left, when a cell is highlighted
+v	travels to	9	the cell to the right, when a cell is highlighted
+v	travels to	10	the last filled cell before a gap, the next filled cell from an empty one, or the table's edge; left and right only from a highlighted cell
+v	travels to	11	the next cell, landing highlighted; past the last field, a new row at the table's indent
+v	travels to	12	the previous cell, wrapping to the row above
+v	travels to	13	the row's first cell, when a cell is highlighted
+v	travels to	14	the same column of the next row, appending one at the bottom; Shift+Enter leaves the table with a plain new line
+v	travels to	15	the suggestion, a snippet or an inline suggestion keeping Tab and Enter
+v	typed	2	`@Sales.`
+v	typed	3	`@`
+v	typed	4	`finance.`
+v	typed	5	a pick
+v	typed	6	a pick after `@list p`
+v	typed	7	a value, a pipe or a space in a typed cell
+v	typed	8	an equals sign
+v	typed	9	the same
+v	typed as	2	0.3, shown as a percent in a cell that says `%`
+v	typed as	3	a date, compared as a date
+v	typed as	4	a datetime
+v	typed as	5	a line break inside one cell, as Excel's Alt+Enter writes it
+v	typed as	6	a number in that currency, for any currency sign in front
+v	typed as	7	a number with a unit: any one word after a number is a unit
+v	typed as	8	negative, as an accountant writes it, and kept bracketed
+v	typed as	9	nothing, held to no rule
+v	typed as	10	seconds, minutes, hours, days and weeks moving a date
+v	typed as	11	text, since it is no whole number
+v	typed as	12	text, so arithmetic on it is a visible error
+v	typed as	13	the number 1204
+v	typed as	14	the same, for a unit a Concept writes; `3D`, `12A` and `2nd` stay text
+v	typed as	15	true and false
+v	underline	2	Ctrl+click, F12
+v	underline	3	Shift+F12
+v	underline	4	dotted
+v	underline	5	none
+v	underline	6	solid
+v	underline	7	solid, dotted
+v	underline	8	underline
+v	used for	2	Hunspell spelling in plain JavaScript, one instance for each dialect
+v	used for	3	the American English dictionary, pinned to its last CommonJS release
+v	used for	4	the British English dictionary
+v	used for	5	the plural check on a Concept's last word, and singular words for the synonym groups
+v	user setting only	2	no
+v	user setting only	3	yes
+v	verifies	2	Python never started, so CI can run it on a pull request nobody has read
+v	verifies	3	`8 formulas and 2 rules not calculated here — run check.js`
+v	verifies	4	`aot.files/godel.tsv` extended and written
+v	verifies	5	every Concept written in more than one file, and every contradiction on both sides, exit 1 on one
+v	verifies	6	every finding, since nothing waits on the command line
+v	verifies	7	one content under two names, never changing the exit code
+v	verifies	8	the agreement written in first, additive and idempotent
+v	verifies	9	the editor's rules and gates, every finding with its file and line, the nodes, edges and largest prime, the derived is-a edges, a verdict on V, and exit 0 only when the file verifies
+v	verifies	10	the units the other files of its repository write, as the editor reads them
+v	verifies	11	the values it carries; the store is never read
+v	visual studio code	2	1.84 or later
+v	waits	2	15 s unless set otherwise
+v	waits	3	3 s, and three redirects at most
+v	waits	4	a new edit stops the pass at its next batch of 64 formulas
+v	waits	5	a read that meets Excel's temporary file tries 3 times, 150 ms apart
+v	waits	6	aot.python.idleTimeoutMs, five minutes unless set otherwise
+v	waits	7	at once
+v	waits	8	in a file of more than 2,000 lines, what only draws waits 90 ms for the cursor to rest
+v	waits	9	nothing calculates until the cell is left, and the results it will change fade
+v	waits	10	pandas and numpy imported in the background
+v	waits	11	the code waits for Enable
+v	waits	12	the file is read again after twice its last reading, from 300 ms to 2 s
+v	waits	13	the loop ends when the check exits 0
+v	waits	14	the offer is made once a session
+v	waits	15	the sweep for files gone runs at most every 5 s
+v	waits	16	uv may take ten minutes
+v	watches	2	a .aot
+v	watches	3	a .aot changed outside the editor
+v	watches	4	a file deleted or renamed, a folder deleted whole, a path VS Code cannot watch
+v	watches	5	a folder holding a .aot
+v	watches	6	a model in any folder
+v	watches	7	a path
+v	watches	8	an aot.files above the open folder
+v	watches	9	every .aot under the workspace
+v	written as	2	`2026-09-22`, `2026-09-22 14:30`
+v	written as	3	`3,628,800`: separated, every digit, no scientific notation, in the unit its cell or attribute names
+v	written as	4	`<DataFrame 1,204 rows × 4 cols>`, the frame kept live for references
+v	written as	5	`<list 3 items>`, `<dict 2 keys>`, `<ndarray 3 × 4>`
+v	written as	6	`Yes`, `No`
+v	written as	7	`aot.files/<address>.md`, its path the value
+v	written as	8	`aot.files/<address>.png`, its path the value, the hover showing it
+v	written as	9	an empty value
+v	written as	10	doubled, or made full width: a downloaded table stays text
+v	written as	11	each as its Concept's table, its name read with `_` as a space and a capital first: a new name under the line, an existing one replaced where it stands, one with its own formula left to it, none ever deleted
+v	written as	12	its header's aliases, units, rules and formulas kept
+v	written as	13	named by the value's address in safe characters, never a path of Python's choosing
+v	written as	14	never reformatted, so a typed `1815` stays; a computed year reads `2,026`
+v	written as	15	not written, with a message saying why
+v	written as	16	the Concept's table: rows numbered 1, 2, 3 unless a column named after the Concept names them, columns lowercased with `_` as a space; Python owns the rows
+v	written as	17	the cell, a pipe bent to `¦` and a line break written `↵`
+v	written as	18	the session stopped with a message
+v	written as	19	the value, a pipe bent to `¦`
+v	written by	2	Copy into aot.files
+v	written by	3	Set Up Git Merge
+v	written by	4	Set Up Python Environment
+v	written by	5	a formula's result
+v	written by	6	a save, or verify.js --primes
+v	written by	7	consent to a Python file
+v	written by	8	each calculation
+v	written by	9	the CSV mirror, on every save
+v	written by	10	the Enable notices
+v	written by	11	the mirror's tidy-up
+v	written by	12	the park key
+v	written by	13	the writer, and the stub and move lightbulbs
+v	written by	14	uv lock
+v	written by	15	uv sync
+v	called	2	Alt+=
+v	called	3	Alt+Down
+v	called	4	Alt+Left
+v	called	5	Alt+Right
+v	called	6	Alt+Shift+Down
+v	called	7	Alt+Shift+Left
+v	called	8	Alt+Shift+Right
+v	called	9	Alt+Shift+Up
+v	called	10	Alt+Up
+v	called	11	Ctrl+'
+v	called	12	Ctrl+-, Ctrl+Numpad Minus
+v	called	13	Ctrl+;
+v	called	14	Ctrl+A
+v	called	15	Ctrl+Alt+Down
+v	called	16	Ctrl+Alt+F9
+v	called	17	Ctrl+Alt+Left
+v	called	18	Ctrl+Alt+Right
+v	called	19	Ctrl+Alt+S
+v	called	20	Ctrl+Alt+Shift+Down
+v	called	21	Ctrl+Alt+Shift+Left
+v	called	22	Ctrl+Alt+Shift+Right
+v	called	23	Ctrl+Alt+Shift+Up
+v	called	24	Ctrl+Alt+T, Ctrl+K T
+v	called	25	Ctrl+Alt+Up
+v	called	26	Ctrl+C in a table or in Examples written as lines
+v	called	27	Ctrl+D
+v	called	28	Ctrl+Down
+v	called	29	Ctrl+End
+v	called	30	Ctrl+Enter
+v	called	31	Ctrl+Home
+v	called	32	Ctrl+K Y
+v	called	33	Ctrl+Left
+v	called	34	Ctrl+R
+v	called	35	Ctrl+Right
+v	called	36	Ctrl+Shift+'
+v	called	37	Ctrl+Shift+;
+v	called	38	Ctrl+Shift+=, Ctrl+Numpad Plus
+v	called	39	Ctrl+Shift+Down
+v	called	40	Ctrl+Shift+End
+v	called	41	Ctrl+Shift+Home
+v	called	42	Ctrl+Shift+L
+v	called	43	Ctrl+Shift+Left
+v	called	44	Ctrl+Shift+Right
+v	called	45	Ctrl+Shift+Up
+v	called	46	Ctrl+Shift+`
+v	called	47	Ctrl+Up
+v	called	48	Ctrl+V in a table
+v	called	49	Ctrl+X in a table or in Examples written as lines
+v	called	50	Delete
+v	called	51	Down in a table
+v	called	52	Enter
+v	called	53	Escape
+v	called	54	F2
+v	called	55	F9
+v	called	56	Home on a highlighted cell
+v	called	57	Left on a highlighted cell
+v	called	58	Right on a highlighted cell
+v	called	59	Shift+Down on a highlighted cell
+v	called	60	Shift+Left on a highlighted cell
+v	called	61	Shift+Right on a highlighted cell
+v	called	62	Shift+Tab
+v	called	63	Shift+Up on a highlighted cell
+v	called	64	Tab
+v	called	65	Up in a table
+v	called	66	a click on the cell address in the status bar
+v	called	67	no key
+v	called	68	the Quick Fix on a spelling hint or a plural warning
+v	called	69	the Quick Fix on identical Examples
+v	called	70	the lightbulb on a call the sidecar lacks
+v	called	71	the lightbulb on a formula
+v	called	72	the lightbulb on tab-separated lines
+v	called	73	the rename notice and the declaration's lightbulb
+v	actor count	2	43

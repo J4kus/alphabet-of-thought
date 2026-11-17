@@ -1,76 +1,1485 @@
-- Feature list
-    Reference        |syntax                   |reach                 |note
-    Named Column     |@price                   |tables and line values|references are name-only, positional numbers were removed in 1.6; a digits lead names an Example, never a column
-    Cross Cell       |@price@Alpha             |                      |either order works, @price@Alpha or @Alpha@price
-    Cross Table      |@Sales Ledger@total@Alpha|                      |name the other table first, the Concept, Example or Attribute it sits under; it may live in any file in the repo
-    Cross Concept    |@Integer@35@is prime     |                      |a Concept written line form is referenced like a table; its Examples are the rows, its attributes the columns
-    Concept Own Value|@Measurement@alias       |                      |no Example named reads the value the Concept states on its own line, the default its Examples inherit; only a Concept has one, a table is rows and nothing else
-    Past A Local Name|@Person@alias@Socrates   |                      |the local reading is tried first; a Concept gets its turn when that reading cannot be completed, so an owner's own person attribute no longer swallows the lead
+- Motivation
+    measurement count: 24 =len(@Stakeholder)
+    Stakeholder
+        target
+        actual
+        served by
+        Agent Builder
+            - agent works from checked knowledge
+                target: every claim an agent makes stands in a file, as a value a check holds
+                actual: check.js exits 1 on any problem, so an agent loops on it until the file agrees with itself, its rules, its formulas and the other files
+                served by: Run Headless Check
+            - knowledge costs fewer tokens than prose
+                target: fewer tokens than prose wherever the knowledge has structure
+                actual: 57% fewer on a taxonomy of 155 ideas, 23% fewer on a grid of 100 rows, 45% more on a single row, as out/token-experiment.js measures
+                served by: Read Plain Text Notation
+            - questions answered without a model
+                target: is-a, genus, dependency and shared content answered by arithmetic rather than by reading
+                actual: verify.js answers --ask, --genus, --depends, --find and --near by dividing integers, at no token cost
+                served by: Query Model Arithmetic
+            - knowledge at scale
+                target: a table of any length is checked and calculated
+                actual: a table of 50,000 rows is read in about 1.5 s in the editor, 2.5 s by verify.js, and 8.5 s by check.js with a formula column
+                served by: Check Model Consistency
+        Knowledge Owner
+            - one meaning per name
+                target: a name means one thing across the whole repository
+                actual: univocity, one name one Example, and contradicted values and kinds across files are errors on every side
+                served by: Check Model Consistency
+            - definition written once
+                target: a definition, rule or assumption stated once reaches everything under it
+                actual: attributes pass down the kinds, defaults fill silent values, and a rule or a defined column sits on the attribute it governs
+                served by: Read Plain Text Notation
+            - unfinished model stays green
+                target: what is written verifies even while not everything is written
+                actual: a ... Map excuses its parent from the completeness checks, and advisory findings never count in V
+                served by: Check Model Consistency
+            - contradiction seen while writing
+                target: a contradiction shows on the line that makes it, as it is typed
+                actual: findings show after a pause of 300 ms to 2 s, and findings about other lines wait until the cursor leaves what is being edited
+                served by: Report Finding
+            - figures that add up
+                target: every derived figure agrees with its definition
+                actual: formulas calculate as a spreadsheet does, and check.js fails a written value its formula disagrees with
+                served by: Calculate Derived Value
+            - spreadsheet hands in plain text
+                target: a table edits as a spreadsheet edits cells
+                actual: Tab, Enter, ranges, fills, F9, sorting, filtering and AutoSum work in tables and in Examples written as lines
+                served by: Edit Model Text
+            - written in any language
+                target: a model written in any language reads as one in English does
+                actual: case is read from Unicode, a script with no capitals by the shape of its lines, and the English spelling checks are one Ctrl+. away from off
+                served by: Read Plain Text Notation
+            - own code reused
+                target: the Python a team already has serves its formulas
+                actual: any Python file of the repository is there by its module name, the sidecar's functions are in every formula's scope, and aot.use reaches a file by its path
+                served by: Load Python Module
+        Model Reviewer
+            - change shows as a line
+                target: every fact is a line that git can diff and merge
+                actual: one fact per line or row, so a pull request shows which idea changed, and verify.js --diff names renamed and moved ideas
+                served by: Read Plain Text Notation
+            - branch checked without running code
+                target: a pull request nobody has read is checked without running its code
+                actual: verify.js never starts Python; check.js runs the code in the files and is for trusted branches
+                served by: Verify File Structure
+            - edited rule seen
+                target: a rule or formula an agent changed is seen before it is merged
+                actual: an edited rule or formula still passes both checks, so git diff is where it shows
+                served by: Run Headless Check
+            - edits merged by meaning
+                target: two people editing one Concept merge without a conflict
+                actual: the merge driver replays both sides by name and by content, and falls back to git's own merge whenever a check cannot vouch for the result
+                served by: Merge Model Version
+        Spreadsheet Colleague
+            - table opens in a spreadsheet
+                target: every Concept with Examples opens in Excel
+                actual: one CSV per Concept in aot.files at the repository root, written on every save
+                served by: Mirror Concept Spreadsheet
+            - spreadsheet edit comes back
+                target: a cell changed in Excel reaches the model
+                actual: the file saved last overrides the other, and a CSV folds back by Example name
+                served by: Mirror Concept Spreadsheet
+            - nothing lost unseen
+                target: no edit is lost without notice
+                actual: a CSV saved last overwrites cells and deletes the rows it no longer lists with nothing asked; Ctrl+Z or git brings them back
+                served by: Mirror Concept Spreadsheet
+            - cells copied both ways
+                target: cells copied between Excel and a table keep their shape
+                actual: Ctrl+C copies the selected cells as tab-separated values Excel pastes as cells, and Ctrl+V spreads cells from Excel across a table, adding rows as it needs
+                served by: Select Table Cell
+        Machine Owner
+            - no code runs unasked
+                target: no formula or Python file runs before its writer allows it
+                actual: formulas are off until turned on, never run in an untrusted workspace, and code from outside the editor waits for consent by its hash
+                served by: Guard Python Process
+            - secrets stay put
+                target: a formula reaches no credential and writes none into a file
+                actual: the places credentials are kept are refused, secrets are withheld from the environment, and a result that looks like a credential is not written; the guards stop ordinary code, not code written to escape
+                served by: Guard Python Process
+            - machine stays responsive
+                target: a formula cannot hang the editor or exhaust the machine
+                actual: Python runs in its own process, with 15 s for one formula, 4,096 MB of memory, four BLAS threads and 8 MB for one result
+                served by: Guard Python Process
+            - knowledge stays on the machine
+                target: nothing leaves the machine unasked
+                actual: there is no telemetry; hovering a URL makes one HEAD request, never to an internal address, and aot.urlMetadata turns it off
+                served by: Hover Model Node
 
-    Constraint
-        keyword
-        example
-        - Comparison Bound
-            keyword: >= > < <= ===
-            example: age >=0
-        - Listed Value
-            keyword: or
-            example: 0 =or(0>=1,1==0)
-    String Functional Element
-        - upper
-            turns: widget into WIDGET
-        - lower
-            turns: WIDGET into widget
-        - trim
-            turns: padded text into a tight one
-        - concat
-            turns: three pieces into one
-        - split
-            turns: a packed value into its fields
-        - find
-            turns: a part into its position, or zero when it is absent
-    Logical Operator
-        - and
-            true when: every argument is true
-        - or
-            true when: any argument is true
-        - not
-            true when: its argument is false
-        - xor
-            true when: an odd number of arguments are true
-    Escape
-        - Literal Equals
-            escapes: the equals sign
-            written: a == b
-            reads as: a == b
+- Factor
+    actor count: 43 =len(@Actor)
+    Actor
+        starts when
+        waits
+        held to
+        runs as
+        is bottleneck
+        relief
+        worker pool
+        stops after
+        calculates
+        - Writing Worker
+            - Model Writer
+                starts when: typing, the keys, the mouse, the Command Palette and the lightbulb;  one attribute with two values, one Concept under two kinds, a rename, and running code from outside
+                - Typing
+                    starts when: a character is typed in a .aot
+                    waits: nothing calculates until the cell is left, and the results it will change fade
+                - Leaving A Cell
+                    starts when: Enter, Tab, an arrow or a click takes the cursor out of a cell typed in
+                    waits: at once
+                - Non Typing Edit
+                    starts when: a paste, a fill, a deleted row, an undo, or any edit beyond typing on one line
+                    waits: at once
+                - Cursor Move
+                    starts when: the cursor or a selection moves
+                    waits: in a file of more than 2,000 lines, what only draws waits 90 ms for the cursor to rest
+                - Mouse Click
+                    starts when: a click lands on a value or a name
+                    waits: at once
+                - Key Press
+                    starts when: a key the extension binds is pressed
+                    waits: at once
+                - Palette Command
+                    starts when: a command runs from the Command Palette, the right-click menu or a status bar item
+                    waits: at once
+                - Lightbulb
+                    starts when: a Quick Fix or a refactoring is chosen
+                    waits: at once
+                - Hover
+                    starts when: the mouse rests on a name, a value or a link
+                    waits: at once
+                - Ctrl Click
+                    starts when: a link is clicked with Ctrl held
+                    waits: at once
+                - Completion Trigger
+                    starts when: an at sign, a pipe, a space, an equals sign or a dot is typed
+                    waits: at once
+                - Format Document
+                    starts when: Shift+Alt+F is pressed
+                    waits: at once
+                - Save
+                    starts when: a .aot is saved
+                    waits: at once
+                - File Open
+                    starts when: a .aot opens or comes on screen
+                    waits: at once
+                - File Close
+                    starts when: a .aot closes
+                    waits: at once
+                - Editor Switch
+                    starts when: another editor takes over
+                    waits: at once
+                - Window Blur
+                    starts when: another program takes the window
+                    waits: at once
+                - Window Focus
+                    starts when: the window comes back
+                    waits: the sweep for files gone runs at most every 5 s
+                - Settings Change
+                    starts when: a setting of the extension changes
+                    waits: at once
+                - File Removal
+                    starts when: a .aot is deleted or renamed, in the editor or on disk
+                    waits: at once
+            - Coding Agent Loop
+                starts when: an agent edits a file and runs node check.js
+                waits: the loop ends when the check exits 0
+                held to: the rules of the file it edits, and the diff a person reads
+        - Program Worker
+            - Extension Host
+                runs as: one Node event loop in VS Code, shared by every open .aot
+                is bottleneck: yes
+                relief: a reading waits for a pause in typing, a long file colours and draws what is on screen first, and findings away from the edit wait
+                - Typing Pause
+                    starts when: typing stops
+                    waits: the file is read again after twice its last reading, from 300 ms to 2 s
+                - Will Save
+                    starts when: VS Code is about to save a .aot
+                - Activation
+                    starts when: VS Code opens a folder holding a .aot
+                    waits: at once
+                - First Formula
+                    starts when: a formula needs calculating while formulas are off
+                    waits: the offer is made once a session
+                - Outside Code
+                    starts when: code that arrived from outside the editor would run
+                    waits: the code waits for Enable
+                - Deactivation
+                    starts when: VS Code closes the window or stops the extension
+                    waits: at once
+            - Formula Session
+                runs as: one Python process per document, speaking JSON lines
+                worker pool: one per open document
+                stops after: one formula past its time limit, five idle minutes off screen, the file closing, or a Python setting changing
+                - Calculation Pass
+                    starts when: a calculation is committed
+                    waits: a new edit stops the pass at its next batch of 64 formulas
+                - Formula Timeout
+                    starts when: one formula runs past aot.python.timeoutMs
+                    waits: 15 s unless set otherwise
+                - Idle End
+                    starts when: its file is off screen and the session idle
+                    waits: aot.python.idleTimeoutMs, five minutes unless set otherwise
+                - Session Start
+                    starts when: a document's first calculation, or the first after a stop
+                    waits: pandas and numpy imported in the background
+            - Command Line Check Terminal Run
+                starts when: node verify.js or node check.js runs
+                waits: at once
+                runs as: node verify.js or node check.js in a terminal, a git hook or CI
+                calculates: check.js only
+            - Package Installer Environment Setup
+                starts when: AOT: Set Up Python Environment runs
+                waits: uv may take ten minutes
+                runs as: uv, started for uv lock and uv sync, ten minutes at most
+            - Version Control
+                runs as: git, calling the merge driver, the union driver for godel.tsv, and git show for verify.js --diff-rev
+                - Disk Change
+                    starts when: a pull or another program changes a .aot, a Python file or a formulas store on disk
+                    waits: at once
+                - Git Merge
+                    starts when: git merges a .aot through the driver
+                    waits: at once
+            - Spreadsheet Save
+                starts when: a CSV in aot.files is saved
+                waits: a read that meets Excel's temporary file tries 3 times, 150 ms apart
+                runs as: Excel or any program saving a CSV in aot.files
+            - Web Server Url Request
+                starts when: a hovered URL is asked for its metadata
+                waits: 3 s, and three redirects at most
+                runs as: the host of a hovered URL, asked one HEAD request
 
-- Working Demonstration
-    Sales Ledger|price        |qty >=1|total
-    Alpha       |10           |2      |20 =@price*@qty
-    Beta        |2 =@Alpha@qty|4      |5
-    Total       |             |       |25 =sum(@total)
-    
-    Ledger Check|from the ledger
-    alpha total |20 =@Sales Ledger@total@Alpha
-    price sum   |12 =sum(@Sales Ledger@price)
 
-    Person Record
-        age >=0
-        birth date
-        - Ada Lovelace
-            age: 36
-            birth date: 1815-12-10
-        - Alan Turing
-            age: 41
-            birth date: 1912-06-23
-    Label Builder
-        - Widget Label
-            base: widget
-            code: WIDGET =upper(@base)
-        - Gadget Label
-            base: gadget
-            code: GADGET =upper(@base)
-- Documentation
-    repository page: https://github.com/J4kus/alphabet-of-thought
-    readme file: README.md
-    change log entry: 1.3.0
+- Graph
+    command count: 99 =len(@Command)
+    setting count: 27 =len(@Extension Setting)
+    extension id: Jakus.alphabet-of-thought
+    package version: 1.15.0, and the unreleased work in the change log
+    visual studio code: 1.84 or later
+    Model Material
+        Notation Element |syntax                           |category
+        Concept Line     |`Human`                          |universal substance: a kind of thing, a capitalised line
+        Attribute Line   |`is alive`                       |universal accident: a property its parent has, a lowercase line
+        Example Line     |`- Socrates`                     |individual substance: a concrete individual, a dash and a space
+        Value Line       |`is alive: No`                   |individual accident: an attribute and the value it takes, on one line
+        Concept Default  |`Currency: EUR`                  |the value an attribute typed by the Concept reads where nothing values it; no Example
+        Map Line         |`... still to do`                |what is left out, still to do or uncertain; it excuses its parent from the completeness checks
+        Maintained Note  |`... 4 more in bank recon.aot:14`|how many of a Concept's Examples other files list, and where
+        Alias            |`Human (Natural Person)`         |a second name for the same idea; on an attribute, the Concept that types it
+        Numbering Prefix |`1. Mix`, `1.1 Trip`             |presentation, read off the name everywhere
+        Table Header     |`Order¦price¦vat`                |the Concept, then its attributes as columns
+        Table Row        |`Acme¦100¦20`                    |an Example, then its value for each column
+        Row Divider      |`-----+---`                      |a group of rows, as a blank line groups lines
+        Parent Column    |`parent (thing)`                 |the row each row sits under: a tree in a flat grid
+        Note Column      |`...` as a header cell           |what each row leaves out, as a Map under it would say
+        Saved Filter Line|`... showing region == EU`       |the rows a table shows; a view, and no Map
+        Derivation       |`20 ==@price*0.2`                |Python computing the value in front of it
+        Bound            |`age >=18`                       |Python every value of the attribute is held to
+        Bare Formula Line|`==load_all()`                   |Python writing several Concepts; no idea of the model
+        Literal Pipe     |`¦`                              |a pipe inside a cell, as the CSV mirror bends one
+        Line Break Mark  |`↵`                              |a line break inside one cell
+
+        Repository Side File |path                                     |written by                                  |holds
+        Concept Csv          |aot.files/<Concept>.csv                  |the CSV mirror, on every save               |one Concept's Examples, the union across files
+        Archived Csv         |aot.files/_<Concept>.csv                 |the mirror's tidy-up                        |a CSV no file speaks for any more, offered as completions and never folded back
+        Godel Registry       |aot.files/godel.tsv                      |a save, or verify.js --primes               |the prime of every attribute and the code of every value
+        Formulas Store       |aot.files/<file>.formulas                |the park key                                |the parked formulas and constraints by address, with the versions that computed them
+        Sidecar              |aot.files/<file>.py                      |the writer, and the stub and move lightbulbs|the functions every formula of the file can call
+        Long Text            |aot.files/<address>.md                   |a formula's result                          |a text over aot.python.maxInlineText characters, or holding a line break
+        Picture              |aot.files/<address>.png                  |a formula's result                          |a chart or an image
+        Cited Copy           |aot.files/<name>                         |Copy into aot.files                         |a file a value cites, travelling with the repository
+        Uv Project           |aot.files/pyproject.toml                 |Set Up Python Environment                   |the libraries asked for
+        Uv Lock              |aot.files/uv.lock                        |uv lock                                     |the exact packages to install
+        Python Environment   |aot.files/.venv                          |uv sync                                     |the installed packages on Windows; .venv-linux and .venv-darwin on the others
+        Git Attributes       |.gitattributes                           |Set Up Git Merge                            |`*.aot merge=aot` and `aot.files/godel.tsv merge=union`, committed
+        Local Git Config     |.git/config                              |Set Up Git Merge                            |the merge driver's command, never committed
+        Run Records          |workspace state of VS Code               |each calculation                            |when each formula last calculated, in how long, with which versions
+        Consent Answers      |workspace state of VS Code               |the Enable notices                          |the formulas and Python files allowed to run, by hash
+        Allowed Python Copies|allowed-python in the extension's storage|consent to a Python file                    |the version allowed, for Show Changes to compare
+
+    Code Material
+        Source Module               |implements
+        src/extension.js            |the editor: every provider, command, key, notice and status bar item, the calculation's editor half, the CSV mirror's file work and the watchers
+        src/linter.js               |reading the notation, the characteristic numbers, and the syntactic and arithmetic checks
+        src/subsumption.js          |the subsumption reasoner, error rules 13 to 16
+        src/fca.js                  |the formal concept analysis audit, error rules 17 to 19, and verify.js --suggest
+        src/godel.js                |Gödel numbers: the clash, warnings 15 to 17, the registry, a node's content for the hover, the queries and the rename-aware diff
+        src/armstrong.js            |dependency inference, the declared dependency graph and its chains, error rule 21 and warning 11
+        src/tidy.js                 |the Tidy Data checks, error rules 28 to 30
+        src/repo.js                 |Concepts across files: the save-time reconcile, maintained notes, error rules 22 and 23
+        src/synonyms.js             |two names for one idea: the synonym groups, the stem rule and the dismissal key
+        src/spelling.js             |spelling hints in British and American English
+        src/crosslinks.js           |crosslink resolution, typing by Concept, defaults, units from the tree, and values against their Concept
+        src/hold.js                 |findings that wait while you write, and the family whose leaving ends the wait
+        src/table.js                |the table grammar, the table editor's operations, a cell's value and formula apart, the short form of a number, and the mirror's grids
+        src/cells.js                |cell spans, Ready and Edit, ranges, the selection's statistics and a column's profile
+        src/livealign.js            |drawing the typed row again, so a table stays aligned
+        src/lineform.js             |the table keys over Examples written as lines
+        src/filters.js              |a table's filter conditions and the saved filter line
+        src/derive.js               |line-form formulas, constraints, the reference registry, Example edits, the flip, numbering and the mirror's union grids
+        src/csvsync.js              |the CSV mirror's last-save rule and a Concept's union across files
+        src/park.js                 |parking formulas and constraints: the addresses, the round trip and the store
+        src/python.js               |formula hosts and references, their order, the session protocol, what a result may write, and finding Python on PATH
+        src/aot_runtime.py          |the Python process: typed values, units, totals, libraries, the repository's modules and the guards
+        src/recalc.js               |when a file calculates: typing that waits, one pass at a time, and the smallest edits that land a result
+        src/pyshape.js              |whether text reads as a Python expression, without running it
+        src/units.js                |the units a repository writes as Concepts
+        src/uvenv.js                |the uv environment: the project, the lock's review, the environment's place and uv as a child process
+        src/urls.js                 |URL and file-path spans, HEAD metadata, images, and the guard against internal addresses
+        src/merge.js                |the semantic three-way merge, its replay guard and its arithmetic check
+        src/git.js                  |a file at a git revision, and git's own line merge
+        src/gates.js                |the verdict gates verify.js and check.js share, the units of a repository and its root
+        src/primes.js               |the primes: one cached sieve sized by the Rosser–Schoenfeld bound
+        verify.js                   |the structural check and its queries, and the git merge driver
+        check.js                    |the calculating check
+        syntaxes/aot.tmLanguage.json|the grammar's colours
+        language-configuration.json |the comment mark, brackets, and the pairs that close and surround
+        package.json                |commands, keys, settings, the menu, colours, activation and the untrusted-workspace limits
+
+        Npm Dependency  |used for
+        dictionary-en   |the American English dictionary, pinned to its last CommonJS release
+        dictionary-en-gb|the British English dictionary
+        nspell          |Hunspell spelling in plain JavaScript, one instance for each dialect
+        pluralize       |the plural check on a Concept's last word, and singular words for the synonym groups
+
+        Repository Tool |run as                      |produces
+        Install Script  |python install.py           |a patch, minor, major or given version, a package checked for strays, and the extension installed; --no-bump keeps the version
+        Smoke Tests     |npm test                    |every out/test script, each a plain Node file exiting non-zero on failure
+        Token Experiment|node out/token-experiment.js|the token counts behind the cost measurements
+        Row Benchmark   |node out/bench-rows.js      |every pass timed from 1,000 to 50,000 rows
+        Godel Benchmark |node out/bench-godel.js     |the Gödel numbers timed
+
+        Language Contribution |declares
+        Language Id           |`aot`, the aliases alphabet of thought and aot, the extension .aot
+        Grammar               |source.aot, from syntaxes/aot.tmLanguage.json
+        Language Configuration|the comment mark `...`, brackets, and the pairs that close and surround
+        Editor Defaults       |tab size 4, spaces, no indentation detection, and suggestions in strings for a .aot
+        Activation Event      |workspaceContains for any .aot
+        Untrusted Workspaces  |limited support: formulas never run there, and the Python settings are restricted
+        Context Menu          |the flip on the right-click menu
+        Token Types           |aotAttribute, aotExample, aotValue, aotPython and aotAlias, each with a scope to fall back on
+        Engine                |VS Code 1.84 or later
+        Categories            |Programming Languages, Linters and Data Science
+        Entry Point           |src/extension.js, CommonJS with no bundler
+        Marketplace Listing   |the display name alphabet of thought, the icon alpha.png, and keywords such as ontology, knowledge graph and ai agents
+
+    Editor Contribution
+        Command                                              |parent (command)|command id                    |called
+        pallet                                               |                |                              |
+        Next Cell                                            |pallet          |aot.table.nextCell            |Tab
+        Previous Cell                                        |pallet          |aot.table.prevCell            |Shift+Tab
+        Next Row                                             |pallet          |aot.table.nextRow             |Enter
+        Move Column Left                                     |pallet          |aot.table.moveColumnLeft      |Alt+Left
+        Move Column Right                                    |pallet          |aot.table.moveColumnRight     |Alt+Right
+        Move Row Up                                          |pallet          |aot.table.moveRowUp           |Alt+Up
+        Move Row Down                                        |pallet          |aot.table.moveRowDown         |Alt+Down
+        Insert Column                                        |pallet          |aot.table.insertColumn        |Alt+Shift+Right
+        Delete Column                                        |pallet          |aot.table.deleteColumn        |Alt+Shift+Left
+        Insert Row Below                                     |pallet          |aot.table.insertRow           |Alt+Shift+Down
+        Delete Row                                           |pallet          |aot.table.deleteRow           |Alt+Shift+Up
+        Nest Row Under the Row Above                         |pallet          |aot.table.demoteRow           |no key
+        Lift Row Out of Its Parent Row                       |pallet          |aot.table.promoteRow          |no key
+        Sort Rows by Column at Cursor                        |pallet          |aot.table.sortRows            |Ctrl+Alt+S
+        Create Table from Selected Lines                     |pallet          |aot.table.fromSelection       |no key
+        Insert Cells, Rows or Columns                        |pallet          |aot.table.insertCells         |Ctrl+Shift+=, Ctrl+Numpad Plus
+        Delete Cells, Rows or Columns                        |pallet          |aot.table.deleteCells         |Ctrl+-, Ctrl+Numpad Minus
+        AutoSum the Column                                   |pallet          |aot.table.autoSum             |Alt+=
+        Summarise Column                                     |pallet          |aot.table.summarise           |no key
+        Filter the Table by This Column                      |pallet          |aot.table.filter              |Ctrl+Shift+L
+        Show Every Row Again                                 |pallet          |aot.table.clearFilter         |no key
+        Copy Formula Down the Column                         |pallet          |aot.table.copyFormulaDown     |no key
+        Copy Formula Across the Row                          |pallet          |aot.table.copyFormulaAcross   |no key
+        Define the Column by Its Formula                     |pallet          |aot.table.defineColumn        |no key
+        Copy Row Down                                        |pallet          |aot.table.copyRowDown         |Ctrl+Alt+Down
+        Copy Row Up                                          |pallet          |aot.table.copyRowUp           |Ctrl+Alt+Up
+        Copy Column Left                                     |pallet          |aot.table.copyColumnLeft      |Ctrl+Alt+Left
+        Copy Column Right                                    |pallet          |aot.table.copyColumnRight     |Ctrl+Alt+Right
+        Copy Cell Down                                       |pallet          |aot.table.copyCellDown        |Ctrl+Alt+Shift+Down
+        Copy Cell Up                                         |pallet          |aot.table.copyCellUp          |Ctrl+Alt+Shift+Up
+        Copy Cell Left                                       |pallet          |aot.table.copyCellLeft        |Ctrl+Alt+Shift+Left
+        Copy Cell Right                                      |pallet          |aot.table.copyCellRight       |Ctrl+Alt+Shift+Right
+        Cut Cell Down                                        |pallet          |aot.table.moveCellDown        |no key
+        Cut Cell Up                                          |pallet          |aot.table.moveCellUp          |no key
+        Cut Cell Left                                        |pallet          |aot.table.moveCellLeft        |no key
+        Cut Cell Right                                       |pallet          |aot.table.moveCellRight       |no key
+        Park Or Unpark Formulas                              |pallet          |aot.toggleFormulaPark         |Ctrl+Shift+`
+        Recalculate Everything                               |pallet          |aot.runPythonFresh            |Ctrl+Alt+F9
+        Stop Calculating                                     |pallet          |aot.stopCalculating           |no key
+        Show Python Environment                              |pallet          |aot.showPythonEnvironment     |no key
+        Set Up Python Environment                            |pallet          |aot.setUpPython               |no key
+        Flip Concept Between Table and Free Text             |pallet          |aot.toggleTableForm           |Ctrl+Alt+T, Ctrl+K T
+        Calculate Now                                        |pallet          |aot.recomputeFormulas         |F9
+        Copy Formula to Sibling Examples                     |pallet          |aot.copyFormulaToSiblings     |no key
+        Add Example to Concept                               |pallet          |aot.addExample                |no key
+        Reconcile Concepts Across Files                      |pallet          |aot.reconcileAcrossFiles      |no key
+        Set Attribute Value Everywhere                       |pallet          |aot.setValueEverywhere        |no key
+        Rename Concept                                       |pallet          |aot.renameConcept             |no key
+        Keep Two Concept Names Apart                         |pallet          |aot.acceptDistinct            |no key
+        Set Up Git Merge for .aot Files                      |pallet          |aot.setUpGitMerge             |no key
+        Move a Value Every Child States Up to Its Parent     |pallet          |aot.hoistValue                |no key
+        Copy File at Cursor into aot.files                   |pallet          |aot.copyFileIntoRepo          |no key
+        Sync CSVs Now                                        |pallet          |aot.importCsvFiles            |Ctrl+K Y
+        Turn Spelling Checks On or Off                       |pallet          |aot.toggleSpelling            |no key
+        Show Findings Waiting While You Write                |pallet          |aot.showHeldFindings          |no key
+        Jump Up to the Edge of the Data                      |pallet          |aot.table.jumpUp              |Ctrl+Up
+        Jump Down to the Edge of the Data                    |pallet          |aot.table.jumpDown            |Ctrl+Down
+        Jump Left to the Edge of the Data                    |pallet          |aot.table.jumpLeft            |Ctrl+Left
+        Jump Right to the Edge of the Data                   |pallet          |aot.table.jumpRight           |Ctrl+Right
+        Select Up to the Edge of the Data                    |pallet          |aot.table.selectToEdgeUp      |Ctrl+Shift+Up
+        Select Down to the Edge of the Data                  |pallet          |aot.table.selectToEdgeDown    |Ctrl+Shift+Down
+        Select Left to the Edge of the Data                  |pallet          |aot.table.selectToEdgeLeft    |Ctrl+Shift+Left
+        Select Right to the Edge of the Data                 |pallet          |aot.table.selectToEdgeRight   |Ctrl+Shift+Right
+        Go to the Table's First Cell                         |pallet          |aot.table.firstCell           |Ctrl+Home
+        Go to the Table's Last Cell                          |pallet          |aot.table.lastCell            |Ctrl+End
+        Select to the Table's First Cell                     |pallet          |aot.table.selectToFirstCell   |Ctrl+Shift+Home
+        Select to the Table's Last Cell                      |pallet          |aot.table.selectToLastCell    |Ctrl+Shift+End
+        Select the Table                                     |pallet          |aot.table.selectTable         |Ctrl+A
+        Fill Down                                            |pallet          |aot.table.fillDown            |Ctrl+D
+        Fill Right                                           |pallet          |aot.table.fillRight           |Ctrl+R
+        Copy the Formula from the Cell Above                 |pallet          |aot.table.copyFormulaFromAbove|Ctrl+'
+        Copy the Value from the Cell Above                   |pallet          |aot.table.copyValueFromAbove  |Ctrl+Shift+'
+        Edit the Highlighted Cell                            |pallet          |aot.table.editCell            |F2
+        Put the Cell Back as It Was                          |pallet          |aot.table.escape              |Escape
+        Empty the Selected Cells                             |pallet          |aot.table.clearRange          |Delete
+        Fill the Selected Cells with the Active Cell         |pallet          |aot.table.fillRange           |Ctrl+Enter
+        Insert Today's Date                                  |pallet          |aot.insertDate                |Ctrl+;
+        Insert the Current Time                              |pallet          |aot.insertTime                |Ctrl+Shift+;
+        hidden                                               |                |                              |
+        the word added to aot.acceptedWords                  |hidden          |aot.acceptWord                |the Quick Fix on a spelling hint or a plural warning
+        a Map on one of them, or under their parent          |hidden          |aot.markOpen                  |the Quick Fix on identical Examples
+        every use of a name typed over, updated              |hidden          |aot.applyTypedRename          |the rename notice and the declaration's lightbulb
+        a stub of the function in the sidecar                |hidden          |aot.createPythonFunction      |the lightbulb on a call the sidecar lacks
+        the formula moved into the sidecar as a function     |hidden          |aot.movePythonToSidecar       |the lightbulb on a formula
+        a table made of those lines                          |hidden          |aot.table.fromLines           |the lightbulb on tab-separated lines
+        the header holding the formula the cell does not show|hidden          |aot.table.goToLine            |a click on the cell address in the status bar
+        the cells copied                                     |hidden          |aot.table.copyRange           |Ctrl+C in a table or in Examples written as lines
+        the cells cut                                        |hidden          |aot.table.cutRange            |Ctrl+X in a table or in Examples written as lines
+        text pasted across the cells                         |hidden          |aot.table.paste               |Ctrl+V in a table
+        the range grown a row up                             |hidden          |aot.table.extendUp            |Shift+Up on a highlighted cell
+        the range grown a row down                           |hidden          |aot.table.extendDown          |Shift+Down on a highlighted cell
+        the range grown a column left                        |hidden          |aot.table.extendLeft          |Shift+Left on a highlighted cell
+        the range grown a column right                       |hidden          |aot.table.extendRight         |Shift+Right on a highlighted cell
+        the cell above                                       |hidden          |aot.table.cellUp              |Up in a table
+        the cell below                                       |hidden          |aot.table.cellDown            |Down in a table
+        the cell to the left                                 |hidden          |aot.table.cellLeft            |Left on a highlighted cell
+        the cell to the right                                |hidden          |aot.table.cellRight           |Right on a highlighted cell
+        the row's first cell                                 |hidden          |aot.table.rowStart            |Home on a highlighted cell
+
+        Extension Setting            |default      |user setting only|controls
+        aot.tableCsvSync             |true         |no               |mirror every Concept with Examples to its CSV in aot.files, the file saved last overriding the other
+        aot.tableCsvSyncMode         |auto         |no               |`auto` syncs on every save, every CSV edit and at start; `manual` only on Sync CSVs Now
+        aot.alignWhileTyping         |true         |no               |keep a table aligned while you type, in the same undo step
+        aot.spellingHints            |true         |no               |hint words no English dialect knows, and warn when a Concept's name looks plural
+        aot.acceptedWords            |an empty list|no               |your own vocabulary, case aside, fed by the Quick Fix
+        aot.exampleHints             |true         |no               |hint a value naming no Example of the Concept that types its attribute
+        aot.autoReconcile            |true         |no               |keep a Concept written in several files in step on save; off, the drift is a warning
+        aot.synonymWarnings          |true         |no               |warn when two Concepts look like two names for one idea, repo-wide
+        aot.distinctConcepts         |an empty list|no               |pairs declared different, written `client¦customer`, fed by the Quick Fix
+        aot.godelRegistry            |true         |no               |keep the Gödel numbers stable in aot.files/godel.tsv
+        aot.chainHints               |true         |no               |write the dependency chains in small print at the end of a crosslinked line
+        aot.urlMetadata              |true         |no               |fetch a hovered URL's status, type and date with one cached HEAD request
+        aot.parkedValueMarks         |true         |no               |tint every value and attribute whose formula or constraint is parked
+        aot.python.enabled           |false        |yes              |calculate the formulas a file carries
+        aot.calculation              |automatic    |no               |`automatic` as a spreadsheet does, or `manual` on F9 and Ctrl+Alt+F9 alone
+        aot.shortNumbers             |true         |no               |show a computed number's first useful digits
+        aot.python.manager           |auto         |yes              |which Python runs: `auto`, `uv` or `python`
+        aot.python.path              |empty        |yes              |the interpreter as an absolute path
+        aot.uv.path                  |empty        |yes              |uv as an absolute path, for the setup
+        aot.python.maxMemoryMb       |4096         |yes              |the memory Python may take, enforced by the operating system; 0 for no limit
+        aot.python.allowSubprocess   |false        |yes              |let Python start other programs
+        aot.python.allowNetwork      |true         |yes              |let Python open connections beyond this machine
+        aot.python.protectCredentials|true         |yes              |refuse Python the places credentials are kept, and withhold the editor's secrets
+        aot.python.timeoutMs         |15000        |no               |how long one formula may run before its session stops
+        aot.python.idleTimeoutMs     |300000       |no               |how long an idle session is kept once its file is off screen
+        aot.python.maxResultBytes    |8000000      |no               |the largest result one formula may send back
+        aot.python.maxInlineText     |120          |no               |longer text, or text with a line break, goes to a file in aot.files
+
+        Editor Provider     |registers                                  |answers
+        Definition          |registerDefinitionProvider                 |Ctrl+click and F12 on a crosslink or a reference
+        Hover               |registerHoverProvider                      |every hover of a .aot
+        References          |registerReferenceProvider                  |Shift+F12
+        Rename              |registerRenameProvider                     |F2
+        Inlay Hints         |registerInlayHintsProvider                 |the dependency chains and the formulas' notes at a line's end
+        Reference Completion|registerCompletionItemProvider             |names after an at sign
+        Value Completion    |registerCompletionItemProvider             |Examples after a pipe or a space
+        Formula Completion  |registerCompletionItemProvider             |functions after an equals sign, members after a dot
+        Document Links      |registerDocumentLinkProvider               |URLs, files, Python definitions and the places of a maintained note
+        Code Actions        |registerCodeActionsProvider                |every Quick Fix and refactoring
+        Formatting          |registerDocumentFormattingEditProvider     |Format Document
+        Semantic Tokens     |registerDocumentSemanticTokensProvider     |the colours of a whole document
+        Semantic Token Range|registerDocumentRangeSemanticTokensProvider|the colours of the lines on screen
+        Document Symbols    |registerDocumentSymbolProvider             |the Outline, breadcrumbs, sticky scroll and Go to Symbol
+        Folding Ranges      |registerFoldingRangeProvider               |the folds of the tree, a table and a group
+
+        File Watcher        |glob                              |reacts
+        Csv Watcher         |`**/aot.files/*.csv`              |a CSV changed or created folds back
+        Store Watcher       |`**/aot.files/*.formulas`         |the parked marks and constraints follow a store written, edited or deleted
+        Python Watcher      |`**/*.py`                         |the formulas naming a changed Python file go out of date, and a new or deleted one changes what a module name reaches
+        Model Watcher       |`**/*.aot`                        |a file changed outside the editor is indexed again and its CSVs written; one deleted is forgotten
+        Root Watchers       |aot.files above the open folder   |the CSV and store watchers for a repository opened by a subfolder
+        Delete Rename Events|the editor's own delete and rename|a file or folder gone where no watcher can see it
+
+        Context Key     |true when
+        aot.inTable     |the cursor is on a table row
+        aot.inGrid      |the cursor is in a table or on an Example written as lines
+        aot.inColumn    |the cursor is in a column, a header cell or an attribute's declaration
+        aot.cellSelected|a whole cell is highlighted
+        aot.cellRange   |a range of cells is selected
+        aot.cellEditing |a highlighted cell is being edited
+        aot.copyMarks   |a dashed border marks copied cells
+
+    Editor Surface
+        Status Bar Item  |side |says                                                                                  |on click
+        Problems Count   |left |`0 problems` or `3 problems`, violations and calculation together                     |the Problems panel
+        Waiting Findings |left |`2 waiting — leave 'Parent' to see them`                                              |the waiting findings shown now
+        Calculation State|left |`Calculating 3/12` past half a second, `Formulas paused`, or `formulas not calculated`|the run stopped, or the question asked again
+        Cell Address     |right|`Person ▸ Socrates ▸ occupation`, or the formula a cell does not show                 |the header holding that formula
+        Selection Sum    |right|`Sum $1,350 · Average $450 · Count 3`, or `mixed units`                               |Summarise Column
+        Filter Count     |right|`12 of 5,000 rows`                                                                    |every row shown again
+
+        Output Channel     |keeps
+        Alphabet of Thought|anything that throws, once, and anything slower than half a second, the last 200 lines kept
+        AOT Python         |what uv and the Python sessions print, shown from a failure's Show Output
+
+        Problem Collection|source label              |counts toward v
+        aot               |the model's findings      |its errors
+        aot-python        |formula                   |never
+        aot-flip          |the reasons a flip stopped|never
+
+        Severity   |drawn as                                                             |counts in v
+        Error      |a red squiggle in the Problems panel                                 |yes
+        Warning    |a yellow squiggle in the Problems panel                              |no
+        Hint       |faint dots on its span and on hover, never in the Problems panel     |no
+        Information|a note that a formula is out of date while formulas are off or manual|no
+
+        Editor Decoration|looks                                              |marks
+        Concept Link     |a solid underline in the token's own colour        |a crosslink to a Concept
+        Example Link     |a dotted underline in the token's own colour       |a crosslink to an Example or a default
+        Short Number     |the digits past the short form, hidden and squeezed|a computed number shown short
+        Parked Tint      |the inlay hint background with a dashed underline  |a value or attribute whose formula or constraint is parked
+        Stale Fade       |opacity 0.55                                       |a value older than its formula
+        Python Call Link |an underline                                       |a function a Python file of the repository defines
+        Range Highlight  |the inactive selection background                  |the cells of a range other than the active one
+        Copy Border      |a dashed border in the focus colour                |the cells just copied
+        Rename Ghost Text|ghost text after the line                          |the uses a name has elsewhere, or what a usage names
+
+    Python Material
+        Formula Library|module                                           |loaded
+        math           |math                                             |always there
+        statistics     |statistics                                       |always there
+        re             |re                                               |always there
+        json           |json                                             |always there
+        random         |random                                           |always there
+        itertools      |itertools                                        |always there
+        functools      |functools                                        |always there
+        Path           |pathlib                                          |always there
+        date           |datetime                                         |always there
+        datetime       |datetime                                         |always there
+        timedelta      |datetime                                         |always there
+        Decimal        |decimal                                          |always there
+        Counter        |collections                                      |always there
+        defaultdict    |collections                                      |always there
+        pd             |pandas                                           |in the background once formulas are on
+        np             |numpy                                            |in the background once formulas are on
+        plt            |matplotlib on the Agg backend, so no window opens|the first time a formula uses it
+        sns            |seaborn                                          |the first time a formula uses it
+        stats          |scipy.stats                                      |the first time a formula uses it
+        Image          |PIL                                              |the first time a formula uses it
+        requests       |requests                                         |the first time a formula uses it
+        relativedelta  |dateutil                                         |the first time a formula uses it
+
+        Formula Api Member|call                                           |returns
+        Concept Node      |`aot.concept(name)`                            |the Concept as a dict of its line, kind, name, value, alias and children
+        Concept Examples  |`aot.examples(name)`                           |each Example as a dict of its typed values, defaults from the kinds above filled in
+        Concept Frame     |`aot.frame(name)`                              |the Examples as a DataFrame, or a list of dicts without pandas
+        Image Result      |`aot.image(value)`                             |a Figure, Axes, PIL image or image bytes written as a picture
+        Text Result       |`aot.text(value)`                              |text written whole, however long, a long one as a file
+        Quantity Maker    |`aot.quantity(5, "km")`                        |a number with a unit, or one read from `"5 km"`
+        Grid Result       |`aot.grid(header, rows)`                       |a table, its header's first cell naming the Concept
+        Module By Path    |`aot.use("tools/my helpers.py")`               |a Python file of the repository by its path
+        Parsed Tree       |`aot.tree`, `aot.file`, `aot.root`, `aot.files`|the parsed file, its path, its root Concept and aot.files
+        Number Part       |`@a.value`                                     |the plain number of a quantity
+        Unit Part         |`@a.unit`                                      |its unit
+        Conversion        |`@a.to("mi")`                                  |the quantity in another unit
+
+- Function
+    feature count: 713 =len(@Digitise Enterprise Knowledge)
+    Digitise Enterprise Knowledge
+        Read Plain Text Notation
+            achieves: every line read as the one idea it states
+            actor: Typing Pause
+            Read Indented Line|reads
+            Four Space Level  |each level of nesting as exactly four spaces; a tab in the indentation is an error, and one further along is only text
+            Nearest Parent    |a line's parent as the nearest line above it indented one level less
+            File Name Root    |the file's name as its root Concept, so its top lines are the root's children
+            Unicode Case      |capitals and lowercase from Unicode, so `Éclair` is a Concept and `één: 1` an attribute with its value
+            Caseless Script   |in a script with no capitals, a term with a colon as an attribute and its value, and a bare term as a Concept
+            Number Prefix     |`1. ` or `1.1 ` in front of a name as presentation, the name read without it everywhere
+            Number Kept Whole |`- 35` and `3 Body Problem` with their names whole: a number without its dot is no prefix
+            Comment Mark      |`...` as the comment mark, so Ctrl+/ takes a line out of the model as a Map and puts it back
+            Doubled Equals    |a doubled equals sign in a value as one, any run read one shorter, while the line keeps what was typed
+            Any Language      |names and values in any language; the extension's messages and its dictionaries stay English
+                source module: src/linter.js
+
+            Read Table Grid    |means
+            Dividing Pipe      |a pipe between each pair of cells and none at either end, so a table is as wide as its content
+            Header Row         |the first row: its first cell names the Concept, the rest declare its attributes
+            Data Row           |each later row as an Example named by its first cell, each further cell its value for the column
+            Empty Cell         |an empty cell asserts nothing
+            Closing Pipe       |`Alice¦` closing the rows of a table with no attributes
+            Header Default     |`Currency: EUR¦symbol` and `tax rate: 0.2` in a header as defaults, stated and never derived
+            Parent Column      |a `parent (thing)` column naming the row each row sits under, the nearest above else the first below; structure, never an attribute
+            Note Column        |a `...` header cell: a row with something in it has a Map under it, holding what the cell says
+            Note Row           |a `...` line among the rows as a note: no row, kept where it stands by every redraw
+            Row Divider        |`---+---` grouping rows as a blank line groups lines; the older `---¦---` still reads
+            Colon In Row Name  |a line at the rows' indent with a pipe as a row, whatever colons it holds
+            Pipe In A Value    |outside a table, a lowercase or dashed line whose first pipe stands after a colon as a value holding a pipe, never a row
+            Broken Bar         |`¦` as a literal pipe inside a cell
+            Line Under Table   |a line one level under a table as the Concept's own, never the last row's
+            Concept Beside Grid|a table repeating its Concept's own line filling that Concept in, rather than declaring a twin
+            Table End          |a blank line, a line with no pipe, or a row shallower than the header ending the table; two tables need a blank line between them
+            Indent Ignored     |a row's indent meaning nothing: only the parent column nests
+            Typed Header       |a table typed so far as one row: a header whose rows are still to come, never an error
+                source module: src/table.js
+
+            Read Alias Name    |names
+            Concept Alias      |`Human (Natural Person)`: a second name for the same idea, linking the Concepts its words name
+            Attribute Alias    |`duration (time)`: the attribute typed by the Concept its alias names, the alias its only link
+            Trailing Word Alias|the trailing words of an attribute naming a Concept act as its alias without brackets: `length mm` reads as `length (mm)`
+            Header Alias       |a header cell's `(alias)` stripped, coloured and linked as on a line, the first cell's naming the Concept
+            Unit Alias         |an alias naming a unit puts the attribute's plain numbers in it: `distance (km)`
+            Plain Alias        |an alias naming nothing is only another name, and `age (integer)` stays a plain number
+                source module: src/crosslinks.js
+
+            Read Typed Value  |written                                            |typed as
+            Percent           |`30%`                                              |0.3, shown as a percent in a cell that says `%`
+            Currency Sign     |`$1,204`, `€5`, `₹5`                               |a number in that currency, for any currency sign in front
+            Bracketed Negative|`(1,000)`, `($1,000)`                              |negative, as an accountant writes it, and kept bracketed
+            Thousands Comma   |`1,204`                                            |the number 1204
+            Unit After Number |`120 km`, `46 clients`, `3 m²`, `40 km/h`, `$10/kg`|a number with a unit: any one word after a number is a unit
+            Glued Unit        |`120km`                                            |the same, for a unit a Concept writes; `3D`, `12A` and `2nd` stay text
+            Text Number       |`1.2M`, `450k`, `1.204,50`, `15/01/2026`, `n/a`    |text, so arithmetic on it is a visible error
+            Calendar Date     |`2026-09-22`                                       |a date, compared as a date
+            Date Time         |`2026-09-22 14:30`                                 |a datetime
+            Year And Month    |`2026-01`                                          |text, since it is no whole number
+            Truth Value       |`Yes`, `No`                                        |true and false
+            Empty Value       |nothing after the colon or in the cell             |nothing, held to no rule
+            Line Break        |`↵`                                                |a line break inside one cell, as Excel's Alt+Enter writes it
+            Date Shift        |`@start + 30 days`                                 |seconds, minutes, hours, days and weeks moving a date
+                source module: src/aot_runtime.py
+
+            Read Inherited Fact  |passes down
+            Essential Attribute  |an attribute on a Concept to every kind and Example beneath it
+            Override             |an Example's own value over the one it inherits
+            Accidental Attribute |nothing: an attribute an Example adds is its own, never its kind's
+            Part Inherits Nothing|nothing from an Example to the Example beneath it, since a part is no kind of its whole
+            Type Default         |a Concept's default to every attribute it types where nothing values it, a value equal to it linking to its line; a default is no Example, and no row of the CSV or of the Concept's frame
+            Column Default       |a header's default to every empty cell of its column
+            Extension Union      |a Concept's Examples across files as one partial sample, the repository's union the whole
+            Present Unvalued     |an attribute declared and left unvalued as present but unvalued, a state of its own
+                source module: src/derive.js
+
+            Read Unit Concept |defines
+            Unit Concept      |a unit: any Concept stating a `format` with `#`, a `factor`, an `offset` or an `exponent`, or with a sub-Concept directly under it stating one
+            First Unit        |the topmost unit of a chain, at factor 1, offset 0 and no exponent; every unit under it says how it differs
+            Linear Unit       |with no exponent, the first as the value times the factor plus the offset
+            Log Scale Unit    |with an exponent, a natural-log scale: the first as the factor times e to the exponent times the value, plus the offset
+            Unit Format       |how a value in the unit is written, `#` standing for the number: `# m`, `CHF #`, `R#`, `CHF #.00`; a unit worth its parent takes the parent's format
+            Unit Word         |the Concept's name or one-word alias, singular or plural, case aside, after a number
+            Format Mark       |a format's mark naming the unit too: `120 m` is a Length and `CHF 5` is Money
+            Repository Units  |units written in any file of the repository, read by the editor, verify.js, check.js and the runtime
+            No Built In Unit  |no unit built in: a word no Concept writes is a unit of its own, adding to itself and converting to nothing
+            Notation Units    |`%`, a currency sign, and seconds to weeks moving a date, needing no Concept
+            Reserved Words    |`format`, `factor`, `offset` and `exponent` reserved on every Concept
+            Inherited Exponent|a sub-Concept's exponent from its parent, so a linear unit goes beside a log one, never under it
+                source module: src/units.js
+
+            Colour Model Line  |scope                                      |paints
+            Concept Colour     |entity.name.type.concept                   |a capitalised line and a table's first header cell
+            Attribute Colour   |variable.other.property, aotAttribute      |a lowercase line and a header cell
+            Example Colour     |constant.language.individual, aotExample   |a dashed line and a row's first cell
+            Value Colour       |string.unquoted.value, aotValue            |a value after its colon and a row's further cells
+            Alias Colour       |entity.other.attribute-name.alias, aotAlias|an `(alias)` and the trailing words acting as one, receding
+            Formula Colour     |meta.embedded.inline.python, aotPython     |everything from the operator to the end of a formula or a bound
+            Map Colour         |comment.line.map                           |a `...` line, receding
+            Escape Colour      |constant.character.escape                  |a doubled equals sign in a value
+            Literal Colour     |markup.inline.raw.literal                  |text in backticks
+            Struck Colour      |invalid.deprecated                         |text from a tilde on, struck through
+            Table Chrome       |punctuation.definition.table               |pipes, dividers and their `+` in one upright colour
+            Cell Colour        |semantic tokens                            |each cell as its line form is coloured, so no theme overrides a cell
+            Screen First Colour|semantic tokens for a range                |the lines on screen first, and a file over 2,000 lines in slices
+                source module: syntaxes/aot.tmLanguage.json
+
+        Check Model Consistency
+            achieves: every contradiction in a file found, said where it stands, and how to fix it said first
+            actor: Typing Pause
+            Report Finding       |shows                                                                                                                                               |source module
+            Error Squiggle       |a red squiggle counted in V; a file verifies when V is 0                                                                                            |src/extension.js
+            Warning Squiggle     |a yellow squiggle in the Problems panel, never counted in V                                                                                         |src/extension.js
+            Hint Dots            |spelling and Example hints on their span and on hover, never in the Problems panel                                                                  |src/extension.js
+            Fix First            |every message saying how to fix it, then why, as `<fix> — <why>`                                                                                    |src/linter.js
+            Both Places          |a finding naming two places squiggled at both, each pointing at the other under Related                                                             |src/linter.js
+            Related Link         |the other Concept, the rest of a loop, the broken rule or the failed formula under Related, the first also a link on the finding's own line         |src/extension.js
+            Twenty Alike         |twenty or more findings sharing a rule and a fix as one, ending `and 24 more like it`, ten under Related; every count stays true                    |src/extension.js
+            Problems Count       |`0 problems` or `3 problems` in the status bar, the breakdown in its tooltip, the Problems panel on a click                                         |src/extension.js
+            Not Calculated Notice|`formulas not calculated` in the status bar while formulas are off, paused or out of date                                                           |src/extension.js
+            Every Error At Once  |every check run on a file with errors, so fixing one never uncovers another                                                                         |src/gates.js
+            Waiting Findings     |a new finding away from the lines being edited held until the cursor leaves their family, a save, or another editor; one that goes away goes at once|src/hold.js
+            Waiting Count        |`2 waiting — leave 'Parent' to see them` in the status bar, its tooltip listing them, a click showing them                                          |src/extension.js
+            Reading Pause        |the file read again after a pause twice its last reading, from 300 ms to 2 s                                                                        |src/extension.js
+            Formula Findings     |formula failures, breaches and replaced values under the source `formula`, never in V                                                               |src/extension.js
+            Flip Findings        |the reasons a flip stopped, in a collection of their own, cleared by the next edit                                                                  |src/extension.js
+            Extension Log        |the Alphabet of Thought output channel: anything that throws, once, and anything slower than half a second                                          |src/extension.js
+            Guarded Provider     |a provider or a handler that throws answering nothing and logged, rather than breaking the editor                                                   |src/extension.js
+            Peer Refresh         |every open .aot read again when another file's entry changes, so a settled disagreement clears on both sides                                        |src/extension.js
+            Cell Pinned          |a table finding squiggled on its cell rather than the whole line                                                                                    |src/linter.js
+            Settings Relint      |every open file read again when a setting of the extension changes                                                                                  |src/extension.js
+            Read Once            |each version of a file's text read once for the checks, the formulas and the colours, so moving the cursor checks nothing                           |src/extension.js
+
+            Check Line Notation    |rule number|catches
+            No Tab                 |1          |a tab in the indentation, a name or a value, a table's cells included, with a lightbulb replacing it with a space; a tab inside a formula is the formula's own
+            Indent Of Four         |2          |leading spaces not divisible by four
+            No Depth Jump          |3          |a line more than one level deeper than the line above
+            Well Formed Example    |4          |a dash with no space after it
+            No Empty Value         |5          |`name:` with nothing after the colon, on a line, a Concept's default or a header's
+            File Name Not Repeated |6          |a top-level line repeating the file's name
+            Map Holds Maps         |7          |a `...` Map with any child that is not a Map
+            No And In Concept      |8          |the word `and` in a Concept's name, two kinds under one name
+            Well Placed Formula    |12         |a definition that does not read as Python, a derived default, an empty formula on a Concept or attribute, a lone equals sign, or a bound with no attribute
+            Number Has One Value   |26         |one attribute set to two different numbers on one node; several texts stay allowed
+            Unit Readable          |27         |a factor, offset or exponent that is no plain number, a factor or exponent of 0, a format with no `#`, a mark of more than one word, no one word to answer to, or two units answering to one word
+            Header Concept Named   |           |a table's first header cell empty or lowercase
+            Column Lowercase       |           |a capitalised column
+            Row Name Written       |           |a row whose first cell is empty
+            Row Fits Header        |           |a row with more cells than the header names
+            One Default Per Concept|           |a default on the Concept's line and another in its table's header
+                severity: error
+                source module: src/linter.js
+
+            Check Name Meaning   |rule number|severity|flags                                                                                                                                                                                                                            |source module
+            Univocity            |9          |error   |one Concept name defined twice, case and numbering aside, squiggled at every definition                                                                                                                                          |src/linter.js
+            Identical Siblings   |10         |error   |two attributes or values of one parent with the same name and value                                                                                                                                                              |src/linter.js
+            One Name One Example |10         |error   |one name written twice under a Concept, or under a Concept and one above it; Examples under an attribute are its vocabulary                                                                                                      |src/linter.js
+            One Alias One Target |11         |error   |an alias two Concepts share, an alias repeating its own Concept's name, or an alias that is another Concept's name                                                                                                               |src/linter.js
+            Part Not Its Whole   |24         |error   |a sub-Example named like an Example it sits under                                                                                                                                                                                |src/linter.js
+            Singular Concept     |1          |warning |a Concept whose last word is plural, irregular plurals included; off with the spelling checks                                                                                                                                    |src/linter.js
+            Two Names One Idea   |14         |warning |two Concepts whose names match word for word through the synonym groups, or by a stem of six letters, repo-wide and on both sides, with Rename one to the other and Keep apart on the lightbulb; an alias between them settles it|src/synonyms.js
+            One Content Two Names|17         |warning |two Concepts in different files with identical attributes and values under unrelated names                                                                                                                                       |src/godel.js
+            Spelling Hint        |           |hint    |a word over four letters neither British nor American English knows, with up to three suggestions                                                                                                                                |src/spelling.js
+            Accepted Word        |           |hint    |a word in aot.acceptedWords passing, case aside, and a lowercase word passing when its capitalised form is known                                                                                                                 |src/spelling.js
+            Spelling Fix         |           |hint    |each suggestion a Replace with Quick Fix, a lone one preferred so Ctrl+. then Enter applies it, and Accept adding the word to aot.acceptedWords                                                                                  |src/extension.js
+            Spelling Switch      |           |        |Ctrl+. anywhere in a .aot offering to turn the spelling checks off, or on again, for writing in another language                                                                                                                 |src/extension.js
+
+            Check Kind Hierarchy|rule number|severity|questions                                                                                                                   |source module
+            Misfiling           |13         |error   |a Concept whose one most specific genus by its facts is filed elsewhere                                                     |src/subsumption.js
+            Multiple Kinds      |14         |error   |a Concept whose facts satisfy two genera, neither under the other                                                           |src/subsumption.js
+            Equivalence         |15         |error   |two Concepts, neither above the other, with identical definitions                                                           |src/subsumption.js
+            Is A Cycle          |16         |error   |a loop of mutual is-a in the derived order                                                                                  |src/subsumption.js
+            Eight Sub Concepts  |4          |warning |more than eight sub-Concepts under one node                                                                                 |src/linter.js
+            Lone Sub Concept    |5          |warning |a Concept with exactly one sub-Concept, excused by a Map, by being a unit, by a formula's kind or by another file's subtype |src/linter.js
+            Lone Sub Example    |6          |warning |an Example with exactly one sub-Example                                                                                     |src/linter.js
+            Differentia         |7          |warning |sibling sub-Concepts with identical slots, told apart by position alone                                                     |src/linter.js
+            Open Concept        |           |        |a Concept with a Map child is open, and excused from these checks                                                           |src/subsumption.js
+            Two Attribute Genus |           |        |a genus resting on at least two declared attribute names, since one shared word is coincidence                              |src/subsumption.js
+            Prime Ancestry      |           |        |each line given a prime and its ancestry as the product of primes, so is-a is divisibility and the nearest common kind a gcd|src/linter.js
+
+            Check Example Placement|rule number|severity|finds                                                                                                                                                                                                                                                                            |source module
+            Drift                  |17         |error   |an Example carrying every attribute another Concept's Examples share, filed elsewhere; both sides must assert something explicitly                                                                                                                                               |src/fca.js
+            Overlap                |18         |error   |two sibling sub-Concepts whose Examples carry identical attributes                                                                                                                                                                                                               |src/fca.js
+            Gap                    |19         |error   |a parent's Examples matching none of its sub-Concepts by attributes                                                                                                                                                                                                              |src/fca.js
+            Clash                  |20         |error   |two unrelated Concepts with equal Gödel numbers, or two Examples sharing their name as well                                                                                                                                                                                      |src/godel.js
+            State A Fact Once      |15         |warning |every child setting one attribute to one value, which the lightbulb moves up to the parent                                                                                                                                                                                       |src/godel.js
+            Default Nothing Keeps  |16         |warning |a value every child overrides, which the lightbulb reduces to the bare attribute                                                                                                                                                                                                 |src/godel.js
+            Identical Examples     |18         |warning |sibling Examples stating the same three or more values, one of them uncommon; blanks, inherited values, formula results and the parent and note columns never count, and a Map excuses them, which the lightbulb writes, in a table as a cell of a note column it adds if missing|src/linter.js
+            Unlisted Example       |           |hint    |a value naming no Example of the Concept that types its attribute, with Add as an Example on the lightbulb, which lists it where the Concept is written                                                                                                                          |src/crosslinks.js
+            Open Vocabulary        |           |        |a Concept listing no Examples holding no value to a list, a number never missing a list of names, and a truth value nominating nothing                                                                                                                                           |src/crosslinks.js
+            Any Length             |           |        |the row checks on a file of any length, each row hashed once                                                                                                                                                                                                                     |src/fca.js
+
+            Check Table Shape      |rule number|spots                                                                                                  |source module
+            Parent Cell Names A Row|25         |a parent cell naming no row, its own row, or a circle of rows                                          |src/linter.js
+            One Parent Column      |25         |a second parent column, or one carrying a default or a bound                                           |src/linter.js
+            One Note Column        |25         |a second `...` column                                                                                  |src/linter.js
+            Column Is A Variable   |28         |two or more columns named after values of one variable: numbers, dates, or Examples of one Concept     |src/tidy.js
+            One Variable Per Column|29         |a column name joining two with `and`, `&` or `/`, or five filled cells each joining a word and a number|src/tidy.js
+            One Value Per Cell     |30         |a value naming no Example of its column's Concept while each of its parts does                         |src/tidy.js
+                severity: error
+
+            Check Dependency Graph|rule number|severity|traces
+            Dependency Cycle      |21         |error   |a Concept resting on itself through other Concepts, one error on each attribute carrying the loop
+            Redundant Dependency  |11         |warning |a direct dependency that a chain through another Concept already implies
+            Own Kind Recursion    |           |        |an attribute of a Concept's own kind as legitimate recursion, never flagged
+            Attribute Edges Only  |           |        |only an attribute typed by a Concept, or a value naming another Concept's Example, as a dependency; containment and aliases are kinds
+            Inferred Dependency   |           |        |a column the Examples fix by another, with three Examples behind it and confirmed at two repeats, listed by verify.js --fd alone and never in the editor
+            Six Axioms            |           |        |Reflexivity dropping self-edges, Transitivity building the chains, the cycles, the redundancy and a minimal cover; Augmentation, Union, Decomposition and Pseudotransitivity holding by construction
+            Inference Limit       |           |        |inferred dependencies stopping at 5,000 rows, and saying so
+                source module: src/armstrong.js
+
+        Calculate Derived Value
+            achieves: every derived value calculated from what it reads, as a spreadsheet calculates, and every rule held
+            Write Formula Text
+                achieves: a formula written where its value stands, reaching any value by name
+                Place Formula          |written                                                                                  |computes
+                On A Value             |`total: ==load()`                                                                        |the value in front of it
+                In A Cell              |`20 ==@price*0.2` in a cell                                                              |the cell's value; several in a row stand side by side, and a pipe inside brackets or strings is Python's
+                On A Concept Line      |`Sales ==by_month(@raw)`                                                                 |the Concept's table from a DataFrame, a list of dicts or `aot.grid(header, rows)`, its line becoming the header, the name column as wide as the formula until it is parked
+                On A Bare Line         |`==load_all()`                                                                           |several Concepts at once, from a dict or a list of grids, each as its Concept's table
+                On An Attribute        |`vat ==@price*0.2`                                                                       |every value of the attribute without a formula of its own
+                On A Header            |`Order¦price¦vat ==@price*0.2`                                                           |every cell of the column, each holding its value alone
+                In A Row Name          |`Margin ==@Revenue-@Cost`                                                                |every cell of the row, a row's name standing for its cell in the same column
+                Kind By Formula        |`Big Order ==@price > $1,000`                                                            |those rows of the Concept, read where they stand, `1 of 2 rows` on its line, no lone subtype
+                Grouped Table          |`By Region ==@Order by @region`                                                          |one row per value in the order first seen, each header formula worked out over a group's rows
+                One Expression         |one line, one expression                                                                 |statements, loops and definitions live in a Python file
+                Pipe In Concept Formula|a pipe outside every bracket                                                             |a divider of the header, so it is wrapped in brackets
+                Old Formula Text       |a formula of the removed spreadsheet language                                            |text until it runs, when Python says on its line what it makes of it
+                Formula On Its Own Line|a Concept formula a header cell cannot hold, as one whose quote would swallow the divider|its own line kept, with the table beneath it
+                    source module: src/python.js
+
+                Resolve Reference Path|reference                                 |arrives as
+                Same Row              |`@price`, `@basket size`                  |the same Example's or row's value, the longest name matching, case aside, an alias too, typed strictly
+                Named Sibling         |`@price@Acme`, `@Acme@price`              |a sibling Example's value in either order, or a sub-Example's
+                Other Concept Cell    |`@Order@price@Acme`                       |another Concept's cell, in any .aot of the workspace; this file's own names win
+                Concept Own Value     |`@Measurement@alias`                      |the value a Concept, or a kind above it, states on a line of its own
+                Whole Concept         |`@Order`                                  |a DataFrame of its Examples, sub-Examples depth-first and the rows of the kinds beneath, with `parent` and `kind` columns where needed
+                Concept Column        |`@Order@price`                            |a Series; `@Order["price"]` is the column even where the Concept states a value of its own
+                Sibling Record        |`@Acme`                                   |a dict of its values
+                Live Result           |`@raw`, `@Sales`                          |another formula's live result, run first when stale
+                Computed Read         |a reference to a computed cell            |every digit the formula computed, never the cell's text
+                Kind Above            |a name the Example is silent on           |the value of the nearest kind above that states it, the longest name winning
+                Local First           |`@Integer@is prime`                       |the local reading first, a Concept when that names nothing or goes further
+                Number Name           |`@35`                                     |the Example named `35`, never a column position
+                Text At Sign          |an at sign in a string or a comment       |text; one straight after an operand is Python's matrix operator
+                Owner Line Column     |`total price: ==sum(@price)` under a table|the whole column, on a line the Concept owns
+                Row Range             |`@jan:@mar`                               |this row's cells from one column to the other, both ends in, the formula's own cell out
+                Column Range          |`@Revenue:@Cost`                          |this column's cells from one row to the other
+                    source module: src/python.js
+
+                Total Table Column  |total syntax                                     |totals
+                Six Totals          |`sum`, `average`, `count`, `min`, `max`, `median`|columns, ranges and values in any mix, keeping the unit and leaving blanks out
+                Text Among Numbers  |text in a column added up                        |an error; `count` counts it
+                Python Own Total    |`sum([1, 2])`, `max(xs, key=len)`                |Python's own sum, min and max for a list, a generator or a named argument
+                Group Count         |`count()` in a grouped header                    |how many rows the group has
+                Group Share         |`sum(@price)/sum(@Order@price)`                  |a group's share of the whole
+                Blank Group         |a grouped key with no value                      |a group named `(blank)`
+                Nearest Formula Wins|a cell's own formula, its row's, its column's    |the nearest of them fills a cell more than one could fill
+                    source module: src/aot_runtime.py
+
+            Hold Value To Rule    |declared as                                     |holds
+            Attribute Bound       |`age >=18`                                      |every value the attribute takes: its Concept's Examples, its table's cells and the whole subtree; a nearer declaration shadows
+            Header Bound          |`Order¦qty >=1`                                 |every cell of the column
+            Chained Bound         |`age >=18 <=65`                                 |the attribute both ways
+            Python Bound          |`cap <=@price*1.5`, `start <=date(2026, 12, 31)`|anything Python can say, its references resolved per value, dates compared as dates
+            Allowed Values        |`status ==("draft", "sent", "paid")`            |membership: a tuple, list or set fills nothing in
+            Collection Order      |`>=(1, 9)`                                      |a value meeting any member
+            Definition            |`vat ==@price*0.2`                              |the one value it computes, written into every value without a formula of its own; a differing own formula is a warning
+            Unit In Rule          |`distance (km) <=500`                           |a plain number in the column's unit; anywhere else the unit is written, as in `distance <=500 km`
+            Breach Warning        |`age: 15` under `age >=18`                      |a warning on the value under the source `formula`, standing until edited or calculated again; never in V
+            Broken Bound          |a bound that cannot compute                     |one error, on the clause that wrote it
+            Empty Value Free      |an empty value                                  |held to nothing
+            Value Bound Ignored   |`age: 25 >=18`                                  |the value `25 >=18`: values never carry bounds
+            Prose Name            |`speed > none noted`                            |a plain name, since the right side does not read as Python; `age >= 18 years` is a bound
+            File Rule             |a rule in one file                              |the rows of that file alone; its text is never compared across files
+            Checked On Calculation|every bound of a file                           |checked in one round trip when the file calculates, only where a value or an input changed, never on a keystroke
+                source module: src/derive.js
+
+            Compute Unit Quantity   |formula                                                                                                                       |gives
+            Unit Product            |`5 m * 3 m`                                                                                                                   |`15 m²`
+            Unit Quotient           |`120 km / 2 h`                                                                                                                |`60 km/h`
+            Price Times Weight      |`$10/kg * 3 kg`                                                                                                               |`$30`
+            Converted Sum           |`5 km + 500 m`                                                                                                                |`5.5 km` once a Concept says a kilometre is 1,000 metres, and an error before
+            Cancelling Unit         |`10 km / 1000 m`                                                                                                              |`10`, a plain number
+            Percent Of Money        |`$100,000 * (1 - 30%)`                                                                                                        |`$70,000`
+            Missing Unit            |`$100 + 5`, `5 km > 3`                                                                                                        |an error saying to write the unit; only `0` needs none
+            Percent Minus Money     |`$100,000 - 30%`                                                                                                              |the same error, since 0.3 is no amount of money
+            Unconvertible           |`$5 + €5`, `3 kg + 2 km`                                                                                                      |an error: they don't convert
+            Log Scale Sum           |`3 Np + 2 Np`                                                                                                                 |`5 Np`; `3 Np + 5 W` is an error saying to convert one first, and comparisons convert by themselves
+            Log Compound            |`3 dB / 2 km`                                                                                                                 |`1.5 dB/km` as written, converting to nothing
+            Zero On Log Scale       |zero converted to a log scale                                                                                                 |an error
+            Spaced Unit             |`5 km / rate`                                                                                                                 |5 km divided by a rate; `7 % 3` stays the remainder
+            Unit Literal            |`@price + $5,000`, `@distance + 5 km`, `@price*30%`                                                                           |a quantity written in a formula or a rule as anywhere else
+            Compound Unit           |`m²`, `m^2`, `kg·m`, `km/h`                                                                                                   |powers, products and quotients of units, read as written
+            Unit Kept               |`.sum()`, `.mean()`, `.median()`, `.min()`, `.max()`, `.std()`, `.cumsum()`, sorting, filtering, `merge`, `groupby(...).sum()`|the unit kept
+            Group Spread            |`groupby(...).std()`                                                                                                          |an error rather than a number
+            Plain Float             |`float(@a)`, `math.sqrt(@a)`                                                                                                  |an error asking for `.value`
+            Result In Attribute Unit|`length mm: 1 m ==@length`                                                                                                    |`1,000 mm`: a line's result in the unit its attribute names, else in the unit its value is written in
+            Result In Cell Unit     |`150 mi` under `twice (km)`                                                                                                   |kept in miles; a plain number takes the cell's unit, and a result of the wrong kind is an error
+            Result By Format        |`price (CHF): ==@cost`                                                                                                        |`CHF 1,200` on a line, by the unit's format; a cell holds the number alone so a spreadsheet can sum it
+                source module: src/aot_runtime.py
+
+            Schedule Calculation  |moment          |runs
+            Typing Waits          |Typing          |nothing, so a half-written number reaches no formula; the results it will change fade
+            Leave Cell Calculates |Leaving A Cell  |what is out of date
+            Edit Calculates       |Non Typing Edit |what is out of date, straight away
+            Save Calculates       |Save            |what is out of date, and the other open files that read this one
+            Switch Calculates     |Editor Switch   |what is out of date
+            Blur Calculates       |Window Blur     |what is out of date
+            Csv Calculates        |Spreadsheet Save|the .aot the CSV folds into, saved too when it held no unsaved work
+            Open Calculates       |File Open       |what is out of date, and nothing when nothing is
+            Calculate Now         |Key Press       |F9: everything out of date, whatever reads nothing in the file, and anything that failed, then every constraint
+            Recalculate Everything|Key Press       |Ctrl+Alt+F9: a new session, then every formula
+            Manual Calculation    |Key Press       |with aot.calculation set to manual, only F9 and Ctrl+Alt+F9, an out-of-date formula saying so
+            Out Of Date Only      |Calculation Pass|a formula whose text, inputs or named Python files changed since it last ran
+            Right First Time      |Calculation Pass|every formula after what it reads, a defined column one calculation per row in that order, constraints last
+            Circular Reference    |Calculation Pass|nothing in a cycle, its members named as a circular reference
+            Stop At Batch         |Calculation Pass|64 formulas at a time, a new edit stopping the pass between batches to plan again
+            Cursor Safe           |Calculation Pass|a result touching only the characters that change; a cell a cursor stands in waits until it leaves
+            Found By Address      |Calculation Pass|each result found again by its address, so an added line moves it along; a formula changed meanwhile runs again
+            Undo Joins            |Calculation Pass|a result joining the last edit, so one Ctrl+Z takes back a change with what it calculated; an undo writes nothing unless an answer changed
+            Failure Waits         |Calculation Pass|a failure leaving the value as it was, saying why on its line, and stopping what reads it until it or its inputs change, or F9
+            Session Stop          |Formula Timeout |the session of a formula past its time limit stopped, the rest going on in a fresh one
+            Calculating Status    |Calculation Pass|`Calculating 3/12` past half a second, a click stopping it with Stop Calculating; what it did not reach stays out of date
+            One Session           |File Open       |one Python session per document, kept between calculations with its live results
+            Session End           |Idle End        |the session ended with its file off screen and idle, the file closing, or a Python setting changing
+            Copied Formula        |Key Press       |a copied formula arriving without a value, filled when the file next calculates
+            Volatile Formula      |Key Press       |`date.today()` and `random.random()` updated when what they read changes, or on F9
+            Module Fade           |Disk Change     |every formula naming a changed Python file faded and calculated again
+            Peer Update           |Save            |other open files reading this one updated, closed ones when next opened
+            Settings Catch Up     |Settings Change |formulas turned on, or calculation back to automatic, catching up at once
+            First Formula Offer   |First Formula   |`formulas are off` with Turn on formulas and Not now, once a session
+            No Python Notice      |First Formula   |Python not found or unable to start, said plainly, with Get Python and Set Up with uv, once when nobody asked
+            Extension Stop        |Deactivation    |every Python session stopped with the extension
+            Untrusted Notice      |Key Press       |in an untrusted workspace, why nothing runs, with Manage Workspace Trust
+                source module: src/recalc.js
+
+            Write Formula Result
+                achieves: a result written into the file as data, and its state shown beside it
+                Write Result Value    |formula returns                                                               |written as
+                Number Result         |a number                                                                      |`3,628,800`: separated, every digit, no scientific notation, in the unit its cell or attribute names
+                Typed Number Untouched|a number typed by hand                                                        |never reformatted, so a typed `1815` stays; a computed year reads `2,026`
+                Date Result           |a date, a datetime                                                            |`2026-09-22`, `2026-09-22 14:30`
+                Truth Result          |`True`, `False`                                                               |`Yes`, `No`
+                Missing Result        |`None`, NaN                                                                   |an empty value
+                Short Text            |text                                                                          |the value, a pipe bent to `¦`
+                Table Cell Text       |text in a table a formula wrote                                               |the cell, a pipe bent to `¦` and a line break written `↵`
+                Long Text             |text over aot.python.maxInlineText, or with a line break                      |`aot.files/<address>.md`, its path the value
+                Picture               |a matplotlib Figure or Axes, a PIL image, image bytes                         |`aot.files/<address>.png`, its path the value, the hover showing it
+                Frame Summary         |a DataFrame on an attribute                                                   |`<DataFrame 1,204 rows × 4 cols>`, the frame kept live for references
+                Object Summary        |anything else                                                                 |`<list 3 items>`, `<dict 2 keys>`, `<ndarray 3 × 4>`
+                Written Table         |a frame, records or a grid on a Concept                                       |the Concept's table: rows numbered 1, 2, 3 unless a column named after the Concept names them, columns lowercased with `_` as a space; Python owns the rows
+                Bare Line Tables      |a dict or a list of grids from a bare line                                    |each as its Concept's table, its name read with `_` as a space and a capital first: a new name under the line, an existing one replaced where it stands, one with its own formula left to it, none ever deleted
+                Header Kept           |a table written again                                                         |its header's aliases, units, rules and formulas kept
+                Safe File Name        |a result written as a file                                                    |named by the value's address in safe characters, never a path of Python's choosing
+                Data Never Code       |an equals sign that would open a formula, an operator in a column or row name |doubled, or made full width: a downloaded table stays text
+                Credential Refused    |a private key, or an AWS, GitHub, Slack, Anthropic, OpenAI-style or Google key|not written, with a message saying why
+                Result Size Cap       |a result over aot.python.maxResultBytes                                       |the session stopped with a message
+                    source module: src/python.js
+
+                Show Formula State |state                                                        |shows as
+                Silent Success     |a formula that calculated                                    |nothing at the end of its line, as a spreadsheet cell says nothing
+                Failure Note       |a failure                                                    |`✗ 'units' isn't a known name · 16:04`, with Python's message and traceback in the tooltip
+                Not Calculated Note|a formula that did not calculate                             |`– did not calculate · 16:04`
+                Left Alone Note    |a Concept a bare line did not write                          |`ⓘ 'Plan' left to its own formula`, or `'Old' no longer written`
+                Row Note           |a row of several formulas                                    |one note naming the first cell in trouble, a line for each cell in its tooltip
+                Plain Error        |a common error                                               |`'su' isn't a known name`, `division by zero`, read plainly
+                Run Hover          |a computed value hovered                                     |`Calculated 2026-09-23 16:04:11 in 12 ms · python 3.13.0 · pandas 2.2.2`, kept across restarts
+                Stale Fade         |a value older than its formula                               |faded until it calculates; information when formulas are off or manual
+                Written Table Tint |a table Python wrote                                         |tinted, its hover saying every row is the formula's
+                Replaced Value     |a formula overwriting a number typed by hand                 |a warning on the cell until it is edited or the file closes
+                Two Writers        |one Concept returned from two places                         |a warning on the bare line: keep one
+                Short Number       |a computed number                                            |its first useful digits, `0.3`, `0.3̅`, `0.363...`; every digit with the cursor in the cell, on hover and in a copy; off with aot.shortNumbers
+                Repeating Overline |a block of one to three digits repeating at least three times|the block shown once, an overline on each digit
+                Cut Number         |any other long number                                        |the leading decimal zeros and three digits, cut, then `...`
+                Aligned Short Form |a short form                                                 |a sign or currency in front, a unit behind and brackets around, and in a table a space behind it with the padding at the end, so the pipes stay lined up
+                Fifteen Digits     |a computed number shown short                                |rounded to 15 significant digits with trailing zeros dropped, taking off a float's noise; a whole number shows every digit, and three decimals or fewer show in full
+                    source module: src/extension.js
+
+            Run Repository Python
+                achieves: the repository's own Python run in a process held to its writer's consent
+                Load Python Module  |name in formula                                                                                                                                     |loads
+                Sidecar             |the public names of `aot.files/<file>.py`                                                                                                           |in every formula's scope; ordinary Python with ordinary tooling
+                Module By Name      |`finance.revenue(@Sales)`                                                                                                                           |`finance.py` in aot.files, else at the root, else the one file of that name anywhere
+                Dotted Module       |`tools.finance.revenue(@Sales)`                                                                                                                     |`tools/finance.py` by its dotted path; a folder holding Python is a package
+                Module By Path      |`aot.use("tools/my helpers.py")`                                                                                                                    |a file whose name is no identifier
+                Library First       |`csv.QUOTE_ALL`, `scipy.stats.norm.cdf(1)`                                                                                                          |the standard library and installed packages before the repository, submodules imported as reached, so an `os.py` shadows nothing
+                Two Files One Name  |two `finance.py` files                                                                                                                              |an error naming both and the dotted path to write instead
+                Skipped Folders     |a virtual environment, `node_modules`, `__pycache__`, hidden folders                                                                                |never searched
+                Changed Module      |a module changed on disk                                                                                                                            |imported again on the next calculation, its formulas fading until then
+                Nested Import       |a module another module imports                                                                                                                     |not followed; Ctrl+Alt+F9 takes the change in
+                Always There        |`math`, `statistics`, `re`, `json`, `random`, `itertools`, `functools`, `Path`, `date`, `datetime`, `timedelta`, `Decimal`, `Counter`, `defaultdict`|with the session
+                Background Libraries|`pd`, `np`                                                                                                                                          |in the background once formulas are on
+                Lazy Libraries      |`plt` on the Agg backend, `sns`, `stats`, `Image`, `requests`, `relativedelta`                                                                      |the first time a formula uses them
+                Missing Library     |a library not installed                                                                                                                             |a failure on its line alone, naming what installs it
+                Without Pandas      |`@Order` with pandas missing                                                                                                                        |a list of dicts, and a column a list with sum, mean, min, max and count
+                Formula Api         |`aot.concept`, `aot.examples`, `aot.frame`, `aot.image`, `aot.text`, `aot.quantity`, `aot.grid`, `aot.use`                                          |the file a formula stands in, as Python sees it
+                No Input            |`input()`                                                                                                                                           |refused: put the value in a cell and reference it
+                No Exit             |`exit()`, `sys.exit()`                                                                                                                              |refused: a formula cannot end its session
+                Function Link       |a function a Python file here defines                                                                                                               |underlined, Ctrl+click opening the file at its definition
+                Function Hover      |a function hovered                                                                                                                                  |its signature, docstring and file
+                Function Stub       |a function the sidecar lacks                                                                                                                        |a stub with a docstring, written into the sidecar by the lightbulb
+                Move To Sidecar     |a formula on its lightbulb                                                                                                                          |moved into the sidecar as a function, each reference a parameter, the line calling it
+                Calculate Lightbulb |a formula on its lightbulb                                                                                                                          |Calculate now
+                Own Write Allowed   |a stub or a moved formula the editor wrote                                                                                                          |allowed as written, so the writer never approves their own click
+                Environment Report  |Show Python Environment                                                                                                                             |the interpreter, its libraries and versions, and the guards it is held to
+                    source module: src/aot_runtime.py
+
+                Set Up Python Environment|stage                                                                |sets up
+                Project                  |Set Up Python Environment                                            |a pick of libraries, pandas, numpy and matplotlib ticked, written to `aot.files/pyproject.toml`; a repository already a uv project is used as it is
+                Offered Libraries        |the pick list                                                        |pandas, numpy, matplotlib, seaborn, scipy, pillow, requests, python-dateutil, openpyxl and pyarrow, each with what it is for
+                Lock                     |`uv lock`                                                            |the project resolved into `uv.lock` from built wheels only
+                Review                   |before installing                                                    |every package the lock would install, any from outside PyPI named; nothing installs without Install
+                Install                  |`uv sync --locked --no-build --no-install-project --compile-bytecode`|exactly the lock in `aot.files/.venv`, from built wheels, compiled to bytecode
+                Per System Environment   |Linux, macOS                                                         |`.venv-linux`, `.venv-darwin`, so Windows and WSL keep one each
+                Unchanged Project        |setup run again                                                      |installed again without asking; a project or lock changed since is reviewed again
+                Run Never Installs       |a project moved on since the setup                                   |the run saying so once and going on with what was installed
+                Interpreter Choice       |aot.python.manager                                                   |`auto` for aot.python.path, else the uv environment, else Python on PATH; `uv` for the environment alone; `python` for never one
+                Python Three First       |off Windows                                                          |`python3` before `python`, since Debian, Ubuntu and WSL ship no bare `python`
+                Isolated Start           |an environment's Python                                              |started with `-I`: no PYTHON variables, no user site-packages, no current folder on the path
+                Interpreter Hash         |every run                                                            |the environment's interpreter started only while its recorded hash matches; one a repository arrived with, or one changed since, never runs
+                Foreign Environment      |a `.venv` the setup did not make                                     |replaced, never taken over
+                Uv Location              |aot.uv.path                                                          |uv as an absolute path, else found on PATH
+                Uv Limit                 |uv lock or uv sync                                                   |stopped after ten minutes
+                    source module: src/uvenv.js
+
+                Guard Python Process|layer        |protects                                                                                                                                                                             |source module
+                Formulas Off        |what may run |aot.python.enabled off until turned on, the first formula offering it in one click                                                                                                   |src/extension.js
+                Untrusted Workspace |what may run |nothing run in a workspace VS Code does not trust                                                                                                                                    |src/extension.js
+                User Settings Only  |what may run |the switch, the interpreter, uv and every guard as user settings no repository can set                                                                                               |package.json
+                Programs From Path  |what may run |`python` and `uv` resolved to absolute paths from PATH's absolute entries, never from the folder a run starts in                                                                     |src/python.js
+                Formula Consent     |asked first  |each formula and bound known by a hash: one written here runs, one from outside waits with `Formulas paused`, a notice naming the lines with Enable and Show Them                    |src/extension.js
+                Python File Consent |asked first  |each Python file by a SHA-256 of its content when a calculation first reaches it; a change from outside asked again, Show Changes opening the allowed version beside it              |src/extension.js
+                Brought In Code     |asked first  |code the editor brought in, from a store coming home, a CSV folded back or a peer reconciled, waiting too                                                                            |src/extension.js
+                Answers Kept Locally|asked first  |every answer in VS Code's workspace state, never in the repository                                                                                                                   |src/extension.js
+                Save Counts As Yours|asked first  |a save the editor did not see through its will-save step counted as yours, measured against the file as it last stood on disk                                                        |src/extension.js
+                No Import Path      |asked first  |no folder put on Python's import path; the runtime finds the repository's files after the standard library                                                                           |src/aot_runtime.py
+                Install Review      |asked first  |an install listing what it will install before it happens                                                                                                                            |src/uvenv.js
+                Memory Cap          |held at start|aot.python.maxMemoryMb, 4,096 MB: a job object on Windows, a data-size limit on Linux                                                                                                |src/aot_runtime.py
+                Blas Threads        |held at start|numpy's BLAS held to four threads unless the environment says otherwise                                                                                                              |src/python.js
+                No Subprocess       |held at start|aot.python.allowSubprocess off: on Windows the job object admits no second process, elsewhere Python refuses the calls                                                               |src/aot_runtime.py
+                Network Switch      |held at start|aot.python.allowNetwork off: connections beyond this machine refused                                                                                                                 |src/aot_runtime.py
+                Credential Places   |held at start|`~/.ssh`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube`, `~/.docker`, `~/.gnupg`, `.netrc`, `.git-credentials`, the browsers' profiles and the Windows credential store refused|src/aot_runtime.py
+                Withheld Secrets    |held at start|`GITHUB_TOKEN`, `AWS_SECRET_ACCESS_KEY`, the ssh agent's socket and VS Code's askpass handles kept out of the environment                                                            |src/python.js
+                Audit Hook Limit    |held at start|ordinary code and honest mistakes stopped by Python's audit hooks, code written to escape only by the operating system's limits                                                      |src/aot_runtime.py
+                Guards Never Lifted |held at start|every guard set before any repository code runs and never lifted, reported by Show Python Environment                                                                                |src/aot_runtime.py
+
+            Park Formula Store |address                                  |parks
+            Park Key           |Ctrl+Shift+`                             |every formula and every constraint out of the data, and the same key puts them back
+            Fresh Run First    |before parking                           |every formula run fresh and every constraint checked, so what parks is current; with Python off or untrusted the values park as they stand
+            Formulas Store File|`aot.files/<file>.formulas`              |the formulas by address, with the interpreter and library versions that computed them
+            Narrowed Grid      |after parking                            |the tables aligned to their data alone; one Ctrl+Z undoes it all
+            Example Address    |`@Invoice@vat@INV-1`                     |a value of an Example, a table row and a dashed line alike
+            Concept Address    |`@Invoice@tax rate`, `@Sales`            |a Concept's own value, or its own formula
+            Nested Address     |one segment per Example, outermost first |an Example inside another
+            Bare Line Address  |`@=Sales@Region: ==load_all()`           |a bare line filed whole by where it stood and what it wrote, coming home above the first Concept beneath it; `^` marks one it did not write
+            Bare Line Stays    |a bare line with no Concept beneath it   |kept in the file, the key saying so
+            Constraint Address |`@Person@age: >=18`                      |a constraint under its declaration's address, the declaration narrowed to its name
+            Parked Rule Checked|a parked constraint                      |still checked by the editor and by check.js, not by verify.js; a parked definition still defines
+            Value Only Cell    |a cell holding only a formula            |parked, leaving its computed value
+            Nothing Invented   |an address that names nothing now        |reported and kept in the store until it resolves
+            Store Is State     |the store existing                       |the file parked; putting the formulas back deletes it; commit it, and review it as code
+            Parked Tint        |a value the store owns                   |tinted in the inlay hint colours, a background alone; off with aot.parkedValueMarks
+            Parked Hover       |a parked value or attribute              |the formula or constraint, its address and store, and a click to put them back
+            Store Watched      |a store pulled, edited by hand or deleted|the marks and constraints following at once
+            Unpark Runs Nothing|putting the formulas back                |nothing run
+            Parse First        |a file that does not parse               |neither parked nor unparked until it does
+                source module: src/park.js
+
+        Edit Model Text
+            achieves: tables and Examples edited as a spreadsheet edits its cells
+            Travel Table Cell   |key                            |travels to
+            Next Cell           |Tab                            |the next cell, landing highlighted; past the last field, a new row at the table's indent
+            Previous Cell       |Shift+Tab                      |the previous cell, wrapping to the row above
+            Next Row            |Enter                          |the same column of the next row, appending one at the bottom; Shift+Enter leaves the table with a plain new line
+            Cell Up             |Up                             |the cell above, landing highlighted
+            Cell Down           |Down                           |the cell below, landing highlighted
+            Cell Left           |Left                           |the cell to the left, when a cell is highlighted
+            Cell Right          |Right                          |the cell to the right, when a cell is highlighted
+            Row Start           |Home                           |the row's first cell, when a cell is highlighted
+            Edge Of Data        |Ctrl+arrow                     |the last filled cell before a gap, the next filled cell from an empty one, or the table's edge; left and right only from a highlighted cell
+            Table Corner        |Ctrl+Home, Ctrl+End            |the Concept's name or the last row's last cell; pressed again, the top or bottom of the file
+            Several Cursors     |Tab, Shift+Tab, Enter          |each cursor in its own row, bottom up, so a new row shifts no other
+            Divider Stepped Over|any table key                  |past a divider, which holds no cells
+            Own Key Elsewhere   |any table key off a table      |VS Code's own command for the key
+            Suggestion Keeps Tab|Tab with a suggestion list open|the suggestion, a snippet or an inline suggestion keeping Tab and Enter
+                actor: Key Press
+                source module: src/table.js
+
+            Select Table Cell  |key                                                   |selects
+            Ready Cell         |a click on a value or a name                          |the whole value or Example name highlighted, so typing replaces it, the caret after its last character
+            Edit Caret         |a second click                                        |a caret where you clicked, for editing inside the text
+            Formula Highlight  |a click on a cell with a formula                      |the formula alone, so typing writes a new one and Delete leaves the value as typed
+            Plain Caret        |a click on a header, an attribute name or a `...` line|a plain caret, since they are no values
+            Edit Cell          |F2                                                    |from Ready to Edit, a caret at the end of the value; with a caret already there F2 renames
+            Put Back           |Escape                                                |the cell as it was before editing, highlighted
+            Grow Range         |Shift+arrow                                           |the range one row or column larger or smaller
+            Range To Edge      |Ctrl+Shift+arrow                                      |the cells to the edge of the data, each whole; from the header or a name, the values below or beside
+            One Selection Range|a range                                               |one selection with a highlight over the rest, however many cells: fifty thousand rows at once
+            Type Into Active   |typing with a range selected                          |the active cell alone
+            Fill Range         |Ctrl+Enter                                            |every cell of the range with what the active cell holds
+            Empty Range        |Delete                                                |every cell of the range emptied
+            Select Table       |Ctrl+A                                                |the table; pressed again, the whole file
+            Select To Corner   |Ctrl+Shift+Home, Ctrl+Shift+End                       |the cells to the table's first or last cell
+            Copy Cells         |Ctrl+C                                                |tab-separated values for Excel, and the cells as written, formulas included, for a paste back
+            Cut Cells          |Ctrl+X                                                |the same, emptying the cells
+            Copy Border        |after a copy                                          |a dashed border on what was copied, until the next edit or Escape
+            Paste Across       |Ctrl+V                                                |tabbed or multi-line text across the cells from the cursor, adding rows but never columns; a leading equals sign stays text and a pipe becomes `¦`
+            Fill Paste         |Ctrl+V on a range                                     |one cell pasted into a range filling it; a block that fits a whole number of times tiled across it
+            Own Formula Paste  |Ctrl+V of your own copy                               |formulas carried as a fill carries them
+            Free Text Click    |a click on an Example's name or a value in line form  |highlighted whole, as in a table
+                source module: src/cells.js
+
+            Reshape Table Grid |key                             |reshapes
+            Move Column        |Alt+Left, Alt+Right             |the column, header and all, or every column the selection touches
+            Move Row           |Alt+Up, Alt+Down                |the row or every selected row, hopping a divider into the next group, the selection following
+            Insert Column      |Alt+Shift+Right                 |an empty column where the cursor stands, after the name column when on it
+            Delete Column      |Alt+Shift+Left                  |the cursor's column; the name column is never moved, copied or deleted by a column key
+            Insert Row Below   |Alt+Shift+Down                  |an empty row below, as many as the selection spans
+            Delete Row         |Alt+Shift+Up                    |the row and every row whose parents lead back to it; one Ctrl+Z brings the branch back
+            Copy Row           |Ctrl+Alt+Up, Ctrl+Alt+Down      |the whole row above or below, its parent cell kept so it lands as a sibling
+            Copy Column        |Ctrl+Alt+Left, Ctrl+Alt+Right   |the whole column, header and every value, beside it
+            Copy Cell          |Ctrl+Alt+Shift+arrow            |the cell into its neighbour, following it; down past the last row it appends one, and sideways it never grows the table
+            Cut Cell           |Cut Cell Up, Down, Left or Right|the cell into its neighbour, emptying it, from four palette commands with no key
+            Insert Cells       |Ctrl+Shift+=, Ctrl+Numpad Plus  |whole rows above or whole columns to the left; otherwise a list to shift down or right, or insert an entire row or column
+            Delete Cells       |Ctrl+-, Ctrl+Numpad Minus       |the same, shifting up or left; a shift that would push a value past the last column does nothing and says why
+            Fill Down          |Ctrl+D                          |the cell above into the cursor's, or the first selected row into the rest
+            Fill Right         |Ctrl+R                          |the cell to the left into the cursor's, or the first selected column into the rest
+            Formula From Above |Ctrl+'                          |the formula of the cell above, without a value until the file calculates
+            Value From Above   |Ctrl+Shift+'                    |the value of the cell above, its formula left behind
+            Formula Down Column|Copy Formula Down the Column    |the cell's formula to every row of its column, also from the lightbulb
+            Formula Across Row |Copy Formula Across the Row     |the cell's formula along its row, also from the lightbulb
+            Define Column      |Define the Column by Its Formula|a formula every row shares moved onto the header, each cell keeping its value; offered by the lightbulb
+            Nest Row           |Nest Row Under the Row Above    |the row above's name in the parent cell, the column added second when there is none
+            Lift Row           |Lift Row Out of Its Parent Row  |the parent's parent in the parent cell, or an empty cell
+            Indent Whole Table |Ctrl+A then Tab or Shift+Tab    |the table and the lines under it that are its Concept's, one level in or out, kept selected
+            Fill Carries Text  |any fill or copy                |text as written, a formula arriving alone; the header and the name column are never a source
+            Refile Table       |Ctrl+], Ctrl+[                  |VS Code's own indent and outdent, filing a whole table under another parent
+            Tab Never Moves Row|Tab in a table                  |the cells alone, since a table nests only through its parent column
+                actor: Key Press
+                source module: src/table.js
+
+            Arrange Table View |key                                                |arranges                                                                                                                                                           |source module
+            Sort Rows          |Ctrl+Alt+S                                         |the cursor's group of rows by its column, the header safe, by name on the name column                                                                              |src/table.js
+            Number Order       |Ctrl+Alt+S                                         |as numbers when every filled cell reads as one, currency, `%`, units and commas aside; otherwise as text, `Item 2` before `Item 10`                                |src/table.js
+            Blanks Last        |Ctrl+Alt+S                                         |blank cells last, whichever way                                                                                                                                    |src/table.js
+            Several Column Sort|Ctrl+Alt+S with columns selected                   |by each column left to right, ties by the next                                                                                                                     |src/table.js
+            Reverse Sort       |Ctrl+Alt+S again                                   |the other way, every column of it                                                                                                                                  |src/table.js
+            Sort Report        |after a sort                                       |`sorted by region, price` in the status bar                                                                                                                        |src/extension.js
+            Sort Every Group   |Ctrl+Alt+S on the header                           |every group of the table, each within itself                                                                                                                       |src/table.js
+            Sort Keeps Parents |any sort                                           |a child sorted above its parent still naming it                                                                                                                    |src/table.js
+            Sort Free Text     |Ctrl+Alt+S in line form                            |the Examples under the Concept by the attribute on the cursor's line                                                                                               |src/lineform.js
+            Fold Table         |the arrow beside a header                          |the whole table folded to its header line                                                                                                                          |src/extension.js
+            Fold Group         |the arrow beside a divider                         |its group folded, to the next divider or the table's end                                                                                                           |src/extension.js
+            Fold Tree          |the arrow beside a Concept or an Example           |it folded to its line                                                                                                                                              |src/extension.js
+            Filter Column      |Ctrl+Shift+L                                       |the column's values with how many rows hold each, the cell's ticked; Enter shows only the rows holding what is ticked                                              |src/filters.js
+            Filter Condition   |a condition typed in the list                      |`>1000`, `<=5`, `!= Acme`, `contains acme`, `blank`, `not blank`, numbers and dates compared as such                                                               |src/filters.js
+            Narrow By Column   |Ctrl+Shift+L on a second column                    |the rows passing every column's condition                                                                                                                          |src/filters.js
+            Show Every Row     |Ctrl+Shift+L on the header, or a click on the count|every row again                                                                                                                                                    |src/extension.js
+            Filter Count       |while filtered                                     |`12 of 5,000 rows` in the status bar                                                                                                                               |src/extension.js
+            Saved Filter       |while filtered                                     |one `... showing region == EU, US; price > 1000` line under the table, applied on open and after a pull, followed when edited by hand, every row shown when deleted|src/filters.js
+            Filter Is A View   |while filtered                                     |hidden rows as folds: every formula reads every row, no check is excused, and selections, sums and profiles leave them out                                         |src/extension.js
+            Edit Keeps Filter  |an edit while filtered                             |a changed row in view until the next filter, as in Excel                                                                                                           |src/extension.js
+            One Filter Per File|a saved filter                                     |the first `... showing` line and the table above it                                                                                                                |src/filters.js
+
+            Summarise Table Column|key                                    |summarises
+            Selection Sum         |selecting cells                        |`Sum $1,350 · Average $450 · Count 3` in the status bar, read from the text and running nothing
+            Mixed Units           |cells in different units               |their count and `mixed units`, since `$100 + €200` is no total
+            Hidden Rows Out       |rows a filter hides                    |left out of the sum
+            Auto Sum              |Alt+=                                  |the column's total as a formula one level under the table, `total price: ==sum(@price)`, a line for each selected column, the cursor going to one already there
+            Free Text Sum         |Alt+= in line form                     |the total under the Concept, as in a table
+            Summarise Column      |Summarise Column, or a click on the sum|Sum, Average, Count, Min, Max or Median, written the same way
+            Column Profile        |hovering a header or a declaration line|cells, blanks, distinct values and the commonest, and for numbers the minimum, maximum, sum and average, worked out on hover and kept nowhere
+                source module: src/cells.js
+
+            Draw Table Grid     |key                                                                 |draws
+            Format Document     |Shift+Alt+F                                                         |every table aligned, each column padded to its widest cell with no gutter spaces, and `N. ` numbering renewed; it computes nothing
+            Last Cell Ends Row  |any redraw                                                          |a row ending at its last written cell; an empty name cell keeps its spaces so the columns line up
+            Closing Pipe Kept   |a table with no attributes                                          |its rows closed with a pipe, which reads back as the empty last cell it looks like
+            Left Aligned        |every column                                                        |each value padded on its right and nowhere else
+            One Row One Line    |a long cell                                                         |never broken to fit: a column is as wide as its widest cell
+            Divider Plus        |a divider                                                           |drawn to its columns' widths with `+` where a pipe stands; the older form rewritten
+            Rule Rows Dropped   |an old rule row of dashes between pipes                             |dropped by every redraw
+            Align While Typing  |typing in a row                                                     |the row drawn again with each character in the same undo step; over 2,000 rows the typed row alone, widened when the cell is left; aot.alignWhileTyping
+            Smallest Edit       |a table key                                                         |only the lines that change, so Tab in an aligned table edits nothing
+            Table Scaffold      |a pipe typed on an empty line                                       |a header and an empty row, the Concept's name filled in under its line, inherited attributes as columns; one Ctrl+Z
+            Table From Selection|Create Table from Selected Lines                                    |CSV, TSV or space-aligned lines as an aligned table, the first cell kept and the rest lowercased into columns
+            Table From Tab Lines|the lightbulb on tab-separated lines                                |a table of lines pasted outside one
+            Flip Concept        |Ctrl+Alt+T, Ctrl+K T, the right-click menu                          |the Concept at the cursor written as free text, and back as a table, the cursor staying on the same idea
+            Flip Keeps All      |a flip                                                              |every Example, value and formula as typed, an alias and constraints riding on the header; it computes nothing
+            Flip Widens         |a flip of an attribute one Example declares                         |a column for every Example, the flip saying so
+            Flip Stops          |two values for one attribute, allowed values as lines, a defined row|an error on the exact line, and nothing changed
+            Flip Nests          |a sub-Example                                                       |a row naming its parent in a `parent (thing)` column added second, and back as a line under its parent
+            Flip Dividers       |a blank line above an Example                                       |a divider above its row, and back
+            Flip Empty Concept  |a Concept with no Examples                                          |its header alone, and back
+            Flip Defaults       |a default a row needs                                               |the default in the header, as `Invoice: EUR¦…`
+            Flip Lines Under    |a value no row states, a formula's line, a Map, a sub-Concept       |one level under the table, coming back first
+            Flip Back Declares  |a header cell coming back                                           |an attribute line declaring the column
+            Unnamed Row         |a row with no name                                                  |its values under a dash waiting for one
+            Flip Notes          |a `...` column or line                                              |a Map under the Example, and back
+            Tables Kept Apart   |a flip beside another table                                         |a blank line between the two, so they never merge
+            No Flip Bulb        |Ctrl+.                                                              |no flip on the lightbulb, which it would light on every line
+                source module: src/table.js
+
+            Edit Example Line      |key                                                 |edits
+            Line Grid              |the table keys on an Example's line or value        |each Example a row, each attribute a column, each value line a cell, for every key but Tab and Enter
+            Tab Indents            |Tab, Shift+Tab                                      |the line in or out four spaces wherever the cursor stands, several lines alike
+            Move Example           |Alt+Up, Alt+Down                                    |an Example over its neighbour, sub-Examples along, a blank line between them staying between them
+            Copy Example           |Ctrl+Alt+Up, Ctrl+Alt+Down                          |an Example and its lines
+            Insert Example         |Alt+Shift+Down                                      |an empty dashed line below
+            Delete Example         |Alt+Shift+Up                                        |an Example and its sub-Examples
+            Swap Attribute         |Alt+Left, Alt+Right                                 |the attribute's lines with its neighbour's in every Example stating both
+            Delete Attribute       |Alt+Shift+Left                                      |the attribute everywhere, its declaration included
+            New Attribute          |Alt+Shift+Right                                     |an empty declaration line
+            Copy Attribute         |Ctrl+Alt+Left, Ctrl+Alt+Right                       |the attribute duplicated
+            Declaration Header     |a column key on a declaration line                  |the column it heads
+            Cell Becomes Line      |a fill or copy into an Example lacking the attribute|a new line in column order under the name
+            Empty Cell Removes Line|a value emptied                                     |its line removed, since an empty cell asserts nothing
+            Rows And Columns       |Ctrl++, Ctrl+-                                      |Entire row inserting or deleting an Example, Entire column an attribute
+            Formula To Siblings    |Copy Formula to Sibling Examples                    |the formula of an Example's value to the same attribute of every sibling Example, also from the lightbulb, each arriving without a value
+            Only Its Lines         |any of these keys                                   |only the lines it is about: nothing reordered, re-indented, declared or re-spelled
+            Vocabulary Untouched   |a key on `- draft` under `status`                   |VS Code's own key, since allowed values are no Example
+            Toggle Map             |Ctrl+/                                              |the line taken out of the model as a Map, and back
+            Today                  |Ctrl+;                                              |today's date, `YYYY-MM-DD`, anywhere in a .aot
+            Now                    |Ctrl+Shift+;                                        |the time now
+            Number Examples        |an `N. ` prefix on one Example                      |all its Concept's Examples numbered in order on save and Format Document, references following
+            Number Concepts        |`1. ` on a Concept                                  |every Concept in its scope numbered `1.`, `1.1`, `1.1.1` in document order, kept true to position
+            Numbering Off          |one number deleted                                  |the whole scope's numbering off on the next save
+            First Subtype Map      |a first sub-Concept typed                           |a Map under its parent once the cursor leaves, kept until deleted, so the lone-subtype warning never shows while you write
+            Auto Close             |a bracket or a double quote                         |closed as typed; an apostrophe is a letter of a name and never paired
+            Surround               |a quote or a bracket over a selection               |the selection surrounded, by an apostrophe too
+            Editor Defaults        |a .aot opened                                       |tab size 4, spaces, no indentation detection, suggestions in strings
+                source module: src/lineform.js
+
+        Navigate Model Link
+            achieves: every idea one click or one hover from what it names
+            Link Crosslink Target   |underline      |links to
+            Attribute Is Concept    |solid          |the Concept an attribute's trailing words name, the longest run winning; with an `(alias)`, the alias alone
+            Concept Contains Concept|solid          |each longest run of words in a Concept's name or alias naming another Concept, never the whole name
+            Value Is Example        |dotted         |the Example a value names, case aside; a parent cell links its row
+            Value Is Default        |dotted         |the Concept line whose default the value equals
+            Attribute Is Unit       |none           |a unit, said on hover
+            Colour Kept             |solid, dotted  |the token's own colour, the kinds told apart by underline style
+            Repository Wide         |solid, dotted  |a target in any .aot of the workspace, the local one winning ties
+            Go To Definition        |Ctrl+click, F12|the defining line, in this file or another
+            Find References         |Shift+F12      |every place a Concept or Example is declared and used; on a column, the formulas that read it
+            Reference Path Links    |underline      |each name of `@Order@price@Acme` to its Concept, column and row, a name in a bound too
+            Url Link                |underline      |an `http` or `https` URL in a value, opened outside the editor
+            File Link               |underline      |a value that is a real file: absolute, beside the .aot, from the workspace root, or from home with `~/`; spaces allowed, an extension starting with a letter
+            Example File Link       |underline      |a dashed Example or a row whose name is such a path
+            Repository Copy         |underline      |a cited file outside aot.files whose name is held there, opening the copy
+            Python Definition Link  |underline      |a function a formula calls, opened at its definition in the sidecar, a module or an imported file
+            Note Place Link         |underline      |each `file.aot:12` of a maintained note, opened at that Concept's current line
+                source module: src/crosslinks.js
+
+            Hover Model Node  |hovered                                                    |tells
+            Example Details   |a linked Example or its own line                           |its owner, defining line and every value; on its own line, up to eight places it is used
+            Concept Chains    |a Concept, a crosslink to one, or a header of typed columns|every dependency chain, each Concept a link, a chain running on into other files
+            Concept Content   |a Concept's or an Example's name                           |its Gödel number as a factorisation, the integer up to thirty digits and its size past them, each attribute and where an inherited one came from, what it overrides, and the nearest sibling and how they differ
+            Open Csv          |a Concept or anything linking to it                        |Open Order.csv, once the CSV exists
+            Unit Worth        |an alias naming a unit                                     |`Length ▸ Kilometre (km)` and what one is worth
+            Url Metadata      |a URL                                                      |status, content type and last modified from one HEAD request, cached five minutes for 200 URLs, with 3 s and three redirects at most; an internal address never contacted
+            Image Preview     |an image as a URL, a file value, a cell or an Example      |the picture inline
+            Reference Read    |an `@` reference                                           |what it names, where, and what the whole of it reads
+            Run Details       |a computed value                                           |when it calculated, how long it took, and with which Python and pandas
+            Function Signature|a function a formula calls                                 |its signature, docstring and file
+            Parked Formula    |a parked value or attribute                                |the formula or constraint, its address and store, and a click to put them back
+            Note Count        |`N more` of a maintained note                              |those Examples grouped by the file each is written in, each a link
+            Note File         |a file name in a maintained note                           |that file's Examples of the Concept
+            Note Line         |anywhere else on a maintained note                         |the whole extension, this file's share and every peer's, a long list ending with how many more
+            Python Table      |a table Python wrote                                       |that every row is the formula's
+            Cell Origin       |a cell's value                                             |what computed that cell
+            Plain Links Only  |any hover                                                  |file links alone, so no value can become a command link
+                actor: Hover
+                source module: src/extension.js
+
+            Rename Model Name  |started by                       |renames
+            Rename Everywhere  |F2                               |a Concept, Example or attribute, on a line or in a table's header or first column: its declaration, every crosslink to it and every `@` reference in a formula or bound
+            Attribute Scope    |F2 on an attribute               |the same-named copies its host's Examples carry, the constraint that governs it, and an attribute wearing a renamed Concept's name
+            Case Kept          |F2                               |a lowercase span lowercase, every other span as typed, so Concepts stay capitalised
+            Spelling Kept      |F2                               |a span that resolves through an alias or a plural, kept in its own spelling
+            Across Workspace   |F2                               |the same Concept and every reference in other files, left unsaved for review
+            Rename By Typing   |typing over a used name          |once the cursor leaves, a save or another editor, `'Socrates' is now 'Sokrates' — 3 uses still say 'Socrates'` with Update 3 Uses and Dismiss, as one edit and one undo
+            Offer On Lightbulb |the declaration's lightbulb      |the update, offered until taken, dismissed or moot
+            Merge Warning      |a new name already naming another|the notice saying the update would merge the two, with Dismiss first
+            Undo Starts Nothing|undo, redo                       |never a rename
+            Ghost Nudge        |standing in a used name          |`2 uses elsewhere` in faint text; in a usage, `names 'Person' — typing changes just this one`
+            Synonym Rename     |Rename Concept                   |one name folded into the other through the same engine, from the synonym lightbulb
+            Rename Gaps        |F2                               |names inside a row's formula or a grouped table's header formulas, not followed yet
+                source module: src/extension.js
+
+            Complete Typed Value|typed                                     |offers
+            Reference Completion|`@`                                       |the columns, then the Examples, then the repository's Concepts, tables last; a table inserts `Name@` and asks again
+            Pick Replaces       |a pick after `@list p`                    |`@list price`, replacing what was typed
+            Value Completion    |a value, a pipe or a space in a typed cell|the Examples of the Concept that types the attribute, other files' and the kinds' beneath it included
+            Archived Values     |the same                                  |the values of an archived `_Person.csv`, after the live ones, marked archived
+            Default First       |the same                                  |a value equal to the type's default, first
+            Whole Value Replaced|a pick                                    |the whole value, so `New York` after `New Y` is written once
+            Formula Names       |an equals sign                            |the sidecar's functions and the repository's modules
+            Module Members      |`finance.`                                |that module's functions
+            Table Columns       |`@Sales.`                                 |the table's columns
+                actor: Completion Trigger
+                source module: src/extension.js
+
+            Show Model Position|surface                       |places
+            Outline            |the Outline view              |the tree as symbols
+            Breadcrumbs        |the breadcrumbs               |the path to the cursor's line
+            Sticky Header      |sticky scroll                 |a table's header pinned while its rows scroll, as the rows' parent symbol
+            Go To Symbol       |Ctrl+Shift+O                  |every Example by name, rows included
+            Cell Address       |the status bar                |`Person ▸ Socrates ▸ occupation` for the cursor's cell, however far right it has scrolled
+            Hidden Formula     |the status bar                |a header's or a parked formula the cell does not show, a click going to the header
+            Chain Inlay        |the end of an attribute's line|its dependency chain in small print, `→Person→Address`, up to three then `+N more`, each a link; off with aot.chainHints
+            Find In Column     |a selected column             |VS Code's Find in Selection, Alt+L, for one column's values
+                source module: src/extension.js
+
+        Keep Repository In Step
+            achieves: every file, spreadsheet and branch of a repository saying the same thing
+            Index Workspace File|watches                                                                       |indexes
+            Activation          |a folder holding a .aot                                                       |the extension started
+            Workspace Index     |every .aot under the workspace                                                |each parsed once, so links and checks reach across files; `node_modules`, `.git` and `aot.files` skipped
+            Disk Watch          |a .aot changed outside the editor                                             |read again, its peers checked again and its CSVs written
+            Gone Files          |a file deleted or renamed, a folder deleted whole, a path VS Code cannot watch|its Concepts dropped, by the watcher, the editor's own delete and rename, or the sweep when the window comes back
+            Case Folding        |a path                                                                        |one file under one key where the file system ignores case, as on Windows and macOS
+            Inside Check        |a path                                                                        |inside a folder only by its resolved relative path, so a sibling sharing a prefix is never inside
+            Repository Root     |a .aot                                                                        |the nearest `.git` above it, so a subfolder, several workspace folders and a lone file share one aot.files; a submodule keeps its own, and outside a repository the workspace root
+            Root Watchers       |an aot.files above the open folder                                            |watchers of its own, once, so no event is heard twice
+            Any Folder          |a model in any folder                                                         |found wherever it is
+                source module: src/extension.js
+
+            Reconcile Shared Concept|difference                                            |on save
+            Every Peer              |one Concept in several files                          |every occurrence a peer, and no file owning it
+            Attribute Written In    |a peer declaring an attribute or value this file lacks|written in; an attribute a peer only inherits is already in force
+            Example Intension       |an Example given an attribute elsewhere               |written in
+            Example Lists Differ    |different Examples in each file                       |one `... N more in file.aot:12` line kept true, the Examples staying where they are
+            Note Shape              |the maintained note                                   |the total first, each Example counted once, then up to three `file:line` places, then `…`
+            Stale Note              |no other file listing the Concept                     |the maintained note deleted, with one left at the top of a file whose Concept went
+            Own Note Kept           |a Map you wrote                                       |never touched: only the `N more in` shape is rewritten
+            Table Note              |a Concept written as a table                          |its note one level under the grid
+            Silence Is Agreement    |one side saying nothing of an attribute               |no disagreement: the save fills it in
+            Additive Only           |any save                                              |nothing you wrote deleted, and no other file touched
+            Contradicted Value      |one attribute with two values                         |left alone: error 22 on every side, each pointing at the others, with Set 'attr' to 'value' everywhere on the lightbulb
+            Contradicted Kind       |one Concept under two kinds                           |left alone: error 23 on the nearest named ancestor, a top-level Concept contradicting nothing, with a rename to qualify one on the lightbulb
+            Reconcile By Hand       |Reconcile Concepts Across Files                       |the same for files that were not open, also offered on a stale note
+            Reconcile Off           |aot.autoReconcile off                                 |the drift reported as a warning instead
+            Unlisted Elsewhere      |a value naming no Example of a list in another file   |a warning, since that list is a partial sample
+            Subtype Elsewhere       |a lone subtype another file's copy completes          |no warning, in the editor and in check.js
+            Peers Converge          |each file saved in turn                               |the files agreeing, each writing only itself
+                actor: Will Save
+                source module: src/repo.js
+
+            Mirror Concept Spreadsheet|sync point                                            |mirrors
+            Union Csv                 |saving a .aot                                         |one `aot.files/<Concept>.csv` per Concept with Examples, table rows and dashed lines alike, a table under an Example mirroring into the first Concept up; columns the union of every attribute, a silent row the default
+            Repository Folder         |any .aot of the repository                            |the one aot.files at the repository root
+            Last Save Wins            |either file saved                                     |the one saved last overriding the other, by the save times alone
+            Aot Saved Last            |saving the .aot                                       |the CSV rewritten, whatever it said
+            Csv Saved Last            |saving the CSV                                        |the .aot taking every differing cell and losing every row the CSV no longer lists, with nothing asked
+            Unsaved Overridden        |a CSV saved after unsaved edits                       |the table saying what the CSV says, Ctrl+Z bringing the edits back, the rest of the file left unsaved
+            Fold By Name              |a CSV folding back                                    |by Example name wherever each lives: a row cell by cell, a line-form Example attribute by attribute, a new name in the Concept's own shape
+            Default Not Copied        |a value the Example reads from a default              |not written down as its own
+            Formula Left              |a value with a formula                                |left to its formula
+            Columns From Aot          |a column the CSV adds                                 |not read, since columns come from the .aot
+            Parent Column Out         |a nested scope                                        |a `parent` column naming each row's parent; re-parenting a row in Excel files it again
+            Line Break Kept           |Alt+Enter in Excel                                    |`↵` in the .aot, a real line break in the CSV
+            Name Bent                 |a new row named like a formula or a Map               |`＝x()` and `…`, so no code comes in through a name
+            File Safe Name            |`Input/Output`                                        |`Input-Output.csv`; two Concepts writing one file are neither mirrored, and a warning says to rename one
+            Archive Orphan            |a CSV no file speaks for                              |renamed `_Order.csv`, never deleted and never folded back
+            Claimed Csv               |a CSV a value points at                               |never archived
+            Stopped Speaking          |a Concept a file stops speaking for, or a deleted .aot|its CSV rewritten from the files that still do
+            Kept Row                  |a row whose sub-row the CSV still lists               |kept, with a notice
+            Excel Reading             |a CSV from Excel                                      |a byte-order mark dropped, and semicolons read as dividers
+            Excel Lock                |a CSV Excel holds open                                |the save saying it could not write, and leaving it alone
+            Excel Swap                |Excel saving by renaming a temporary file             |a read that catches the swap trying again
+            Same Data                 |CRLF line endings, a byte-order mark                  |no difference, so nothing written
+            Unsaved Csv               |a CSV open with unsaved edits                         |never overwritten, a warning saying to save or revert it
+            Pipe In Csv               |a pipe typed into a CSV cell                          |bent to `¦`
+            Quoted Cells              |commas, quotes or line breaks in a cell               |quoted as RFC 4180 says; plain commas and LF written
+            Only On Difference        |either direction                                      |written only when the content differs, so the two never chase each other
+            Mirror Is Nobody          |the mirror's own writes, a calculation's save         |no one's save, so two CSVs edited while the editor was closed both arrive
+            Nothing New               |a CSV saying what the saved .aot says                 |overriding nothing, however late
+            Startup Catch Up          |the editor starting                                   |every folder caught up by the same rule, silently; a folder in step costs nothing
+            Sync Now                  |Ctrl+K Y, Sync CSVs Now                               |the rule applied by hand to every CSV, the only sync in manual mode
+            Manual Mode               |aot.tableCsvSyncMode manual                           |sync by hand alone
+            Mirror Off                |aot.tableCsvSync off                                  |no mirror
+            Notes Stay Out            |a `...` column or line, a saved filter                |never in the CSV, and left as they are by an edit coming back
+            Shared Csv                |a Concept two files share                             |one CSV; two same-named Examples merging by name, the first winning
+            Fresh Clone               |a committed CSV newer than its .aot                   |overriding the .aot when the folder opens; git shows it, and restoring the .aot makes it the newest
+            Only Csv Files            |aot.files                                             |the mirror writing, archiving and folding back `*.csv` alone
+                source module: src/csvsync.js
+
+            Keep Gödel Registry  |numbers
+            Stable Primes        |a prime for every attribute and a code for every value, kept in `aot.files/godel.tsv` as `a⇥legs⇥2` and `v⇥legs⇥3⇥4`
+            Grows On Save        |a save adding what is new without renumbering; off with aot.godelRegistry
+            Same Everywhere      |one attribute with one prime in every file and on every branch, so two files or two sides of a merge compare
+            Union Merge          |git's union driver merging it, a prime claimed twice going to the name sorting first and conflict markers skipped
+            Safe To Delete       |a deleted registry rebuilt with new numbers, since no file stores G
+            Written From Terminal|`node verify.js --workspace [dir] --primes` writing it
+            Exponent Vector      |G kept as its exponent vector and never built unless shown, so a hover on a table of 2,000 rows takes 0.6 ms
+            Cached Sieve         |the primes from one cached sieve, sized by the Rosser–Schoenfeld bound
+            Repository Pool      |the whole repository numbered as one, as verify.js --godel prints it
+                source module: src/godel.js
+
+            Merge Model Version|case                                                          |merged as
+            Merge Setup        |Set Up Git Merge for .aot Files                               |`*.aot merge=aot` and `aot.files/godel.tsv merge=union` in `.gitattributes`, and the driver `node "<extension>/verify.js" --merge %O %A %B %P` in the local git config, with Node on PATH
+            Driver Repair      |a driver pointing at an older copy                            |pointed here again when the extension starts
+            Line Merge First   |any merge                                                     |git's own line merge kept when it is clean, and any error it brought that neither side had printed
+            Rename And Edit    |one side renaming Dog, the other changing its sound           |both applied
+            Two Attributes     |one side setting sound, the other colour                      |both applied
+            Cell By Cell       |each side changing another cell of one row                    |both applied
+            Two Additions      |one side adding Fish, the other Bird                          |both landing, each after the sibling it followed
+            Same Attribute     |both setting one attribute differently                        |a conflict marked on that line
+            Remove And Change  |one side removing Cat, the other changing it                  |a conflict marked on Cat's block
+            Structure Edit     |a move, a reorder, an edited Map                              |git's own merge, conflicts and all
+            Replay Check       |each side replayed on the ancestor                            |that side given back exactly, or no answer
+            Arithmetic Check   |the result's Gödel numbers                                    |prime by prime, theirs where they changed it, else ours
+            New Error Check    |the result                                                    |no error neither side had
+            Never Worse        |a check that cannot vouch                                     |git's own conflicted text
+            Top Row            |a row added above every row                                   |placed by git
+            Merge By Hand      |`node verify.js --merge base.aot ours.aot theirs.aot path.aot`|written into ours.aot, exit 0 when clean
+                actor: Git Merge
+                source module: src/merge.js
+
+            Bring Cited File In|cited                                  |brings
+            Copy In            |a path value pointing outside aot.files|the lightbulb Copy into aot.files: the file copied and the value rewritten to `aot.files/<name>`
+            Same Bytes         |a file there with the same bytes       |a new link, nothing copied
+            Different Bytes    |a file there that differs              |a question before replacing, keeping both offered as `name (2).ext`
+            Copy Opens         |a cited file whose name aot.files holds|clicks and hovers going through to the copy that travels with the repository
+                actor: Lightbulb
+                source module: src/extension.js
+
+        Run Headless Check
+            achieves: the editor's verdict and queries from a terminal, a hook or CI
+            actor: Command Line Check Terminal Run 
+            Verify File Structure|flag                           |verifies
+            Whole File           |`node verify.js file.aot`      |the editor's rules and gates, every finding with its file and line, the nodes, edges and largest prime, the derived is-a edges, a verdict on V, and exit 0 only when the file verifies
+            Units From Repository|any run                        |the units the other files of its repository write, as the editor reads them
+            What Is In Front     |a parked file                  |the values it carries; the store is never read
+            No Code Run          |any run                        |Python never started, so CI can run it on a pull request nobody has read
+            Uncalculated Count   |a file with formulas           |`8 formulas and 2 rules not calculated here — run check.js`
+            Every Finding        |any run                        |every finding, since nothing waits on the command line
+            Workspace Check      |`--workspace [dir]`            |every Concept written in more than one file, and every contradiction on both sides, exit 1 on one
+            Workspace Reconcile  |`--workspace [dir] --reconcile`|the agreement written in first, additive and idempotent
+            Workspace Twins      |`--workspace [dir]`            |one content under two names, never changing the exit code
+            Registry Write       |`--workspace [dir] --primes`   |`aot.files/godel.tsv` extended and written
+                source module: verify.js
+
+            Query Model Arithmetic|flag                   |answers
+            Ask                   |`--ask X Y`            |whether X is a Y, by the divisibility of characteristic numbers
+            Genus                 |`--genus X Y`          |the nearest common kind, by gcd
+            Number                |`--number X`           |the characteristic number as a prime product, with its ancestry
+            Godel Number          |`--godel X`            |the Gödel factorisation with a legend prime by prime, the exact integer and its digit count
+            Clashes               |`--clashes`            |both strengths of content clash, the weaker of which the editor never shows
+            Overrides             |`--overrides`          |every node overriding an inherited default
+            Find                  |`--find "a: v" ["b" …]`|every idea whose content satisfies the terms, by one divisibility test
+            Common                |`--common X Y`         |every attribute both carry at the same value
+            Near                  |`--near X [k]`         |the k nearest ideas by content distance, with the slots that differ
+            Dependencies          |`--fd`                 |every inferred functional dependency with its confidence, covariations, provisional ones and those implied; nothing else reports them
+            Depends               |`--depends X`          |a Concept's dependencies, direct and transitive, then every chain, each hop with its attribute and line
+            Suggest               |`--suggest`            |the FCA audit, and the Concepts the Examples confirm
+            Diff                  |`--diff old new`       |added, removed and changed nodes per attribute, renames and moves recognised
+            Diff Revision         |`--diff-rev REV file`  |the same against the file at a git revision
+            Errors First          |`--fd`, `--suggest`    |the file's errors, then the report
+                source module: verify.js
+
+            Calculate Every Formula|flag                                                      |check reports
+            One Command            |`node check.js [file or folder]`                          |every file, agreement, formula and rule, the current folder by default
+            Whole Repository       |one file                                                  |that file, reading the rest of its repository, since a formula may reach any of it
+            Exit One               |any problem                                               |exit 1 on a violation, a contradiction, a value naming a row its own file's list lacks, a formula or rule that fails, a broken rule, or a value differing from its formula to 15 significant digits
+            Exit Two               |no path, no .aot, no Python                               |exit 2, since it could not look
+            Broken File Calculated |a file with errors                                        |calculated anyway, so every error shows
+            Not Written Yet        |an empty cell before a formula, or one holding only a unit|a note, not a failure
+            Run Only               |a chart, a long text, a bare line's tables                |checked for running alone
+            Never Writes           |any run                                                   |no file changed
+            Python Choice          |`--python <path>`                                         |that interpreter, else `python` on PATH, never one in the repository
+            Same Guards            |any run                                                   |Python started as the editor starts it: no other program, credentials refused, secrets withheld
+            Its One Consent        |any run                                                   |running it is the consent to run the files' code, so never on a branch you have not read
+            Parked Bounds          |a parked file                                             |its parked bounds checked
+            Lone Subtype           |a subtype another file completes                          |excused, as in the editor
+            Summary                |any run                                                   |files and V, contradictions and values naming no row; formulas calculated, failed, differing and not written; rules checked, broken and unchecked; the count of problems
+            Large Table            |a table of 50,000 rows with a formula column              |calculated in about 8.5 seconds
+                source module: check.js
