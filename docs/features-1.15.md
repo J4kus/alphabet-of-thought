@@ -24,13 +24,13 @@ A click left a caret, so typing added to a value rather than replacing it. `Ctrl
 
 ### What changed
 
-- **Ready and Edit.** A whole cell highlighted is Ready: `Ctrl+←`/`→` jump cells, and typing replaces the cell. A caret in the text is Edit: `Ctrl+←`/`→` step a word. A click highlights the value, the Example's name, or the formula alone when the cell has one; a second click gives a caret.
+- **Ready and Edit.** A whole cell highlighted is Ready: `Ctrl+←`/`→` jump cells, and typing replaces the cell. A caret in the text is Edit: `Ctrl+←`/`→` step a word. A click highlights the value, the Example's name, or the formula alone when the cell has one; a second click gives a caret. **⚠️ 1.16**: in a table; in free text a click is only a click.
 - **A formula you can't see** in the cell, one on the header or a parked one, shows in the status bar as Excel's formula bar does.
 - **Rectangles of cells.** `Ctrl+Shift+`arrow selects to the edge of the data and `Shift+`arrow grows it, one selection per cell, so no pipe is ever selected. Typing and `Delete` act on every cell.
 - **Copy and paste.** `Ctrl+C` copies the values as tab-separated rows that Excel pastes as cells. `Ctrl+V` spreads tabbed text over the cells from the cursor's, adding rows as it needs.
 - **Moves and inserts take the selection.** `Alt+`arrow moves every row or column it touches, and `Alt+Shift+`arrow inserts or deletes as many.
 - **`Ctrl++` and `Ctrl+-`** insert and delete as in Excel: whole rows, whole columns, or cells shifted, chosen from a list. In line form, rows and columns.
-- **`Ctrl+A`, then `Tab`,** indents the whole table and the lines under it that are its Concept's.
+- **`Ctrl+A`, then `Tab`,** indents the whole table and the lines under it that are its Concept's. **⚠️ 1.16**: `Ctrl+A` highlights the cell being edited first, and the table when pressed again.
 
 See [Selecting cells, as in a spreadsheet](tables.md#selecting-cells-as-in-a-spreadsheet).
 

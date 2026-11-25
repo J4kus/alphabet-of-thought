@@ -60,6 +60,29 @@ function check(name, ok, detail) {
     cells.isWhole({ start: 9, end: 9 }, 9, 9) && !cells.isWhole({ start: 9, end: 9 }, 10, 10));
 }
 
+// --- free text: the value a caret stands in, and the spaces in front of a line ------
+// `▮` is the caret
+{
+  const at = (s) => cells.lineValue(s.replace("▮", ""), s.indexOf("▮"));
+  const copies = [
+    ["        city: Par▮is", "Paris"], ["        city: ▮Paris", "Paris"], ["        city: Paris▮", "Paris"], ["        city:▮ Paris", "Paris"],
+    ["    home town: New Yo▮rk", "New York"], ["    vat: 2▮0 =@price*0.2", "20 =@price*0.2"], ["    vat: 20 =@pri▮ce*0.2", "20 =@price*0.2"],
+    ["    vat: =@pri▮ce*0.2", "=@price*0.2"], ["    site: https://x.org/a▮", "https://x.org/a"], ["    note: ten: fifteen▮", "ten: fifteen"],
+    ["Currency: E▮UR", "EUR"], ["    tax rate: 0.▮2", "0.2"], ["    city: Paris  ▮", "Paris"], ["名前: 太▮郎", "太郎"],
+  ];
+  for (const [line, want] of copies) check(`lineValue: ${line.trim()} is '${want}'`, at(line) === want, at(line));
+  const none = ["        ci▮ty: Paris", "▮        city: Paris", "        city▮: Paris", "    city:▮", "    city: ▮", "    - An▮n", "    - Ann: x▮", "Per▮son", "    ag▮e", "    ... later: x▮",
+    "=load(a: 1)▮", "Sales =df[:3]▮", "▮"];
+  for (const line of none) check(`lineValue: none in '${line}'`, at(line) === null, at(line));
+}
+{
+  const at = (s) => cells.inIndent(s.replace("▮", ""), s.indexOf("▮"));
+  check("inIndent: a caret in the spaces in front of a line's text",
+    ["▮    city: Paris", "  ▮  city: Paris", "   ▮ city: Paris", " ▮ city", "▮    - Ann", " ▮   Person"].every(at));
+  check("inIndent: not at the text, in it or behind it, on a line with no indent, nor on one with nothing but spaces",
+    !["    ▮city: Paris", "    ci▮ty: Paris", "    city: Paris▮", "▮city: Paris", "    ▮", "  ▮  ", "▮"].some(at));
+}
+
 // --- a grid, and rectangles over it ------------------------------------------------
 const tableLines = [
   "Otter |size|colour",

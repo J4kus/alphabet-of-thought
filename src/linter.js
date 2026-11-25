@@ -20,7 +20,7 @@
 // Used by the VS Code extension (extension.js).
 
 const pluralize = require("pluralize");
-const { writtenForm, cells: tableCells, isSeparator, isRowText, pipeBehindColon, splitCell, splitConstraint, readValue, numberless, lineDerivation, defaultColon, isParentColumn, startsLower, startsUpper, startsCaseless } = require("./table");
+const { writtenForm, cells: tableCells, isSeparator, isRowText, pipeBehindColon, splitCell, splitConstraint, readValue, numberless, lineDerivation, defaultColon, isParentColumn, startsLower, startsUpper, aliasOpen } = require("./table");
 const { bigPrimes } = require("./primes");
 const { isUnit, parseFormat, ONE_WORD } = require("./units");
 const { readsAsExpression } = require("./pyshape");
@@ -115,18 +115,25 @@ function classify(text) {
   // so it is kept for crosslinking: `type (category)` links its alias to the
   // `Category` Concept just as the bare attribute `category` would.
   let alias = null;
-  if (text.endsWith(")") && text.includes("(")) {
-    const open = text.lastIndexOf("(");
+  const open = aliasOpen(text);
+  if (open !== -1) {
     alias = text.slice(open + 1, -1).trim() || null;
     text = text.slice(0, open).trim();
   }
-  if (text && startsLower(text)) {
+  if (startsLower(text)) {
     return value !== null ? { kind: DEFAULT, name: text, value, alias } : { kind: ATTRIBUTE, name: text, value: null, alias };
   }
-  // a script with no capitals has no case to say which it is, so the shape
-  // does: a term with a value is an attribute's, a bare term a Concept
-  if (text && value !== null && startsCaseless(text)) return { kind: DEFAULT, name: text, value, alias };
   return { kind: CONCEPT, name: text, value, alias };
+}
+
+// A table's column names an attribute, so its name starts with a lowercase
+// letter, as an attribute's line does; any other first character counts as a
+// capital (table.startsLower). What to do about one that does not, or null.
+function columnCase(name, owner) {
+  if (startsLower(name)) return null;
+  return startsUpper(name)
+    ? `lowercase column '${name}' — it is capitalised, but a table column names an attribute of '${owner.name}', and attributes are lowercase`
+    : `start column '${name}' with a lowercase letter — '${[...name][0]}' counts as a capital, and a table column names an attribute of '${owner.name}', which starts lowercase`;
 }
 
 // Parse text into a tree rooted at the file name (without extension),
@@ -305,8 +312,8 @@ function parse(text, rootName, report) {
             cName = cName.slice(0, colon).trim();
           }
         }
-        if (cName.endsWith(")") && cName.includes("(")) {
-          const open = cName.lastIndexOf("(");
+        if (aliasOpen(cName) !== -1) {
+          const open = aliasOpen(cName);
           const inner = cName.slice(open + 1, -1);
           cAlias = inner.trim() || null;
           if (cAlias && row.length) cAliasCol = row[0].col + open + 1 + (inner.length - inner.trimStart().length);
@@ -399,8 +406,8 @@ function parse(text, rootName, report) {
             const written = after.trim();
             const split = splitCell(written);
             const valueCol = cell.col + colon + 1 + (after.length - after.trimStart().length);
-            if (dName.endsWith(")") && dName.includes("(")) {
-              const open = dName.lastIndexOf("(");
+            if (aliasOpen(dName) !== -1) {
+              const open = aliasOpen(dName);
               const inner = dName.slice(open + 1, -1);
               dAlias = inner.trim() || null;
               if (dAlias) dAliasCol = cell.col + open + 1 + (inner.length - inner.trimStart().length);
@@ -413,9 +420,8 @@ function parse(text, rootName, report) {
               structural(cell, dAlias, dAliasCol);
               continue;
             }
-            if (startsUpper(dName)) {
-              report.error(line, `lowercase column '${dName}' — it is capitalised, but a table column names an attribute of '${owner.name}', and attributes are lowercase`,
-                { startCol: cell.col, endCol: cell.col + cell.text.length });
+            if (columnCase(dName, owner)) {
+              report.error(line, columnCase(dName, owner), { startCol: cell.col, endCol: cell.col + cell.text.length });
             }
             if (!written) {
               report.error(line, `write the column's default, or drop the colon to leave '${dName}' a plain column — '${cell.text}' has 0 characters after ':', expected the column's default`,
@@ -445,8 +451,8 @@ function parse(text, rootName, report) {
             constraints = con.constraints.map((b) => ({ op: b.op, opText: b.opText, formula: b.formula, opCol: cell.col + b.eq }));
             name = con.value;
           }
-          if (name.endsWith(")") && name.includes("(")) {
-            const open = name.lastIndexOf("(");
+          if (aliasOpen(name) !== -1) {
+            const open = aliasOpen(name);
             const inner = name.slice(open + 1, -1);
             alias = inner.trim() || null;
             if (alias) aliasCol = cell.col + open + 1 + (inner.length - inner.trimStart().length);
@@ -464,9 +470,8 @@ function parse(text, rootName, report) {
             structural(cell, alias, aliasCol);
             continue;
           }
-          if (startsUpper(name)) {
-            report.error(line, `lowercase column '${name}' — it is capitalised, but a table column names an attribute of '${owner.name}', and attributes are lowercase`,
-              { startCol: cell.col, endCol: cell.col + cell.text.length });
+          if (columnCase(name, owner)) {
+            report.error(line, columnCase(name, owner), { startCol: cell.col, endCol: cell.col + cell.text.length });
           }
           const attr = {
             line, depth, kind: ATTRIBUTE, name, value: null,
@@ -573,7 +578,7 @@ function parse(text, rootName, report) {
     {
       const con = splitConstraint(trimmed);
       const head = con.eq === -1 ? "" : con.value;
-      if (head && !head.includes(":") && (startsLower(head) || startsCaseless(head))) {
+      if (head && !head.includes(":") && startsLower(head)) {
         constraints = con.constraints.map((b) => ({ op: b.op, opText: b.opText, formula: b.formula, opCol: spaces + b.eq }));
         trimmed = head;
       }
@@ -594,11 +599,7 @@ function parse(text, rootName, report) {
         trimmed = d.head;
       }
     }
-    const read = classify(trimmed);
-    const { name, value, alias } = read;
-    // a bound holds an attribute's values, so in a script with no capitals it
-    // is what says the term is one
-    const kind = constraints && read.kind === CONCEPT && startsCaseless(name) ? ATTRIBUTE : read.kind;
+    const { kind, name, value, alias } = classify(trimmed);
     if (derivation && kind !== CONCEPT) {
       report.error(line, derivation.formula
         ? `write the definition as Python, or add a colon to make it the value's own derivation: '${name}: =${derivation.formula}' — '${name} =${derivation.formula}' does not read as Python, so it defines nothing; on an attribute, '=' defines every value it takes ('${name} =@price*0.2')`

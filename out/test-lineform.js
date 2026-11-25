@@ -189,8 +189,20 @@ check("Tab: line form has no next-cell or previous-cell operation",
   check("Alt+Shift+←: the attribute goes from every Example and from the declarations",
     deleted && !deleted.lines.some((l) => /\bage\b/.test(l)) && deleted.lines.length === 8);
   const added = run(PEOPLE, 3, "insertColumn");
-  check("Alt+Shift+→: an empty declaration line, before the column's own, for its name",
-    added && added.lines[1] === "    " && added.lines[2] === "    age" && at(added) === "1:4");
+  check("Alt+Shift+→: an empty declaration line, after the column's own, for its name",
+    added && added.lines[1] === "    age" && added.lines[2] === "    " && added.lines[3] === "    - Ann" && at(added) === "2:4");
+  const TWO = ["Person", "    age", "    city", "    - Ann", "        age: 30"];
+  const between = run(TWO, 4, "insertColumn");
+  check("Alt+Shift+→: so between it and the next declaration, in the order they are written",
+    between && between.lines.slice(0, 4).join("/") === "Person/    age/    /    city" && at(between) === "2:4");
+  const undeclared = run(PEOPLE, 4, "insertColumn"); // city, which no line declares
+  const onName = run(PEOPLE, 2, "insertColumn");
+  check("Alt+Shift+→: from an attribute with no declaration, and from a name, after the last declaration",
+    undeclared && undeclared.lines[2] === "    " && at(undeclared) === "2:4" && onName && onName.lines[2] === "    " && at(onName) === "2:4");
+  const left = run(TWO, 4, "insertColumnLeft");
+  check("Ctrl+Plus, entire column: before the column's own, as a spreadsheet's insert",
+    left && left.lines.slice(0, 4).join("/") === "Person/    /    age/    city" && at(left) === "1:4"
+    && lf.COLUMN_OPS.has("insertColumnLeft"));
   const dup = run(PEOPLE, 3, "copyColumnRight");
   check("Ctrl+Alt+→: a second line of the attribute beside the first, everywhere",
     dup && dup.lines.filter((l) => l.trim() === "age").length === 2
@@ -216,6 +228,9 @@ check("Tab: line form has no next-cell or previous-cell operation",
   check("declaration: Alt+Shift+← deletes the column, declaration and every value",
     deleted && !deleted.lines.some((l) => /\bage\b/.test(l)) && deleted.lines[1] === "    - Ann" && at(deleted) === "1:6");
   const both = ["Person", "    age", "    city", "    - Ann", "        age: 30", "        city: Paris"];
+  const right = runHeader(both, 1, "insertColumn");
+  check("declaration: Alt+Shift+→ opens the new declaration after it",
+    right && right.lines.slice(0, 4).join("/") === "Person/    age/    /    city" && at(right) === "2:4");
   const moved = runHeader(both, 1, "moveColumnRight");
   check("declaration: Alt+→ swaps the declarations and the values, the cursor following",
     moved && moved.lines[1] === "    city" && moved.lines[2] === "    age"
@@ -237,6 +252,15 @@ check("Tab: line form has no next-cell or previous-cell operation",
     decl(["Person", "", "    age", "", "    - Ann", "        age: 3"], 2));
   check("looksLikeDeclaration: not an indented term with nothing above it, nor one whose Concept ends before an Example",
     !decl(["    age", "    - Ann"], 0) && !decl(["Person", "    age", "Other", "    - Ann"], 1));
+  // anything but a lowercase letter opens a Concept, which is no cell and no column
+  const OPENERS = ["2nd phase", "€ price", "# orders", "日本語", "@home", "Phase", "(old)", "_x"];
+  const cell = (lines, i) => lf.looksLikeCell((k) => lines[k], i);
+  check("looksLikeDeclaration: a term opening with anything but a lowercase letter is a Concept, and none",
+    OPENERS.every((t) => !decl(["Person", `    ${t}`, "    - Ann"], 1)) && decl(["Person", "    ête", "    - Ann"], 1));
+  check("looksLikeCell: nor is it a value of the Example above it",
+    OPENERS.every((t) => !cell(["Person", "    - Ann", `        ${t}: x`], 2)) && cell(["Person", "    - Ann", "        ête: x"], 2));
+  check("looksLikeCell: a '...' line and a formula's are none either",
+    !cell(["Person", "    - Ann", "        ... later: x"], 2) && !cell(["Person", "    - Ann", "        =load(): x"], 2));
 }
 
 // ---------------------------------------------------------------------------

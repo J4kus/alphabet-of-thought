@@ -55,6 +55,30 @@ The rules are in [Units are Concepts](formulas.md#units-are-concepts), with the 
 - **A group with no key is named `(blank)`**, since a row's name can't be empty.
 - **The saved filter is one per file**: the first `... showing` line, and the table above it.
 
+## Where the cursor goes
+
+VS Code moves a cursor by the edits around it. Text an extension writes right where a cursor stands counts as typed there, and the cursor ends up behind it. The redraw that keeps a table aligned wrote its padding exactly there, whenever the cell's text was as wide as its column, the row stopped short of the table's columns, or the cursor stood in an empty cell's padding. So the second character landed a few spaces away, or in the next column, and `Backspace` stuck.
+
+The typed line is now edited on either side of the cursor, and an insertion right at it takes the character behind it along, which VS Code reads as a replacement in front of which nothing moves. No second step puts the cursor back, so a fast key cannot come in between. `out/caret-model.js` is VS Code's rule, and the tests check every key against it. A row typed by hand keeps the dividers it has until a table key draws the rest.
+
+In free text, VS Code's own indent leaves a cursor in the leading spaces at its column. Only there `Tab` is the extension's, a round trip slower than VS Code's own.
+
+## A pasted file
+
+- **The file outlives its link.** `Ctrl+Z` takes back the link and leaves the file in `aot.files`, where another file may link to it by then.
+- **A picture's name can meet a formula's.** A pasted picture is named after its place, as a formula's picture is. A formula written later into that same cell writes its picture under the same name, over it.
+- **No size limit**, and nothing is asked: a large file goes into the repository as it is.
+- **Pasted only.** A file dragged into the editor is VS Code's own.
+- **On an empty line** the link needs a name to be a value, so `picture` or `file` is written for it.
+
+## Every character but a lowercase letter
+
+One rule, where there were four that disagreed: a header stating a default needed a capital or a number, the table keys read `2nd phase: x` as a value where the language read a Concept, a column took any first character, and a script with no capitals went by the line's shape. The price:
+
+- No attribute can be named in Japanese, Arabic or Hebrew alone.
+- A formula or a CSV that brings a column called `2026` writes an error into the file.
+- Columns named after numbers are two errors now, this one and [rule 28](checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify), and renaming them to `year 2026` quiets both, though the tidy table has one column of years.
+
 ## Not done
 
 - The picture `docs/edit-loop.png` still shows the target-less measurement warning, which no longer exists.

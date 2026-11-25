@@ -29,7 +29,7 @@
   "bugs": {
     "url": "https://github.com/J4kus/alphabet-of-thought/issues"
   },
-  "version": "1.16.0",
+  "version": "1.16.1",
   "publisher": "Jakus",
   "icon": "alpha.png",
   "engines": {
@@ -61,7 +61,7 @@
     }
   },
   "scripts": {
-    "test": "node out/test-linter.js && node out/test-table.js && node out/test-cells.js && node out/test-livealign.js && node out/test-tidy.js && node out/test-filters.js && node out/test-totals.js && node out/test-extension.js && node out/test-armstrong.js && node out/test-fca.js && node out/test-godel.js && node out/test-derive.js && node out/test-repo.js && node out/test-urls.js && node out/test-hold.js && node out/test-synonyms.js && node out/test-park.js && node out/test-lineform.js && node out/test-python.js && node out/test-uv.js && node out/test-merge.js && node out/test-csvsync.js && node out/test-messages.js && node out/test-recalc.js && node out/test-units.js && node out/test-mistakes.js && node out/test-check.js && node out/test-readme.js"
+    "test": "node out/test-linter.js && node out/test-table.js && node out/test-cells.js && node out/test-livealign.js && node out/test-filepaste.js && node out/test-tidy.js && node out/test-filters.js && node out/test-totals.js && node out/test-extension.js && node out/test-armstrong.js && node out/test-fca.js && node out/test-godel.js && node out/test-derive.js && node out/test-repo.js && node out/test-urls.js && node out/test-hold.js && node out/test-synonyms.js && node out/test-park.js && node out/test-lineform.js && node out/test-python.js && node out/test-uv.js && node out/test-merge.js && node out/test-csvsync.js && node out/test-messages.js && node out/test-recalc.js && node out/test-units.js && node out/test-mistakes.js && node out/test-check.js && node out/test-readme.js"
   },
   "contributes": {
     "configurationDefaults": {
@@ -69,6 +69,7 @@
         "editor.tabSize": 4,
         "editor.insertSpaces": true,
         "editor.detectIndentation": false,
+        "editor.wordBasedSuggestions": "off",
         "editor.quickSuggestions": {
           "other": "on",
           "comments": "off",
@@ -369,7 +370,7 @@
       },
       {
         "command": "aot.table.insertColumn",
-        "title": "Insert Column",
+        "title": "Insert Column to the Right",
         "category": "AOT Table",
         "enablement": "editorLangId == aot"
       },
@@ -801,12 +802,22 @@
       {
         "command": "editor.action.indentLines",
         "key": "tab",
-        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
       },
       {
         "command": "editor.action.outdentLines",
         "key": "shift+tab",
-        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
+      },
+      {
+        "command": "aot.indentLine",
+        "key": "tab",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
+      },
+      {
+        "command": "aot.outdentLine",
+        "key": "shift+tab",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
       },
       {
         "command": "aot.table.nextRow",
@@ -994,6 +1005,11 @@
         "when": "editorTextFocus && editorLangId == aot && aot.inTable && aot.cellSelected && !suggestWidgetVisible && !editorHasMultipleSelections"
       },
       {
+        "command": "aot.table.cellStart",
+        "key": "home",
+        "when": "editorTextFocus && editorLangId == aot && aot.inTable && !aot.cellSelected && !editorHasMultipleSelections"
+      },
+      {
         "command": "aot.table.editCell",
         "key": "f2",
         "when": "editorTextFocus && !editorReadonly && editorLangId == aot && aot.cellSelected"
@@ -1016,7 +1032,7 @@
       {
         "command": "aot.table.copyRange",
         "key": "ctrl+c",
-        "when": "editorTextFocus && editorLangId == aot && aot.inGrid"
+        "when": "editorTextFocus && editorLangId == aot && (aot.inGrid || aot.inValue)"
       },
       {
         "command": "aot.table.cutRange",
@@ -1084,7 +1100,7 @@
         "when": "editorTextFocus && editorLangId == aot && aot.inGrid && !suggestWidgetVisible"
       },
       {
-        "command": "aot.table.selectTable",
+        "command": "aot.table.selectAll",
         "key": "ctrl+a",
         "when": "editorTextFocus && editorLangId == aot && aot.inGrid && !suggestWidgetVisible"
       },

@@ -41,7 +41,7 @@
 // Pure: no vscode, no I/O. The caller parses, applies, and places the cursor.
 
 const { KIND, INDENT } = require("./linter");
-const { isRowText, isRowAt, splitCell, splitConstraint, readValue, numberless, sortOrder } = require("./table");
+const { isRowText, isRowAt, splitCell, splitConstraint, readValue, numberless, sortOrder, startsLower } = require("./table");
 const { lastLineOf } = require("./derive");
 
 const { INDIVIDUAL, DEFAULT, CONCEPT, ATTRIBUTE } = KIND;
@@ -96,15 +96,16 @@ function cellStart(text) {
 }
 
 // Whether a line is a cell of line-form Examples, from the text alone: a
-// '- ' line, or a 'name: value' line standing directly under one. Cheap
-// enough to decide on every cursor move which keys the table editor takes;
-// the parse (gridAt) has the last word when a key is pressed.
+// '- ' line, or an attribute's 'name: value' line standing directly under one
+// (a term opening with anything but a lowercase letter is a Concept's, and no
+// cell). Cheap enough to decide on every cursor move which keys the table
+// editor takes; the parse (gridAt) has the last word when a key is pressed.
 function looksLikeCell(textOf, lineIdx) {
   const text = textOf(lineIdx);
   if (text === undefined || text === null || isRowAt(textOf, lineIdx)) return false;
   const t = text.trim();
   if (t.startsWith("-")) return true;
-  if (!/^[^\p{Lu}\p{Lt}\s\-][^:]*:/u.test(t)) return false;
+  if (!startsLower(t) || !t.includes(":")) return false;
   const depth = indentOf(text).length;
   for (let i = lineIdx - 1; i >= 0; i--) {
     const above = textOf(i);
@@ -119,7 +120,7 @@ function looksLikeCell(textOf, lineIdx) {
 // every Example — so Alt+Shift+← there deletes the column exactly as it does
 // from a value. Only these keys.
 const COLUMN_OPS = new Set([
-  "moveColumnLeft", "moveColumnRight", "insertColumn", "deleteColumn", "copyColumnLeft", "copyColumnRight",
+  "moveColumnLeft", "moveColumnRight", "insertColumn", "insertColumnLeft", "deleteColumn", "copyColumnLeft", "copyColumnRight",
 ]);
 
 // Whether a line is a column's declaration, from the text alone, for the
@@ -129,7 +130,7 @@ const COLUMN_OPS = new Set([
 function looksLikeDeclaration(textOf, lineIdx) {
   const text = textOf(lineIdx);
   if (text === undefined || text === null || isRowText(text)) return false;
-  if (!/^[^\p{Lu}\p{Lt}\s\-.:|][^:|]*$/u.test(text.trim())) return false;
+  if (!startsLower(text.trim()) || /[:|]/.test(text)) return false;
   const depth = indentOf(text).length;
   if (!depth) return false;
   let parent = -1;
@@ -482,14 +483,15 @@ function moveColumn(g, dir) {
   return edits.length ? { edits, cursor: cursor || { line: g.at } } : null;
 }
 
-// Alt+Shift+→: a new attribute for the Concept — an empty declaration line,
-// before the cursor's column's own when it has one, for its name.
-function insertColumn(g) {
+// Alt+Shift+→: a new attribute for the Concept — an empty declaration line for
+// its name, after the cursor's column's own when it has one, which is the
+// column's right. With `left`, before it: a spreadsheet's insert.
+function insertColumn(g, left) {
   const c = g.concept;
   if (!(c.line >= 1) || c.cell) return null;
   const decls = declarationsOf(c);
   const here = g.col >= 1 ? declarationOf(g, g.col) : null;
-  const after = here ? here.line - 2 : decls.length ? decls[decls.length - 1].line - 1 : c.line - 1;
+  const after = here ? here.line - (left ? 2 : 1) : decls.length ? decls[decls.length - 1].line - 1 : c.line - 1;
   const indent = indentOf(g.lines[c.line - 1]) + PAD;
   return {
     edits: [{ type: "insert", after, lines: [{ text: indent, mark: "cursor" }] }],
@@ -742,6 +744,7 @@ const ops = {
   moveColumnLeft: (g) => moveColumn(g, -1),
   moveColumnRight: (g) => moveColumn(g, 1),
   insertColumn: (g) => insertColumn(g),
+  insertColumnLeft: (g) => insertColumn(g, true),
   deleteColumn: (g) => deleteColumn(g),
   insertRow: (g) => insertRow(g),
   insertRowAbove: (g) => insertRow(g, true),

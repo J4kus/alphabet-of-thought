@@ -536,6 +536,10 @@ a	written by	3851
 a	called	3853
 a	actor count	3863
 a	interval duration	3877
+a	after collective belief	3881
+a	audience	3889
+a	collective belief	3907
+a	subject	3911
 v	active	2	No
 v	actual	2	9
 v	actual	3	average
@@ -593,6 +597,44 @@ v	actual	54	verify.js never starts Python; check.js runs the code in the files a
 v	after	2	#ERR
 v	after	3	confusing time
 v	after	4	grappling with a subject
+v	after	5	AOT: Set Up Python Environment runs
+v	after	6	Enter, Tab, an arrow or a click takes the cursor out of a cell typed in
+v	after	7	Shift+Alt+F is pressed
+v	after	8	VS Code closes the window or stops the extension
+v	after	9	VS Code is about to save a .aot
+v	after	10	VS Code opens a folder holding a .aot
+v	after	11	a .aot closes
+v	after	12	a .aot is deleted or renamed, in the editor or on disk
+v	after	13	a .aot is saved
+v	after	14	a .aot opens or comes on screen
+v	after	15	a CSV in aot.files is saved
+v	after	16	a Quick Fix or a refactoring is chosen
+v	after	17	a calculation is committed
+v	after	18	a character is typed in a .aot
+v	after	19	a click lands on a value or a name
+v	after	20	a command runs from the Command Palette, the right-click menu or a status bar item
+v	after	21	a document's first calculation, or the first after a stop
+v	after	22	a formula needs calculating while formulas are off
+v	after	23	a hovered URL is asked for its metadata
+v	after	24	a key the extension binds is pressed
+v	after	25	a link is clicked with Ctrl held
+v	after	26	a paste, a fill, a deleted row, an undo, or any edit beyond typing on one line
+v	after	27	a pull or another program changes a .aot, a Python file or a formulas store on disk
+v	after	28	a setting of the extension changes
+v	after	29	an agent edits a file and runs node check.js
+v	after	30	an at sign, a pipe, a space, an equals sign or a dot is typed
+v	after	31	another editor takes over
+v	after	32	another program takes the window
+v	after	33	code that arrived from outside the editor would run
+v	after	34	git merges a .aot through the driver
+v	after	35	its file is off screen and the session idle
+v	after	36	node verify.js or node check.js runs
+v	after	37	one formula runs past aot.python.timeoutMs
+v	after	38	the cursor or a selection moves
+v	after	39	the mouse rests on a name, a value or a link
+v	after	40	the window comes back
+v	after	41	typing stops
+v	after	42	typing, the keys, the mouse, the Command Palette and the lightbulb;  one attribute with two values, one Concept under two kinds, a rename, and running code from outside
 v	age	2	10
 v	age	3	12
 v	age	4	15
@@ -4028,3 +4070,5 @@ v	called	72	the lightbulb on tab-separated lines
 v	called	73	the rename notice and the declaration's lightbulb
 v	actor count	2	43
 v	interval duration	2	5 s
+v	after collective belief	2	Assert
+v	audience	2	

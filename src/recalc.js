@@ -136,6 +136,26 @@ function lineEdits(before, after, line) {
   return out;
 }
 
+// The same edits with no caret carried along. VS Code takes text inserted right
+// where a caret stands for text typed there, and moves the caret past it; a
+// highlighted cell whose end it is grows by it. Text that replaces what stands
+// *after* a caret leaves it alone. So an insertion at one of `carets` ([{ line,
+// ch }], the two ends of a selection among them) is written as the replacement of
+// the character behind it, by itself and that character again. At a line's end
+// there is none, and the edit is left as it is; so is an insertion of whole
+// lines, which a caret below it moves down with. `textOf(line)` is a line as it
+// stands before the edits.
+function steady(edits, carets, textOf) {
+  return edits.map((e) => {
+    if (e.fromLine !== e.toLine || e.fromCh !== e.toCh || !e.text || e.text.includes("\n")) return e;
+    if (!carets.some((c) => c.line === e.fromLine && c.ch === e.fromCh)) return e;
+    const code = String(textOf(e.fromLine) || "").codePointAt(e.toCh);
+    if (code === undefined) return e;
+    const next = String.fromCodePoint(code);
+    return { ...e, toCh: e.toCh + next.length, text: e.text + next };
+  });
+}
+
 // The smallest edits turning these lines into those: [{ fromLine, fromCh, toLine,
 // toCh, text }], the text's lines joined with "\n". Where the line count holds
 // (values changing, columns widening) each line has edits of its own. Where it
@@ -169,4 +189,4 @@ function minimalEdits(before, after) {
   return [{ fromLine: a, fromCh: 0, toLine: to, toCh: before[to].length, text: middle.join("\n") }];
 }
 
-module.exports = { createScheduler, isTyping, lineEdits, minimalEdits };
+module.exports = { createScheduler, isTyping, lineEdits, minimalEdits, steady };

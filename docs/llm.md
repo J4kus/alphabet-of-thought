@@ -32,7 +32,8 @@ Paste this into `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md` or y
 This repo's models are Alphabet of Thought files (.aot). Indent 4 spaces, never tabs.
 The file name is the root, so never repeat it as a line.
 Capitalised line = a kind of thing. lowercase line = a column. "- Name" = a row.
-"column: value" = a cell.
+"column: value" = a cell. A first character that is no lowercase letter (2026, %, #) counts
+as a capital, so write a column "year 2026", not "2026".
 Table: the first row names the kind and its columns, as "Contract|annual value|discount".
 Each later row starts with its name. No pipes at either end. What no row says goes one
 level under the table, as "    max discount: 20%".
@@ -66,7 +67,8 @@ You are writing Alphabet of Thought (.aot): an indented plain-text tree. Indent 
 per level; never use tabs. The file name is the root Concept — never repeat it as
 a line. Four kinds of line only:
   Capitalised name            = Concept (a kind; child Concept is-a parent, never has-a)
-  lowercase name              = attribute (a property the parent has)
+  lowercase name              = attribute (a property the parent has); a name that
+                                starts with a digit or a symbol is a Concept
   - Name                      = Example (a concrete individual of the parent)
   attribute: value            = the attribute plus its concrete value on one line
 Concepts define essence: their attributes are inherited by all children. Examples

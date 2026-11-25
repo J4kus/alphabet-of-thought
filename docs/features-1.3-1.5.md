@@ -533,6 +533,8 @@ It then **applies** the ops bottom-up and re-lints the result, asserting the fol
 
 ## Archived CSVs feed the completions
 
+**⚠️ 1.16**: gone. A dropdown lists Examples, and a value only an archive holds is none.
+
 ### Before
 A `_Person.csv` was inert: kept on disk so nothing was lost, skipped by the watcher, invisible to the editor. The values in it — real once — were unreachable without opening the file.
 

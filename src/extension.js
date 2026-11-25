@@ -37,6 +37,7 @@ const uvenv = require("./uvenv");
 const csvsync = require("./csvsync");
 const recalc = require("./recalc");
 const livealign = require("./livealign");
+const filepaste = require("./filepaste");
 const filtersOf = require("./filters");
 const tidy = require("./tidy");
 
@@ -1377,24 +1378,14 @@ const referenceCompletion = {
   },
 };
 
-// The Example names an archived `_<Concept>.csv` still remembers — its first
-// column. A CSV is archived when no Concept claims it any more, and it is
-// never folded back: that would silently undo the archiving. Reading it,
-// though, costs nothing and is worth everything — those values were real
-// once, and are exactly what someone re-typing the attribute is reaching for.
-function archivedValues(doc, conceptName) {
-  let csv;
-  try { csv = fs.readFileSync(path.join(aotFilesDir(doc), "_" + csvName(conceptName)), "utf8"); }
-  catch { return []; }
-  return table.fromCsv(csv).slice(1).map((r) => (r[0] || "").trim()).filter(Boolean);
-}
-
 // The values an attribute can take, offered where its value is typed. An
 // attribute that names a Concept is answerable to that Concept's Examples —
 // the same rule the unlisted-value hint applies — so those are the
-// suggestions: the Concept's default first, then its Examples, then what its
-// archived CSV still remembers. Shared by the line form and the table cells,
-// so the two spellings behave alike.
+// suggestions: the Concept's default first, then its Examples, each whole, and
+// nothing else. The editor's own list, of every word in the file, is off for a
+// .aot (the manifest's defaults), and what an archived `_<Concept>.csv` still
+// remembers is no Example. Shared by the line form and the table cells, so the
+// two spellings behave alike.
 //
 // The Concept is found as a value's crosslink finds it: in this file, else in
 // another file of the repository. And its Examples are all of them: the ones
@@ -1470,9 +1461,6 @@ function valueItemsFor(doc, type, line, span) {
   for (const place of places) {
     if (place.node !== type) listed(place.node, whereOf(place.file));
   }
-  // the archive comes last: a value that was real once, but is not now
-  archivedValues(doc, type.name).forEach((v, i) =>
-    push(v, `archived in _${csvName(type.name)}`, vscode.CompletionItemKind.Value, "2", i));
   return items;
 }
 
@@ -1608,12 +1596,13 @@ function repoCopyOf(doc, fsPath) {
 
 // A free name in `dir` for `base`: the name itself when nothing holds it,
 // else 'name (2).ext', 'name (3).ext', … — the convention every desktop uses.
-function freeName(dir, base) {
+// `takes`, when given, has the last word on a name (a file that will do as it is).
+function freeName(dir, base, takes) {
   const ext = path.extname(base);
   const stem = path.basename(base, ext);
   for (let n = 1; ; n++) {
     const name = n === 1 ? base : `${stem} (${n})${ext}`;
-    if (!fs.existsSync(path.join(dir, name))) return name;
+    if (takes ? takes(name) : !fs.existsSync(path.join(dir, name))) return name;
   }
 }
 
@@ -1677,6 +1666,219 @@ async function copyFileIntoRepo() {
     new vscode.Range(link.line - 1, link.startCol, link.line - 1, link.endCol), rel));
   vscode.window.showInformationMessage(`AOT: '${base}' is in aot.files; the value now reads ${rel}.`);
 }
+
+// --- a file or a picture pasted -------------------------------------------------------
+// Pasting a file, or a picture with no file behind it, saves it in aot.files and
+// writes its path, which is a link (src/filepaste.js says what counts, what it is
+// called and what is written where). Nothing there is ever written over: the same
+// file again is linked to the copy already there, and another of its name is
+// numbered. Undoing the paste takes the link back and leaves the file.
+//
+// VS Code asks for the edit first and applies it after, so the names are settled
+// as it asks, reading only, and the files are written as the edit is applied
+// (resolveDocumentPasteEdit). "Paste As" applies an edit with no such second
+// call, so there they are written at once.
+
+// Where a document's aot.files is, or null for one with no place on disk and no
+// folder open: a path in it would lead nowhere.
+function storeOf(doc) {
+  if (path.isAbsolute(doc.fileName || "")) return aotFilesDir(doc);
+  const ws = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0];
+  return ws ? path.join(repoRootOf(ws.uri.fsPath) || ws.uri.fsPath, "aot.files") : null;
+}
+
+// What the clipboard holds that a paste saves, each as { fsPath } or { bytes } —
+// a folder holds no file, and is left to VS Code's own paste.
+async function clipboardFiles(data) {
+  // A `file` address is on this machine. In a remote window (WSL, SSH) the
+  // clipboard's own machine is another, and VS Code hands its addresses on as
+  // `vscode-local`, as it does a remote machine's elsewhere as `vscode-remote`:
+  // what came along is what there is to read, and never what stands at that path
+  // here.
+  const away = new Set();
+  const placeOf = (uri) => {
+    if (!uri || !/^(?:file|vscode-local|vscode-remote)$/.test(uri.scheme)) return null;
+    if (uri.scheme === "file") return uri.fsPath;
+    away.add(uri.path);
+    return uri.path;
+  };
+  const files = [];
+  for (const [mime, item] of data) {
+    const file = item && typeof item.asFile === "function" ? item.asFile() : undefined;
+    if (file) files.push({ mime, name: file.name, fsPath: placeOf(file.uri), read: () => file.data() });
+  }
+  const paths = [];
+  const list = data.get("text/uri-list");
+  for (const l of list ? String(await list.asString()).split(/\r?\n/) : []) {
+    if (!l.trim() || l.startsWith("#")) continue;
+    let uri = null;
+    try { uri = vscode.Uri.parse(l.trim()); } catch { /* no address */ }
+    const at = placeOf(uri);
+    if (at) paths.push(at);
+  }
+  const plain = data.get("text/plain");
+  const text = !!plain && !!String(await plain.asString()).trim();
+  const out = [];
+  for (const f of filepaste.filesOf({ files, paths, text })) {
+    let stat = null;
+    if (f.fsPath && !away.has(f.fsPath)) try { stat = fs.statSync(f.fsPath); } catch { /* not there: what came along */ }
+    if (stat) {
+      if (stat.isFile()) out.push({ ...f, name: path.basename(f.fsPath) });
+      continue;
+    }
+    if (!f.read) continue;
+    let bytes = null;
+    try { bytes = Buffer.from(await f.read()); } catch { /* nothing to read */ }
+    if (bytes && bytes.length) out.push({ ...f, fsPath: null, bytes });
+  }
+  return out;
+}
+
+// Whether a file already in the store holds what is being pasted, read a piece at
+// a time: a file can be large, and the sizes settle most of them.
+function holdsSame(target, f) {
+  let size;
+  try { size = fs.statSync(target).size; } catch { return false; }
+  if (f.bytes) return size === f.bytes.length && fs.readFileSync(target).equals(f.bytes);
+  let a, b;
+  try {
+    if (fs.statSync(f.fsPath).size !== size) return false;
+    a = fs.openSync(target, "r");
+    b = fs.openSync(f.fsPath, "r");
+    const one = Buffer.alloc(1 << 20), two = Buffer.alloc(1 << 20);
+    for (;;) {
+      const n = fs.readSync(a, one, 0, one.length, null);
+      const m = fs.readSync(b, two, 0, two.length, null);
+      if (n !== m || one.compare(two, 0, m, 0, n) !== 0) return false;
+      if (!n) return true;
+    }
+  } catch {
+    return false;
+  } finally {
+    if (a !== undefined) fs.closeSync(a);
+    if (b !== undefined) fs.closeSync(b);
+  }
+}
+
+// The CSVs the repository's Concepts write, by lowercased name. One pasted under
+// such a name would be that Concept's table: read into it, and written over.
+function mirroredCsvs(dir, doc) {
+  const out = new Set();
+  const add = (facts) => { for (const g of (facts && facts.grids) || []) out.add(csvName(g.name).toLowerCase()); };
+  for (const f of scanAotFiles(path.dirname(dir))) add(mirrorFactsOf(f, doc));
+  add(mirrorFacts(doc.fileName || "", doc.getText()));
+  return out;
+}
+
+// What a picture with no name is called: the place it is pasted, as a picture a
+// formula writes is (python.outputStem) — its Concept, the attribute, the Example.
+function placeName(doc, pos, ext) {
+  let parts = [docRootName(doc), "picture"];
+  try {
+    const { root, nodes } = parsedDoc(doc);
+    const text = doc.lineAt(pos.line).text;
+    if (rowAt(doc, pos.line)) {
+      const lines = doc.getText().split(/\r?\n/);
+      const block = table.blockAt(lines, pos.line);
+      const head = block ? table.headerIndex(block) : -1;
+      if (head !== -1) {
+        const header = block.rows[head].cells;
+        const row = block.rows[pos.line - block.start];
+        const col = table.colAt(text, pos.character);
+        const example = row === block.rows[head] || col === 0 ? "" : table.splitCell(row.cells[0] || "").value;
+        parts = [table.headerTerm(header[0], true).name, (col > 0 && table.columnTerm(header[col] || "")) || "picture", example];
+      }
+    } else {
+      const here = text.trim()
+        ? nodes.filter((n) => n.line === pos.line + 1).reduce((best, n) => (!best || n.depth < best.depth ? n : best), null)
+        : scaffoldParent(doc, pos.line, pos.character, root, nodes);
+      const up = (kind) => { for (let n = here; n; n = n.parent) if (n.kind === kind && n.name) return n.name; return ""; };
+      const named = here && (here.kind === KIND.ATTRIBUTE || here.kind === KIND.DEFAULT) && here.name;
+      parts = [up(KIND.CONCEPT) || docRootName(doc), named || "picture", up(KIND.INDIVIDUAL)];
+    }
+  } catch { /* the file's own name, for one that cannot be read */ }
+  return `${python.outputStem(parts.filter(Boolean).join("@"))}.${ext}`;
+}
+
+// The files as the store will hold them: each with its `link`, and what to write
+// there (`write`), which is nothing for one already there.
+function settleFiles(doc, dir, pos, found) {
+  const claimed = new Set();
+  let mirrored = null;
+  return found.map((f) => {
+    // a file that lives there already is linked where it stands
+    if (f.fsPath && isInside(dir, f.fsPath)) {
+      return { ...f, link: filepaste.linkTo(path.relative(dir, f.fsPath).replace(/\\/g, "/")), write: null };
+    }
+    const base = f.nameless ? placeName(doc, pos, filepaste.pictureExt(f.mime) || "png") : filepaste.storedName(f.name);
+    let write = null;
+    const name = freeName(dir, base, (n) => {
+      const key = n.toLowerCase();
+      if (claimed.has(key)) return false;
+      if (/\.csv$/i.test(n)) {
+        mirrored = mirrored || mirroredCsvs(dir, doc);
+        if (mirrored.has(key)) return false;
+      }
+      const target = path.join(dir, n);
+      write = fs.existsSync(target) ? null : target;
+      return write !== null || holdsSame(target, f);
+    });
+    claimed.add(name.toLowerCase());
+    return { ...f, name, link: filepaste.linkTo(name), write };
+  });
+}
+
+async function writeFiles(dir, stored) {
+  for (const f of stored) {
+    if (!f.write) continue;
+    await fs.promises.mkdir(dir, { recursive: true });
+    if (f.bytes) await fs.promises.writeFile(f.write, f.bytes, { flag: "wx" });
+    else await fs.promises.copyFile(f.fsPath, f.write, fs.constants.COPYFILE_EXCL);
+  }
+  const fresh = stored.filter((f) => f.write);
+  const said = stored.length === 1 ? `'${path.basename(stored[0].link)}'` : `${stored.length} files`;
+  vscode.window.setStatusBarMessage(fresh.length ? `AOT: saved ${said} in aot.files` : `AOT: ${said} ${stored.length === 1 ? "is" : "are"} in aot.files already, and linked`, 5000);
+}
+
+const PASTE_AS = 1; // vscode.DocumentPasteTriggerKind.PasteAs
+const filePaste = {
+  async provideDocumentPasteEdits(doc, ranges, data, context) {
+    const found = await clipboardFiles(data);
+    if (!found.length || !ranges.length) return undefined;
+    const dir = storeOf(doc);
+    if (!dir) {
+      vscode.window.showInformationMessage("AOT: save the file first — a pasted file is kept in aot.files, beside the file that links to it.");
+      return undefined;
+    }
+    const pos = ranges[0].start;
+    const stored = settleFiles(doc, dir, pos, found);
+    const links = stored.map((f) => f.link);
+    const edit = new vscode.DocumentPasteEdit("", "Save in aot.files and link", pasteKind());
+    if (pos.line < doc.lineCount && rowAt(doc, pos.line)) {
+      const spread = links.length > 1 && ranges.length === 1 ? rowsPasted(doc, pos, filepaste.asRows(links)) : null;
+      if (spread) {
+        edit.additionalEdit = new vscode.WorkspaceEdit();
+        edit.additionalEdit.set(doc.uri, spread);
+      } else edit.insertText = links.join(", ");
+    } else {
+      edit.insertText = filepaste.place(doc.lineAt(pos.line).text, pos.character, links);
+    }
+    edit.stored = { dir, files: stored };
+    return context && context.triggerKind === PASTE_AS ? filePaste.resolveDocumentPasteEdit(edit).then((e) => [e]) : [edit];
+  },
+  async resolveDocumentPasteEdit(edit) {
+    try {
+      await writeFiles(edit.stored.dir, edit.stored.files);
+    } catch (e) {
+      // no link to a file that is not there
+      edit.insertText = "";
+      edit.additionalEdit = undefined;
+      vscode.window.showErrorMessage(`AOT: could not save the paste in aot.files — ${e.message}`);
+    }
+    return edit;
+  },
+};
+const pasteKind = () => vscode.DocumentDropOrPasteEditKind.Empty.append("aot", "file");
 
 // A URL or file path under the cursor answers on hover: a URL with light
 // metadata (a HEAD request, cached, off with aot.urlMetadata), and an image
@@ -5375,12 +5577,15 @@ function aligned(doc, before, lines) {
   return out;
 }
 
-// Land these lines in the document, touching only what they change. In an editor
-// the edit joins the writer's last step, so one Ctrl+Z takes a change back with
-// what it calculated; a document with no editor takes a workspace edit. Answers
-// false when the text moved under the edit, and it did not apply.
+// Land these lines in the document, touching only what they change, and moving
+// no cursor (recalc.steady): a column a result widens is padded where a cursor may
+// stand. In an editor the edit joins the writer's last step, so one Ctrl+Z takes
+// a change back with what it calculated; a document with no editor takes a
+// workspace edit. Answers false when the text moved under the edit, and it did
+// not apply.
 async function applyLines(doc, editor, next) {
-  const edits = recalc.minimalEdits(doc.getText().split(/\r?\n/), next);
+  const before = doc.getText().split(/\r?\n/);
+  const edits = recalc.steady(recalc.minimalEdits(before, next), caretsOf(editor), (l) => before[l]);
   if (!edits.length) return true;
   const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
   const range = (e) => new vscode.Range(e.fromLine, e.fromCh, e.toLine, e.toCh);
@@ -6381,6 +6586,11 @@ function mirrorFacts(fsPath, text) {
   const rootName = path.basename(fsPath).replace(/\.[^.]*$/, "");
   const refs = [];
   for (const m of text.matchAll(AOT_FILES_REF)) refs.push(path.basename(m[1]).toLowerCase());
+  // a value that is a path and nothing else is read whole, the spaces in its
+  // name and all: 'aot.files/Q3 data.csv'
+  for (const f of urls.findFiles(text.split(/\r?\n/), (t) => (/(?:^|[\\/])aot\.files[\\/]/.test(t) ? t : null))) {
+    refs.push(path.basename(f.path.replace(/\\/g, "/")).toLowerCase());
+  }
   try {
     const { root: r, nodes } = lint(text, rootName);
     const grids = [];
@@ -7138,17 +7348,30 @@ const semanticProvider = {
 // had the editor read every line of it again.
 //
 // `block` is the block as it stood (its start and end are the lines it took
-// up), `drawn` its lines as they should now read. The edits come last first, so
-// each stands where the text as it was put it.
-function blockEdits(doc, lines, block, drawn) {
+// up), `drawn` its lines as they should now read. `carets`, when given, are the
+// places that must not be carried along by a redraw nobody pressed a key for
+// (recalc.steady). The edits come last first, so each stands where the text as
+// it was put it.
+function blockEdits(doc, lines, block, drawn, carets) {
   const before = lines.slice(block.start, block.end + 1);
+  const edits = recalc.minimalEdits(before, drawn)
+    .map((e) => ({ ...e, fromLine: block.start + e.fromLine, toLine: block.start + e.toLine }));
+  return rangesOf(doc, carets ? recalc.steady(edits, carets, (l) => lines[l]) : edits);
+}
+// recalc's edits as the editor takes them.
+function rangesOf(doc, edits) {
   const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
-  return recalc.minimalEdits(before, drawn)
+  return edits
     .map((e) => ({
-      range: new vscode.Range(block.start + e.fromLine, e.fromCh, block.start + e.toLine, e.toCh),
+      range: new vscode.Range(e.fromLine, e.fromCh, e.toLine, e.toCh),
       text: eol === "\n" ? e.text : e.text.replace(/\n/g, eol),
     }))
     .sort((a, b) => (b.range.start.line - a.range.start.line) || (b.range.start.character - a.range.start.character));
+}
+// Where an editor's cursors stand, and both ends of what each has highlighted.
+function caretsOf(editor) {
+  const sels = !editor ? [] : editor.selections && editor.selections.length ? editor.selections : editor.selection ? [editor.selection] : [];
+  return sels.flatMap((s) => [{ line: s.start.line, ch: s.start.character }, { line: s.end.line, ch: s.end.character }]);
 }
 // Draw a block where it stands. Answers the edit's promise; a block already
 // drawn that way is no edit at all.
@@ -7239,15 +7462,13 @@ async function alignRow(editor, line, caret, version) {
   if (span.end - span.start < LIVE_ALIGN_ROWS) {
     const lines = linesOf(doc);
     const got = livealign.retype(lines, line, caret);
-    if (got) edits = blockEdits(doc, lines, got.block, got.drawn);
+    if (got) edits = rangesOf(doc, livealign.retypeEdits(lines, line, caret, got));
   } else if (line !== span.start) {
     const text = doc.lineAt(line).text;
     const got = livealign.retypeRow(doc.lineAt(span.start).text, text, caret);
     if (!got) return false;
     if (got.overflow) outOfLine.set(doc.uri.toString(), { line, col: table.colAt(text, caret) });
-    edits = recalc.lineEdits(text, got.drawn, line)
-      .map((e) => ({ range: new vscode.Range(e.fromLine, e.fromCh, e.toLine, e.toCh), text: e.text }))
-      .sort((a, b) => b.range.start.character - a.range.start.character);
+    edits = rangesOf(doc, livealign.typedEdits(text, got.drawn, line, caret, got.caret));
   }
   return landAligned(editor, edits);
 }
@@ -7281,7 +7502,7 @@ function alignLeftCell(editor) {
   const lines = linesOf(doc);
   const block = table.blockAt(lines, was.line);
   if (!block || table.headerIndex(block) === -1) return;
-  landAligned(editor, blockEdits(doc, lines, block, table.render(block))).catch(() => {});
+  landAligned(editor, blockEdits(doc, lines, block, table.render(block), caretsOf(editor))).catch(() => {});
 }
 
 function runTableOp(editor, op) {
@@ -7408,9 +7629,10 @@ const tableOps = {
   "aot.table.moveColumnRight": (b, r, c, s) => (s ? table.moveColumns(b, s, 1) : table.moveColumn(b, r, c, 1)),
   "aot.table.moveRowUp": (b, r, c, s) => (s ? table.moveRows(b, s, -1) : table.moveRow(b, r, c, -1)),
   "aot.table.moveRowDown": (b, r, c, s) => (s ? table.moveRows(b, s, 1) : table.moveRow(b, r, c, 1)),
-  "aot.table.insertColumn": (b, r, c, s) => (s ? table.insertColumns(b, s) : table.insertColumn(b, r, c)),
+  // Alt+Shift+→ puts the new columns on the right, and Alt+Shift+↓ the new rows
+  // below, where the arrow points
+  "aot.table.insertColumn": (b, r, c, s) => (s ? table.insertColumns(b, s, true) : table.insertColumn(b, r, c)),
   "aot.table.deleteColumn": (b, r, c, s) => (s ? table.deleteColumns(b, s) : table.deleteColumn(b, r, c)),
-  // Alt+Shift+↓ puts the new rows below, where the arrow points
   "aot.table.insertRow": (b, r, c, s) => (s ? table.insertRows(b, s, true) : table.insertRow(b, r, c)),
   "aot.table.deleteRow": (b, r, c, s) => (s ? table.deleteRows(b, s) : table.deleteRow(b, r, c)),
   "aot.table.sortRows": table.sortRows,
@@ -7482,11 +7704,11 @@ function moveInTable(editor, here, target, extend) {
 // cells; Edit, a caret in the cell's text, where Ctrl+arrow steps a word. They
 // are read off the selection alone: the whole of a value or a name selected —
 // the formula alone, when the cell carries one — or the caret in a cell that
-// holds nothing, is Ready. A click on a value or an Example's name selects it,
-// and a second click in the same cell leaves a caret where it lands; every
-// table key lands on its cell selected. The header's cells name the Concept and
-// its columns, and stay a plain caret: a name is typed over, never replaced
-// whole by a stray key.
+// holds nothing, is Ready. In a table a click on a value or an Example's name
+// selects it, and a second click in the same cell leaves a caret where it lands;
+// every table key lands on its cell selected. The header's cells name the
+// Concept and its columns, and stay a plain caret: a name is typed over, never
+// replaced whole by a stray key.
 
 // Whether a table row is its table's header: the first row, over any `...`
 // lines above it. A divider is a row, never a header.
@@ -7577,16 +7799,27 @@ function landLine(editor, line, ch) {
   editor.revealRange(new vscode.Range(line, ch, line, ch));
 }
 
-// The cell a mouse click lands in is selected whole — Ready — and a second
+// The table cell a mouse click lands in is selected whole — Ready — and a second
 // click in the cell it selected leaves the caret where it falls: Edit, as a
 // spreadsheet's double click is. A drag, a double click (a word) and a click
 // with Shift or Alt keep VS Code's own reading. A cell with nothing in it has
 // one place for a caret, its start, and every click in it lands there.
+//
+// In free text a click is only a click, and it ends a rectangle of values there.
+// A value selected as the button went down had its first character for an anchor,
+// so a drag started there and not where the button did: one over the middle of a
+// value took its beginning too, one back into the attribute took the attribute
+// and not the value, and a double click took every word.
 const lastClick = new WeakMap(); // editor -> { uri, line, start, end }: the cell a click selected
 function clickSelects(editor, selections) {
   const doc = editor.document;
   if (doc.languageId !== "aot" || selections.length !== 1 || !selections[0].isEmpty) { lastClick.delete(editor); return; }
   const at = selections[0].active;
+  if (!rowAt(doc, at.line)) {
+    lastClick.delete(editor);
+    if (rangeState.delete(editor)) paintRange(editor);
+    return;
+  }
   const span = selectableCell(doc, at.line, at.character);
   if (!span) { lastClick.delete(editor); return; }
   const was = lastClick.get(editor);
@@ -7751,6 +7984,51 @@ function rowStart(editor) {
   rangeState.delete(editor);
   landCell(editor, line, 0);
   paintRange(editor);
+  return true;
+}
+
+// The cell a caret stands in, as the span Home and Ctrl+A work on: { line, start,
+// end, from } — `start` to `end` is what a click highlights (the formula alone,
+// when the cell carries one; a header's cell whole), and `from` the cell's first
+// character. null off a table's rows, and on a divider.
+function editedCell(doc, pos) {
+  if (pos.line < 0 || pos.line >= doc.lineCount || !rowAt(doc, pos.line)) return null;
+  const text = doc.lineAt(pos.line).text;
+  if (table.isSeparator(text.trim())) return null;
+  const col = table.colAt(text, pos.character);
+  const cell = table.cells(text)[col];
+  const span = rowSpanAt(doc, pos.line, text, col);
+  if (!cell || !span) return null;
+  if (!cell.text) return { line: pos.line, start: span.start, end: span.start, from: span.start };
+  const end = cell.col + cell.text.length;
+  return { line: pos.line, start: isHeaderRow(doc, pos.line) ? cell.col : span.start, end, from: cell.col };
+}
+
+// Home while a cell is edited: its first character. In a formula that is the
+// formula's, its '=', and from there the first character of the value in front.
+function cellStart(editor) {
+  const at = editor.selection.active;
+  const cell = editedCell(editor.document, at);
+  if (!cell) return false;
+  const to = at.character > cell.start ? cell.start : cell.from;
+  editor.selection = new vscode.Selection(cell.line, to, cell.line, to);
+  editor.revealRange(new vscode.Range(cell.line, to, cell.line, to));
+  return true;
+}
+
+// Ctrl+A in a cell that is not highlighted: the cell, and nothing more. false
+// where there is nothing left of it to highlight: it is already, it is empty, or
+// the selection reaches past it.
+function selectCell(editor) {
+  const sels = editor.selections && editor.selections.length ? editor.selections : [editor.selection];
+  if (sels.length !== 1 || manyCells(validRange(editor))) return false;
+  const s = sels[0];
+  const cell = editedCell(editor.document, s.active);
+  if (!cell || cell.start === cell.end || s.anchor.line !== cell.line) return false;
+  const text = editor.document.lineAt(cell.line).text;
+  if (table.colAt(text, s.anchor.character) !== table.colAt(text, s.active.character)) return false;
+  if (cells.isWhole(cell, s.anchor.character, s.active.character)) return false;
+  editor.selection = cellSelection(cell.line, cell);
   return true;
 }
 
@@ -8413,13 +8691,27 @@ async function emptyCells(editor, lines, found) {
   await editor.edit((b) => { for (const e of edits) b.replace(new vscode.Range(e.fromLine, e.fromCh, e.toLine, e.toCh), e.text); });
 }
 
+// In free text with nothing highlighted, the value the one caret stands in: what
+// Ctrl+C copies there, where the editor's own copy would take the line, its
+// attribute and all. null anywhere else.
+function valueAtCaret(editor) {
+  const doc = editor.document;
+  const sels = editor.selections && editor.selections.length ? editor.selections : [editor.selection];
+  if (sels.length !== 1 || !sels[0].isEmpty) return null;
+  const at = sels[0].active;
+  if (at.line >= doc.lineCount || rowAt(doc, at.line)) return null;
+  return cells.lineValue(doc.lineAt(at.line).text, at.character);
+}
+
 async function copyRange(editor, cut) {
   const doc = editor.document;
   const lines = doc.getText().split(/\r?\n/);
   const found = cellRect(editor, lines);
   if (!found) {
+    const value = cut ? null : valueAtCaret(editor);
     rememberCell(editor);
     clearCopyMarks(editor);
+    if (value && vscode.env && vscode.env.clipboard) return vscode.env.clipboard.writeText(value);
     return vscode.commands.executeCommand(cut ? "editor.action.clipboardCutAction" : "editor.action.clipboardCopyAction");
   }
   const { grid, rect, block } = found;
@@ -8479,11 +8771,46 @@ async function fillRange(editor) {
   return true;
 }
 
+// Rows of cells written into a table from a cell on, the table growing by the
+// rows it has not got: a cell of our own copy as a fill carries it ({ raw }),
+// anything else as data ({ data }).
+function writeRows(block, grid, start, rows) {
+  const written = (cell, c) => {
+    if (cell.raw !== undefined) return c === 0 ? table.rowName(cells.valueOf(cell.raw)) : table.carried(cell.raw);
+    const v = String(cell.data).trim().replace(/\|/g, "¦");
+    return c === 0 ? table.rowName(v) : table.writtenValue(v);
+  };
+  table.padRows(block);
+  rows.forEach((said, k) => {
+    const r = start.r + k;
+    let row;
+    if (r < grid.rows) row = block.rows[grid.lineOf(r) - block.start];
+    else { row = { sep: false, cells: Array.from({ length: grid.cols }, () => "") }; block.rows.push(row); }
+    said.forEach((cell, j) => { row.cells[start.c + j] = written(cell, start.c + j); });
+  });
+}
+
+// The edits that write such rows from the cell at `pos`, for a paste that is no
+// text (filePaste). null on the header, whose cells are names.
+function rowsPasted(doc, pos, rows) {
+  const lines = doc.getText().split(/\r?\n/);
+  const block = table.blockAt(lines, pos.line);
+  if (!block || table.headerIndex(block) === -1) return null;
+  const grid = cells.tableGrid(lines, block, hiddenLines(doc, lines, block));
+  const start = grid.at(pos.line, pos.character);
+  if (!start || start.r === 0) return null;
+  writeRows(block, grid, start, rows);
+  return blockEdits(doc, lines, block, table.render(block)).map((e) => vscode.TextEdit.replace(e.range, e.text));
+}
+
 async function pasteCells(editor) {
   const clip = vscode.env && vscode.env.clipboard ? await vscode.env.clipboard.readText() : "";
-  const text = String(clip || "").replace(/(\r?\n)+$/, "");
-  const own = cellClip && cellClip.text === clipText(text) ? cellClip : null;
   const native = () => vscode.commands.executeCommand("editor.action.clipboardPasteAction");
+  // no text at all is a file or a picture, if anything: the editor's own paste,
+  // which hands it to filePaste
+  if (!clip) return native();
+  const text = String(clip).replace(/(\r?\n)+$/, "");
+  const own = cellClip && cellClip.text === clipText(text) ? cellClip : null;
   const doc = editor.document;
   const st = validRange(editor);
   const ranged = manyCells(st) && st.kind === "table";
@@ -8522,19 +8849,7 @@ async function pasteCells(editor) {
     vscode.window.setStatusBarMessage(`AOT: the paste is ${width} cells wide, and from here the table has room for ${grid.cols - start.c} — add columns for the rest first`, 6000);
     return undefined;
   }
-  const written = (cell, c) => {
-    if (cell.raw !== undefined) return c === 0 ? table.rowName(cells.valueOf(cell.raw)) : table.carried(cell.raw);
-    const v = String(cell.data).trim().replace(/\|/g, "¦");
-    return c === 0 ? table.rowName(v) : table.writtenValue(v);
-  };
-  table.padRows(block);
-  for (let k = 0; k < rows.length; k++) {
-    const r = start.r + k;
-    let row;
-    if (r < grid.rows) row = block.rows[grid.lineOf(r) - block.start];
-    else { row = { sep: false, cells: Array.from({ length: grid.cols }, () => "") }; block.rows.push(row); }
-    rows[k].forEach((cell, j) => { row.cells[start.c + j] = written(cell, start.c + j); });
-  }
+  writeRows(block, grid, start, rows);
   clearCopyMarks(editor);
   await redrawBlock(editor, lines, block, table.render(block));
   const now = doc.getText().split(/\r?\n/);
@@ -8563,8 +8878,9 @@ async function insertOrDeleteCells(editor, del) {
   if (!rowAt(doc, line)) {
     const choice = await pick(["Entire row", "Entire column"]);
     if (!choice) return;
-    // a spreadsheet's insert puts the new row above the cursor's
-    const id = choice === "Entire row" ? (del ? "aot.table.deleteRow" : "aot.table.insertRowAbove") : (del ? "aot.table.deleteColumn" : "aot.table.insertColumn");
+    // a spreadsheet's insert puts the new row above the cursor's, and the new
+    // column to its left
+    const id = choice === "Entire row" ? (del ? "aot.table.deleteRow" : "aot.table.insertRowAbove") : (del ? "aot.table.deleteColumn" : "aot.table.insertColumnLeft");
     return runLineOp(editor, id);
   }
   const block = table.blockAt(lines, line);
@@ -8667,10 +8983,6 @@ function lineGridAt(editor, header) {
 
 // VS Code's own command for each key the table editor takes.
 const OWN_KEY = {
-  // off a table Tab indents the line and Shift+Tab outdents it, whatever the
-  // cursor stands on: in free text the indent is the nesting
-  "aot.table.nextCell": "editor.action.indentLines",
-  "aot.table.prevCell": "editor.action.outdentLines",
   "aot.table.extendUp": "cursorUpSelect",
   "aot.table.extendDown": "cursorDownSelect",
   "aot.table.extendLeft": "cursorLeftSelect",
@@ -8696,11 +9008,13 @@ const OWN_KEY = {
   "aot.table.selectToFirstCell": "cursorTopSelect",
   "aot.table.selectToLastCell": "cursorBottomSelect",
   "aot.table.selectTable": "editor.action.selectAll",
+  "aot.table.selectAll": "editor.action.selectAll",
   "aot.table.cellUp": "cursorUp",
   "aot.table.cellDown": "cursorDown",
   "aot.table.cellLeft": "cursorLeft",
   "aot.table.cellRight": "cursorRight",
   "aot.table.rowStart": "cursorHome",
+  "aot.table.cellStart": "cursorHome",
 };
 const ownKey = (id) => (OWN_KEY[id] ? vscode.commands.executeCommand(OWN_KEY[id]) : undefined);
 
@@ -8818,9 +9132,13 @@ function cornerOfTable(editor, which, extend) {
   return true;
 }
 
-// Ctrl+A: the table the cursor stands in — in free text, the Concept whose
-// Examples it is among — and with that already selected, the whole file: a
-// spreadsheet's current region, then everything.
+// Ctrl+A: in a table the cell being edited, and with that highlighted already
+// the table (selectTable).
+const selectAll = (editor) => selectCell(editor) || selectTable(editor);
+
+// The table the cursor stands in — in free text, the Concept whose Examples it
+// is among — and with that already selected, the whole file: a spreadsheet's
+// current region, then everything.
 function selectTable(editor) {
   let from, to, lines;
   const here = tableAtCursor(editor);
@@ -8860,17 +9178,20 @@ const tableMoves = {
   "aot.table.selectToFirstCell": (e) => cornerOfTable(e, "home", true),
   "aot.table.selectToLastCell": (e) => cornerOfTable(e, "end", true),
   "aot.table.selectTable": selectTable,
+  "aot.table.selectAll": selectAll,
   // Shift+arrow over cells: a cell further, the rectangle growing
   "aot.table.extendUp": (e) => selectRange(e, -1, 0, false),
   "aot.table.extendDown": (e) => selectRange(e, 1, 0, false),
   "aot.table.extendLeft": (e) => selectRange(e, 0, -1, false),
   "aot.table.extendRight": (e) => selectRange(e, 0, 1, false),
-  // the plain arrows over a table's cells, and Home to the row's name
+  // the plain arrows over a table's cells, and Home to the row's name, or while
+  // a cell is edited to its first character
   "aot.table.cellUp": (e) => stepCell(e, -1, 0),
   "aot.table.cellDown": (e) => stepCell(e, 1, 0),
   "aot.table.cellLeft": (e) => stepCell(e, 0, -1),
   "aot.table.cellRight": (e) => stepCell(e, 0, 1),
   "aot.table.rowStart": rowStart,
+  "aot.table.cellStart": cellStart,
 };
 
 // Ctrl+; / Ctrl+Shift+;: today's date, or the time now, at every cursor.
@@ -8959,6 +9280,44 @@ function updateTableContext() {
   // can put it back. aot.copyMarks: a dashed border still marks what was copied.
   vscode.commands.executeCommand("setContext", "aot.cellEditing", ok && cellEdits.has(editor));
   vscode.commands.executeCommand("setContext", "aot.copyMarks", ok && copyMarks.has(editor));
+  // aot.inValue: free text, nothing highlighted, the caret in a value, which is
+  // what Ctrl+C copies there. aot.inIndent: the caret in the spaces in front of a
+  // line's text, where the editor's own indent would leave it behind.
+  vscode.commands.executeCommand("setContext", "aot.inValue", ok && valueAtCaret(editor) !== null);
+  vscode.commands.executeCommand("setContext", "aot.inIndent", ok && !inTable && caretInIndent(editor));
+}
+
+// --- Tab in free text -------------------------------------------------------------
+// Off a table Tab indents the line and Shift+Tab outdents it, and the cursor
+// stays where it is in the text. The editor's own commands see to that from
+// anywhere in the text, at once. In the spaces in front of it they leave the
+// cursor at its column while the text moves from under it, so there the spaces
+// are put in, or taken out, at the line's start, and the cursor moves with them.
+
+// Whether the editor's one caret stands in the spaces in front of its line's text.
+function caretInIndent(editor) {
+  const sels = editor.selections && editor.selections.length ? editor.selections : [editor.selection];
+  if (sels.length !== 1 || !sels[0].isEmpty) return false;
+  const at = sels[0].active;
+  return at.line < editor.document.lineCount && cells.inIndent(editor.document.lineAt(at.line).text, at.character);
+}
+
+// Tab (`dir` 1) and Shift+Tab (-1): to the next level of indent, or the last. A
+// key typed in between has the text move on under the edit, which is then not
+// made: it is tried once more, from where the cursor then stands.
+async function shiftLine(editor, dir) {
+  for (let tries = 0; tries < 2; tries++) {
+    if (!caretInIndent(editor)) return vscode.commands.executeCommand(dir > 0 ? "editor.action.indentLines" : "editor.action.outdentLines");
+    const line = editor.selection.active.line;
+    const lead = /^ */.exec(editor.document.lineAt(line).text)[0].length;
+    const n = dir > 0 ? INDENT - (lead % INDENT) : lead % INDENT || INDENT;
+    const done = await editor.edit((b) => {
+      if (dir > 0) b.insert(new vscode.Position(line, 0), " ".repeat(n));
+      else b.delete(new vscode.Range(line, 0, line, n));
+    });
+    if (done) return true;
+  }
+  return false;
 }
 
 // --- the status bar's numbers ---------------------------------------------------
@@ -9715,9 +10074,15 @@ function activate(context) {
     vscode.languages.registerInlayHintsProvider({ language: "aot" }, guardedProvider("inlay", inlayProvider)),
     // typing '@' in a formula suggests the columns and Examples to reference
     vscode.languages.registerCompletionItemProvider({ language: "aot" }, guardedProvider("reference completion", referenceCompletion), "@"),
-    // the values an attribute's Concept vouches for, live and archived —
-    // '|' also triggers it, so entering a fresh table cell pops the list
+    // the values an attribute's Concept vouches for — '|' also triggers it, so
+    // entering a fresh table cell pops the list
     vscode.languages.registerCompletionItemProvider({ language: "aot" }, guardedProvider("value completion", valueCompletion), "|", " "),
+    // a file or a picture pasted is saved in aot.files and linked (VS Code 1.97 on)
+    ...(vscode.languages.registerDocumentPasteEditProvider && vscode.DocumentPasteEdit && vscode.DocumentDropOrPasteEditKind
+      ? [vscode.languages.registerDocumentPasteEditProvider({ language: "aot" }, guardedProvider("paste", filePaste), {
+        providedPasteEditKinds: [pasteKind()],
+        pasteMimeTypes: ["files", "image/*", "text/uri-list"],
+      })] : []),
     // URLs and file-path values are Ctrl+clickable — a URL opens externally
     // (hover fetches its metadata), a file opens in the editor. A file cited
     // by an outside path opens its aot.files copy when one of its name is
@@ -9835,13 +10200,13 @@ function activate(context) {
         // is no indent there for a key to mean; a whole table is re-filed
         // under another parent with VS Code's own Ctrl+] / Ctrl+[.
         //
-        // Off a table Tab and Shift+Tab are VS Code's own, as in any other
-        // file: the keybindings are gated on aot.inTable, and a call from
-        // anywhere else (the Command Palette) answers the same way.
+        // Off a table Tab and Shift+Tab indent and outdent the line (shiftLine):
+        // the keybindings are gated on aot.inTable, and a call from anywhere
+        // else (the Command Palette) answers the same way.
         const line = editor.selection.active.line;
         const onRow = line < editor.document.lineCount && rowAt(editor.document, line);
         const tabKey = id === "aot.table.nextCell" || id === "aot.table.prevCell";
-        if (!onRow && tabKey) return ownKey(id);
+        if (!onRow && tabKey) return shiftLine(editor, id === "aot.table.nextCell" ? 1 : -1);
         // the whole table selected (Ctrl+A): Tab indents it a level, and
         // Shift+Tab takes one off
         if (onRow && tabKey && wholeTableSelected(editor)) return indentTable(editor, id === "aot.table.nextCell" ? 1 : -1);
@@ -9858,6 +10223,9 @@ function activate(context) {
       if (done && typeof done.then === "function") return done.then((v) => (v === false ? ownKey(id) : v));
       return done;
     })),
+    // Tab and Shift+Tab from the spaces in front of a line of free text
+    vscode.commands.registerTextEditorCommand("aot.indentLine", (editor) => shiftLine(editor, 1)),
+    vscode.commands.registerTextEditorCommand("aot.outdentLine", (editor) => shiftLine(editor, -1)),
     // a range of cells copied, cut and pasted as a spreadsheet's are
     vscode.commands.registerTextEditorCommand("aot.table.copyRange", (editor) => copyRange(editor, false)),
     vscode.commands.registerTextEditorCommand("aot.table.cutRange", (editor) => copyRange(editor, true)),
@@ -9906,8 +10274,8 @@ function activate(context) {
     // Ctrl+Alt+T: the Concept at the cursor as a table, and back as lines
     vscode.commands.registerTextEditorCommand("aot.toggleTableForm", toggleTableForm),
     vscode.window.onDidChangeTextEditorSelection(guarded("on cursor move", (event) => {
-      // a click on a value or a name selects the cell (Ready); a second click
-      // in it leaves the caret (Edit)
+      // a click on a table's value or name selects the cell (Ready); a second
+      // click in it leaves the caret (Edit), as any click in free text does
       const kinds = vscode.TextEditorSelectionChangeKind;
       if (event && event.textEditor) {
         if (kinds && event.kind === kinds.Mouse) clickSelects(event.textEditor, event.selections || [event.textEditor.selection]);
@@ -10134,6 +10502,9 @@ function activate(context) {
 
   const aotWatcher = vscode.workspace.createFileSystemWatcher("**/*.aot");
   const onAotFsEvent = (uri) => {
+    // a model kept in aot.files is a file some value cites, and no part of this
+    // repository's own: the scan that builds the index passes that folder over too
+    if (isInside(aotFilesDir({ fileName: uri.fsPath, uri }), uri.fsPath)) return;
     try { reindexAot(uri.fsPath, fs.readFileSync(uri.fsPath, "utf8")); } catch { /* gone */ }
     refreshPeers(uri.fsPath);
     syncAotSavedElsewhere(uri);

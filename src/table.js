@@ -65,18 +65,26 @@
 const { readsAsExpression } = require("./pyshape");
 const { isUnit, wordsOf, ownUnit, prefixes, unitsGeneration, ONE_WORD } = require("./units");
 
-// Case says what a term is, and case belongs to every alphabet that has it, so
-// these read Unicode's letter classes rather than a to z: `ête`, `één` and
-// `цена` are lowercase, and `Éclair` and `Цена` are capitalised. A term is an
-// attribute when it starts with a lowercase letter; anything else names a
-// Concept — a capital, a number (`3D Print`, the prefix of `1. Trip`), or a
-// letter of a script with no capitals at all (`日本語`).
+// A term's first character says what it is. A lowercase letter of any alphabet
+// opens an attribute: `size`, `ête`, `één`, `цена`. Every other character counts
+// as a capital and opens a Concept: a capital (`Éclair`, `Цена`), a number
+// (`3D Print`, the prefix of `1. Trip`), a symbol (`€ Price`, `# Orders`), a
+// letter of a script with no capitals at all (`日本語`). There is no exception,
+// on a line, in a table's first cell or in a column's, so `名前: 太郎` states a
+// Concept's default as `Currency: EUR` does.
 const startsLower = (text) => /^\p{Ll}/u.test(String(text));
+// A capital letter proper, for the words of a finding that asks for a lowercase
+// one: `Size` can be lowercased, `2026` has to be written another way.
 const startsUpper = (text) => /^[\p{Lu}\p{Lt}]/u.test(String(text));
-// A script with no capitals cannot use case to tell the two apart, so there
-// the line's shape decides: `名前: 太郎` states a value, and a bare `名前` is a
-// Concept (linter.classify).
-const startsCaseless = (text) => /^[\p{Lo}\p{Lm}]/u.test(String(text));
+
+// Where a term's trailing (alias) opens, or -1. A bracket the term itself opens
+// with is the first character of its name, so `(draft)` is a name and no alias,
+// where `trip (cost)` is `trip` with one.
+const aliasOpen = (text) => {
+  const t = String(text);
+  const open = t.endsWith(")") ? t.lastIndexOf("(") : -1;
+  return open > 0 ? open : -1;
+};
 
 // A divider row — '----+----' — groups a table's rows: dashes crossed by '+'
 // where the columns divide, spaces aside. The cross is what keeps a lone '-',
@@ -114,8 +122,10 @@ const isSeparator = (text) => {
 // (`Currency: EUR`) — which a table writes in its first header cell,
 // `Currency: EUR|symbol`. So behind a capitalised name the colon makes no
 // value line, and the pipe divides; a literal pipe in a Concept's default
-// is written `¦`, as it is in every cell. A name opening with a number is the
-// same: `10:30 Standup|room` is a row, and `1. Trip: EUR|symbol` a header.
+// is written `¦`, as it is in every cell. A name opening with anything else but
+// a lowercase letter is the same: `10:30 Standup|room` is a row, and
+// `1. Trip: EUR|symbol` and `€ Price: EUR|symbol` are headers. An Example's
+// line (`- Ann: x|y`) is an Example's, whatever its name holds.
 //
 // A `...` line is never a row, pipes and all: it is a Map, and the line a row
 // turns into when Ctrl+/ takes it out of the model (`... Rail|20`).
@@ -127,8 +137,8 @@ const isRowText = (text) => {
   if (!ds.length) return false;
   const head = t.slice(0, ds[0]);
   const d = splitCell(head);
-  const term = d.eq > 0 ? head.slice(0, d.eq) : head;
-  return !term.includes(":") || /^[\p{Lu}\p{Lt}\p{N}]/u.test(term.trim());
+  const term = (d.eq > 0 ? head.slice(0, d.eq) : head).trim();
+  return !term.includes(":") || !(startsLower(term) || /^[-:]/.test(term));
 };
 
 // A line whose first divider stands behind a lowercase colon — `re: other|b|2`
@@ -400,8 +410,8 @@ function headerTerm(cell, first) {
     text = colon !== -1 ? text.slice(0, colon).trim() : splitConstraint(text).value;
   }
   let alias = null;
-  if (text.endsWith(")") && text.includes("(")) {
-    const open = text.lastIndexOf("(");
+  const open = aliasOpen(text);
+  if (open !== -1) {
     alias = text.slice(open + 1, -1).trim() || null;
     text = text.slice(0, open).trim();
   }
@@ -633,8 +643,8 @@ function nextRow(block, row, col) {
 
 // The first column is no attribute: its header cell names the Concept and
 // each row's cell names that row's Example. So the column keys never move,
-// delete or copy it, and a column inserted "where the cursor stands" on it
-// goes in just after it — the names always stay first.
+// delete or copy it, and a column inserted from it goes in just after it — the
+// names always stay first.
 
 // M-left / M-right: carry the cursor's column left or right.
 function moveColumn(block, row, col, dir) {
@@ -662,9 +672,10 @@ function moveRow(block, row, col, dir) {
   return { row: other, col };
 }
 
-// M-S-right: a new empty column where the cursor stands, pushing it right.
+// Alt+Shift+→: a new empty column to the right of the cursor's, where the arrow
+// points.
 function insertColumn(block, row, col) {
-  const at = Math.max(1, col);
+  const at = col + 1;
   padRows(block);
   for (const r of block.rows) {
     if (!r.sep) r.cells.splice(Math.min(at, r.cells.length), 0, "");
@@ -790,11 +801,12 @@ function deleteRows(block, span) {
   return { row: Math.min(first - before, block.rows.length - 1), col: span.active.col };
 }
 
-// As many empty columns as the span covers, where it starts (the name column
-// stays first).
-function insertColumns(block, span) {
+// As many empty columns as the span covers: where it starts, as a spreadsheet's
+// insert puts them (the name column stays first), or with `after` to its right,
+// as Alt+Shift+→ does.
+function insertColumns(block, span, after) {
   const { left, right } = spanBounds(span);
-  const at = Math.max(1, left);
+  const at = after ? right + 1 : Math.max(1, left);
   const n = right - left + 1;
   padRows(block);
   for (const r of block.rows) {
@@ -1305,9 +1317,9 @@ function defaultColon(cell) {
 function columnTerm(cell) {
   const text = String(cell || "");
   const colon = defaultColon(text);
-  let name = colon !== -1 ? text.slice(0, colon).trim() : splitConstraint(text).value;
-  if (name.endsWith(")") && name.includes("(")) name = name.slice(0, name.lastIndexOf("(")).trim();
-  return name;
+  const name = colon !== -1 ? text.slice(0, colon).trim() : splitConstraint(text).value;
+  const open = aliasOpen(name);
+  return open === -1 ? name : name.slice(0, open).trim();
 }
 
 // A header cell's (alias), or null: what types the column, `km` in `distance (km)`.
@@ -1315,8 +1327,8 @@ function columnAlias(cell) {
   const text = String(cell || "");
   const colon = defaultColon(text);
   const name = colon !== -1 ? text.slice(0, colon).trim() : splitConstraint(text).value;
-  if (!name.endsWith(")") || !name.includes("(")) return null;
-  return name.slice(name.lastIndexOf("(") + 1, -1).trim() || null;
+  const open = aliasOpen(name);
+  return open === -1 ? null : name.slice(open + 1, -1).trim() || null;
 }
 
 // C-c |: turn plain delimited lines (tab-, comma- or multi-space-separated)
@@ -1766,8 +1778,8 @@ function headerNameCands(header) {
     if (k === 0) return;
     const colon = defaultColon(cell);
     let name = colon !== -1 ? String(cell).slice(0, colon).trim() : splitConstraint(cell).value, alias = null;
-    if (name.endsWith(")") && name.includes("(")) {
-      const open = name.lastIndexOf("(");
+    const open = aliasOpen(name);
+    if (open !== -1) {
       alias = name.slice(open + 1, -1).trim() || null;
       name = name.slice(0, open).trim();
     }
@@ -2006,8 +2018,9 @@ function enclosingScope(lines, block, registry, rootName) {
 // an inline value and a parenthetical alias.
 const cleanName = (t) => {
   const d = lineDerivation(String(t).trim());
-  const term = d ? d.head : t;
-  return term.replace(/^[-|]\s+/, "").split(":")[0].replace(/\([^)]*\)\s*$/, "").trim();
+  const term = (d ? d.head : t).replace(/^[-|]\s+/, "").split(":")[0].trim();
+  const open = aliasOpen(term);
+  return open === -1 ? term : term.slice(0, open).trim();
 };
 
 // Every complete table in the text (a header and its rows): its parent
@@ -2299,7 +2312,7 @@ function align(text, registry, rootName) {
 }
 
 module.exports = {
-  startsLower, startsUpper, startsCaseless,
+  startsLower, startsUpper, aliasOpen,
   cells, dividers, isSeparator, isRowText, isRowAt, pipeBehindColon, align, blockAt, widthsOf, render, cellStart, colAt, padRows, dataRow,
   nextCell, prevCell, nextRow, moveColumn, moveRow, insertColumn, deleteColumn,
   insertRow, deleteRow, sortRows, sortOrder, sortOrderBy, fromRegion,

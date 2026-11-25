@@ -89,6 +89,23 @@ function lineCellSpan(text) {
   return { start, end, kind: "value", from: colon + 1 };
 }
 
+// The value a free-text line states, for a caret standing in it at `ch`: what
+// follows the colon as written, its formula included. null with the caret in the
+// attribute's name, and on a line that states no value.
+function lineValue(text, ch) {
+  const span = lineCellSpan(text);
+  if (!span || (span.kind !== "value" && span.kind !== "formula") || ch < span.from) return null;
+  return String(text).slice(span.from).trim();
+}
+
+// Whether a caret stands in the spaces in front of a line's text, as a line of
+// free text is indented by. A line with nothing but spaces has no text to be in
+// front of.
+function inIndent(text, ch) {
+  const lead = /^ */.exec(String(text))[0].length;
+  return ch < lead && lead < String(text).length;
+}
+
 // Whether a selection is a cell's whole span — Ready — given as one line's
 // { start, end } columns: the span selected exactly, either way round, or the
 // caret in a cell with nothing to select.
@@ -369,7 +386,7 @@ function profile(texts) {
 }
 
 module.exports = {
-  rowCellSpan, lineCellSpan, isWhole,
+  rowCellSpan, lineCellSpan, lineValue, inIndent, isWhole,
   tableGrid, lineGrid, edge, extend, rectOf, rectSelections, rectExtents, activeSpan, boundsOf, rectTexts, sameCell,
   stats, statsText, profile, valueOf,
 };

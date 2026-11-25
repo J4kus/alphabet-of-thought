@@ -62,6 +62,7 @@ for (const [name, text, fix, root] of [
   ["two rows carrying the same data", aot("Pay|amount|payee|date", "P1|1,234|Shop|2026-01-05", "P2|1,234|Shop|2026-01-05", "P3|9|Rent|2026-01-06"), "give one a value that tells them apart"],
   ["a default on the parent column", aot("Thing|parent (thing): x", "A|"), "drop the ':' and what follows it"],
   ["a capitalised column", aot("Thing|Size", "A|1"), "lowercase column 'Size'"],
+  ["a column opening with no letter", aot("Thing|2026", "A|1"), "start column '2026' with a lowercase letter"],
   ["an empty column default", aot("Thing|size:", "A|1"), "write the column's default, or drop the colon"],
   ["a derived column default", aot("Thing|size: =1", "A|1"), "write the value, or put the derivation on the Concept's own line"],
   ["a bound on the parent column", aot("Thing|parent (thing) >=1", "A|"), "drop the '>=' and what follows it"],

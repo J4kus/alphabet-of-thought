@@ -10,7 +10,8 @@
 | [`src/units.js`](../src/units.js) | The [units](formulas.md#units-are-concepts) a repository writes as Concepts: none is built in. Read by the editor, and handed to the formula engine |
 | [`src/tidy.js`](../src/tidy.js) | The Tidy Data checks (error rules 28–30) |
 | [`src/filters.js`](../src/filters.js) | A table's filter: its conditions, and the `... showing` line it is saved as |
-| [`src/livealign.js`](../src/livealign.js) | Redrawing the row being typed, so a table stays aligned |
+| [`src/livealign.js`](../src/livealign.js) | Redrawing the row being typed, so a table stays aligned, and keeping the cursor behind what was typed |
+| [`src/filepaste.js`](../src/filepaste.js) | A file or a picture pasted: what counts as one, what it is called in `aot.files`, and what is written where |
 | [`src/linter.js`](../src/linter.js) | Syntactic and arithmetic checks (error rules 1–12, 24 and 25) |
 | [`src/primes.js`](../src/primes.js) | The primes every number is made of: one cached Sieve of Eratosthenes, sized by the Rosser–Schoenfeld bound |
 | [`src/subsumption.js`](../src/subsumption.js) | Subsumption reasoner (error rules 13–16) |
@@ -40,7 +41,7 @@
 | [`examples/accounting monthly close.aot`](../examples/accounting%20monthly%20close.aot), [`examples/accounting bank recon.aot`](../examples/accounting%20bank%20recon.aot) | One Concept written in two files: the same definition in both, the Examples split, a maintained `...` line in each |
 | [`examples/godel.aot`](../examples/godel.aot), [`examples/godel twins.aot`](../examples/godel%20twins.aot) | The Gödel warnings to try by hand, in two files that verify |
 | [`examples/python edge cases.aot`](../examples/python%20edge%20cases.aot) | The [Python](formulas.md) edge cases, each with what should happen — live where running it is harmless, escaped where it would break the file — with its sidecar in `aot.files` |
-| [`out/test-*.js`](../out/) | Per-module smoke tests, plain Node scripts (`npm test` runs all twenty-three, `test-merge.js` a real git merge when there is a `git`; `test-python.js` runs the real Python runtime when there is a `python` on PATH, and `test-uv.js` the real uv when there is a `uv`, and each skips it when there is not) |
+| [`out/test-*.js`](../out/) | Per-module smoke tests, plain Node scripts (`npm test` runs all twenty-nine, `caret-model.js` beside them is the rule VS Code moves a cursor by, `test-merge.js` a real git merge when there is a `git`; `test-python.js` runs the real Python runtime when there is a `python` on PATH, and `test-uv.js` the real uv when there is a `uv`, and each skips it when there is not) |
 | [`docs/features-1.1-1.2.md`](features-1.1-1.2.md) | Per-feature reference for the 1.1 → 1.2 line: what changed, a snippet to exercise it, and its edge cases |
 | [`docs/features-1.3-1.5.md`](features-1.3-1.5.md) | The same for 1.3 → 1.5: how each feature worked *before*, a snippet for the case that works and the neighbouring one that does not, and the test that holds it |
 | [`docs/features-1.6.md`](features-1.6.md) | The same for 1.6: tables and free text as one notation — the unified registry, the outer scope, the union CSV mirror, chained constraints |

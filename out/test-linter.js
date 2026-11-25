@@ -1078,7 +1078,8 @@ check("verify: a well-formed tree yields no errors",
 
 // ---------------------------------------------------------------------------
 // any alphabet: case is read from Unicode, so a lowercase first letter means an
-// attribute whichever alphabet it is from
+// attribute whichever alphabet it is from, and every other first character is a
+// capital: a digit, a symbol, a letter of a script with no capitals
 // ---------------------------------------------------------------------------
 {
   const kindOf = (term) => {
@@ -1093,14 +1094,50 @@ check("verify: a well-formed tree yields no errors",
     kindOf("Éclair") === CONCEPT && kindOf("Цена") === CONCEPT);
   check("alphabets: a number opens a Concept",
     kindOf("3D Print") === CONCEPT && kindOf("1. Trip") === CONCEPT);
-  check("alphabets: a script with no capitals: a term with a value is a value line, a bare term a Concept",
-    kindOf("名前: 太郎") === DEFAULT && kindOf("名前") === CONCEPT);
-  const bound = lint(["Thing", "    ête >=1", "    価格 >=1", ""].join("\n"), "Model");
-  check("alphabets: a bound is an attribute's in any alphabet",
-    bound.nodes.filter((n) => n.kind === ATTRIBUTE && n.constraints).length === 2);
+  check("alphabets: a lowercase letter of any alphabet is told by its accent too",
+    ["ê", "é", "ñ", "ß", "ц", "ő", "ø", "ω"].every((c) => kindOf(c + "x") === ATTRIBUTE && kindOf(c + "x: 1") === DEFAULT));
+  check("alphabets: and its capital opens a Concept",
+    ["Ê", "É", "Ñ", "Ц", "Ő", "Ø", "Ω"].every((c) => kindOf(c + "x") === CONCEPT && kindOf(c + "x: 1") === CONCEPT));
+  const nameOf = (term) => {
+    const r = lint(["Thing", `    ${term}`, ""].join("\n"), "Model");
+    return r.nodes[1] && r.nodes[1].name;
+  };
+  const OPENERS = ["2nd Order", "2026", "1. trip", "# Orders", "€ Price", "$ price", "% margin", "@Home", "_private", "*star", "&more",
+    "+plus", "/path", "!now", "?why", "<tag>", "[list]", "{set}", "\"quoted\"", "‘x’", "→ next", "½ share", "°C", "😀 mood", "日本語", "العربية", "(Old) trip"];
+  check("characters: every other first character opens a Concept, named as it is written",
+    OPENERS.every((t) => kindOf(t) === CONCEPT && nameOf(t) === t), OPENERS.filter((t) => kindOf(t) !== CONCEPT || nameOf(t) !== t));
+  check("characters: with a value it is that Concept's default, a script with no capitals no exception",
+    [...OPENERS, "名前"].every((t) => kindOf(`${t}: 太郎`) === CONCEPT && nameOf(`${t}: 太郎`) === t));
+  check("characters: a name in brackets is a name, and brackets behind one an alias",
+    nameOf("(draft)") === "(draft)" && nameOf("(draft): x") === "(draft)" && nameOf("Trip (journey)") === "Trip" && nameOf("(Old) Trip (way)") === "(Old) Trip");
+  const bound = lint(["Thing", "    ête >=1", "    価格 >=1", "    Price >=1", ""].join("\n"), "Model");
+  check("characters: a bound is an attribute's, so only a lowercase term has one",
+    bound.nodes.filter((n) => n.kind === ATTRIBUTE && n.constraints).map((n) => n.name).join() === "ête"
+    && bound.nodes.filter((n) => n.kind === CONCEPT).map((n) => n.name).join() === "Thing,価格 >=1,Price >=1");
+  const headers = ["€ Price: EUR|cost", "# Orders: 0|cost", "日本語: EUR|cost", "@Home: x|cost", "1. Trip: EUR|cost", "Trip: EUR|cost"];
+  check("characters: a table's header states a default behind any of them",
+    headers.every((h) => {
+      const r = lint([h, "A|5", ""].join("\n"), "Model");
+      const [c, a] = r.nodes;
+      return r.errors.length === 0 && c.kind === CONCEPT && c.name === h.split(":")[0] && c.value === h.slice(h.indexOf(":") + 2, h.indexOf("|"))
+        && a.kind === ATTRIBUTE && a.name === "cost" && r.nodes.some((n) => n.kind === INDIVIDUAL && n.name === "A");
+    }));
+  check("characters: a lowercase term with a pipe in its value is still a value, and an Example's line an Example",
+    kindOf("rule: a | b") === DEFAULT && kindOf("ête: a | b") === DEFAULT && kindOf("- Ann: x|y") === INDIVIDUAL);
   const shouty = lint(["Thing|Цена", "A|1", ""].join("\n"), "Model");
   check("alphabets: a capitalised column is told to lowercase in any alphabet",
     shouty.errors.some((e) => /lowercase column 'Цена'/.test(e.message)));
+  const columns = (header) => lint([header, `A${"|1".repeat(header.split("|").length - 1)}`, ""].join("\n"), "Model").errors.map((e) => e.message);
+  check("characters: a column starts with a lowercase letter, and one that does not is told so",
+    ["2026", "% margin", "€ price", "# orders", "名前", "_x", "(old)"].every((c) => {
+      const said = columns(`Trip|${c}`);
+      return said.length === 1 && said[0] === `start column '${c}' with a lowercase letter — '${[...c][0]}' counts as a capital, and a table column names an attribute of 'Trip', which starts lowercase`;
+    }), columns("Trip|2026"));
+  check("characters: one that states a default or a bound too",
+    columns("Trip|3d volume: 5").length === 1 && /^start column '3d volume' /.test(columns("Trip|3d volume: 5")[0])
+    && columns("Trip|2026 >=1").length === 1 && /^start column '2026' /.test(columns("Trip|2026 >=1")[0]));
+  check("characters: the same columns written with their word first are columns like any other",
+    columns("Trip|year 2026|margin %|volume 3d|ête|price (zar)|...").length === 0);
   const low = lint(["ête|size", "A|1", ""].join("\n"), "Model");
   check("alphabets: a lowercase first header cell is an error in any alphabet",
     low.errors.some((e) => /first header cell/.test(e.message)));

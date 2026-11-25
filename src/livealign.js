@@ -10,6 +10,11 @@
 // words would be gone before the second word began. And the caret's place in
 // its cell: the line is never drawn shorter than that.
 //
+// The caret itself is the third. What is typed starts at the cell's left, and
+// the next character goes to its right, whatever the redraw does around them.
+// VS Code moves a caret by the edits about it, so the typed line is edited on
+// either side of the caret, never across it (typedEdits).
+//
 // A table is drawn again whole (retype) while it is short enough for that to
 // cost nothing a hand can feel. A long one has only the typed row drawn, to the
 // columns as its header draws them (retypeRow): a cell that outgrows its
@@ -19,6 +24,7 @@
 // Pure: no vscode, no I/O.
 
 const table = require("./table");
+const recalc = require("./recalc");
 
 // The text of the caret's cell with the spaces typed at its end kept, up to the
 // caret: { text, start } — start being where the cell's text begins on its
@@ -38,6 +44,10 @@ function typedCell(text, col, caret) {
 // stood (its start and end are the lines it took up), its lines as they should
 // read, and where the caret then stands. null when the line is no row of a
 // table.
+//
+// A row that stops short of the table's columns, as one typed by hand does, is
+// drawn with the cells it has: a divider it has not reached is the next key's to
+// write, and one drawn past the caret would leave the caret a cell further on.
 function retype(lines, line, caret) {
   const block = table.blockAt(lines, line);
   if (!block || table.headerIndex(block) === -1) return null;
@@ -53,10 +63,37 @@ function retype(lines, line, caret) {
     row.cells[col] = typed.text;
     inCell = Math.max(0, caret - typed.start);
   }
+  const own = row.cells.length;
   const drawn = table.render(block);
+  const ds = table.dividers(drawn[r]);
+  if (own - 1 < ds.length) drawn[r] = drawn[r].slice(0, ds[own - 1]).replace(/\s+$/, "");
   const at = table.cellStart(block, col) + inCell;
   if (drawn[r].length < at) drawn[r] += " ".repeat(at - drawn[r].length);
   return { block, drawn, caret: at };
+}
+
+// The edits that make the typed line `before` read `after`, its caret going from
+// column `was` to column `now`: what stands before the caret and what stands
+// after it, each narrowed to what differs (recalc.lineEdits). An edit ending at
+// the caret leaves it at that edit's end, and one starting there leaves it
+// where it is (recalc.steady), so the caret lands on `now` by the edits alone,
+// with no second step for the next key to come in front of.
+function typedEdits(before, after, line, was, now) {
+  const left = recalc.lineEdits(before.slice(0, was), after.slice(0, now), line);
+  const right = recalc.lineEdits(before.slice(was), after.slice(now), line)
+    .map((e) => ({ ...e, fromCh: e.fromCh + was, toCh: e.toCh + was }));
+  return [...left, ...recalc.steady(right, [{ line, ch: was }], () => before)];
+}
+
+// The edits that draw a block as `retype` drew it, the typed line's among them:
+// `lines` as they stand, `line` the typed one, `caret` where its caret is.
+function retypeEdits(lines, line, caret, got) {
+  const out = [];
+  got.drawn.forEach((text, k) => {
+    const at = got.block.start + k;
+    out.push(...(at === line ? typedEdits(lines[at], text, at, caret, got.caret) : recalc.lineEdits(lines[at], text, at)));
+  });
+  return out;
 }
 
 // One row of a long table, drawn to the columns its header draws:
@@ -94,4 +131,4 @@ function retypeRow(headerText, text, caret) {
   return { drawn, caret: caretAt === null ? caret : caretAt, overflow };
 }
 
-module.exports = { retype, retypeRow, typedCell };
+module.exports = { retype, retypeRow, retypeEdits, typedEdits, typedCell };

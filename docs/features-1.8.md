@@ -148,7 +148,7 @@ Remove the `...` line and the drift error returns: `'- Goldfish' carries every a
 On a line-form value (`person: `), typing popped the Concept's Examples and its archived CSV values. The same attribute as a **table column** offered nothing — the completion provider bailed on any pipe row, though a typed column's cells are exactly the same idea.
 
 ### What changed
-A cell in a column typed by a Concept — by the header's name or its `(alias)` — pops the same dropdown: the Concept's Examples first, archived values after, identical to the line form. Typing `|` (entering a fresh cell) triggers it too. The name column and the header row offer nothing (they declare, they don't value), and a `=` formula cell is left to the `@` completion. A value the list lacks still hints once written, and its Quick Fix lists it under the Concept — so picking from the dropdown and coining a fresh Example both keep the model whole.
+A cell in a column typed by a Concept — by the header's name or its `(alias)` — pops the same dropdown: the Concept's Examples first, archived values after (**⚠️ 1.16**: Examples alone), identical to the line form. Typing `|` (entering a fresh cell) triggers it too. The name column and the header row offer nothing (they declare, they don't value), and a `=` formula cell is left to the `@` completion. A value the list lacks still hints once written, and its Quick Fix lists it under the Concept — so picking from the dropdown and coining a fresh Example both keep the model whole.
 
 ### Write
 ```aot

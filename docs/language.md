@@ -55,7 +55,18 @@ Read it like this:
 
 - Extension: `.aot`
 - Indentation: exactly 4 spaces per level. A tab in the indentation is an error; a tab further along a line is only text.
-- **Write in any language.** Upper and lower case are read from Unicode, so `Éclair` is a Concept and `één: 1` an attribute with its value, and the colours follow. A script with no capitals (Japanese, Arabic) has no case to go by: `名前: 太郎` is a value, a bare `名前` is a Concept, and table columns work as they always do. The extension's own messages stay in English, and its only dictionaries are English, so `Ctrl+.` turns spelling checks off (see [Settings](settings.md)).
+- **The first character says what a line is.** A lowercase letter of any alphabet opens an attribute. Every other character counts as a capital and opens a Concept. The marks of other lines (`- `, `...`, `=`) are no names.
+
+  | Attribute | Concept |
+  |---|---|
+  | `size`, `ête`, `één: 1`, `цена`, `ñandu` | `Size`, `Ête`, `Éclair`, `Цена` |
+  | `year 2026`, `margin %` | `2026`, `3D Print`, `1. Trip`, `% Margin`, `# Orders`, `€ Price`, `(Draft)` |
+  | | `日本語`, and `名前: 太郎`, a Concept and its default |
+
+  - A table's first cell reads the same way, so `€ Price: EUR|cost` is a header.
+  - A column is an attribute, so one that starts with anything but a lowercase letter is an error. Write `year 2026` for `2026`.
+  - A script with no capitals (Japanese, Arabic, Hebrew) has no lowercase letters, so an attribute cannot be named in one alone.
+- **Write in any language.** The colours follow. The extension's own messages stay in English, and its only dictionaries are English, so `Ctrl+.` turns spelling checks off (see [Settings](settings.md)).
 - Every non-blank line is a node in the tree. A line's parent is the nearest line above it that is indented one level less.
 - The **file name is the root Concept**. `Human.aot` begins directly with `full name`, `age`, and so on — never with a `Human` line.
 
@@ -71,7 +82,7 @@ Alphabet of Thought agrees with Aristotle that everything you can think falls in
 
 | Kind | Aristotle's name | How to recognise it | Said of (S) | Present in (P) | Example |
 |------|------------------|---------------------|-------------|----------------|---------|
-| **Concept** | Universal Substance | First letter capitalised | S | ~P | `Human` |
+| **Concept** | Universal Substance | First character a capital, or anything else but a lowercase letter | S | ~P | `Human` |
 | **Example** | Individual Substance | `- ` (dash + space) prefix, or the value in a capitalised `Concept: value` line | ~S | ~P | `- Socrates` |
 | **Attribute** | Universal Accident | All lowercase | S | P | `is alive` |
 | **Attribute Value** | Individual Accident | The value after the colon in a lowercase `attribute: value` line | ~S | P | `is alive: No` |
@@ -291,7 +302,7 @@ Every attribute the child adds must be a **differentia** — a fact that makes i
 
 #### Values against their Concept
 
-When an attribute names a Concept and that Concept **lists its Examples**, the attribute's values are answerable to that list. Typing such a value pops a **dropdown of the Concept's Examples** — on a line-form value and in a typed column's table cell alike, archived CSV values listed after the live ones. `person: James`, on an attribute typed by a `Person` whose only Example is Socrates, says James is a Person while the file never says who James is. Alphabet of Thought hints the value and offers the Quick Fix that closes the gap — **Add 'James' as an Example of 'Person'** — which lists James where Person is already written: a row on its table, or a `- James` line under its last Example, cursor left on the new Example so you can carry straight on. Picking from the dropdown and coining a fresh Example both keep the model whole.
+When an attribute names a Concept and that Concept **lists its Examples**, the attribute's values are answerable to that list. Typing such a value pops a **dropdown of the Concept's Examples** — on a line-form value and in a typed column's table cell alike, each Example whole, however many words it has. Besides a Concept's default and a formula's own lists (after `@`, `=` and `.`), nothing else pops up as you type: VS Code's list of every word in the file is off in a `.aot`. `person: James`, on an attribute typed by a `Person` whose only Example is Socrates, says James is a Person while the file never says who James is. Alphabet of Thought hints the value and offers the Quick Fix that closes the gap — **Add 'James' as an Example of 'Person'** — which lists James where Person is already written: a row on its table, or a `- James` line under its last Example, cursor left on the new Example so you can carry straight on. Picking from the dropdown and coining a fresh Example both keep the model whole.
 
 ```
 Person  |nationality

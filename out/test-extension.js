@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const Module = require("module");
+const { selectionAfter, textAfter } = require("./caret-model");
 
 // every check here prints PASS or UNEXPECTED; an UNEXPECTED fails the run,
 // so the chain in `npm test` stops on it rather than scrolling past
@@ -33,6 +34,7 @@ let valueCompletionProvider = null; // the value completion (no trigger char)
 let symbolProvider = null;          // the outline, which sticky scroll reads
 let foldingProvider = null;         // the folds, a filter's among them
 let rangeSemanticProvider = null;   // the colours of the lines on screen
+let pasteProvider = null;           // a file or a picture pasted, with what it asked to be told of
 const plainCommands = new Map();
 const configStore = {};
 const vscode = {
@@ -88,6 +90,7 @@ const vscode = {
     registerDocumentLinkProvider: (selector, provider) => { documentLinkProvider = provider; return { dispose() {} }; },
     registerFoldingRangeProvider: (selector, provider) => { foldingProvider = provider; return { dispose() {} }; },
     registerDocumentRangeSemanticTokensProvider: (selector, provider) => { rangeSemanticProvider = provider; return { dispose() {} }; },
+    registerDocumentPasteEditProvider: (selector, provider, metadata) => { pasteProvider = { ...provider, selector, metadata }; return { dispose() {} }; },
     registerCompletionItemProvider: (selector, provider, ...triggers) => {
       // two are registered: the '@' reference completion and, with no trigger
       // character, the value completion
@@ -100,9 +103,18 @@ const vscode = {
   CompletionItem: class { constructor(label, kind) { Object.assign(this, { label, kind }); } },
   CompletionItemKind: { Field: 4, EnumMember: 19, Function: 2, Module: 8, Value: 11, Constant: 20 },
   DocumentLink: class { constructor(range, target) { Object.assign(this, { range, target }); } },
+  DocumentPasteEdit: class { constructor(insertText, title, kind) { Object.assign(this, { insertText, title, kind }); } },
+  DocumentDropOrPasteEditKind: class {
+    static Empty = { append: (...parts) => ({ value: parts.join(".") }) };
+  },
   FoldingRange: class { constructor(start, end, kind) { Object.assign(this, { start, end, kind }); } },
   Uri: {
-    parse: (s) => ({ toString: () => s }),
+    parse: (s) => {
+      const scheme = (/^([a-z][a-z0-9+.-]*):/i.exec(s) || [])[1] || "";
+      let at = s.slice(scheme.length + 1).replace(/^\/\/[^/]*/, "");
+      try { at = decodeURIComponent(at); } catch { /* as it is written */ }
+      return { scheme, path: at, fsPath: /^\/[A-Za-z]:/.test(at) ? at.slice(1) : at, toString: () => s };
+    },
     file: (p) => {
       const u = { fsPath: p, scheme: "file", toString: () => "file:///" + p.replace(/\\/g, "/") };
       u.with = (change) => Object.assign({}, u, change);
@@ -328,18 +340,30 @@ function liveDoc(fileName, lines) {
 
 // An editor's `edit` over `lines`, landing as VS Code's does: every replacement
 // of one edit names a place in the text as it was, so they are applied from the
-// last to the first. `seen`, when given, collects the options of each edit.
-function editInPlace(lines, seen) {
+// last to the first. `seen`, when given, collects the options of each edit; with
+// `editorOf`, that editor's selections move as VS Code moves them (caret-model).
+function editInPlace(lines, seen, editorOf) {
   return (cb, options) => {
     const edits = [];
     cb({
       replace: (range, t) => edits.push({ a: range.a, t }),
-      insert: (pos, t) => edits.push({ a: [pos.line, pos.character, pos.line, pos.character], t }),
-      delete: (range) => edits.push({ a: range.a, t: "" }),
+      insert: (pos, t) => edits.push({ a: [pos.line, pos.character, pos.line, pos.character], t, force: true }),
+      delete: (range) => edits.push({ a: range.a, t: "", force: true }),
     });
     if (seen) seen.push({ options, count: edits.length });
     const offset = (l, c) => lines.slice(0, l).reduce((n, s) => n + s.length + 1, 0) + c;
     edits.sort((x, y) => offset(y.a[0], y.a[1]) - offset(x.a[0], x.a[1]));
+    const editor = editorOf && editorOf();
+    if (editor) {
+      const moves = edits.map(({ a: [sl, sc, el, ec], t, force }) => ({ from: offset(sl, sc), to: offset(el, ec), text: t, force }));
+      const after = textAfter(lines.join("\n"), moves).split("\n");
+      const place = (o) => { let l = 0; while (o > after[l].length) { o -= after[l].length + 1; l++; } return [l, o]; };
+      editor.selections = editor.selections.map((s) => {
+        const a = offset(s.anchor.line, s.anchor.character), b = offset(s.active.line, s.active.character);
+        const [from, to] = selectionAfter([Math.min(a, b), Math.max(a, b)], moves);
+        return new vscode.Selection(...place(a <= b ? from : to), ...place(a <= b ? to : from));
+      });
+    }
     for (const { a: [sl, sc, el, ec], t } of edits) {
       const text = lines.join("\n");
       const next = (text.slice(0, offset(sl, sc)) + t + text.slice(offset(el, ec))).split("\n");
@@ -809,10 +833,11 @@ const listed = [
     // 53 table and formula commands, plus Ctrl+Alt+F9's fresh calculation —
     // since 1.15 the cell keys: Shift+arrow over cells (4), copy, cut and
     // paste of a range, Ctrl+Plus and Ctrl+Minus, AutoSum, and the filter —
-    // and since 1.16 the plain arrows (4), Home, F2, Escape, Delete and
-    // Ctrl+Enter over a range
-    console.log(ok && registeredCommands.size === 74
-      ? "PASS (table editor: 74 commands; Tab aligns and moves to the next cell)"
+    // and since 1.16 the plain arrows (4), Home on a highlighted cell and in one
+    // being edited, Ctrl+A, F2, Escape, Delete and Ctrl+Enter over a range, and
+    // free text's Tab and Shift+Tab from the spaces in front of a line
+    console.log(ok && registeredCommands.size === 78
+      ? "PASS (table editor: 78 commands; Tab aligns and moves to the next cell)"
       : "UNEXPECTED table editor " + JSON.stringify({ n: registeredCommands.size, applied, sel: editor.selection.a }));
   });
 }
@@ -897,6 +922,19 @@ const listed = [
     && left && /aot\.cellSelected/.test(left.when) && up && !/aot\.cellSelected/.test(up.when)
     ? "PASS (keys: off a table Tab indents and Shift+Tab outdents; Ctrl+←/→ jump only from a Ready cell, Ctrl+↑/↓ always)"
     : "UNEXPECTED line keys " + JSON.stringify({ indent, outdent, left, up }));
+  // from the spaces in front of a line's text they are the extension's own, and
+  // the editor's everywhere else; Home is the row's first cell from a highlighted
+  // cell and the cell's first character from one being edited; Ctrl+C reaches the
+  // value of a line no table key works on
+  const ownIn = bound("aot.indentLine", "tab"), ownOut = bound("aot.outdentLine", "shift+tab");
+  const row = bound("aot.table.rowStart", "home"), cell = bound("aot.table.cellStart", "home"), copy = bound("aot.table.copyRange", "ctrl+c");
+  const right = bound("aot.table.insertColumn", "alt+shift+right");
+  console.log(ownIn && / aot\.inIndent/.test(ownIn.when) && /!aot\.inTable/.test(ownIn.when) && ownOut && / aot\.inIndent/.test(ownOut.when)
+    && /!aot\.inIndent/.test(indent.when) && /!aot\.inIndent/.test(outdent.when)
+    && row && / aot\.cellSelected/.test(row.when) && cell && /!aot\.cellSelected/.test(cell.when) && /aot\.inTable/.test(cell.when)
+    && copy && /\(aot\.inGrid \|\| aot\.inValue\)/.test(copy.when) && right && /aot\.inColumn/.test(right.when)
+    ? "PASS (keys: Tab from a line's indent, Home in a cell, Ctrl+C in a value and Alt+Shift+→ reach their commands)"
+    : "UNEXPECTED new keys " + JSON.stringify({ ownIn, ownOut, indent, row, cell, copy, right }));
 }
 
 // 5b2a) Ctrl+/ writes the language's own `...`, and there is no block comment
@@ -1930,7 +1968,8 @@ late(2600, async () => {
 }
 
 // 6d) value completion: an attribute typed by a Concept offers that
-// Concept's Examples, with its archived CSV's values beside them.
+// Concept's Examples, and nothing that is no Example: a value only an archived
+// CSV still holds is none.
 (async () => {
   const os = require("os");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "aot-values-"));
@@ -1947,11 +1986,23 @@ late(2600, async () => {
   const items = valueCompletionProvider.provideCompletionItems(doc, at);
   const labels = (items || []).map((i) => i.label);
   const live = items.find((i) => i.label === "Socrates");
-  const archived = items.find((i) => i.label === "Plato");
-  console.log(labels.join(",") === "Socrates,Plato"
-    && /Example of Person/.test(live.detail) && /archived in _Person\.csv/.test(archived.detail)
-    ? "PASS (value completion: the Concept's Examples first, its archived values after, each marked)"
+  console.log(labels.join(",") === "Socrates" && /Example of Person/.test(live.detail)
+    ? "PASS (value completion: the Concept's Examples, and not what an archived CSV remembers)"
     : "UNEXPECTED value completion " + JSON.stringify((items || []).map((i) => [i.label, i.detail])));
+
+  // the Concept's default comes first, an Example or not
+  const money = ["Currency: EUR", "    - USD", "    - GBP", "Invoice", "    currency: ", "    remark: re", "    - So", "Pers", "own", "... still to"].join("\n");
+  const moneyDoc = makeDoc(path.join(root, "Money.aot"), money);
+  const listed = (line, ch) => (valueCompletionProvider.provideCompletionItems(moneyDoc, new vscode.Position(line, ch)) || []).map((i) => i.label).join(",");
+  console.log(listed(4, 14) === "EUR,USD,GBP"
+    ? "PASS (value completion: a Concept's default is offered first, then its Examples)"
+    : "UNEXPECTED default completion " + listed(4, 14));
+  // and nothing anywhere a Concept lists nothing for: an untyped attribute's value,
+  // an Example's name, a Concept's line, an attribute's, a note
+  const elsewhere = [[5, 14], [6, 8], [7, 4], [8, 3], [9, 12]].map(([l, c]) => listed(l, c));
+  console.log(elsewhere.every((x) => x === "")
+    ? "PASS (value completion: nothing where no Concept lists Examples — a value, a name, a Concept, an attribute, a note)"
+    : "UNEXPECTED completion elsewhere " + JSON.stringify(elsewhere));
 
   // a formula is not a value: nothing is offered inside one
   const formulaDoc = makeDoc(aotPath, ["Person", "    - Socrates", "Measurement", "    person: =@x"].join("\n"));
@@ -2537,10 +2588,12 @@ async function cellKeys() {
       ? "PASS (cells: Ctrl+Alt+S sorts the rows by the cursor's column, and pressed again sorts them the other way)"
       : "UNEXPECTED sort " + JSON.stringify(lines));
 
-    // Ctrl+A then Tab indents the table, and the line under it with it
+    // Ctrl+A, and again for the table, then Tab indents it and the line under it
     pin();
     editor.selection = new vscode.Selection(1, 0, 1, 0);
-    registeredCommands.get("aot.table.selectTable")(editor);
+    registeredCommands.get("aot.table.selectAll")(editor);
+    const cellFirst = sel(editor.selection) === "1:0-1:4"; // Kite
+    registeredCommands.get("aot.table.selectAll")(editor);
     pin();
     await registeredCommands.get("aot.table.nextCell")(editor);
     const indented = lines.every((l) => l.startsWith("    ")) && lines[4] === "        max qty: 9"
@@ -2548,9 +2601,9 @@ async function cellKeys() {
     pin();
     await registeredCommands.get("aot.table.prevCell")(editor);
     const back = lines[0].startsWith("Deal|") && lines[4] === "    max qty: 9";
-    console.log(indented && back
-      ? "PASS (cells: Ctrl+A then Tab indents the whole table and what it holds; Shift+Tab takes it back)"
-      : "UNEXPECTED table indent " + JSON.stringify({ indented, back, lines }));
+    console.log(cellFirst && indented && back
+      ? "PASS (cells: Ctrl+A twice then Tab indents the whole table and what it holds; Shift+Tab takes it back)"
+      : "UNEXPECTED table indent " + JSON.stringify({ cellFirst, indented, back, lines }));
   } finally {
     vscode.window.activeTextEditor = before;
   }
@@ -2670,6 +2723,10 @@ async function valueDropdown() {
     console.log(quick.strings === "on" && quick.other === "on"
       ? "PASS (value completion: the list opens as a value is typed, since quick suggestions are on inside values)"
       : "UNEXPECTED quick suggestions " + JSON.stringify(quick));
+    // the editor's own list, of every word in the file, is off in a .aot
+    console.log((manifest.contributes.configurationDefaults["[aot]"] || {})["editor.wordBasedSuggestions"] === "off"
+      ? "PASS (value completion: the editor's word list is off, so a list is Examples or a formula's)"
+      : "UNEXPECTED word suggestions " + JSON.stringify(manifest.contributes.configurationDefaults));
     for (const p of Object.values(files)) vscode.workspace._aotDeleted({ fsPath: p });
   } finally {
     vscode.workspace.workspaceFolders = folders;
@@ -2935,9 +2992,9 @@ async function typingAligns() {
       selections: [new vscode.Selection(0, 0, 0, 0)],
       get selection() { return this.selections[0]; },
       set selection(s) { this.selections = [s]; },
-      edit: editInPlace(lines, seen),
       revealRange: () => {}, setDecorations: () => {},
     };
+    editor.edit = editInPlace(lines, seen, () => editor);
     // a character typed, as the editor says it: the text changes, then the cursor
     const type = async (line, at, text) => {
       vscode.window.activeTextEditor = editor;
@@ -2981,11 +3038,15 @@ async function typingAligns() {
     // the cell is wider than its column now: its own padding goes, the other
     // rows are left as they are, and the row stands out of line
     const outgrown = long.seen.length === 2 && long.seen[1].count === 1 && many[5] === "R0004|4123456|North" && many[6] === "R0005|5    |North";
-    long.editor.selection = new vscode.Selection(7, 0, 7, 0);
+    // left for the end of a cell that fills its column: the column widens right
+    // there, and the cursor stays at the end of what the cell says
+    many[8] = "R0007|12345|North";
+    long.editor.selection = new vscode.Selection(8, 11, 8, 11);
     vscode.window.activeTextEditor = long.editor;
     vscode.window._selectionChanged({ textEditor: long.editor, selections: long.editor.selections, kind: vscode.TextEditorSelectionChangeKind.Keyboard });
     await new Promise((r) => setImmediate(r));
-    const redrawn = long.seen.length === 3 && long.seen[2].count > 2000 && many[6] === "R0005|5      |North" && many[0] === "Order|price  |region";
+    const redrawn = long.seen.length === 3 && long.seen[2].count > 2000 && many[6] === "R0005|5      |North" && many[0] === "Order|price  |region"
+      && many[8] === "R0007|12345  |North" && long.editor.selection.isEmpty && long.editor.selection.active.line === 8 && long.editor.selection.active.character === 11;
     console.log(rowOnly && outgrown && redrawn
       ? "PASS (typing: in a long table only the typed row is drawn, and the table whole once the cursor leaves a cell that outgrew its column)"
       : "UNEXPECTED long typing " + JSON.stringify({ rowOnly, outgrown, redrawn, seen: long.seen.map((s) => s.count), rows: many.slice(4, 7), head: many[0] }));
@@ -3136,6 +3197,445 @@ async function excelKeys() {
       : "UNEXPECTED new row " + JSON.stringify({ added, oneTable, clicked, lines, sel: sel() }));
   } finally {
     vscode.window.activeTextEditor = before;
+  }
+}
+
+// Free text is a text editor and a cell a cell (1.16): in free text a click is only
+// a click, Ctrl+C with nothing highlighted copies the value the caret is in, and
+// Tab keeps the cursor at its place in the text; in a cell being edited Home goes
+// to its first character and Ctrl+A takes the cell before the table; and what is
+// typed into one stays where it is typed. `▮` is the caret, `[text]` what is
+// highlighted.
+async function inlineAndCells() {
+  const before = vscode.window.activeTextEditor;
+  const name = (n) => `c:\\repo\\${n}.aot`;
+  let nth = 0;
+  // an editor on these lines, its cursor where they say, its edits moving it as
+  // VS Code's do
+  const open = (marked) => {
+    const lines = marked.map((l) => l.replace(/▮/, ""));
+    let sel = new vscode.Selection(0, 0, 0, 0);
+    marked.forEach((l, i) => {
+      const at = l.indexOf("▮"), from = l.indexOf("["), to = l.indexOf("]");
+      if (at !== -1) sel = new vscode.Selection(i, at, i, at);
+      else if (from !== -1 && to > from) { sel = new vscode.Selection(i, from, i, to - 1); lines[i] = l.replace("[", "").replace("]", ""); }
+    });
+    const editor = {
+      document: liveDoc(name(`Inline${nth++}`), lines), selections: [sel],
+      get selection() { return this.selections[0]; },
+      set selection(s) { this.selections = [s]; },
+      revealRange: () => {}, setDecorations: () => {},
+    };
+    editor.edit = editInPlace(lines, null, () => editor);
+    vscode.window.activeTextEditor = editor;
+    // the line its cursor is on, marked the same way
+    const shown = () => {
+      const s = editor.selection;
+      if (s.start.line !== s.end.line) return `${s.start.line}:${s.start.character}-${s.end.line}:${s.end.character}`;
+      const t = lines[s.active.line];
+      return s.isEmpty ? t.slice(0, s.active.character) + "▮" + t.slice(s.active.character)
+        : `${t.slice(0, s.start.character)}[${t.slice(s.start.character, s.end.character)}]${t.slice(s.end.character)}`;
+    };
+    const tell = (kind) => {
+      vscode.window.activeTextEditor = editor;
+      const from = vscode.commands._calls.length;
+      vscode.window._selectionChanged({ textEditor: editor, selections: editor.selections, kind: vscode.TextEditorSelectionChangeKind[kind] });
+      return Object.fromEntries(vscode.commands._calls.slice(from).filter((c) => c[0] === "setContext").map((c) => [c[1], c[2]]));
+    };
+    const run = async (id) => { vscode.window.activeTextEditor = editor; const r = await registeredCommands.get(id)(editor); tell("Keyboard"); return r; };
+    return { editor, lines, shown, tell, run, text: () => lines.join("/") };
+  };
+  const bad = [];
+  const want = (what, got, expected) => { if (got !== expected) bad.push({ what, got, expected }); };
+  const report = (passed, failed) => { console.log(bad.length ? `UNEXPECTED ${failed} ` + JSON.stringify(bad.splice(0)) : `PASS (${passed})`); };
+  const PEOPLE = ["Person", "    - Ann", "        city: Paris", "        vat: 20 =@price*0.2", "        home: New York", "        empty: "];
+  const withLine = (i, l) => PEOPLE.map((x, k) => (k === i ? l : x));
+  try {
+    // --- a click
+    for (const line of ["        city: Par▮is", "        city: Paris▮", "        city: ▮Paris", "        ci▮ty: Paris"]) {
+      const e = open(withLine(2, line));
+      e.tell("Mouse");
+      want(`click ${line.trim()}`, e.shown(), line);
+      e.tell("Mouse"); // a second click in it
+      want(`second click ${line.trim()}`, e.shown(), line);
+    }
+    for (const [i, line] of [[1, "    - An▮n"], [3, "        vat: 20 =@pri▮ce*0.2"], [4, "        home: New Yo▮rk"], [5, "        empty: ▮"]]) {
+      const e = open(withLine(i, line));
+      e.tell("Mouse");
+      want(`click ${line.trim()}`, e.shown(), line);
+    }
+    // what a drag and a double click select is what they selected
+    for (const line of ["        city: [Paris]", "        city: P[ari]s", "        ci[ty: Paris]"]) {
+      const e = open(withLine(2, line));
+      e.tell("Mouse");
+      want(`drag ${line.trim()}`, e.shown(), line);
+    }
+    // a table's cell still takes the click whole, and gives the caret to a second
+    const cell = open(["Trip|city", "A   |Par▮is"]);
+    cell.tell("Mouse");
+    want("click in a table", cell.shown(), "A   |[Paris]");
+    report("inline: a click in a value or a name is only a click, a drag selects what it drags over, and a table's cell still highlights", "click in free text");
+
+    // a rectangle of values the keys made ends on a click
+    const ranged = open(withLine(1, "    - [Ann]"));
+    await ranged.run("aot.table.selectToEdgeRight");
+    const held = !!ext._test.rangeOf(ranged.editor);
+    ranged.editor.selection = new vscode.Selection(2, 16, 2, 16);
+    ranged.tell("Mouse");
+    want("a rectangle was held, and the click ended it", `${held} ${!!ext._test.rangeOf(ranged.editor)}`, "true false");
+    report("inline: a click ends a rectangle of values", "click over a rectangle");
+
+    // --- Ctrl+C
+    const copied = async (marked, id = "aot.table.copyRange") => {
+      const e = open(marked);
+      const ctx = e.tell("Keyboard");
+      vscode.env.clipboard._text = "(before)";
+      const from = vscode.commands._calls.length;
+      await e.run(id);
+      const own = vscode.commands._calls.slice(from).map((c) => c[0]).find((c) => /clipboard/.test(c));
+      return `${ctx["aot.inValue"]} ${own || vscode.env.clipboard._text}`;
+    };
+    const copies = [
+      [2, "        city: Par▮is", "Paris"], [2, "        city: ▮Paris", "Paris"], [2, "        city: Paris▮", "Paris"],
+      [4, "        home: New Yo▮rk", "New York"], [3, "        vat: 2▮0 =@price*0.2", "20 =@price*0.2"],
+      [5, "        site: https://x.org/a▮", "https://x.org/a"], [5, "        note: ten: fifteen▮", "ten: fifteen"],
+    ];
+    for (const [i, line, value] of copies) want(`Ctrl+C ${line.trim()}`, await copied(withLine(i, line)), `true ${value}`);
+    want("Ctrl+C in a Concept's default", await copied(["Currency: E▮UR"]), "true EUR");
+    want("Ctrl+C in a Concept's value", await copied(["Order", "    tax rate: 0.▮2", "    - A"]), "true 0.2");
+    const OWN = "editor.action.clipboardCopyAction";
+    for (const [i, line] of [[2, "        city: [Par]is"], [2, "        ci▮ty: Paris"], [5, "        empty: ▮"], [1, "    - An▮n"]]) {
+      want(`Ctrl+C ${line.trim()}`, await copied(withLine(i, line)), `false ${OWN}`);
+    }
+    want("Ctrl+X", await copied(withLine(2, "        city: Par▮is"), "aot.table.cutRange"), "true editor.action.clipboardCutAction");
+    want("Ctrl+C in a table's cell", await copied(["Trip|city", "A   |Par▮is"]), `false ${OWN}`);
+    const two = open(withLine(2, "        city: Par▮is"));
+    two.editor.selections = [new vscode.Selection(2, 16, 2, 16), new vscode.Selection(4, 16, 4, 16)];
+    vscode.env.clipboard._text = "(before)";
+    await two.run("aot.table.copyRange");
+    want("Ctrl+C with two cursors", vscode.env.clipboard._text, "(before)");
+    report("inline: Ctrl+C with nothing highlighted copies the value the caret is in; what is highlighted, a name, an attribute's name, a cut and several cursors are the editor's own", "inline copy");
+
+    // --- Tab and Shift+Tab
+    const tabbed = async (line, id) => {
+      const e = open([line]);
+      const ctx = e.tell("Keyboard");
+      const from = vscode.commands._calls.length;
+      await e.run(id);
+      const own = vscode.commands._calls.slice(from).map((c) => c[0]).find((c) => /dentLines/.test(c));
+      return `${ctx["aot.inIndent"]} ${own ? own.replace("editor.action.", "") : e.shown()}`;
+    };
+    const IN = "aot.indentLine", OUT = "aot.outdentLine";
+    for (const [line, after] of [["▮    city: Paris", "    ▮    city: Paris"], ["  ▮  city: Paris", "      ▮  city: Paris"], ["   ▮ city: Paris", "       ▮ city: Paris"],
+      [" ▮ city: Paris", "   ▮ city: Paris"], ["▮    - Ann", "    ▮    - Ann"]]) want(`Tab ${line}`, await tabbed(line, IN), `true ${after}`);
+    for (const line of ["    ▮city: Paris", "    ci▮ty: Paris", "    city: Paris▮", "▮city: Paris", "    ▮", "▮", "    ci[ty]: Paris"]) want(`Tab ${line}`, await tabbed(line, IN), "false indentLines");
+    for (const [line, after] of [["      ▮  city: Paris", "  ▮  city: Paris"], ["   ▮     city: Paris", "▮    city: Paris"], ["▮    city: Paris", "▮city: Paris"],
+      ["    ▮  city: Paris", "  ▮  city: Paris"], [" ▮ city: Paris", "▮city: Paris"]]) want(`Shift+Tab ${line}`, await tabbed(line, OUT), `true ${after}`);
+    for (const line of ["        ci▮ty: Paris", "▮city: Paris", "    ▮"]) want(`Shift+Tab ${line}`, await tabbed(line, OUT), "false outdentLines");
+    // a key typed in between: the edit is not made, and is tried once more
+    const late = open(["  ▮  city: Paris"]);
+    const edit = late.editor.edit;
+    let refused = 0;
+    late.editor.edit = (cb, o) => (refused++ ? edit(cb, o) : Promise.resolve(false));
+    await late.run(IN);
+    want("Tab, a key typed in between", `${refused} ${late.shown()}`, "2       ▮  city: Paris");
+    report("inline: Tab and Shift+Tab from the spaces in front of a line keep the cursor at its place in the text, and are the editor's own everywhere else", "inline Tab");
+
+    // --- Home in a cell being edited
+    const T = ["Order|price|region", "Acme |100  |North", "Bolt |40   |South"];
+    const home = async (marked, id = "aot.table.cellStart") => { const e = open(marked); const ctx = e.tell("Keyboard"); await e.run(id); return `${ctx["aot.cellSelected"]} ${e.shown()}`; };
+    const row = (l) => [T[0], l, T[2]];
+    for (const [line, after] of [["Acme |1▮00  |North", "Acme |▮100  |North"], ["Acme |100▮  |North", "Acme |▮100  |North"], ["Acme |100  |No▮rth", "Acme |100  |▮North"],
+      ["Ac▮me |100  |North", "▮Acme |100  |North"], ["Acme |1[00]  |North", "Acme |▮100  |North"], ["Acme |▮100  |North", "Acme |▮100  |North"],
+      ["Acme |100 ▮ |North", "Acme |▮100  |North"], ["Acme |20 =@price*▮0.2|North", "Acme |20 ▮=@price*0.2|North"], ["Acme |20 ▮=@price*0.2|North", "Acme |▮20 =@price*0.2|North"],
+      ["Acme |2▮0 =@price*0.2|North", "Acme |▮20 =@price*0.2|North"]]) want(`Home ${line}`, await home(row(line)), `false ${after}`);
+    want("Home in the header", await home(["Order|pri▮ce|region", T[1]]), "false Order|▮price|region");
+    want("Home in a header with a rule", await home(["Order|price >=▮1|region", T[1]]), "false Order|▮price >=1|region");
+    want("Home in an indented table", await home(["Shop", "    Pet|age", "    R▮ex|1"]), "false     ▮Rex|1");
+    want("Home in two words", await home(["Kite|city|n", "A   |New Yo▮rk|5"]), "false A   |▮New York|5");
+    want("Home on a highlighted cell", await home(row("Acme |[100]  |North"), "aot.table.rowStart"), "true [Acme] |100  |North");
+    const fromDivider = open(["Order|price", "-----▮+-----", "Acme |1"]);
+    const calls = vscode.commands._calls.length;
+    await fromDivider.run("aot.table.cellStart");
+    want("Home on a divider", vscode.commands._calls.slice(calls).map((c) => c[0]).find((c) => /cursor/.test(c)), "cursorHome");
+    report("cells: Home in a cell being edited goes to its first character, a formula's first; the row's first cell from a highlighted one; its own key off a cell", "Home in a cell");
+
+    // --- Ctrl+A
+    const all = async (marked, times) => {
+      const e = open(marked);
+      const said = [];
+      for (let i = 0; i < times; i++) {
+        const from = vscode.commands._calls.length;
+        await e.run("aot.table.selectAll");
+        said.push(vscode.commands._calls.slice(from).some((c) => c[0] === "editor.action.selectAll") ? "the file" : e.shown());
+      }
+      return said.join(" > ");
+    };
+    const TABLE = "0:0-2:17";
+    for (const [line, first] of [["Acme |1▮00  |North", "Acme |[100]  |North"], ["Acme |1[00]  |North", "Acme |[100]  |North"], ["Ac▮me |100  |North", "[Acme] |100  |North"],
+      ["Acme |100  |No▮rth", "Acme |100  |[North]"]]) want(`Ctrl+A ${line}`, await all(row(line), 3), `${first} > ${TABLE} > the file`);
+    want("Ctrl+A in a formula", await all(row("Acme |20 =@price*▮0.2|North"), 2), `Acme |20 [=@price*0.2]|North > ${TABLE}`);
+    want("Ctrl+A in the header", await all(["Order|pri▮ce|region", T[1], T[2]], 2), `Order|[price]|region > ${TABLE}`);
+    want("Ctrl+A in a header with a rule", await all(["Order|qty ▮>=1|region", "Acme |1    |North", T[2]], 1), "Order|[qty >=1]|region");
+    want("Ctrl+A in two words", await all(["Kite|city|n", "A   |New Yo▮rk|5"], 1), "A   |[New York]|5");
+    want("Ctrl+A on a highlighted cell", await all(row("Acme |[100]  |North"), 2), `${TABLE} > the file`);
+    want("Ctrl+A in an empty cell", await all(row("Acme |▮     |North"), 1), TABLE);
+    want("Ctrl+A on a divider", await all(["Order|price|region", "-----▮+-----+------", "Bolt |40   |South"], 1), TABLE);
+    want("Ctrl+A inline", await all(withLine(2, "        city: Par▮is"), 1), "0:0-5:15");
+    const rect = open(row("Acme |[100]  |North"));
+    await rect.run("aot.table.extendDown");
+    await rect.run("aot.table.selectAll");
+    want("Ctrl+A over a range", rect.shown(), TABLE);
+    const lit = open(row("Acme |1▮00  |North"));
+    await lit.run("aot.table.selectAll");
+    want("the cell Ctrl+A highlights is Ready", String(lit.tell("Keyboard")["aot.cellSelected"]), "true");
+    const palette = open(row("Acme |1▮00  |North"));
+    await palette.run("aot.table.selectTable");
+    want("Select the Table, from the palette, is the table at once", palette.shown(), TABLE);
+    report("cells: Ctrl+A highlights the cell being edited, then the table, then the file; a cell highlighted, empty or among others is the table at once", "Ctrl+A");
+
+    // --- Alt+Shift+→, and Ctrl+Plus for its left
+    const pressed = async (marked, id) => { const e = open(marked); await e.run(id); return `${e.text()} @ ${e.shown()}`; };
+    const RIGHT = "aot.table.insertColumn";
+    want("Alt+Shift+→", await pressed(row("Acme |1▮00  |North"), RIGHT), "Order|price| |region/Acme |100  | |North/Bolt |40   | |South @ Acme |100  |▮ |North");
+    want("Alt+Shift+→ on the last column", await pressed(row("Acme |100  |No▮rth"), RIGHT), "Order|price|region|/Acme |100  |North |/Bolt |40   |South | @ Acme |100  |North |▮");
+    want("Alt+Shift+→ on the name", await pressed(row("Ac▮me |100  |North"), RIGHT), "Order| |price|region/Acme | |100  |North/Bolt | |40   |South @ Acme |▮ |100  |North");
+    want("Alt+Shift+→ on the header", await pressed(["Order|pri▮ce|region", T[1], T[2]], RIGHT), "Order|price| |region/Acme |100  | |North/Bolt |40   | |South @ Order|price|▮ |region");
+    const wide = open(["Order|price|qty|region", "Acme |[100]  |2  |North"]);
+    await wide.run("aot.table.extendRight");
+    await wide.run(RIGHT);
+    want("Alt+Shift+→ over two columns", wide.text(), "Order|price|qty| | |region/Acme |100  |2  | | |North");
+    const PERSON = ["Person", "    age", "    city", "    - Ann", "        age: 3▮0"];
+    want("Alt+Shift+→ inline", await pressed(PERSON, RIGHT), "Person/    age/    /    city/    - Ann/        age: 30 @     ▮");
+    want("Alt+Shift+→ on a declaration", await pressed(["Person", "    ag▮e", "    city", "    - Ann", "        age: 30"], RIGHT), "Person/    age/    /    city/    - Ann/        age: 30 @     ▮");
+    const pick = vscode.window.showQuickPick;
+    vscode.window.showQuickPick = async () => "Entire column";
+    want("Ctrl+Plus, entire column", (await pressed(row("Acme |1▮00  |North"), "aot.table.insertCells")).split(" @ ")[0], "Order| |price|region/Acme | |100  |North/Bolt | |40   |South");
+    want("Ctrl+Plus, entire column, inline", (await pressed(PERSON, "aot.table.insertCells")).split(" @ ")[0], "Person/    /    age/    city/    - Ann/        age: 30");
+    vscode.window.showQuickPick = pick;
+    report("columns: Alt+Shift+→ puts the new column on the right, in a table and inline, and Ctrl+Plus on the left as Excel does", "new column");
+
+    // --- what is typed stays where it is typed, whatever the redraw does
+    const typedInto = async (marked, keys) => {
+      const e = open(marked);
+      e.tell("Keyboard");
+      for (const key of keys) {
+        const s = e.editor.selection, line = s.active.line, from = s.start.character, to = s.isEmpty && key === "\b" ? from : s.end.character;
+        const a = s.isEmpty && key === "\b" ? from - 1 : from;
+        const put = key === "\b" ? "" : key;
+        e.lines[line] = e.lines[line].slice(0, a) + put + e.lines[line].slice(to);
+        e.editor.selection = new vscode.Selection(line, a + put.length, line, a + put.length);
+        vscode.workspace._changed({ document: e.editor.document, contentChanges: [{ text: put, rangeLength: to - a, range: new vscode.Range(line, a, line, to) }] });
+        e.tell("Keyboard");
+        await new Promise((r) => setImmediate(r));
+        await new Promise((r) => setImmediate(r));
+      }
+      return e.shown();
+    };
+    want("over a highlighted value", await typedInto([T[0], "Acme |[1000000]|North", "Bolt |40     |South"], "275"), "Acme |275▮  |North");
+    want("a row by hand", await typedInto([T[0], T[1], "▮"], "Bolt|42|South"), "Bolt |42   |South▮");
+    want("Backspace in a full cell", await typedInto(["Order|cost|region", "Acme |1000▮|North", "Bolt |2500|South"], "\b\b\b7"), "Acme |17▮  |North");
+    want("past an empty cell's start", await typedInto([T[0], "Acme |  ▮   |North"], "57"), "Acme |57▮   |North");
+    want("a header typed again", await typedInto(["Order|[price]|region", "Acme |100  |North"], "\bcost"), "Order|cost▮|region");
+    want("into a column just inserted", await typedInto(["Order|price|▮ |region", "Acme |100  |  |North"], "qty"), "Order|price|qty▮|region");
+    report("typing: the first character goes to the cell's left and the next to its right, over a highlighted cell, in a row typed by hand, and after Backspace", "typed caret");
+  } finally {
+    vscode.window.activeTextEditor = before;
+  }
+}
+
+// A file or a picture pasted (1.16): saved in aot.files as the edit is applied, its
+// path written where the caret is, nothing there written over; and what that folder
+// holds for a value stays out of the CSV mirror's way and out of the model.
+async function filesPasted() {
+  const os = require("os");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aot-paste-"));
+  const root = path.join(tmp, "repo"), outside = path.join(tmp, "elsewhere"), store = path.join(root, "aot.files");
+  for (const d of [path.join(root, ".git"), outside, path.join(outside, "folder"), path.join(root, "docs")]) fs.mkdirSync(d, { recursive: true });
+  const file = (where, name, body) => { const p = path.join(where, name); fs.writeFileSync(p, body); return p; };
+  const held = (name) => { try { return fs.readFileSync(path.join(store, name), "utf8"); } catch { return null; } };
+  const folders = vscode.workspace.workspaceFolders, active = vscode.window.activeTextEditor;
+  const bad = [];
+  const want = (what, got, expected) => { if (got !== expected) bad.push({ what, got, expected }); };
+  const report = (passed, failed) => { console.log(bad.length ? `UNEXPECTED ${failed} ` + JSON.stringify(bad.splice(0)) : `PASS (${passed})`); };
+  // what VS Code hands a provider: the clipboard's types, each with its content
+  const transfer = (...entries) => ({
+    * [Symbol.iterator]() { yield* entries; },
+    get: (mime) => (entries.find(([m]) => m === mime) || [])[1],
+  });
+  const onDisk = (p, mime = "application/octet-stream") => [mime, { asFile: () => ({ name: path.basename(p), uri: vscode.Uri.file(p), data: async () => fs.readFileSync(p) }), asString: async () => "" }];
+  const picture = (body, mime = "image/png") => [mime, { asFile: () => ({ name: "image.png", uri: undefined, data: async () => new Uint8Array(Buffer.from(body)) }), asString: async () => "" }];
+  const text = (s, mime = "text/plain") => [mime, { asFile: () => undefined, asString: async () => s }];
+  // a paste at the caret: asked for, then applied as the editor applies it, the
+  // lines after the first taking the indent in front of the caret. Answers the
+  // lines joined with '/', or why there was no edit.
+  const paste = async (marked, clip, { fileName = path.join(root, "Zoo.aot"), trigger = 0, resolve = true } = {}) => {
+    const doc = { lines: [], languageId: "aot", fileName, eol: vscode.EndOfLine.LF };
+    doc.lines = marked.map((l) => l.replace("▮", ""));
+    Object.defineProperty(doc, "lineCount", { get: () => doc.lines.length });
+    doc.getText = () => doc.lines.join("\n");
+    doc.lineAt = (i) => ({ range: new vscode.Range(i, 0, i, doc.lines[i].length), text: doc.lines[i] });
+    doc.uri = { scheme: path.isAbsolute(fileName) ? "file" : "untitled", fsPath: fileName, toString: () => "file:///" + fileName.replace(/\\/g, "/"), __doc: doc };
+    let line = marked.findIndex((l) => l.includes("▮")), from = line === -1 ? -1 : marked[line].indexOf("▮"), to = from;
+    if (line === -1) {
+      line = marked.findIndex((l) => l.includes("["));
+      from = marked[line].indexOf("[");
+      to = marked[line].indexOf("]") - 1;
+      doc.lines[line] = marked[line].replace("[", "").replace("]", "");
+    }
+    vscode.workspace.workspaceFolders = [{ uri: { fsPath: root } }];
+    const edits = await pasteProvider.provideDocumentPasteEdits(doc, [new vscode.Range(line, from, line, to)], clip, { triggerKind: trigger }, { isCancellationRequested: false });
+    if (!edits || !edits.length) return "VS Code's own paste";
+    if (!resolve) return edits[0];
+    const edit = trigger ? edits[0] : await pasteProvider.resolveDocumentPasteEdit(edits[0]);
+    if (edit.insertText) {
+      const [first, ...rest] = edit.insertText.split("\n");
+      const indent = /^ */.exec(doc.lines[line].slice(0, from))[0];
+      const put = [first, ...rest.map((l) => indent + l)].join("\n");
+      doc.lines = [...doc.lines.slice(0, line), ...(doc.lines[line].slice(0, from) + put + doc.lines[line].slice(to)).split("\n"), ...doc.lines.slice(line + 1)];
+    }
+    if (edit.additionalEdit) await vscode.workspace.applyEdit(edit.additionalEdit);
+    return doc.lines.join("/");
+  };
+  try {
+    want("the provider hears files, pictures and lists of files", pasteProvider && pasteProvider.metadata.pasteMimeTypes.join(), "files,image/*,text/uri-list");
+    want("and only in a .aot", pasteProvider && pasteProvider.selector.language, "aot");
+    const q3 = file(outside, "Acme Q3.pdf", "the third quarter");
+    const OLLIE = ["Otter", "    - Ollie", "        photo: ▮"];
+
+    // --- saved as the edit is applied, and not before
+    const asked = await paste(["Otter", "    - Ollie", "        contract: ▮"], transfer(onDisk(q3, "application/pdf")), { resolve: false });
+    want("asked for, nothing is written", `${asked.insertText} ${held("Acme Q3.pdf")}`, "aot.files/Acme Q3.pdf null");
+    want("a file in a value", await paste(["Otter", "    - Ollie", "        contract: ▮"], transfer(onDisk(q3, "application/pdf"))), "Otter/    - Ollie/        contract: aot.files/Acme Q3.pdf");
+    want("is saved", held("Acme Q3.pdf"), "the third quarter");
+    want("a screenshot in a value takes the place it is pasted", await paste(OLLIE, transfer(picture("shot one"))), "Otter/    - Ollie/        photo: aot.files/Otter.photo.Ollie.png");
+    want("and is saved", held("Otter.photo.Ollie.png"), "shot one");
+    want("on a bare attribute", await paste(["Otter", "    - Ollie", "        photo▮"], transfer(onDisk(file(outside, "ollie.jpg", "jpg"), "image/jpeg"))), "Otter/    - Ollie/        photo: aot.files/ollie.jpg");
+    want("over what is highlighted", await paste(["Otter", "    - Ollie", "        photo: [old.png]"], transfer(onDisk(path.join(outside, "ollie.jpg"), "image/jpeg"))), "Otter/    - Ollie/        photo: aot.files/ollie.jpg");
+    want("on an Example's line", await paste(["Contract", "    - ▮"], transfer(onDisk(q3))), "Contract/    - aot.files/Acme Q3.pdf");
+    want("a picture on an empty line", await paste(["Otter", "    - Ollie", "        ▮"], transfer(picture("shot two"))), "Otter/    - Ollie/        picture: aot.files/Otter.picture.Ollie.png");
+    want("a file on an empty line", await paste(["Otter", "    - Ollie", "        ▮"], transfer(onDisk(q3))), "Otter/    - Ollie/        file: aot.files/Acme Q3.pdf");
+    want("a picture on a Concept's own attribute", await paste(["Otter", "    photo: ▮"], transfer(picture("shot three"))), "Otter/    photo: aot.files/Otter.photo.png");
+    want("a picture at the file's top level", await paste(["▮"], transfer(picture("shot four"))), "picture: aot.files/Zoo.picture.png");
+    report("paste: a file or a picture is saved in aot.files as the paste is applied, and its path written where the caret is", "paste inline");
+
+    // --- a table
+    const ZOO = ["Otter |age|photo", "Ollie |3  |▮", "Pebble|5  |"];
+    want("a screenshot in a cell", await paste(ZOO, transfer(picture("cell shot"))), "Otter |age|photo/Ollie |3  |aot.files/Otter.photo.Ollie (2).png/Pebble|5  |");
+    want("over a highlighted cell", await paste(["Otter|photo", "Ollie|[old.png]"], transfer(onDisk(q3))), "Otter|photo/Ollie|aot.files/Acme Q3.pdf");
+    want("a picture in the name's cell", await paste(["Otter|photo", "▮     |x"], transfer(picture("name shot"))), "Otter|photo/aot.files/Otter.picture.png     |x");
+    const one = file(outside, "1.png", "1"), twoP = file(outside, "2.png", "2"), three = file(outside, "3.png", "3");
+    want("several files take a row each", await paste(ZOO, transfer(onDisk(one, "image/png"), onDisk(twoP, "image/png"), onDisk(three, "image/png"))),
+      "Otter |age|photo/Ollie |3  |aot.files/1.png/Pebble|5  |aot.files/2.png/      |   |aot.files/3.png");
+    want("and are saved", `${held("1.png")}${held("2.png")}${held("3.png")}`, "123");
+    want("several inline take a line each", await paste(["Otter", "    - Ollie", "        document: ▮"], transfer(onDisk(q3), onDisk(one))),
+      "Otter/    - Ollie/        document: aot.files/Acme Q3.pdf/        document: aot.files/1.png");
+    report("paste: in a table the file goes in the cell, several a row each; inline several take a line each", "paste in a table");
+
+    // --- nothing is written over
+    want("the same file again is linked to the copy there", await paste(OLLIE, transfer(onDisk(q3))), "Otter/    - Ollie/        photo: aot.files/Acme Q3.pdf");
+    const other = file(path.join(root, "docs"), "Acme Q3.pdf", "another third quarter");
+    want("another of its name is numbered", await paste(OLLIE, transfer(onDisk(other))), "Otter/    - Ollie/        photo: aot.files/Acme Q3 (2).pdf");
+    want("both are held", `${held("Acme Q3.pdf")} | ${held("Acme Q3 (2).pdf")}`, "the third quarter | another third quarter");
+    want("and linked again, each to its own", await paste(OLLIE, transfer(onDisk(other))), "Otter/    - Ollie/        photo: aot.files/Acme Q3 (2).pdf");
+    want("a second screenshot for the same place is numbered, and the same one again is not", `${await paste(OLLIE, transfer(picture("shot one")))} ${(await paste(OLLIE, transfer(picture("shot new")))).split(": ")[1]}`,
+      "Otter/    - Ollie/        photo: aot.files/Otter.photo.Ollie.png aot.files/Otter.photo.Ollie (3).png");
+    want("two files of one name in one paste", await paste(["Otter", "    - Ollie", "        document: ▮"], transfer(onDisk(file(outside, "same.txt", "a")), onDisk(file(path.join(root, "docs"), "same.txt", "b")))),
+      "Otter/    - Ollie/        document: aot.files/same.txt/        document: aot.files/same (2).txt");
+    fs.mkdirSync(path.join(store, "sub"), { recursive: true });
+    want("a file that lives there is linked where it stands", await paste(OLLIE, transfer(onDisk(file(path.join(store, "sub"), "kept.pdf", "kept")))), "Otter/    - Ollie/        photo: aot.files/sub/kept.pdf");
+    want("a file of the repository's is copied", await paste(OLLIE, transfer(text(vscode.Uri.file(file(path.join(root, "docs"), "plan.pdf", "plan")).toString(), "text/uri-list"))), "Otter/    - Ollie/        photo: aot.files/plan.pdf");
+    want("as VS Code's Explorer copies it", held("plan.pdf"), "plan");
+    // as a file manager on Windows copies it: VS Code reads the path among the
+    // files as an address, with its drive for a scheme (or, a network path, as a
+    // place on this disk that is not there), and lists it right
+    const managed = (p, uri, body) => [
+      ["application/pdf", { asFile: () => ({ name: path.basename(p), uri, data: async () => new Uint8Array(Buffer.from(body === undefined ? fs.readFileSync(p) : body)) }), asString: async () => "" }],
+      text(vscode.Uri.file(p).toString(), "text/uri-list"),
+    ];
+    const misread = { scheme: "C", path: "\\Docs\\Offer.pdf", fsPath: "\\Docs\\Offer.pdf" };
+    want("a file copied in Windows' File Explorer", await paste(OLLIE, transfer(...managed(file(outside, "Offer.pdf", "offer"), misread))), "Otter/    - Ollie/        photo: aot.files/Offer.pdf");
+    want("is the one it lists", held("Offer.pdf"), "offer");
+    const network = { scheme: "file", path: "/\\\\server\\docs", fsPath: "\\\\\\server\\docs\\image.png" };
+    want("a picture file in a network folder keeps its name", await paste(OLLIE, transfer(...managed(file(outside, "image.png", "picture"), network))), "Otter/    - Ollie/        photo: aot.files/image.png");
+    want("and one of ours is linked where it stands", await paste(OLLIE, transfer(...managed(path.join(store, "sub", "kept.pdf"), network))), "Otter/    - Ollie/        photo: aot.files/sub/kept.pdf");
+    // in a remote window (WSL, SSH) the clipboard's machine is another: its
+    // addresses come as vscode-local, and what came along is what there is to read
+    const there = file(outside, "there.pdf", "a file here that happens to have its path");
+    const far = (scheme, p) => text(`${scheme}:/${p.replace(/\\/g, "/").replace(/^\/+/, "")}`, "text/uri-list");
+    const along = managed(there, undefined, "the one that was copied")[0];
+    want("a file of another machine's", await paste(OLLIE, transfer(along, far("vscode-local", there), text("there.pdf"))), "Otter/    - Ollie/        photo: aot.files/there.pdf");
+    want("is what came along, never what stands at its path here", held("there.pdf"), "the one that was copied");
+    want("and with nothing along it is the editor's own paste", `${await paste(OLLIE, transfer(far("vscode-local", there)))} ${await paste(OLLIE, transfer(far("vscode-remote", there)))}`, "VS Code's own paste VS Code's own paste");
+    report("paste: the same file is linked to the copy already there, another of its name is numbered, and one that lives there stays", "paste of a name taken");
+
+    // --- what is left to the editor's own paste
+    want("cells copied from Excel", await paste(OLLIE, transfer(text("100\t200"), picture("cells"))), "VS Code's own paste");
+    want("text", await paste(OLLIE, transfer(text("Paris"))), "VS Code's own paste");
+    want("a folder", await paste(OLLIE, transfer(onDisk(path.join(outside, "folder")))), "VS Code's own paste");
+    want("a web address", await paste(OLLIE, transfer(text("https://x.org/a.png", "text/uri-list"))), "VS Code's own paste");
+    want("a folder among files leaves the files", await paste(OLLIE, transfer(onDisk(path.join(outside, "folder")), onDisk(q3))), "Otter/    - Ollie/        photo: aot.files/Acme Q3.pdf");
+    want("Paste As saves at once, since nothing comes after it", `${await paste(OLLIE, transfer(onDisk(file(outside, "as.txt", "as"))), { trigger: 1 })} ${held("as.txt")}`, "Otter/    - Ollie/        photo: aot.files/as.txt as");
+    const infos = vscode.window._info.length;
+    vscode.workspace.workspaceFolders = undefined;
+    const untitled = await (async () => {
+      const doc = makeDoc("Untitled-1", "photo: ");
+      return pasteProvider.provideDocumentPasteEdits(doc, [new vscode.Range(0, 7, 0, 7)], transfer(onDisk(q3)), { triggerKind: 0 });
+    })();
+    want("a file never saved, with no folder open", `${untitled} ${/^AOT: save the file first/.test(vscode.window._info.slice(infos)[0] || "")}`, "undefined true");
+    // what cannot be saved is not linked
+    const errs = vscode.window._errors.length;
+    const gone = file(outside, "gone.txt", "gone");
+    const late = await paste(OLLIE, transfer(onDisk(gone)), { resolve: false });
+    fs.rmSync(gone);
+    const failed = await pasteProvider.resolveDocumentPasteEdit(late);
+    want("a file that went away in between", `${JSON.stringify(failed.insertText)} ${/could not save the paste in aot\.files/.test(vscode.window._errors.slice(errs)[0] || "")}`, '"" true');
+    report("paste: text wins over the picture that comes with it, a folder and a web address are the editor's own, and what cannot be saved is not linked", "paste left alone");
+
+    // --- the folder's other business: the CSV mirror, and the model
+    const model = ["Otter|age", "Ollie|3", "    source: ▮"];
+    fs.writeFileSync(path.join(root, "Zoo.aot"), model.join("\n").replace("▮", ""));
+    want("a CSV named as a Concept's mirror is numbered", await paste(model, transfer(onDisk(file(outside, "Otter.csv", "a,b\n1,2\n")))), "Otter|age/Ollie|3/    source: aot.files/Otter (2).csv");
+    want("so the mirror's own name is left to it", `${held("Otter.csv")} ${held("Otter (2).csv")}`, "null a,b\n1,2\n");
+    want("a CSV with spaces in its name", await paste(model, transfer(onDisk(file(outside, "Q3 data.csv", "c,d\n3,4\n")))), "Otter|age/Ollie|3/    source: aot.files/Q3 data.csv");
+    const cites = ["Otter|age", "Ollie|3", "    source: aot.files/Q3 data.csv", "    other: aot.files/Otter (2).csv"].join("\n");
+    fs.writeFileSync(path.join(root, "Zoo.aot"), cites);
+    file(store, "stray data.csv", "e,f\n5,6\n");
+    vscode.workspace.workspaceFolders = [{ uri: { fsPath: root } }];
+    vscode.workspace._save(makeDoc(path.join(root, "Zoo.aot"), cites));
+    want("is kept by the value that cites it, and one nothing cites is archived", `${!!held("Q3 data.csv")} ${!!held("Otter (2).csv")} ${!!held("stray data.csv")} ${!!held("_stray data.csv")}`, "true true false true");
+    const copy = file(store, "Copy.aot", "Burrow\n    - Atlantis\n");
+    vscode.workspace._aotCreated({ fsPath: copy });
+    file(root, "Real.aot", "Burrow\n    - Riverbank\n");
+    vscode.workspace._aotCreated({ fsPath: path.join(root, "Real.aot") });
+    const trip = makeDoc(path.join(root, "Trip.aot"), "Trip\n    burrow: ");
+    const offered = (valueCompletionProvider.provideCompletionItems(trip, new vscode.Position(1, 12)) || []).map((i) => i.label).join(",");
+    want("a model kept there is no part of this one", offered, "Riverbank");
+    vscode.workspace._aotDeleted({ fsPath: path.join(root, "Real.aot") });
+    report("paste: a CSV never takes a mirror's name, one with spaces is kept by the value that cites it, and a model pasted stays out of the index", "paste beside the mirror");
+
+    // --- over a range of cells, with no text on the clipboard
+    const lines = ["Otter|age|photo", "Ollie|3  |a", "Pup  |1  |b"];
+    const editor = {
+      document: liveDoc("c:\\repo\\PasteOver.aot", lines), selections: [new vscode.Selection(1, 10, 1, 11)],
+      get selection() { return this.selections[0]; },
+      set selection(s) { this.selections = [s]; },
+      edit: editInPlace(lines), revealRange: () => {}, setDecorations: () => {},
+    };
+    vscode.window.activeTextEditor = editor;
+    await registeredCommands.get("aot.table.extendDown")(editor);
+    vscode.env.clipboard._text = "";
+    const from = vscode.commands._calls.length;
+    await registeredCommands.get("aot.table.paste")(editor);
+    want("a picture over a range of cells is the editor's own paste, and empties none", `${lines.join("/")} ${vscode.commands._calls.slice(from).some((c) => c[0] === "editor.action.clipboardPasteAction")}`,
+      "Otter|age|photo/Ollie|3  |a/Pup  |1  |b true");
+    report("paste: with a range of cells selected a picture empties none of them", "paste over a range");
+  } catch (e) {
+    console.log("UNEXPECTED paste block threw " + (e && e.stack));
+  } finally {
+    vscode.workspace.workspaceFolders = folders;
+    vscode.window.activeTextEditor = active;
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
@@ -6197,6 +6697,36 @@ setTimeout(async () => {
         vscode.workspace._close(big.doc);
       }
 
+      // a result that widens a column leaves a cursor at the end of a cell of it, and
+      // a cell highlighted there, as they were
+      {
+        const widened = async (sel) => {
+          const file = path.join(root, "Widen.aot");
+          const lines = ["Width|v       |note", "A    |=third()|x", "B    |12345678|y"];
+          fs.writeFileSync(file, lines.join("\n"));
+          const doc = liveDoc(file, lines);
+          doc.uri = { fsPath: file, toString: () => "file:///" + file.replace(/\\/g, "/") };
+          const editor = {
+            document: doc, selections: [sel],
+            get selection() { return this.selections[0]; },
+            set selection(s) { this.selections = [s]; },
+            revealRange: () => {}, setDecorations: () => {},
+          };
+          editor.edit = editInPlace(lines, null, () => editor);
+          vscode.workspace.textDocuments = [f.doc, doc];
+          await registeredCommands.get("aot.recomputeFormulas")(editor);
+          vscode.workspace._close(doc);
+          fs.rmSync(file);
+          const s = editor.selection;
+          return `${lines[1]} / ${lines[2]} / ${s.anchor.character}-${s.active.character}`;
+        };
+        const ROWS = "A    |0.3333333333333333 =third()|x / B    |12345678                   |y";
+        const caret = await widened(new vscode.Selection(2, 14, 2, 14)), cell = await widened(new vscode.Selection(2, 6, 2, 14));
+        console.log(caret === `${ROWS} / 14-14` && cell === `${ROWS} / 6-14`
+          ? "PASS (calculation: a result that widens a column moves no cursor in it, and leaves a highlighted cell highlighted)"
+          : "UNEXPECTED cursor under a result " + JSON.stringify({ caret, cell }));
+      }
+
       // a table many formulas read is sent once
       {
         const sh = live(path.join(root, "Shared.aot"), ["T|a|s", "A|1|=@T@a.sum()", "B|2|=@T@a.sum()", "C|3|=@T@a.sum()"]);
@@ -6480,6 +7010,8 @@ setTimeout(async () => {
     await gitMergeEdges();
     await cellKeys();
     await excelKeys();
+    await inlineAndCells();
+    await filesPasted();
     await typingAligns();
     await deletedFilesLeave();
     await valueDropdown();

@@ -6,7 +6,7 @@
 const {
   cells, isSeparator, align, blockAt, widthsOf, render, cellStart, colAt,
   padRows, dataRow, nextCell, prevCell, nextRow, moveColumn, moveRow,
-  insertColumn, deleteColumn, insertRow, insertRows, deleteRow,
+  insertColumn, insertColumns, deleteColumn, insertRow, insertRows, deleteRow,
   sortRows, fromRegion, cleanName, tablesOf, toCsv, fromCsv, updateTable,
   splitCell, splitConstraint, formatValue, tableCtx,
   valueType, copyFormulaDown, copyFormulaAcross, referenceNames,
@@ -274,9 +274,39 @@ const fresh = () => blockAt(doc, 2);
   check("moveColumn: refuses to fall off the edge", moveColumn(fresh(), 1, 2, 1) === null && moveColumn(fresh(), 1, 0, -1) === null);
 
   b = fresh();
-  insertColumn(b, 1, 1);
-  check("insertColumn: an empty column where the cursor stands",
-    b.rows[0].cells.join(",") === "name,,size,colour" && b.rows[1].cells.join(",") === "Ollie,,5,brown");
+  const right = insertColumn(b, 1, 1);
+  check("insertColumn: an empty column to the right of the cursor's, where the cursor then waits",
+    b.rows[0].cells.join(",") === "name,size,,colour" && b.rows[1].cells.join(",") === "Ollie,5,,brown"
+    && right.row === 1 && right.col === 2);
+  b = fresh();
+  const last = insertColumn(b, 0, 2);
+  check("insertColumn: on the last column, a new last column — and on the header, its name is what is typed next",
+    b.rows[0].cells.join(",") === "name,size,colour," && last.row === 0 && last.col === 3);
+  {
+    const lines = ["Order|price|region", "Acme |100  |North", "-----+-----+------", "Bolt |40   |South"];
+    const block = blockAt(lines, 1);
+    insertColumn(block, 1, 1);
+    check("insertColumn: drawn, the dividers are crossed for the new column too",
+      render(block).join("/") === "Order|price| |region/Acme |100  | |North/-----+-----+-+------/Bolt |40   | |South");
+    const end = blockAt(lines, 1);
+    insertColumn(end, 1, 2);
+    check("insertColumn: drawn, a new last column is the divider that opens it",
+      render(end).join("/") === "Order|price|region|/Acme |100  |North |/-----+-----+------+/Bolt |40   |South |");
+  }
+  {
+    const wide = () => blockAt(["Order|price|qty|region", "Acme|100|2|North", "Bolt|40|5|South"], 1);
+    const span = { anchor: { row: 1, col: 1 }, active: { row: 1, col: 2 } };
+    const one = wide(), two = wide();
+    const after = insertColumns(one, span, true);
+    check("insertColumns: to the right of a selection, as many as it covers",
+      one.rows[0].cells.join(",") === "Order,price,qty,,,region" && one.rows[1].cells.join(",") === "Acme,100,2,,,North" && after.col === 3);
+    const before = insertColumns(two, span);
+    check("insertColumns: to its left, as a spreadsheet's insert",
+      two.rows[0].cells.join(",") === "Order,,,price,qty,region" && before.col === 1);
+    const named = wide();
+    insertColumns(named, { anchor: { row: 1, col: 0 }, active: { row: 1, col: 0 } }, true);
+    check("insertColumns: from the name column, just after it", named.rows[0].cells.join(",") === "Order,,price,qty,region");
+  }
 
   b = fresh();
   deleteColumn(b, 1, 1);
@@ -1010,8 +1040,14 @@ const fresh = () => blockAt(doc, 2);
   const t = require("../src/table");
   check("row: a capital of any alphabet or a number holds a colon before the first pipe",
     t.isRowText("Éclair: EUR|x") && t.isRowText("Цена: EUR|x") && t.isRowText("10:30 Standup|room") && t.isRowText("1. Trip: EUR|x"));
+  check("row: so does anything else but a lowercase letter",
+    ["€ Price: EUR|x", "# Orders: 0|x", "日本語: EUR|x", "@Home: x|y", "(Old) Trip: x|y", "\"Quoted\": x|y", "_private: x|y", "½ share: x|y"].every((l) => t.isRowText(l)));
   check("row: a lowercase colon, and an Example's, still make a value line",
-    !t.isRowText("rule: a | b") && !t.isRowText("ête: a | b") && !t.isRowText("- Ann: x|y"));
+    !t.isRowText("rule: a | b") && !t.isRowText("ête: a | b") && !t.isRowText("- Ann: x|y") && !t.isRowText("-Ann: x|y"));
+  check("aliasOpen: a term's trailing brackets, never the ones it opens with",
+    t.aliasOpen("trip (cost)") === 5 && t.aliasOpen("(draft)") === -1 && t.aliasOpen("(a) (b)") === 4 && t.aliasOpen("trip") === -1
+    && t.headerTerm("(draft)", true).name === "(draft)" && t.columnTerm("cost (zar) >=1") === "cost" && t.columnAlias("cost (zar)") === "zar"
+    && t.cleanName("(draft)") === "(draft)" && t.cleanName("Trip (way): EUR") === "Trip");
   for (const name of ["1. Trip", "Éclair", "3D Print", "日本語"]) {
     const [found] = t.tablesOf([`${name}|cost`, "Bus|10"], "Model");
     check(`tablesOf: '${name}' names its own table`, found && found.name === name && found.nameLine === 1);

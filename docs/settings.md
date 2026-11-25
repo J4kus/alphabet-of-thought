@@ -30,3 +30,11 @@
 | `aot.python.idleTimeoutMs` | `300000` | How long an idle session — and the live results it holds — is kept once its file is off screen. |
 | `aot.python.maxResultBytes` | `8000000` | The largest result a derivation may send back; a bigger one stops the session with a message. |
 | `aot.python.maxInlineText` | `120` | Longer text (or any with a line break) is written to `aot.files/<address>.md`, the value its path. |
+
+For a `.aot` file, the extension also sets these of VS Code's own settings, which a `"[aot]"` block in your settings overrides:
+
+| Setting | Value | Why |
+|---------|-------|-----|
+| `editor.wordBasedSuggestions` | `off` | A dropdown lists [Examples](language.md#values-against-their-concept), not every word in the file |
+| `editor.quickSuggestions` | on in values, off in notes | So that list opens as you type a value |
+| `editor.tabSize`, `editor.insertSpaces`, `editor.detectIndentation` | `4`, `true`, `false` | The language's indent is four spaces |

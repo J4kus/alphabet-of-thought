@@ -8,6 +8,27 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 Design notes, and what is not elegant: [docs/features-1.16.md](docs/features-1.16.md).
 
+- **Pasting a file or a picture saves it in `aot.files` and links it.** A file copied in a file manager or in VS Code's Explorer, a screenshot, a browser's *Copy Image*: `photo: ▮` becomes `photo: aot.files/Otter.photo.Ollie.png`. In a table it goes in the cell, and several files take a row each. See [A file you paste](docs/tables.md#the-csv-mirror).
+  - Nothing in `aot.files` is written over, and the same file again is linked to the copy there. Cells copied from Excel still paste as text.
+  - `Ctrl+Z` takes the link back and leaves the file. Needs VS Code 1.97 or later.
+  - A cited CSV with a space in its name (`aot.files/Q3 data.csv`) is no longer archived on save, which broke its link.
+  - A `.aot` kept in `aot.files` is never read as part of the repository. The file watcher did.
+- **In a table, the cursor stays behind what you type.** The first character stands at the cell's left and the next to its right. Typing over a highlighted cell, in an empty one past its start, or a row by hand could put the second character a few spaces on, or in the next column, and `Backspace` stuck at the end of a cell as wide as its column. A formula's result landing in another row moves no cursor either.
+- **`Home` and `Ctrl+A` work on the cell you are editing.** `Home` goes to its first character, and `Ctrl+A` highlights it. Pressed again, `Ctrl+A` selects the table, and then the file.
+  - *Consequence:* from a cell being edited, the table is the second `Ctrl+A`, and so is the one before `Tab` indents it.
+- **`Alt+Shift+→` inserts the column on the right**, where the arrow points, in a table and in free text. `Ctrl+Shift+=` still inserts on the left.
+  - *Breaking:* it inserted on the left.
+- **Free text is a text editor again.**
+  - **A click in a value or a name is only a click.** It highlighted the whole value: typing replaced it, a drag over its middle took its beginning, and a double click took every word.
+  - **`Ctrl+C` with nothing highlighted copies the value the cursor is in**, where it took the line, the attribute with it.
+    - *Consequence:* to copy the line, put the cursor in the attribute's name. `Ctrl+X` still cuts the line.
+  - **`Tab` and `Shift+Tab` keep the cursor at its place in the text** from the spaces in front of it too, where it stayed at its column while the text moved.
+- **Only Examples pop up as you type**, each one whole, with a Concept's default and a formula's own lists. VS Code's list of every word in the file is off in a `.aot`.
+  - *Consequence:* values that only an archived `_Person.csv` holds are no longer offered.
+- **Every character but a lowercase letter opens a Concept**, on a line and in a table's first cell: `€ Price: EUR|cost` and `# Orders: 0|cost` are headers, and `2nd phase: x` is a Concept to the table keys too. A name in brackets, `(draft)`, is a name, where it was a Concept with none. See [the first character](docs/language.md#file-format).
+  - *Breaking:* a column that starts with anything else is an error, as a capitalised one was. Write `year 2026` for `2026`, and `margin %` for `% margin`.
+  - *Breaking:* `名前: 太郎` is a Concept and its default, where it was an attribute and its value, and `価格 >=1` is a Concept. An attribute's name needs a lowercase letter in front.
+  - *Consequence:* a formula or a CSV that brings a column called `2026` writes that error into the file.
 - **The editor no longer freezes on a long table.** Three things did it, and each is gone.
   - **A range of cells is one selection**, shown as a highlight, where it was one cursor for each cell (up to 10,000).
   - **A table key edits only what changed.** `Tab` in an aligned table edits nothing, where every key replaced the whole table and put it on the undo stack.

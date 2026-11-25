@@ -11,7 +11,7 @@ Bolt March Order|Germany|EUR     |$3,100
 Kite March Order|Japan  |JPY     |$780
 ```
 
-- The header row's **first cell names the Concept** — capitalised, like any Concept — and the cells after it declare the columns as **attributes** of that Concept, exactly as bare lowercase lines would. So a capitalised column, or a lowercase first cell, is an error. *(Before 1.9 the table was indented beneath a separate `Concept` line and its first cell was a `name` label; that label is gone — write the Concept's name in its place.)*
+- The header row's **first cell names the Concept** — capitalised, like any Concept — and the cells after it declare the columns as **attributes** of that Concept, exactly as bare lowercase lines would. So a column that starts with anything but a lowercase letter (`Size`, `2026`, `% margin`), or a lowercase first cell, is an error. Write `size`, `year 2026`, `margin %`. *(Before 1.9 the table was indented beneath a separate `Concept` line and its first cell was a `name` label; that label is gone — write the Concept's name in its place.)*
 - **What no row says stands one level under the table.** The first cell names the Concept, so one level under the table is one level under the Concept. A value, a `...` line or a sub-Concept written there is the Concept's, never the last row's, and a cell's derivation reads a value there by name:
 
   ```aot
@@ -80,7 +80,7 @@ Org's table automations are built in. While the cursor is on a table row — any
 | `Enter` | Same column, next row; appends a row at the bottom (`Shift+Enter` still inserts a plain newline to leave the table) |
 | `Alt+←` / `Alt+→` | Move the cursor's column left / right, header and all — with cells selected, every column they touch |
 | `Alt+↑` / `Alt+↓` | Move the cursor's row up / down — with cells selected, every row they touch |
-| `Alt+Shift+→` | Insert an empty column where the cursor stands (on the name column, just after it) |
+| `Alt+Shift+→` | Insert an empty column to the right of the cursor's, where the arrow points. `Ctrl+Shift+=` inserts to the left, as Excel does |
 | `Alt+Shift+←` | Delete the cursor's column. The first column, which names the Concept and its Examples, is never moved, copied or deleted by a column key |
 | `Alt+Shift+↓` | Insert an empty row below the cursor's, where the arrow points. `Ctrl+Shift+=` inserts above, as Excel does |
 | `Alt+Shift+↑` | Delete the cursor's row |
@@ -88,7 +88,7 @@ Org's table automations are built in. While the cursor is on a table row — any
 | `Ctrl+Alt+←` / `Ctrl+Alt+→` | **Copy** the cursor's whole column to its left / right, header and every value |
 | `Ctrl+Alt+Shift+` arrow | **Copy the cell** into its neighbour in that direction and follow it there, so holding the key fills a run |
 | `Ctrl+]` / `Ctrl+[` | VS Code's own indent / outdent of the selected lines — how a whole table is re-filed under a different parent |
-| `Ctrl+A`, then `Tab` / `Shift+Tab` | Indent / outdent the whole table one level, the lines under it that are its Concept's going along, and keep it selected for the next press. With anything less than the whole table selected, `Tab` travels the cells |
+| `Ctrl+A` until the table is selected, then `Tab` / `Shift+Tab` | Indent / outdent the whole table one level, the lines under it that are its Concept's going along, and keep it selected for the next press. With anything less than the whole table selected, `Tab` travels the cells |
 | `Ctrl+Alt+T` or `Ctrl+K T` | Write the Concept at the cursor out as free text, and the same key writes it back as a table — see [Flipping between a table and free text](#flipping-between-a-table-and-free-text). Also on the right-click menu and in the Command Palette, for a keyboard that loses the chord |
 
 The keys a spreadsheet hand reaches for without looking work here too, inside a table row:
@@ -104,7 +104,8 @@ The keys a spreadsheet hand reaches for without looking work here too, inside a 
 | `Alt+=` | **AutoSum**: write a total of the cursor's column under the table, as a formula: see [Adding up a column](#adding-up-a-column) |
 | `Ctrl+Shift+L` | **Filter** the table to the rows holding the cursor's value: see [Folding and filtering](#folding-and-filtering) |
 | `Ctrl+Home` / `Ctrl+End` | The table's first cell (the Concept's name) / its last (the last row's last column); pressed again from there, the top or bottom of the file. With `Shift`, selecting |
-| `Ctrl+A` | Select the table; pressed again, the whole file |
+| `Home` | While you edit a cell, its first character. In a formula that is its `=`; pressed again, the first character of the value in front. On a [highlighted cell](#selecting-cells-as-in-a-spreadsheet), the row's first cell |
+| `Ctrl+A` | While you edit a cell, highlight the cell; pressed again, the table; again, the whole file. From a highlighted or an empty cell, the table at once |
 | `Ctrl+D` | **Fill down**: the cell above into the cursor's cell — or, with rows selected, the first selected row into the rest, across every selected column |
 | `Ctrl+R` | **Fill right**: the cell to the left into the cursor's cell — or, with cells selected, the first selected column into the rest of each row |
 | `Ctrl+'` | Copy the **derivation** from the cell above, without a value until the file calculates |
@@ -126,16 +127,18 @@ Person
         city: Rome    <- Ctrl+D: 'city: Paris', from the Example above
 ```
 
-- **`Tab` indents the line and `Shift+Tab` outdents it**, by 4 spaces, wherever the cursor stands in the line and with several lines selected alike. Only a table row takes them for its cells, and an open suggestion list or snippet keeps them as usual.
+- **`Tab` indents the line and `Shift+Tab` outdents it**, by 4 spaces, wherever the cursor stands in the line and with several lines selected alike. The cursor stays at its place in the text, in the spaces in front of it too. Only a table row takes them for its cells, and an open suggestion list or snippet keeps them as usual.
 - **Rows:** `Alt+↑`/`↓` moves an Example over its neighbour (sub-Examples travel with it, a blank line between them stays between them), `Ctrl+Alt+↑`/`↓` copies one, `Alt+Shift+↓` inserts an empty `- ` below, `Alt+Shift+↑` deletes one with its sub-Examples.
-- **Columns:** `Alt+←`/`→` swaps the attribute's lines with its neighbour's in every Example that states both, `Alt+Shift+←` deletes the attribute everywhere (declaration included), `Alt+Shift+→` opens an empty declaration line for a new one, `Ctrl+Alt+←`/`→` duplicates it. These column keys work from the attribute's **declaration line** too (`age` under the Concept), which is the column's header.
+- **Columns:** `Alt+←`/`→` swaps the attribute's lines with its neighbour's in every Example that states both, `Alt+Shift+←` deletes the attribute everywhere (declaration included), `Alt+Shift+→` opens an empty declaration line for a new one, after the cursor's own, `Ctrl+Alt+←`/`→` duplicates it. These column keys work from the attribute's **declaration line** too (`age` under the Concept), which is the column's header.
 - **Cells and the spreadsheet keys** behave as in a table: a value filled or copied into an Example that lacks the attribute gets a new line, placed in column order under the name; a value emptied loses its line, since an empty cell asserts nothing. A derivation a key copies arrives alone and computes when the file next calculates.
+- **A click is a click.** It leaves a cursor, and a drag or a double-click selects what it covers, as anywhere in VS Code.
+- **`Ctrl+C` with nothing highlighted copies the value the cursor is in**: `Paris` from `city: Paris`, and the formula with it from `vat: 20 =@price*0.2`. With the cursor in the attribute's name, or on an Example's line, it copies the line, as VS Code does. `Ctrl+X` cuts the line.
 
 Every operation edits the lines it is about and nothing else — no line is reordered, re-indented, declared or re-spelled that the key did not ask for (flipping the Concept to a table and back would do all four). Where the text looks like an Example's line but the parse says otherwise (an attribute's allowed values, `- draft` under `status`), the key does what VS Code does with it.
 
 **Keyboard layouts.** VS Code does not tell a left modifier from a right one — but on a layout where the right `Alt` is **AltGr** (United Kingdom, US-International, most European layouts) that key is not `Alt` at all, and VS Code on Windows reads neither `Right Alt+↑` as `Alt+↑` nor `Right Ctrl+Right Alt+T` as `Ctrl+Alt+T`. No extension keybinding can tell AltGr apart, so use the left `Alt`, or switch the layout to US (*Settings → Time & language → Language & region →* your language *→ Language options → Keyboards*). The flip has `Ctrl+K T` and the right-click menu, which need no `Alt` at all. Windows' own **Left Alt+Shift** switches input languages, which is also the start of every `Alt+Shift+`arrow table key — if the layout seems to change under you, change that hotkey under *Settings → Time & language → Typing → Advanced keyboard settings → Input language hot keys*.
 
-**`Tab` never moves a row.** Inside a table it travels the cells and nothing else — pressed in the leading spaces, at the head of a name cell, anywhere past it, or with some lines selected. Only the whole table selected moves with it, `Ctrl+A` then `Tab`, and then the whole table goes. A table nests through its parent column, so there is no indent there for a key to mean. The cursor's row is nested or lifted by name from the Command Palette:
+**`Tab` never moves a row.** Inside a table it travels the cells and nothing else — pressed in the leading spaces, at the head of a name cell, anywhere past it, or with some lines selected. Only the whole table selected moves with it, `Ctrl+A` until it is and then `Tab`, and then the whole table goes. A table nests through its parent column, so there is no indent there for a key to mean. The cursor's row is nested or lifted by name from the Command Palette:
 - **AOT Table: Nest Row Under the Row Above** writes the row above's name into the parent cell, and adds the column, second, when the table has none.
 - **Lift Row Out of Its Parent Row** writes its parent's parent, or empties the cell.
 
@@ -167,10 +170,10 @@ Attributes the enclosing line **inherits from its ancestors arrive as ready-made
 Excel has two modes for a cell: **Ready**, where the cell is selected and the arrow keys move between cells, and **Edit**, where a caret stands in its text. Here the selection says which, so there is no mode to lose track of:
 
 - **The whole cell highlighted is Ready**, and so is a caret in an empty cell. The arrow keys move between cells, `Ctrl+`arrow jumps to the edge of the data, `Shift+`arrow grows the selection by a cell, `Home` goes to the row's first cell, and typing replaces the cell. The caret stands after the cell's last character, as it does in Excel.
-- **A caret in the text is Edit.** `←` and `→` move in the text, `Ctrl+←`/`→` step a word and `Ctrl+Shift+←`/`→` select one, as anywhere in VS Code. `↑` and `↓` still change row, and land on a highlighted cell.
+- **A caret in the text is Edit.** `←` and `→` move in the text, `Home` goes to the cell's first character, `Ctrl+A` highlights the cell, `Ctrl+←`/`→` step a word and `Ctrl+Shift+←`/`→` select one. `↑` and `↓` still change row, and land on a highlighted cell.
 - **`F2` goes from Ready to Edit**: the highlight becomes a caret at the end of the value. `Esc` while editing puts the cell back as it was, highlighted. With a caret already in the text, `F2` is still rename.
 
-**A click highlights.** Clicking a value or an Example's name highlights it whole, so the next keystroke replaces it. Clicking the same cell again gives a caret where you clicked. A drag or a double-click selects as it always does. Header cells, attribute names and `...` lines stay plain carets, since they are not values. In free text, the same holds for an Example's `- ` name and for what follows an attribute's colon.
+**A click in a table highlights.** Clicking a value or an Example's name highlights it whole, so the next keystroke replaces it. Clicking the same cell again gives a caret where you clicked. A drag or a double-click selects as it always does. Header cells and `...` lines stay plain carets, since they are not values. In free text a click is only a click.
 
 - **A cell with a formula highlights only the formula**, `=@price*0.2` in `20 =@price*0.2`, since the value in front of it is the formula's to write. Typing replaces the formula and leaves that value, so typing `=@price*0.25` writes a new formula. `Delete` clears the formula, and the value stays as a typed one.
 - **A formula you can't see in the cell** shows in the status bar, as Excel's formula bar does. A column defined on the header (`vat =@price*0.2`) calculates every cell under it, so the cell holds only its value: the status bar says `Order ▸ Acme ▸ vat  =@price*0.2`, and clicking it goes to the header. A [parked](formulas.md#parking-the-derivations) formula is shown the same way, with no line to go to.
@@ -180,7 +183,7 @@ Excel has two modes for a cell: **Ready**, where the cell is selected and the ar
 
 **Copy and paste carry cells.** `Ctrl+C` and `Ctrl+X` on a range, or on a drag across cells, copy the cells: as tab-separated values for Excel, and as written, formulas included, for a paste back into a table. A dashed border marks what was copied until the next edit or `Esc`. One cell pasted into a range fills it, and a block pasted into a range it fits a whole number of times is tiled across it. A formula pasted from your own copy is carried as a fill carries it.
 
-**The table stays aligned as you type.** Each character redraws the row, in the same undo step, so the dividers never drift and `Tab` has nothing left to tidy. A table of more than 2,000 rows re-pads only the row being typed, and widens a column when the cell is left. `aot.alignWhileTyping` turns it off, for an input method it gets in the way of.
+**The table stays aligned as you type.** Each character redraws the row, in the same undo step, so the dividers never drift and `Tab` has nothing left to tidy. The cursor stays behind what you typed: the first character stands at the cell's left and the next to its right, whether you type over a highlighted cell, in an empty one, or a whole row by hand. A formula's result landing in another row doesn't move it either. A table of more than 2,000 rows re-pads only the row being typed, and widens a column when the cell is left. `aot.alignWhileTyping` turns it off, for an input method it gets in the way of.
 
 **Moves and fills take the selection.** `Alt+`arrow moves every row or column the selected cells touch, and the selection follows them. `Alt+Shift+`arrow inserts or deletes as many rows or columns as the selection spans. `Ctrl+D` and `Ctrl+R` fill the selected rows and columns. The name column and the header stay where they are.
 
@@ -309,9 +312,29 @@ aot.files/Integer.csv          Integer
 
 A CSV arriving is data, and data is no reason to restructure a tree you wrote deliberately: the Concept keeps the form it is written in. A value carrying a **formula** is left to its formula. A blank cell empties a value only when it held one the last time the two agreed; otherwise it says nothing, since a CSV cannot tell "empty" from "unsaid".
 
-**Archived CSVs are still worth reading.** A `_Person.csv` is never folded back — that would silently undo the archiving — but the values in it were real once, so they are offered as **completions** where a `person:` value is typed — line form or a typed column's table cell alike — listed after the Concept's live Examples and marked `archived in _Person.csv`.
+**A file you cite can be brought in.** Put the cursor on any file-path value pointing outside `aot.files` and the lightbulb offers **Copy '<name>' into aot.files**: the file is copied in and the value rewritten to `aot.files/<name>`, so the model travels with its evidence instead of pointing into somebody's Desktop. A file already there with the same bytes is simply relinked; one that differs asks before replacing, and offers to keep both. A CSV that any value points at counts as claimed, spaces in its name and all, so the tidy-up never archives the very file a link names.
 
-**A file you cite can be brought in.** Put the cursor on any file-path value pointing outside `aot.files` and the lightbulb offers **Copy '<name>' into aot.files**: the file is copied in and the value rewritten to `aot.files/<name>`, so the model travels with its evidence instead of pointing into somebody's Desktop. A file already there with the same bytes is simply relinked; one that differs asks before replacing, and offers to keep both. A CSV that any value points at counts as claimed, so the tidy-up never archives the very file a link names.
+**A file you paste is saved, and linked.** Paste a file copied in your file manager or in VS Code's Explorer, or a picture with no file behind it (a screenshot, a browser's *Copy Image*): it is saved in `aot.files`, and its path is written where the cursor is.
+
+```
+before                        paste             after
+photo: ▮                      a screenshot      photo: aot.files/Otter.photo.Ollie.png
+contract: ▮                   Acme Q3.pdf       contract: aot.files/Acme Q3.pdf
+photo▮                        ollie.jpg         photo: aot.files/ollie.jpg
+- ▮                           Acme Q3.pdf       - aot.files/Acme Q3.pdf
+▮         (an empty line)     a screenshot      picture: aot.files/Otter.picture.Ollie.png
+▮         (an empty line)     Acme Q3.pdf       file: aot.files/Acme Q3.pdf
+Ollie|▮                       ollie.jpg         Ollie|aot.files/ollie.jpg
+document: ▮                   a.pdf and b.pdf   document: aot.files/a.pdf
+                                                document: aot.files/b.pdf
+```
+
+- **A file keeps its name.** A picture that has none is named after the place it is pasted, as a formula's picture is: Concept, attribute, Example. A `|`, or an `=` after a space, is written `-`.
+- **Nothing in `aot.files` is written over.** The same file again is linked to the copy already there, another of its name becomes `Acme Q3 (2).pdf`, and a CSV never takes the name of a Concept's mirror. A file already in `aot.files` is only linked.
+- **Several files** take a line each, or in a table a row each from the cursor's cell down.
+- **Text wins.** Cells copied from Excel and text copied from a document paste as text, whatever picture comes with them. A folder pastes as VS Code pastes it.
+- **`Ctrl+Z` takes the link back** and leaves the file.
+- It needs VS Code 1.97 or later, and a file that has been saved or a folder that is open.
 
 The mirror means the same knowledge is at once a checked model and an ordinary spreadsheet any tool can read. Turn it off with the `aot.tableCsvSync` setting.
 
