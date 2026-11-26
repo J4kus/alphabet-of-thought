@@ -12,6 +12,7 @@
 | [`src/filters.js`](../src/filters.js) | A table's filter: its conditions, and the `... showing` line it is saved as |
 | [`src/livealign.js`](../src/livealign.js) | Redrawing the row being typed, so a table stays aligned, and keeping the cursor behind what was typed |
 | [`src/filepaste.js`](../src/filepaste.js) | A file or a picture pasted: what counts as one, what it is called in `aot.files`, and what is written where |
+| [`src/cellpaste.js`](../src/cellpaste.js) | A spreadsheet's cells pasted: what counts as cells, how their text reads, and the table written where the cursor is |
 | [`src/linter.js`](../src/linter.js) | Syntactic and arithmetic checks (error rules 1–12, 24 and 25) |
 | [`src/primes.js`](../src/primes.js) | The primes every number is made of: one cached Sieve of Eratosthenes, sized by the Rosser–Schoenfeld bound |
 | [`src/subsumption.js`](../src/subsumption.js) | Subsumption reasoner (error rules 13–16) |

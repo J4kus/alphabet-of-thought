@@ -9,10 +9,14 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 Design notes, and what is not elegant: [docs/features-1.16.md](docs/features-1.16.md).
 
 - **Pasting a file or a picture saves it in `aot.files` and links it.** A file copied in a file manager or in VS Code's Explorer, a screenshot, a browser's *Copy Image*: `photo: ▮` becomes `photo: aot.files/Otter.photo.Ollie.png`. In a table it goes in the cell, and several files take a row each. See [A file you paste](docs/tables.md#the-csv-mirror).
-  - Nothing in `aot.files` is written over, and the same file again is linked to the copy there. Cells copied from Excel still paste as text.
+  - Nothing in `aot.files` is written over, and the same file again is linked to the copy there.
   - `Ctrl+Z` takes the link back and leaves the file. Needs VS Code 1.97 or later.
   - A cited CSV with a space in its name (`aot.files/Q3 data.csv`) is no longer archived on save, which broke its link.
   - A `.aot` kept in `aot.files` is never read as part of the repository. The file watcher did.
+- **Cells pasted from Excel are a table at once**, where they were tab-separated lines with an error on each. Google Sheets and LibreOffice Calc too, and a table copied from a web page. See [Cells you paste](docs/tables.md#cells-you-paste).
+  - The first row is the header: its first cell is capitalised and the others are lowercased. Nothing in it is read as a formula, a bound or a default.
+  - The context menu's **Paste** inside a table fills its cells, as `Ctrl+V` does. One cell pastes without the line break Excel puts behind it. A cell with a line break in it (`Alt+Enter`) is one cell.
+  - *Consequence:* text copied in VS Code or a browser is handed to the extension before it pastes, as it comes with the same kind of copy. Needs VS Code 1.97 or later.
 - **In a table, the cursor stays behind what you type.** The first character stands at the cell's left and the next to its right. Typing over a highlighted cell, in an empty one past its start, or a row by hand could put the second character a few spaces on, or in the next column, and `Backspace` stuck at the end of a cell as wide as its column. A formula's result landing in another row moves no cursor either.
 - **`Home` and `Ctrl+A` work on the cell you are editing.** `Home` goes to its first character, and `Ctrl+A` highlights it. Pressed again, `Ctrl+A` selects the table, and then the file.
   - *Consequence:* from a cell being edited, the table is the second `Ctrl+A`, and so is the one before `Tab` indents it.
@@ -63,6 +67,10 @@ Design notes, and what is not elegant: [docs/features-1.16.md](docs/features-1.1
   - *Consequence:* a formula on a line in a unit writes the unit after its number, and in the attribute's unit, the next time it calculates. `Ctrl+Alt+F9` makes that now.
 - **Every dependency chain shows, each part a link**: on hover, and in the small print at a line's end (three, then `+N more`). A header with several typed columns shows each one's chains, and a chain runs on into the file that continues it. `verify.js --depends` prints every chain.
 - **A finding links to what it names.** The other Concept of the same name, the rest of a loop, the rule a value broke, the formula that failed first: each is under Related, and the first is a link on the finding's own line.
+- **A dependency cycle of values is one the Examples make** (error 21). `- form check` of `Modeller` after `- payoff round` of `Judge`, itself after another step of `Modeller`, was an error: the check followed the Concepts of the Examples and not the Examples. It now follows each value to the Example it names, and the error names the Examples along the loop.
+  - A default a Concept states counts for every Example that inherits it, and for none that overrides it.
+  - Attributes a Concept states are still followed from Concept to Concept, and Examples of one Concept may still name each other round.
+  - *Consequence:* each value on a loop has an error on its own line, where several of one attribute shared one.
 - **Every error shows at once.** Misfiled rows, gaps, Tidy Data, content clashes and the warnings beside them waited for a file's other errors to be fixed, so fixing one could uncover another that was there all along. They run on every file now, in the editor, `verify.js` and `check.js`.
   - *Consequence:* a file with errors shows more of them at once.
   - `check.js` calculates a file with errors, where it said `formulas not calculated: fix the errors above first`. `verify.js --fd` and `--suggest` print the file's errors and then their report, where they stopped.

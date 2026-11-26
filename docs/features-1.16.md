@@ -71,6 +71,14 @@ In free text, VS Code's own indent leaves a cursor in the leading spaces at its 
 - **Pasted only.** A file dragged into the editor is VS Code's own.
 - **On an empty line** the link needs a name to be a value, so `picture` or `file` is written for it.
 
+## Cells pasted from a spreadsheet
+
+- **The first row is always the header.** Excel's clipboard does not say whether it is, so rows copied without their headings lose the first to the header.
+- **An empty line is a new table**, under a table too, where Excel would extend it.
+- **Every copy that holds HTML goes through the extension**, text copied in VS Code among it, since the clipboard's types are all VS Code asks by. A key typed before the answer cancels the paste, which is VS Code's rule for any extension that takes pastes.
+- **Formulas stay in Excel.** The clipboard holds what the cells show.
+- **A row with no name but dashes** (`|-|-`, an accounting zero under a blank label) reads as a divider.
+
 ## Every character but a lowercase letter
 
 One rule, where there were four that disagreed: a header stating a default needed a capital or a number, the table keys read `2nd phase: x` as a value where the language read a Concept, a column took any first character, and a script with no capitals went by the line's shape. The price:

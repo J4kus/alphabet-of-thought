@@ -540,6 +540,75 @@ a	after collective belief	3881
 a	audience	3889
 a	collective belief	3907
 a	subject	3911
+a	action	3917
+a	asks	3919
+a	becomes	3923
+a	belief in high	3929
+a	belief in low	3931
+a	chance	3943
+a	comes to	3947
+a	counts	3967
+a	does	3989
+a	ends a path where	4001
+a	entrant gets	4003
+a	fits a tree where	4007
+a	focal choice	4013
+a	focal player	4019
+a	game	4021
+a	game modeller	4027
+a	game node	4049
+a	game tree	4051
+a	gives a branch to	4057
+a	has seen	4073
+a	horizon	4079
+a	in market entry	4091
+a	incumbent gets	4093
+a	information set	4099
+a	input game tree	4111
+a	input payoff	4127
+a	introduced by	4129
+a	is blind to	4133
+a	is drawn as	4139
+a	is placed	4153
+a	is worth	4157
+a	joins	4159
+a	last moment	4177
+a	lost in low	4201
+a	named after	4211
+a	numbers to judge	4217
+a	output game	4219
+a	output game node	4229
+a	output game tree	4231
+a	output information set	4241
+a	output payoff	4243
+a	output player	4253
+a	payoff	4259
+a	payoff judge	4261
+a	payoff measure	4271
+a	player	4273
+a	requires	4283
+a	solved by	4289
+a	speaks for	4297
+a	stands for	4327
+a	starts after	4337
+a	starts after game modeller	4339
+a	starts after payoff judge	4349
+a	states	4357
+a	stops when	4363
+a	strategy	4373
+a	terminal nodes	4391
+a	uses the tree to	4397
+a	wants	4409
+a	won in high	4421
+a	written here as	4423
+a	probibilty	4441
+a	selection	4447
+a	probability	4451
+a	after signal	4457
+a	drawn mark	4463
+a	is interest group	4481
+a	rule follower	4483
+a	scattered crowd	4493
 v	active	2	No
 v	actual	2	9
 v	actual	3	average
@@ -594,6 +663,13 @@ v	actual	51	there is no telemetry; hovering a URL makes one HEAD request, never 
 v	actual	52	univocity, one name one Example, and contradicted values and kinds across files are errors on every side
 v	actual	53	verify.js answers --ask, --genus, --depends, --find and --near by dividing integers, at no token cost
 v	actual	54	verify.js never starts Python; check.js runs the code in the files and is for trusted branches
+v	actual	55	0
+v	actual	56	14
+v	actual	57	16
+v	actual	58	44.44444444444444%
+v	actual	59	a move is judged as if the others stood still
+v	actual	60	a threat is taken at its word
+v	actual	61	the order of events is drawn, and who had seen what is left to guess
 v	after	2	#ERR
 v	after	3	confusing time
 v	after	4	grappling with a subject
@@ -635,6 +711,7 @@ v	after	39	the mouse rests on a name, a value or a link
 v	after	40	the window comes back
 v	after	41	typing stops
 v	after	42	typing, the keys, the mouse, the Command Palette and the lightbulb;  one attribute with two values, one Concept under two kinds, a rename, and running code from outside
+v	after	43	Assert
 v	age	2	10
 v	age	3	12
 v	age	4	15
@@ -950,6 +1027,13 @@ v	description	6	Buy 14 lengths of 4.2m and cut each into three, which gives 42 p
 v	description	7	Galseal costs R539 per 5L, covers about 15 m² per litre, and is sold for poles and fencing. Three coats need about 8L, so two tins.
 v	description	8	That’s 2 per post, so 80 M10 anchors. Prices range from R39 each to R73 each for a 130mm RawlPlug.
 v	description	9	That’s two rails along the 56m in 38×76, about 118m in total. That size costs R26 per metre.
+v	description	10	Chance event
+v	description	11	its reaction is part of the payoffs
+v	description	12	members want the same and know the same
+v	description	13	what it chooses changes what another player gets
+v	description	14	while no member's choice counts alone: its response is part of the payoffs
+v	description	15	profit in a market it is not in
+v	description	16	profit in the market it has
 v	direct lookup	2	10
 v	displacement from greenwich meridian hours	2	+0
 v	doors	2	3
@@ -1696,6 +1780,13 @@ v	target	49	nothing leaves the machine unasked
 v	target	50	the Python a team already has serves its formulas
 v	target	51	two people editing one Concept merge without a conflict
 v	target	52	what is written verifies even while not everything is written
+v	target	53	0
+v	target	54	a move is judged by what the best replies to it leave
+v	target	55	a threat counts only where carrying it out pays when the moment comes
+v	target	56	above 0
+v	target	57	above what seeing costs
+v	target	58	below the chance expected
+v	target	59	two people told the same story draw the same tree
 v	tax rate	2	0.2
 v	team	2	Back-end
 v	team	3	Content
@@ -2031,6 +2122,8 @@ v	naming convention	2	Transitive Verb + Qualified Object
 v	naming convention	3	Qualified Object
 v	naming convention	4	input/output + entity name from graph rationale
 v	objective attribute	2	input/output + entity name from graph rationale
+v	signal	2	Negative Evaluation
+v	signal	3	Positive Evaluation
 v	evidence	2	strong
 v	evidence	3	weak
 v	how	2	agree the rule up front, no talking at run time
@@ -2414,6 +2507,13 @@ v	catches	14	a top-level line repeating the file's name
 v	catches	15	leading spaces not divisible by four
 v	catches	16	one attribute set to two different numbers on one node; several texts stay allowed
 v	catches	17	the word `and` in a Concept's name, two kinds under one name
+v	catches	18	a choice nobody makes
+v	catches	19	a choice that gives away where the player is
+v	catches	20	a player who forgets its own move
+v	catches	21	a step drawn as a choice
+v	catches	22	a terminal node nobody has valued
+v	catches	23	an outcome left out, or counted twice
+v	catches	24	two stories drawn as one
 v	category	2	Python computing the value in front of it
 v	category	3	Python every value of the attribute is held to
 v	category	4	Python writing several Concepts; no idea of the model
@@ -2843,6 +2943,7 @@ v	holds	29	the rows of that file alone; its text is never compared across files
 v	holds	30	the value `25 >=18`: values never carry bounds
 v	holds	31	the version allowed, for Show Changes to compare
 v	holds	32	when each formula last calculated, in how long, with which versions
+v	holds	33	Yes
 v	hovered	2	`N more` of a maintained note
 v	hovered	3	a Concept or anything linking to it
 v	hovered	4	a Concept's or an Example's name
@@ -3634,6 +3735,10 @@ v	served by	12	Report Finding
 v	served by	13	Run Headless Check
 v	served by	14	Select Table Cell
 v	served by	15	Verify File Structure
+v	served by	16	Check Tree Form
+v	served by	17	Fold Node Value
+v	served by	18	Join Indistinguishable Node
+v	served by	19	Stress Recommended Move
 v	sets up	2	`.venv-linux`, `.venv-darwin`, so Windows and WSL keep one each
 v	sets up	3	`auto` for aot.python.path, else the uv environment, else Python on PATH; `uv` for the environment alone; `python` for never one
 v	sets up	4	`python3` before `python`, since Debian, Ubuntu and WSL ship no bare `python`
@@ -4072,3 +4177,173 @@ v	actor count	2	43
 v	interval duration	2	5 s
 v	after collective belief	2	Assert
 v	audience	2	
+v	action	2	enter
+v	action	3	fight
+v	action	4	share
+v	action	5	stay out
+v	asks	2	at which chance or payoff another move becomes best
+v	asks	3	what a player would gain by giving up one of its own actions
+v	asks	4	what a player would gain by seeing more before choosing
+v	asks	5	whether every other player would write the same payoffs for itself
+v	asks	6	which action left out would change the answer
+v	becomes	2	a chance node at the start, whose outcome only the player it belongs to sees
+v	becomes	3	a chance node before the first player who sees it
+v	becomes	4	its average, where nobody learns it before the last choice
+v	becomes	5	no node: a player who randomises does it in a strategy
+v	belief in high	2	60%
+v	belief in low	2	40%
+v	chance	2	40%
+v	chance	3	60%
+v	comes to	2	16
+v	comes to	3	32
+v	comes to	4	44.44444444444444%
+v	counts	2	everything that player cares about there, the cost of getting there included
+v	counts	3	how much better too, once a chance node or a joined set averages it
+v	counts	4	one scale for one player, never compared with the scale of another
+v	counts	5	what that player values, never what the modeller would in its place
+v	counts	6	which terminal node is better, enough while nothing is averaged
+v	does	2	Check Tree Form
+v	does	3	Frame Strategic Choice
+v	does	4	Grow Move Sequence
+v	does	5	Solve Valued Tree
+v	does	6	Stress Recommended Move
+v	does	7	Value Terminal Node
+v	ends a path where	2	a game already solved can stand as its value
+v	ends a path where	3	no later move can change the focal choice
+v	ends a path where	4	nothing is left to choose
+v	ends a path where	5	the rounds that count are drawn, and one number stands for the rest
+v	entrant gets	2	-10
+v	entrant gets	3	-20
+v	entrant gets	4	-28
+v	entrant gets	5	-40
+v	entrant gets	6	0
+v	entrant gets	7	14
+v	entrant gets	8	30
+v	entrant gets	9	50
+v	fits a tree where	2	a set of several nodes lies in no smaller subgame, so that its player needs a belief there
+v	fits a tree where	3	every information set holds one node
+v	fits a tree where	4	every set of several nodes lies inside a subgame, solved whole and replaced by its value
+v	focal choice	2	enter, or stay out
+v	focal player	2	Entrant
+v	gives a branch to	2	a low, a middle and a high amount, each standing for those around it
+v	gives a branch to	3	an action nobody expects, since the reply waiting for it is why nobody takes it
+v	gives a branch to	4	each thing the player can do there, so that exactly one is chosen
+v	gives a branch to	5	waiting, refusing or leaving: the branch most often forgotten
+v	has seen	2	entry, and that demand is high
+v	has seen	3	entry, and that demand is low
+v	has seen	4	nothing
+v	horizon	2	the reply of the incumbent
+v	in market entry	2	a small trial entry, dropped if demand turns out low
+v	in market entry	3	the chance of high demand at which entering breaks even
+v	in market entry	4	the entrant sees demand first
+v	in market entry	5	the incumbent also counts the next entrant a fight keeps out
+v	in market entry	6	the incumbent can no longer share
+v	incumbent gets	2	100
+v	incumbent gets	3	20
+v	incumbent gets	4	30
+v	incumbent gets	5	36
+v	incumbent gets	6	40
+v	incumbent gets	7	48
+v	incumbent gets	8	50
+v	incumbent gets	9	56
+v	incumbent gets	10	60
+v	incumbent gets	11	80
+v	information set	2	Blind Entrant
+v	information set	3	Incumbent Facing High
+v	information set	4	Incumbent Facing Low
+v	introduced by	2	Fudenberg and Tirole, 1991
+v	introduced by	3	Kuhn, 1953
+v	introduced by	4	Selten, 1965
+v	is blind to	2	the move its numbers will favour
+v	is drawn as	2	Nature: nobody chooses it
+v	is drawn as	3	a player: what it chooses changes what another player gets
+v	is drawn as	4	no player, while no member's choice counts alone: its response is part of the payoffs
+v	is drawn as	5	no player: its reaction is part of the payoffs
+v	is drawn as	6	one player, while its members want the same and know the same
+v	is placed	2	after the choice of the players who have not seen it, where that saves joining their nodes
+v	is placed	3	again at the end of every path of the round before
+v	is placed	4	before or after the other, with the nodes of the second player joined
+v	is placed	5	before the choice of every player who has seen it
+v	is placed	6	early, as an action that takes later branches away
+v	is worth	2	for each action the average over the set, weighed by belief, and of those the best
+v	is worth	3	the average of the branches, each weighed by its chance
+v	is worth	4	the branch its player gets most from, whatever it threatened before
+v	is worth	5	the same either way, each branch a solution of its own
+v	joins	2	nothing: a player tells apart the nodes its own past moves lead to
+v	joins	3	nothing: nodes with different actions give themselves away
+v	joins	4	the nodes after every action the player has not seen
+v	joins	5	the nodes after every outcome of chance the player has not seen
+v	last moment	2	before the orders for the season close
+v	lost in low	2	40
+v	named after	2	its player, and what that player has seen
+v	named after	3	what has just happened
+v	numbers to judge	2	12
+v	payoff measure	2	profit over five years, in millions
+v	player	2	Entrant
+v	player	3	Incumbent
+v	requires	2	a payoff for every player at every terminal node
+v	requires	3	an information set exactly where the branches are actions
+v	requires	4	chances adding up to 100% at every chance node
+v	requires	5	no path through one information set twice
+v	requires	6	one initial node
+v	requires	7	the same actions at every node of an information set
+v	requires	8	two branches or more at every node that has any
+v	solved by	2	Perfect Bayesian Equilibrium
+v	speaks for	2	each player in turn
+v	speaks for	3	every player but the focal one
+v	speaks for	4	the story as it was told
+v	stands for	2	a node where Nature chooses
+v	stands for	3	a node where a player chooses
+v	stands for	4	a terminal node: nothing is left to choose
+v	stands for	5	an action, or an outcome of chance
+v	stands for	6	nodes that one player cannot tell apart
+v	stands for	7	what each player gets at a terminal node
+v	stands for	8	nothing is left to choose
+v	starts after	2	a choice turns on what somebody else will do
+v	starts after	3	the backward pass
+v	starts after game modeller	2	form check
+v	starts after game modeller	3	forward pass
+v	starts after game modeller	4	framing talk
+v	starts after payoff judge	2	payoff round
+v	states	2	everything the focal player could do, leaving things as they are included
+v	states	3	the focal player, which stands for the decision owner
+v	states	4	when the focal player can no longer put it off
+v	stops when	2	each player's payoffs rank the terminal nodes as that player would
+v	stops when	3	every path ends where no later move can change the focal choice
+v	stops when	4	every rule of form holds
+v	stops when	5	no branch a rival adds changes the move
+v	stops when	6	one focal player, one choice and one last moment are written down
+v	stops when	7	the initial node has a value
+v	strategy	2	Enter Blind
+v	strategy	3	Fight Low
+v	strategy	4	Share High
+v	terminal nodes	2	6
+v	uses the tree to	2	pick a move that others will answer
+v	uses the tree to	3	trust the move without redrawing it
+v	wants	2	nothing: it is chance
+v	wants	3	profit in a market it is not in
+v	wants	4	profit in the market it has
+v	won in high	2	50
+v	written here as	2	a row of payoffs
+v	written here as	3	an Example whose next Examples carry a chance
+v	written here as	4	an Example with an information set
+v	written here as	5	an Example with none under it
+v	written here as	6	one level of indent, and the action or chance of the Example it leads to
+v	written here as	7	the same information set on each of them
+v	probibilty	2	0.5
+v	probibilty	3	0.75
+v	selection	2	false
+v	selection	3	true
+v	selection	4	Negative
+v	selection	5	Positive
+v	probability	2	0.5
+v	probability	3	0.75
+v	probability	4	0.25
+v	after signal	2	True Negative
+v	after signal	3	True Positive
+v	drawn mark	2	Filled Dot
+v	drawn mark	3	Hollow Dot
+v	drawn mark	4	Labelled Line
+v	drawn mark	5	Line End
+v	drawn mark	6	Number List
+v	is interest group	2	no

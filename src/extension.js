@@ -38,6 +38,7 @@ const csvsync = require("./csvsync");
 const recalc = require("./recalc");
 const livealign = require("./livealign");
 const filepaste = require("./filepaste");
+const cellpaste = require("./cellpaste");
 const filtersOf = require("./filters");
 const tidy = require("./tidy");
 
@@ -1879,6 +1880,56 @@ const filePaste = {
   },
 };
 const pasteKind = () => vscode.DocumentDropOrPasteEditKind.Empty.append("aot", "file");
+
+// --- cells pasted from a spreadsheet --------------------------------------------------
+// Cells copied from Excel are a table at once (src/cellpaste.js says what counts as
+// cells and what is written). Pasted in a table they are its cells, as Ctrl+V there
+// has them (pasteCells): this is what the context menu's Paste takes. One cell is
+// its text, without the line break a spreadsheet puts behind it.
+
+// Whether the nearest line to this one that is no `...` line is a table's row: one
+// that a table written here would be read on with.
+function rowBeside(doc, line, dir) {
+  let i = line + dir;
+  while (i >= 0 && i < doc.lineCount && /^ *\.\.\./.test(doc.lineAt(i).text)) i += dir;
+  return i >= 0 && i < doc.lineCount && rowAt(doc, i);
+}
+
+const cellPaste = {
+  async provideDocumentPasteEdits(doc, ranges, data) {
+    if (ranges.length !== 1) return undefined;
+    const read = async (mime) => {
+      const item = data.get(mime);
+      return item ? String(await item.asString()) : "";
+    };
+    const rows = cellpaste.cellsOf({ text: await read("text/plain"), html: await read("text/html") });
+    if (!rows) return undefined;
+    const { start, end } = ranges[0];
+    const inTable = rowAt(doc, start.line);
+    const edit = new vscode.DocumentPasteEdit("", "Paste as a table", cellsKind());
+    if (rows.length === 1 && rows[0].length === 1) {
+      edit.title = "Paste the cell";
+      edit.insertText = inTable ? rows[0][0].replace(/\|/g, "¦") : rows[0][0];
+    } else if (inTable) {
+      const spread = rowsPasted(doc, start, rows.map((r) => r.map((t) => ({ data: t }))));
+      if (!spread) return undefined;
+      edit.title = "Paste the cells";
+      edit.additionalEdit = new vscode.WorkspaceEdit();
+      edit.additionalEdit.set(doc.uri, spread);
+    } else {
+      const before = doc.lineAt(start.line).text.slice(0, start.character);
+      const after = doc.lineAt(end.line).text.slice(end.character);
+      edit.insertText = cellpaste.place(rows, {
+        before,
+        after,
+        under: !before.trim() && rowBeside(doc, start.line, -1),
+        over: after.trim() ? rowAt(doc, end.line) : rowBeside(doc, end.line, 1),
+      });
+    }
+    return edit.insertText || edit.additionalEdit ? [edit] : undefined;
+  },
+};
+const cellsKind = () => vscode.DocumentDropOrPasteEditKind.Empty.append("aot", "cells");
 
 // A URL or file path under the cursor answers on hover: a URL with light
 // metadata (a HEAD request, cached, off with aot.urlMetadata), and an image
@@ -8606,7 +8657,8 @@ function columnProfileHover(doc, position) {
 // leading '=' is written as data and a pipe bends to '¦', as from a CSV. A
 // paste fills its cells from the cursor's, growing rows but never columns (a
 // column needs a name); over a rectangle larger than what was copied it fills
-// the rectangle, as a spreadsheet's does.
+// the rectangle, as a spreadsheet's does. Outside a table, a spreadsheet's rows
+// are a table of their own (cellPaste).
 let cellClip = null; // { text, rows: [[cell text as written]] }: the last copy made from cells
 const clipText = (t) => String(t || "").replace(/\r\n/g, "\n").replace(/\n+$/, "");
 const copyMarks = new WeakMap(); // editor -> true while a dashed border marks what was copied
@@ -8777,8 +8829,7 @@ async function fillRange(editor) {
 function writeRows(block, grid, start, rows) {
   const written = (cell, c) => {
     if (cell.raw !== undefined) return c === 0 ? table.rowName(cells.valueOf(cell.raw)) : table.carried(cell.raw);
-    const v = String(cell.data).trim().replace(/\|/g, "¦");
-    return c === 0 ? table.rowName(v) : table.writtenValue(v);
+    return table.dataCell(cell.data, c);
   };
   table.padRows(block);
   rows.forEach((said, k) => {
@@ -8790,8 +8841,18 @@ function writeRows(block, grid, start, rows) {
   });
 }
 
-// The edits that write such rows from the cell at `pos`, for a paste that is no
-// text (filePaste). null on the header, whose cells are names.
+// Whether the table has the columns for what is pasted from this cell on, and the
+// word that it has not: a column needs a name.
+function hasRoom(grid, start, rows) {
+  const width = Math.max(...rows.map((r) => r.length));
+  if (start.c + width <= grid.cols) return true;
+  vscode.window.setStatusBarMessage(`AOT: the paste is ${width} cells wide, and from here the table has room for ${grid.cols - start.c} — add columns for the rest first`, 6000);
+  return false;
+}
+
+// The edits that write such rows from the cell at `pos`, for a paste the editor
+// makes itself (filePaste, cellPaste): none when they are too wide for the table.
+// null on the header, whose cells are names.
 function rowsPasted(doc, pos, rows) {
   const lines = doc.getText().split(/\r?\n/);
   const block = table.blockAt(lines, pos.line);
@@ -8799,6 +8860,7 @@ function rowsPasted(doc, pos, rows) {
   const grid = cells.tableGrid(lines, block, hiddenLines(doc, lines, block));
   const start = grid.at(pos.line, pos.character);
   if (!start || start.r === 0) return null;
+  if (!hasRoom(grid, start, rows)) return [];
   writeRows(block, grid, start, rows);
   return blockEdits(doc, lines, block, table.render(block)).map((e) => vscode.TextEdit.replace(e.range, e.text));
 }
@@ -8822,7 +8884,7 @@ async function pasteCells(editor) {
   // clipboard's rows as data
   const source = own
     ? own.rows.map((row) => row.map((t) => ({ raw: String(t || "") })))
-    : text.split(/\r?\n/).map((l) => l.split("\t").map((t) => ({ data: t })));
+    : cellpaste.rowsOf(text).map((row) => row.map((t) => ({ data: t })));
   // one line for each of several cursors is VS Code's own spread
   if (!own && sels.length > 1 && source.length === sels.length && source.every((r) => r.length === 1)) return native();
   const lines = doc.getText().split(/\r?\n/);
@@ -8844,11 +8906,8 @@ async function pasteCells(editor) {
       rows = Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => source[i % sh][j % sw] || { data: "" }));
     }
   }
+  if (!hasRoom(grid, start, rows)) return undefined;
   const width = Math.max(...rows.map((r) => r.length));
-  if (start.c + width > grid.cols) {
-    vscode.window.setStatusBarMessage(`AOT: the paste is ${width} cells wide, and from here the table has room for ${grid.cols - start.c} — add columns for the rest first`, 6000);
-    return undefined;
-  }
   writeRows(block, grid, start, rows);
   clearCopyMarks(editor);
   await redrawBlock(editor, lines, block, table.render(block));
@@ -10077,11 +10136,16 @@ function activate(context) {
     // the values an attribute's Concept vouches for — '|' also triggers it, so
     // entering a fresh table cell pops the list
     vscode.languages.registerCompletionItemProvider({ language: "aot" }, guardedProvider("value completion", valueCompletion), "|", " "),
-    // a file or a picture pasted is saved in aot.files and linked (VS Code 1.97 on)
+    // a file or a picture pasted is saved in aot.files and linked, and a spreadsheet's
+    // cells are a table (VS Code 1.97 on). Cells have HTML beside their text, so a
+    // paste of nothing but text never waits for the extension.
     ...(vscode.languages.registerDocumentPasteEditProvider && vscode.DocumentPasteEdit && vscode.DocumentDropOrPasteEditKind
       ? [vscode.languages.registerDocumentPasteEditProvider({ language: "aot" }, guardedProvider("paste", filePaste), {
         providedPasteEditKinds: [pasteKind()],
         pasteMimeTypes: ["files", "image/*", "text/uri-list"],
+      }), vscode.languages.registerDocumentPasteEditProvider({ language: "aot" }, guardedProvider("paste cells", cellPaste), {
+        providedPasteEditKinds: [cellsKind()],
+        pasteMimeTypes: ["text/html"],
       })] : []),
     // URLs and file-path values are Ctrl+clickable — a URL opens externally
     // (hover fetches its metadata), a file opens in the editor. A file cited

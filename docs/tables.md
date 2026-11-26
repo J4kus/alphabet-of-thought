@@ -189,6 +189,25 @@ Excel has two modes for a cell: **Ready**, where the cell is selected and the ar
 
 **`Ctrl++` and `Ctrl+-` work in free text too**, where a cell is a line: **Entire row** inserts or deletes an Example, **Entire column** an attribute. Shifting cells is a table's alone, and a shift that would push a value past the last column does nothing and says why.
 
+### Cells you paste
+
+**Cells copied from Excel are a table as soon as they are pasted.** Google Sheets and LibreOffice Calc too, and any copy whose lines are a grid: two rows or more, as many tabs on each, and a name at the start of each row under the first.
+
+```
+copied from Excel                      pasted on an empty line
+Order | Country | Basket Size          Order|country|basket size
+Acme  | France  | $1,200               Acme |France |$1,200
+Bolt  | Germany | $3,100               Bolt |Germany|$3,100
+```
+
+- **The first row is the header.** Its first cell names the Concept, so it is capitalised, and the rest are lowercased. A blank corner is an error to fill in, and so is a column called `2026`.
+- **Everything is data.** An `=`, a `>=` or a `:` in a cell or a heading is never read as a formula, a bound or a default. A pipe is written `¦`, and a line break in a cell `↵`.
+- **It stands on lines of its own**, at the indent of the line the cursor is in. Text in front of the cursor stays above it and text behind goes on below, and a blank line keeps it apart from a table above or below.
+- **In a table, the cells fill its cells** from the cursor's, as `Ctrl+V` has always done there. So to add rows, press `Enter` for a new row first: on an empty line the paste is a new table.
+- **One cell is its text.**
+- **To have the text instead**, pick *Insert Plain Text* from the button that shows beside the paste, or use **Paste As…**. `Ctrl+Z` takes the table back.
+- It needs VS Code 1.97 or later. Tab-separated lines copied as plain text alone, as from Notepad, are not recognised: the lightbulb on them offers **Create Table**.
+
 ### Sorting
 
 `Ctrl+Alt+S`, or **AOT Table: Sort Rows by Column at Cursor**, sorts the rows of the cursor's group by its column, the header safe where it stands. On the name column it sorts by name.
@@ -332,7 +351,7 @@ document: ▮                   a.pdf and b.pdf   document: aot.files/a.pdf
 - **A file keeps its name.** A picture that has none is named after the place it is pasted, as a formula's picture is: Concept, attribute, Example. A `|`, or an `=` after a space, is written `-`.
 - **Nothing in `aot.files` is written over.** The same file again is linked to the copy already there, another of its name becomes `Acme Q3 (2).pdf`, and a CSV never takes the name of a Concept's mirror. A file already in `aot.files` is only linked.
 - **Several files** take a line each, or in a table a row each from the cursor's cell down.
-- **Text wins.** Cells copied from Excel and text copied from a document paste as text, whatever picture comes with them. A folder pastes as VS Code pastes it.
+- **Text wins.** Cells copied from Excel are [a table](#cells-you-paste) and text copied from a document is text, whatever picture comes with them. A folder pastes as VS Code pastes it.
 - **`Ctrl+Z` takes the link back** and leaves the file.
 - It needs VS Code 1.97 or later, and a file that has been saved or a folder that is open.
 

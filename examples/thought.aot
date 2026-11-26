@@ -44,15 +44,39 @@
                 measurement operation used: Grading
 
 - Factor
-    Collective Belief
-        thinker
-        - New Belief is Introduced
-            timing: Asynchronous
-            use intuition
-            make deliberation
-
-
-
+    Selection
+        probability: 0.5
+        - Positive
+        - Negative
+    Signal
+        - Positive Evaluation
+            selection: Positive
+            - False Negative (Type II)
+            - True Positive
+        - Negative Evaluation
+            selection: Negative
+            - True Negative
+            - False Positive (Type I)
+        - Tell The Truth
+            - Say Positive Truthfully
+                signal: Positive Evaluation
+            - Say Negative Truthfully
+                signal: Negative Evaluation
+        - Lie
+            - Say Positive Deceivingly
+                signal: Negative Evaluation
+            - Say Negative Deceivingly
+                signal: Positive Evaluation
+    Subject
+        - Stubborn
+        - Responsive
+        - Inverted
+        - Always Switch
+    Audience
+        - Agree
+        - Honest
+        - Inverted
+        - Object
 - Graph
     Mind
         Global Workspace
@@ -63,7 +87,7 @@
         Specialist Process
             Vision
             Language
-            Storage 
+            Memory
                 Chunk
                     Working Memory
                         long term memory: schema

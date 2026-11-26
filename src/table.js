@@ -1352,6 +1352,32 @@ function fromRegion(lines) {
   return render(block);
 }
 
+// A cell of outside data as a row holds it, the first naming the row: a pipe
+// would divide and is bent, and an '=' is written as data.
+const dataCell = (text, col) => {
+  const v = String(text).trim().replace(/\|/g, "¦");
+  return col === 0 ? rowName(v) : writtenValue(v);
+};
+
+// A spreadsheet's cells as a table's lines, the first row its header: the first
+// cell names the Concept, so it is capitalised, and the rest name attributes, so
+// they are lowercased. They are data, the header's too: nothing in them is read as
+// a derivation, a bound or a default. A row or a column with nothing in it is left
+// out. null when there is nothing at all.
+function fromCells(grid) {
+  const said = (c) => c !== undefined && !!String(c).trim();
+  const wide = grid.reduce((w, r) => Math.max(w, r.length), 0);
+  const cols = Array.from({ length: wide }, (_, c) => c).filter((c) => grid.some((r) => said(r[c])));
+  const rows = grid.filter((r) => r.some(said)).map((r) => cols.map((c) => (said(r[c]) ? String(r[c]) : "")));
+  if (!rows.length) return null;
+  const header = rows[0].map((h, c) => {
+    const t = inertName(h.trim().split(LINE_BREAK).join(" ").replace(/\|/g, "¦"));
+    return c === 0 ? t.replace(/^\p{Ll}/u, (ch) => ch.toUpperCase()) : t.toLowerCase();
+  });
+  const body = rows.slice(1).map((r) => r.map(dataCell));
+  return render({ indent: "", rows: [header, ...body].map((row) => ({ sep: false, cells: row })) });
+}
+
 // --- derivations and constraints --------------------------------------------
 // A value may be derived: `20 =@price*0.2` keeps the value first and its
 // derivation after it — Python, run when the file calculates (python.js). An attribute
@@ -2315,7 +2341,7 @@ module.exports = {
   startsLower, startsUpper, aliasOpen,
   cells, dividers, isSeparator, isRowText, isRowAt, pipeBehindColon, align, blockAt, widthsOf, render, cellStart, colAt, padRows, dataRow,
   nextCell, prevCell, nextRow, moveColumn, moveRow, insertColumn, deleteColumn,
-  insertRow, deleteRow, sortRows, sortOrder, sortOrderBy, fromRegion,
+  insertRow, deleteRow, sortRows, sortOrder, sortOrderBy, fromRegion, fromCells, dataCell,
   moveRows, moveColumns, insertRows, deleteRows, insertColumns, deleteColumns, shiftCells, copyFormulaDown, copyFormulaAcross, columnDefinition, defineColumn,
   demoteRow, promoteRow, parentsOf, branchOf, breaksOf, notesOf, rowsBetween,
   headerTerm, isParentColumn, parentColumnOf, parentHeader, PARENT_TERM,

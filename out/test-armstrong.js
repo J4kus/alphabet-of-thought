@@ -329,6 +329,55 @@ const valued = [
     (edges.get(so) || []).some((e) => e.to.name === "Share" && e.via === "share" && e.line === 3));
 }
 
+// 6b) a loop of values is sought between the Examples that state them, never
+// between their Concepts: two Concepts whose Examples take turns are no loop.
+{
+  const errorLines = (...lines) => {
+    const { root, nodes } = lint(lines.join("\n"), "World");
+    return axioms(root, nodes).errors.map((e) => e.line).sort((a, b) => a - b).join(",");
+  };
+  const turns = (first) => [
+    "Step",
+    "    Modeller",
+    "        - frame",
+    `            starts after${first}`, // line 4
+    "        - grow",
+    "            starts after modeller: frame", // line 6
+    "        - check",
+    "            starts after judge: value", // line 8
+    "    Judge",
+    "        - value",
+    "            starts after modeller: grow", // line 11
+  ];
+  check("steps that pass from one Concept to another and back are no cycle",
+    errorLines(...turns(": the story is told")) === "");
+  check("the same steps with a loop in them are: one error per value crossing between the Concepts",
+    errorLines(...turns(" modeller: check")) === "8,11" && errorLines(...turns(" judge: value")) === "4,11");
+  {
+    const { root, nodes } = lint(turns(" judge: value").join("\n"), "World");
+    const e = axioms(root, nodes).errors.find((x) => x.line === 4);
+    check("a loop of values names the Examples along it, and links to the lines that carry it",
+      e.message.includes("'frame' rests on itself (frame ─starts after judge→ value ─starts after modeller→ grow ─starts after modeller→ frame)")
+        && e.related.map((r) => r.line).join() === "11,6");
+  }
+  check("Examples of one Concept may name each other round (a status workflow)",
+    errorLines("Status|next status", "Draft|Sent", "Sent|Back", "Back|Draft") === ""
+      && errorLines("Person|spouse person", "Ann|Bob", "Bob|Ann") === ""
+      && errorLines("Node|parent node", "Top|Top", "Low|Top") === "");
+  const job = (...own) => ["Job", "    tool: Saw", "    - cut", ...own, "Tool", "    - Saw", "        job: cut", "    - Axe"];
+  check("a default is a value of every Example that inherits it", errorLines(...job()) === "2,6");
+  check("...and of none that gives the attribute a value of its own", errorLines(...job("        tool: Axe")) === "");
+  const ring = (n) => {
+    const odd = ["Odd"], even = ["Even"];
+    for (let i = 0; i < n; i++) (i % 2 ? odd : even).push(`    - n${i}`, `        after ${i % 2 ? "even" : "odd"}: n${(i + n - 1) % n}`);
+    return [...odd, ...even].join("\n");
+  };
+  const long = lint(ring(3000), "World");
+  const ax = axioms(long.root, long.nodes);
+  check("a loop through 3,000 Examples is told by its first steps and its last",
+    ax.errors.length === 3000 && ax.errors.every((e) => e.message.length < 600 && e.related.length === 7 && e.message.includes(" … ")));
+}
+
 // 7) Transitivity's minimal cover over the inferred FDs: an X -> Z that
 // X -> Y and Y -> Z already give is tagged 'implied' (held off the squiggle
 // channel; --fd still prints it). Equivalence members are immune.

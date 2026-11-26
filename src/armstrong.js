@@ -26,6 +26,9 @@
 //      trivially true, so the loop asserts nothing), and a direct edge a
 //      chain already implies is a warning (Transitivity makes the
 //      declaration redundant). A direct self-edge stays legal recursion.
+//      A loop is sought between Concepts in what the Concepts state, and
+//      between Examples in what the Examples state: the second read as the
+//      first would make a loop of any two Concepts whose Examples take turns.
 //
 // Inferred-FD findings are reported on demand only, by `verify.js --fd`: no
 // check in the editor or check.js reads them, and they never count in V. Pure:
@@ -255,14 +258,22 @@ function findings(root, nodes) {
 // attribute's name as its label 'via' and its declaring line as 'line' (the
 // first declaration wins), and two attributes reaching the same Concept stay
 // two edges, so a chain can say which slot carries it.
+//
+// `edges` says which Concept rests on which, whoever states it. Two parts of
+// it are kept apart for `axioms`: `stated`, the edges a Concept states itself
+// and so holds of every Example, and `links`, Example -> Example, each a fact
+// of the one Example that states it, or inherits it.
 function dependencyGraph(root, nodes) {
   const { concepts } = index(root, nodes);
   const conceptNodes = [root, ...nodes].filter((n) => n.kind === CONCEPT);
   const edges = new Map(); // node -> [{ to, via, line }] direct dependencies
-  const add = (from, to, via, line) => {
+  const stated = new Map();
+  const links = new Map();
+  const lent = new Map(); // Concept -> [{ to, via, line }], the Examples its defaults name
+  const add = (graph, from, to, via, line) => {
     if (from === to) return;
-    if (!edges.has(from)) edges.set(from, []);
-    const list = edges.get(from);
+    if (!graph.has(from)) graph.set(from, []);
+    const list = graph.get(from);
     if (!list.some((e) => e.to === to && e.via === via)) list.push({ to, via, line });
   };
   // A dependency is a Concept resting on another through an **attribute** —
@@ -274,7 +285,9 @@ function dependencyGraph(root, nodes) {
     for (const child of c.children) {
       if (child.kind !== ATTRIBUTE && child.kind !== DEFAULT) continue;
       const t = conceptType(child, concepts);
-      if (t) add(c, t, child.name, child.line);
+      if (!t) continue;
+      add(edges, c, t, child.name, child.line);
+      add(stated, c, t, child.name, child.line);
     }
   }
   // Value links declare dependencies too: a value (or listed Example) that
@@ -295,9 +308,127 @@ function dependencyGraph(root, nodes) {
     if (!target) continue;
     const from = owningConcept(d);
     const to = owningConcept(target);
-    if (from && to) add(from, to, via, d.line);
+    if (!from || !to) continue;
+    add(edges, from, to, via, d.line);
+    const stater = statedBy(d);
+    if (stater.kind === INDIVIDUAL) add(links, stater, target, via, d.line);
+    else {
+      add(stated, from, to, via, d.line);
+      if (d.parent === stater) add(lent, stater, target, via, d.line);
+    }
   }
-  return { edges, conceptNodes };
+  // what an Example inherits it rests on too, unless it, or a kind nearer to
+  // it, gives the attribute a value of its own
+  if (lent.size) {
+    for (const ex of nodes) {
+      if (ex.kind !== INDIVIDUAL) continue;
+      const own = new Set();
+      for (let p = ex; p; p = p.parent) {
+        if (p.kind === ATTRIBUTE || p.kind === DEFAULT) break; // listed under an attribute
+        if (p !== ex && p.kind !== CONCEPT) continue; // a part inherits nothing from its whole
+        for (const e of lent.get(p) || []) {
+          if (!own.has(attrKey(e.via))) add(links, ex, e.to, e.via, e.line);
+        }
+        for (const c of p.children) {
+          if (c.kind === DEFAULT || (c.kind === ATTRIBUTE && c.children.length)) own.add(attrKey(c.name));
+        }
+      }
+    }
+  }
+  return { edges, stated, links, conceptNodes };
+}
+
+const attrKey = (name) => name.trim().toLowerCase();
+
+// The Example or Concept whose fact a value, or an Example listed under an
+// attribute, is: the nearest one above it.
+function statedBy(node) {
+  let p = node.parent;
+  while (p.parent && p.kind !== CONCEPT && p.kind !== INDIVIDUAL) p = p.parent;
+  return p;
+}
+
+// Which nodes of a graph lie on loops together (Tarjan): two nodes answer the
+// same component exactly when each reaches the other. Iterative, since a chain
+// of Examples can be as long as its table.
+function components(edges) {
+  const component = new Map(); // node -> the node standing for its component
+  const order = new Map();
+  const low = new Map();
+  const open = [];
+  const work = [];
+  const enter = (node) => {
+    low.set(node, order.size);
+    order.set(node, order.size);
+    open.push(node);
+    work.push({ node, next: 0 });
+  };
+  for (const start of edges.keys()) {
+    if (order.has(start)) continue;
+    enter(start);
+    while (work.length) {
+      const at = work[work.length - 1];
+      const e = (edges.get(at.node) || [])[at.next++];
+      if (e) {
+        if (!order.has(e.to)) enter(e.to);
+        else if (!component.has(e.to)) low.set(at.node, Math.min(low.get(at.node), order.get(e.to)));
+        continue;
+      }
+      work.pop();
+      if (work.length) {
+        const above = work[work.length - 1].node;
+        low.set(above, Math.min(low.get(above), low.get(at.node)));
+      }
+      if (low.get(at.node) !== order.get(at.node)) continue;
+      for (let n = null; n !== at.node; ) {
+        n = open.pop();
+        component.set(n, at.node);
+      }
+    }
+  }
+  return component;
+}
+
+// One shortest path start -> goal through a graph (BFS), skipping any banned
+// edge: the edges along it, or null.
+function pathBetween(edges, start, goal, banned) {
+  const prev = new Map(); // node -> { from, edge }
+  const queue = [start];
+  const seen = new Set([start]);
+  for (let i = 0; i < queue.length; i++) {
+    for (const edge of edges.get(queue[i]) || []) {
+      if ((banned && banned.has(edge)) || seen.has(edge.to)) continue;
+      seen.add(edge.to);
+      prev.set(edge.to, { from: queue[i], edge });
+      if (edge.to === goal) {
+        const path = [];
+        for (let at = goal; at !== start; at = prev.get(at).from) path.push(prev.get(at).edge);
+        return path.reverse();
+      }
+      queue.push(edge.to);
+    }
+  }
+  return null;
+}
+
+// Every edge of a graph that lies on a loop, with a loop it lies on:
+// [{ from, edge, loop, at }], loop[at] being the edge. A loop found is kept for
+// every edge along it, so a long one is walked once.
+function loopedEdges(edges) {
+  const component = components(edges);
+  const found = new Map(); // edge -> { loop, at }
+  const out = [];
+  for (const [from, list] of edges) {
+    for (const edge of list) {
+      if (component.get(from) !== component.get(edge.to)) continue;
+      if (!found.has(edge)) {
+        const loop = [edge, ...pathBetween(edges, edge.to, from)];
+        loop.forEach((e, at) => { if (!found.has(e)) found.set(e, { loop, at }); });
+      }
+      out.push({ from, edge, ...found.get(edge) });
+    }
+  }
+  return out;
 }
 
 // What a Concept depends on, direct and transitive. Returns
@@ -366,82 +497,75 @@ function chains(root, nodes, concept, more) {
   return out;
 }
 
+// a loop longer than this is told by its first steps and its last
+const MAX_STEPS = 8;
+
 // The axioms as lint rules over the declared graph, both faces of
 // Transitivity. A chain that leads back to its start is an **error**: a
 // dependency must ground out, and a loop derives only X -> X — Reflexivity,
 // trivially true — so it asserts nothing while leaving every member defined
-// through the others. A direct edge that a chain through some *other*
-// Concept already implies is a **warning**: the declaration is redundant,
-// though the slot may still carry its own data. Two attributes of the same
-// type (parallel edges) never imply each other — the witness chain must pass
-// through an intermediate Concept. Direct self-reference (an attribute of
-// one's own kind) stays legitimate recursion: `dependencyGraph` drops
-// self-edges, so neither rule ever sees one. Each finding is pinned to the
-// attribute (or value) line that declares the offending edge. Single-file,
-// like the subsumption pass.
+// through the others. Loops are sought between Concepts in what the Concepts
+// state (`stated`), and between Examples in what the Examples state or inherit
+// (`links`). Never in the two together: a step of one Concept after a step of
+// another, itself after an earlier step of the first, leads back to the Concept
+// and not to the step, so nothing loops.
+//
+// A direct edge that a chain through some *other* Concept already implies is a
+// **warning**: the declaration is redundant, though the slot may still carry
+// its own data. Two attributes of the same type (parallel edges) never imply
+// each other — the witness chain must pass through an intermediate Concept.
+// Direct self-reference (an attribute of one's own kind) stays legitimate
+// recursion: `dependencyGraph` drops self-edges, so neither rule ever sees one,
+// and Examples of one Concept may name each other round (a status workflow, a
+// pair of spouses). Each finding is pinned to the attribute (or value) line
+// that declares the offending edge. Single-file, like the subsumption pass.
 function axioms(root, nodes) {
-  const { edges } = dependencyGraph(root, nodes);
-  // one shortest path start -> goal by BFS, skipping any banned edge object;
-  // returns the hops [{ node, via }] (start excluded), or null
-  const pathBetween = (start, goal, banned) => {
-    const prev = new Map(); // node -> { node: predecessor, via }
-    const queue = [start];
-    const seen = new Set([start]);
-    while (queue.length) {
-      const n = queue.shift();
-      for (const e of edges.get(n) || []) {
-        if ((banned && banned.has(e)) || seen.has(e.to)) continue;
-        seen.add(e.to);
-        prev.set(e.to, { node: n, via: e.via, line: e.line });
-        if (e.to === goal) {
-          const hops = [];
-          for (let at = goal; at !== start; at = prev.get(at).node) hops.unshift({ node: at, via: prev.get(at).via, line: prev.get(at).line });
-          return hops;
-        }
-        queue.push(e.to);
-      }
-    }
-    return null;
-  };
+  const { edges, stated, links } = dependencyGraph(root, nodes);
   // render a chain the way the hover does: A ─via→ B ─via→ C
-  const chainText = (start, hops) => [start.name, ...hops.map((h) => `─${h.via}→ ${h.node.name}`)].join(" ");
+  const chainText = (start, path, cut) => {
+    const steps = path.map((e) => `─${e.via}→ ${e.to.name}`);
+    if (cut) steps.splice(-1, 0, "…");
+    return [start.name, ...steps].join(" ");
+  };
   const errors = [];
   const warnings = [];
-  // an edge whose target reaches back to its source lies on a cycle. One
-  // error per such edge: each is declared by one line, and removing any one
-  // of them breaks the loop.
-  const onCycle = new Set();
-  for (const [from, list] of edges) {
-    for (const e of list) {
-      const back = pathBetween(e.to, from, null);
-      if (!back) continue;
-      onCycle.add(e);
-      const loop = chainText(from, [{ node: e.to, via: e.via }, ...back]);
+  // One error per edge on a loop: each is declared by one line, and removing
+  // any one of them breaks the loop it names.
+  const cycles = (graph, say) => {
+    for (const { from, edge, loop, at } of loopedEdges(graph)) {
+      if (owningConcept(from) === owningConcept(edge.to)) continue;
+      const cut = loop.length > MAX_STEPS;
+      const round = Array.from({ length: cut ? MAX_STEPS : loop.length }, (_, k) => loop[(at + k) % loop.length]);
+      if (cut) round[MAX_STEPS - 1] = loop[(at + loop.length - 1) % loop.length];
       errors.push({
-        line: e.line,
-        // the other lines that carry the loop: removing any one of them breaks it
-        related: back.filter((h) => h.line && h.line !== e.line).map((h) => ({ line: h.line, message: `'${h.via}' carries the loop on to '${h.node.name}'` })),
-        message: `dependency cycle: remove or retype one of the attributes that carry the loop — '${from.name}' rests on itself (${loop}): a dependency chain must ground out, but this one leads back to where it began; the loop derives only '${from.name} -> ${from.name}' (Reflexivity, trivially true), so it asserts nothing and no member ever reaches solid ground`,
+        line: edge.line,
+        // the other lines that carry the loop
+        related: round.filter((e) => e.line && e.line !== edge.line).map((e) => ({ line: e.line, message: `'${e.via}' carries the loop on to '${e.to.name}'` })),
+        message: `dependency cycle: ${say(from.name, chainText(from, round, cut))}`,
       });
     }
-  }
-  // a direct edge whose target is still reachable once every parallel
-  // direct edge is banned is implied by the witnessing chain
+  };
+  cycles(stated, (name, loop) => `remove or retype one of the attributes that carry the loop — '${name}' rests on itself (${loop}): a dependency chain must ground out, but this one leads back to where it began; the loop derives only '${name} -> ${name}' (Reflexivity, trivially true), so it asserts nothing and no member ever reaches solid ground`);
+  cycles(links, (name, loop) => `change or remove one of the values that carry the loop — '${name}' rests on itself (${loop}): a dependency chain must ground out, but this one leads back to the Example it began at, so none of them comes first`);
+  // a direct edge whose target is still reachable once every parallel direct
+  // edge is banned is implied by the witnessing chain. Where two Concepts reach
+  // each other, neither is told that the other's chain makes it redundant.
+  const component = components(edges);
   for (const [from, list] of edges) {
     const byTarget = new Map(); // to -> the parallel direct edges
     for (const e of list) {
+      if (component.get(from) === component.get(e.to)) continue;
       if (!byTarget.has(e.to)) byTarget.set(e.to, []);
       byTarget.get(e.to).push(e);
     }
     for (const [to, direct] of byTarget) {
-      const witness = pathBetween(from, to, new Set(direct));
+      const witness = pathBetween(edges, from, to, new Set(direct));
       if (!witness) continue;
       const chain = chainText(from, witness);
       for (const e of direct) {
-        if (onCycle.has(e)) continue; // the cycle error already sits on this line
         warnings.push({
           line: e.line,
-          related: witness.filter((h) => h.line && h.line !== e.line).map((h) => ({ line: h.line, message: `'${h.via}' leads to '${h.node.name}'` })),
+          related: witness.filter((h) => h.line && h.line !== e.line).map((h) => ({ line: h.line, message: `'${h.via}' leads to '${h.to.name}'` })),
           message: `redundant dependency: drop '${e.via}', or drop an intermediate link if the direct dependency is the one you mean — '${e.via}' makes '${from.name}' rest on '${to.name}' directly, but the chain ${chain} already implies that (Transitivity), so the direct declaration adds nothing`,
         });
       }

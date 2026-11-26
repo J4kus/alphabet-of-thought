@@ -35,6 +35,7 @@ let symbolProvider = null;          // the outline, which sticky scroll reads
 let foldingProvider = null;         // the folds, a filter's among them
 let rangeSemanticProvider = null;   // the colours of the lines on screen
 let pasteProvider = null;           // a file or a picture pasted, with what it asked to be told of
+let cellsProvider = null;           // a spreadsheet's cells pasted, the same
 const plainCommands = new Map();
 const configStore = {};
 const vscode = {
@@ -90,7 +91,11 @@ const vscode = {
     registerDocumentLinkProvider: (selector, provider) => { documentLinkProvider = provider; return { dispose() {} }; },
     registerFoldingRangeProvider: (selector, provider) => { foldingProvider = provider; return { dispose() {} }; },
     registerDocumentRangeSemanticTokensProvider: (selector, provider) => { rangeSemanticProvider = provider; return { dispose() {} }; },
-    registerDocumentPasteEditProvider: (selector, provider, metadata) => { pasteProvider = { ...provider, selector, metadata }; return { dispose() {} }; },
+    registerDocumentPasteEditProvider: (selector, provider, metadata) => {
+      if (metadata.pasteMimeTypes.includes("files")) pasteProvider = { ...provider, selector, metadata };
+      else cellsProvider = { ...provider, selector, metadata };
+      return { dispose() {} };
+    },
     registerCompletionItemProvider: (selector, provider, ...triggers) => {
       // two are registered: the '@' reference completion and, with no trigger
       // character, the value completion
@@ -3441,6 +3446,93 @@ async function inlineAndCells() {
     report("typing: the first character goes to the cell's left and the next to its right, over a highlighted cell, in a row typed by hand, and after Backspace", "typed caret");
   } finally {
     vscode.window.activeTextEditor = before;
+  }
+}
+
+// Cells copied from a spreadsheet, pasted: a table at once, or the cells of the table
+// the caret is in, or one cell's text.
+async function cellsPasted() {
+  const bad = [];
+  const want = (what, got, expected) => { if (got !== expected) bad.push({ what, got, expected }); };
+  const report = (passed, failed) => { console.log(bad.length ? `UNEXPECTED ${failed} ` + JSON.stringify(bad.splice(0)) : `PASS (${passed})`); };
+  const EXCEL = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><meta name=ProgId content=Excel.Sheet><table><tr><td>x</td></tr></table></html>';
+  const item = (s) => ({ asFile: () => undefined, asString: async () => s });
+  const transfer = (text, html = EXCEL) => new Map([["text/plain", item(text)], ["text/html", item(html)]]);
+  const active = vscode.window.activeTextEditor;
+  // a paste at the caret '▮', or over what stands between '[' and ']' on one line,
+  // applied as the editor applies it: the lines after the first take the indent in
+  // front of the caret, and are the file's own line breaks
+  const paste = async (marked, clip, { ranges = 1 } = {}) => {
+    const lines = marked.map((l) => l.replace(/[▮[\]]/g, ""));
+    const line = marked.findIndex((l) => /[▮[]/.test(l));
+    const from = marked[line].search(/[▮[]/);
+    const to = marked[line].includes("]") ? marked[line].indexOf("]") - 1 : from;
+    const doc = liveDoc("c:\\repo\\Cells.aot", lines);
+    const at = new vscode.Range(line, from, line, to);
+    const edits = await cellsProvider.provideDocumentPasteEdits(doc, Array.from({ length: ranges }, () => at), clip, { triggerKind: 0 }, { isCancellationRequested: false });
+    if (!edits || !edits.length) return "VS Code's own paste";
+    const [edit] = edits;
+    const indent = /^ */.exec(lines[line].slice(0, from))[0];
+    await editInPlace(lines)((b) => {
+      if (edit.insertText) b.replace(at, edit.insertText.split("\n").map((l, k) => (k ? indent + l : l)).join("\n"));
+      for (const e of edit.additionalEdit ? edit.additionalEdit.ops : []) b.replace(e.range, e.text);
+    });
+    return lines.join("/");
+  };
+  const ORDERS = "Order\tCountry\tPrice\r\nAcme\tFrance\t$1,200\r\nBolt\tPeru\t$300\r\n";
+  const T = ["Order|country|price", "Acme |France |$1,200", "Bolt |Peru   |$300"];
+  const flush = T.join("/"), under = T.map((l) => "    " + l).join("/");
+  try {
+    want("the provider hears HTML, which a spreadsheet's cells have, and never a paste of text alone", cellsProvider && cellsProvider.metadata.pasteMimeTypes.join(), "text/html");
+    want("and only in a .aot", cellsProvider && cellsProvider.selector.language, "aot");
+    want("in an empty file", await paste(["▮"], transfer(ORDERS)), flush);
+    want("on an empty line", await paste(["Shop", "", "▮", "", "Trip"], transfer(ORDERS)), `Shop//${flush}//Trip`);
+    want("on an indented one", await paste(["Shop", "    ▮"], transfer(ORDERS)), `Shop/${under}`);
+    want("over what is highlighted", await paste(["[to be replaced]"], transfer(ORDERS)), flush);
+    want("behind text", await paste(["Shop", "    size: 3▮"], transfer(ORDERS)), `Shop/    size: 3/${under}`);
+    want("in front of text", await paste(["▮Shop"], transfer(ORDERS)), `${flush}/Shop`);
+    want("under a table", await paste(["Trip|city", "Rome|x", "▮"], transfer(ORDERS)), `Trip|city/Rome|x//${flush}`);
+    want("over a table", await paste(["▮", "Trip|city", "Rome|x"], transfer(ORDERS)), `${flush}//Trip|city/Rome|x`);
+    want("under a table's last note", await paste(["Trip|city", "Rome|x", "... more", "▮"], transfer(ORDERS)), `Trip|city/Rome|x/... more//${flush}`);
+    want("one column", await paste(["▮"], transfer("Person\r\nAnn\r\n")), "Person|/Ann   |");
+    want("one row", await paste(["▮"], transfer("Order\tPrice\r\n")), "Order|price");
+    want("a cell with a line break and one with a pipe", await paste(["▮"], transfer('Order\tNote\r\nAcme\t"a\nb"\r\nBolt\tc|d\r\n')), "Order|note/Acme |a↵b/Bolt |c¦d");
+    report("paste: a spreadsheet's cells are a table at once, on lines of its own, and apart from a table above or below", "paste of cells");
+
+    // --- one cell, and what is no cells
+    want("one cell is its text, without the line break behind it", await paste(["Shop", "    size: ▮"], transfer("100\r\n")), "Shop/    size: 100");
+    want("in a table too, where a pipe would divide", await paste(["Shop|size|x", "Acme|▮|1"], transfer("a|b\r\n")), "Shop|size|x/Acme|a¦b|1");
+    want("text copied in the editor", await paste(["▮"], transfer("Shop\n    size: 3\n", "<div><span>Shop</span></div>")), "VS Code's own paste");
+    want("several cursors", await paste(["▮"], transfer(ORDERS), { ranges: 2 }), "VS Code's own paste");
+    want("no text at all", await paste(["▮"], new Map()), "VS Code's own paste");
+    report("paste: one cell is its text, and what is no spreadsheet's is the editor's own paste", "paste of one cell");
+
+    // --- in a table
+    const SHOP = ["Shop|size|city", "Acme|▮1  |x", "Bolt|2  |y"];
+    want("its cells, the table growing by the rows it has not got", await paste(SHOP, transfer("7\tRome\r\n8\tParis\r\n9\tLima\r\n")), "Shop|size|city/Acme|7   |Rome/Bolt|8   |Paris/    |9   |Lima");
+    vscode.window._status = "";
+    want("too wide for it", await paste(SHOP, transfer("7\tRome\tz\r\n8\tParis\tz\r\n")), "Shop|size|city/Acme|1  |x/Bolt|2  |y");
+    want("and it says so", /^AOT: the paste is 3 cells wide, and from here the table has room for 2/.test(vscode.window._status), true);
+    want("on its header", await paste(["Shop|▮size|city", "Acme|1|x"], transfer("7\tRome\r\n8\tParis\r\n")), "VS Code's own paste");
+    report("paste: in a table a spreadsheet's cells fill its cells, as Ctrl+V has them, and ones too wide for it change nothing", "paste of cells in a table");
+
+    // --- and Ctrl+V there reads a cell with a line break as one cell
+    const lines = ["Shop|size|city", "Acme|1   |x"];
+    const editor = {
+      document: liveDoc("c:\\repo\\CellsKey.aot", lines), selections: [new vscode.Selection(1, 5, 1, 5)],
+      get selection() { return this.selections[0]; },
+      set selection(s) { this.selections = [s]; },
+      edit: editInPlace(lines), revealRange: () => {}, setDecorations: () => {},
+    };
+    vscode.window.activeTextEditor = editor;
+    vscode.env.clipboard._text = '7\t"a\nb"\r\n8\tc\r\n';
+    await registeredCommands.get("aot.table.paste")(editor);
+    want("Ctrl+V", lines.join("/"), "Shop|size|city/Acme|7   |a↵b/    |8   |c");
+    report("paste: Ctrl+V in a table reads a cell holding a line break as one cell", "paste of a line break");
+  } catch (e) {
+    console.log("UNEXPECTED paste of cells threw " + (e && e.stack));
+  } finally {
+    vscode.window.activeTextEditor = active;
   }
 }
 
@@ -7012,6 +7104,7 @@ setTimeout(async () => {
     await excelKeys();
     await inlineAndCells();
     await filesPasted();
+    await cellsPasted();
     await typingAligns();
     await deletedFilesLeave();
     await valueDropdown();

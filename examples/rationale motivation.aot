@@ -135,7 +135,7 @@
                     factor: 1000
                 Decibel Watt (dBW)
                     exponent: 0.2302585093
-            Storage
+            Electronic Storage
                 format: # B
                 Kilobyte (kB)
                     factor: 1000

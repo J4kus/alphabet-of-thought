@@ -98,6 +98,7 @@ for (const [name, text, fix, root] of [
   ["one definition twice", aot("Land", "    Pack", "        Dog", "            legs", "            fur", "        Stray", "Sea", "    Pod", "        Seal", "            legs", "            fur", "        Lost"), "give one a differentia, or merge them"],
   // --- what the attributes rest on (armstrong.js, in the lint)
   ["a dependency cycle", aot("Hen", "    egg: Egg", "Egg", "    hen: Hen"), "dependency cycle: remove or retype one of the attributes that carry the loop"],
+  ["a cycle of values", aot("Hen", "    - Ada", "        laid by egg: One", "Egg", "    - One", "        from hen: Ada"), "dependency cycle: change or remove one of the values that carry the loop"],
   ["a redundant dependency", aot("Aa", "    bb: Bb", "    cc: Cc", "Bb", "    cc: Cc", "Cc"), "redundant dependency: drop 'cc', or drop an intermediate link"],
 ]) {
   opens(name, linted(text, root), fix);
@@ -191,6 +192,7 @@ const parsed = (...lines) => lint(aot(...lines), "Zoo");
   linked("a misfiled Concept", errorsOf("Animal", "    Fish", "        fins", "        scales", "    Bird", "        beak", "        Trout", "            fins", "            scales", "            spots"), "file it under 'Fish'", 2);
   linked("one definition twice", errorsOf("Land", "    Pack", "        Dog", "            legs", "            fur", "        Stray", "Sea", "    Pod", "        Seal", "            legs", "            fur", "        Lost"), "give one a differentia, or merge them", 3);
   linked("a dependency cycle", errorsOf("Hen", "    egg: Egg", "Egg", "    hen: Hen"), "dependency cycle:");
+  linked("a cycle of values", errorsOf("Hen", "    - Ada", "        laid by egg: One", "Egg", "    - One", "        from hen: Ada"), "dependency cycle: change or remove one of the values", 6);
   linked("a redundant dependency", errorsOf("Aa", "    bb: Bb", "    cc: Cc", "Bb", "    cc: Cc", "Cc"), "redundant dependency:", 2);
   linked("a Concept defined twice", errorsOf("Thing", "Thing"), "give all but one 'Thing'");
 

@@ -1,0 +1,294 @@
+- Motivation
+    Tree Beneficiary
+        uses the tree to
+        target
+        actual
+        served by
+        Decision Owner
+            uses the tree to: pick a move that others will answer
+            - replies weighed
+                target: a move is judged by what the best replies to it leave
+                actual: a move is judged as if the others stood still
+                served by: Fold Node Value
+            - empty threats ignored
+                target: a threat counts only where carrying it out pays when the moment comes
+                actual: a threat is taken at its word
+                served by: Fold Node Value
+            - gain from the move
+                target: above 0
+                actual: 14 =@Market Entry Payoff@Enter Blind@entrant gets-@Market Entry Payoff@Stay Out Blind@entrant gets
+                served by: Fold Node Value
+            - chance the move needs
+                target: below the chance expected
+                actual: 44.44444444444444% =@Stress Recommended Move@comes to@Turning Point
+                served by: Stress Recommended Move
+            - worth of seeing first
+                target: above what seeing costs
+                actual: 16 =@Stress Recommended Move@comes to@Split Set
+                served by: Stress Recommended Move
+        Tree Reader
+            uses the tree to: trust the move without redrawing it
+            - one reading
+                target: two people told the same story draw the same tree
+                actual: the order of events is drawn, and who had seen what is left to guess
+                served by: Join Indistinguishable Node
+            - broken rules of form
+                target: 0
+                actual: 0 =len(@Check Tree Form)-@Check Tree Form@holds.sum()
+                served by: Check Tree Form
+
+- Factor
+    Tree Worker
+        speaks for
+        starts after
+        does
+        stops when
+        is bottleneck: no
+        Game Modeller
+            speaks for: the story as it was told
+            - framing talk
+                starts after: a choice turns on what somebody else will do
+                does: Frame Strategic Choice
+                stops when: one focal player, one choice and one last moment are written down
+            - forward pass
+                starts after game modeller: framing talk
+                does: Grow Move Sequence
+                stops when: every path ends where no later move can change the focal choice
+            - form check
+                starts after payoff judge: payoff round
+                does: Check Tree Form
+                stops when: every rule of form holds
+            - backward pass
+                starts after game modeller: form check
+                does: Solve Valued Tree
+                stops when: the initial node has a value
+        Payoff Judge
+            speaks for: each player in turn
+            is bottleneck: yes
+            - payoff round
+                starts after game modeller: forward pass
+                does: Value Terminal Node
+                stops when: each player's payoffs rank the terminal nodes as that player would
+                is blind to: the move its numbers will favour
+                numbers to judge: 12 =@Game@Market Entry@terminal nodes*@Information Set@player.nunique()
+        Tree Challenger
+            speaks for: every player but the focal one
+            - challenge round
+                starts after: the backward pass
+                does: Stress Recommended Move
+                stops when: no branch a rival adds changes the move
+
+- Graph
+    
+
+    
+    Game (Strategic Situation)
+        Game Tree (Extensive Form Game)
+            game
+            game node
+            payoff
+        Normal Form Game
+            
+        focal player
+        focal choice
+        last moment
+        horizon
+        payoff measure
+        - Market Entry
+            focal player: Entrant
+            focal choice: enter, or stay out
+            last moment: before the orders for the season close
+            horizon: the reply of the incumbent
+            payoff measure: profit over five years, in millions
+            terminal nodes: 6 =len(@Market Entry Node)-@Market Entry Node["parent"].nunique()
+            solved by: Perfect Bayesian Equilibrium
+
+  
+    
+    Player
+        - Free Chooser
+            is interest group: no
+                ...members want the same and know the same
+            description: what it chooses changes what another player gets
+            - Entrant  
+                description: profit in a market it is not in
+            - Incumbent
+                description: profit in the market it has
+            
+    Rule follower
+        description: its reaction is part of the payoffs
+    Scattered Crowd
+        description: while no member's choice counts alone: its response is part of the payoffs
+    Nature
+        description: Chance event
+    
+
+    Information Set      |player   |has seen                      |strategy
+    Blind Entrant        |Entrant  |nothing                       |Enter Blind =max([@Market Entry Payoff@Enter Blind, @Market Entry Payoff@Stay Out Blind], key=lambda row: row["entrant gets"])["name"]
+    Incumbent Facing High|Incumbent|entry, and that demand is high|Share High =max([@Market Entry Payoff@Fight High, @Market Entry Payoff@Share High], key=lambda row: row["incumbent gets"])["name"]
+    Incumbent Facing Low |Incumbent|entry, and that demand is low |Fight Low =max([@Market Entry Payoff@Fight Low, @Market Entry Payoff@Share Low], key=lambda row: row["incumbent gets"])["name"]
+        named after: its player, and what that player has seen
+    
+    Drawn Mark   |stands for                              |written here as
+    Filled Dot   |a node where a player chooses           |an Example with an information set
+    Hollow Dot   |a node where Nature chooses             |an Example whose next Examples carry a chance
+    Labelled Line|an action, or an outcome of chance      |one level of indent, and the action or chance of the Example it leads to
+    Dashed Line  |nodes that one player cannot tell apart |the same information set on each of them
+    Line End     |nothing is left to choose               |an Example with none under it
+    Number List  |what each player gets at a terminal node|a row of payoffs
+
+    Action
+        Player Action
+        Outcome of Chance
+        drawn mark: Labelled Line
+        
+    Game Node (Choice)
+        chance >0 <=1
+        information set
+        named after: what has just happened
+        ... a kind of its own for every other game
+        Nature Choose
+            drawn mark: Hollow Dot
+        Player Choose
+            drawn mark: Filled Dot
+        Terminal
+            drawn mark: Line End
+            payoff
+        - Market Entry Start
+            - High Demand
+                chance: 60%
+                information set: Blind Entrant
+                - Out Of High
+                    action: stay out
+                - Into High
+                    action: enter
+                    information set: Incumbent Facing High
+                    - Fight High
+                        action: fight
+                    - Share High
+                        action: share
+            - Low Demand
+                chance: 40%
+                information set: Blind Entrant
+                - Out Of Low
+                    action: stay out
+                - Into Low
+                    action: enter
+                    information set: Incumbent Facing Low
+                    - Fight Low
+                        action: fight
+                    - Share Low
+                        action: share
+
+   
+    Payoff                                                                                                                           |entrant gets|incumbent gets|rule follower|scattered crowd
+    Out Of High                                                                                                                      |0           |100           |             |
+    Fight High                                                                                                                       |-20         |40            |             |
+    Share High                                                                                                                       |50          |60            |             |
+    Out Of Low                                                                                                                       |0           |50            |             |
+    Fight Low                                                                                                                        |-40         |30            |             |
+    Share Low                                                                                                                        |-10         |20            |             |
+    ---------------------------------------------------------------------------------------------------------------------------------+------------+--------------+-------------+---------------
+    Incumbent Facing High =@Share High if @Share High@incumbent gets>@Fight High@incumbent gets else @Fight High                     |50          |60            |             |
+    Incumbent Facing Low =@Share Low if @Share Low@incumbent gets>@Fight Low@incumbent gets else @Fight Low                          |-40         |30            |             |
+    Stay Out Blind =@belief in high*@Out Of High+@belief in low*@Out Of Low                                                          |0           |80            |             |
+    Enter Blind =@belief in high*@Incumbent Facing High+@belief in low*@Incumbent Facing Low                                         |14          |48            |             |
+    Blind Entrant =@Enter Blind if @Enter Blind@entrant gets>@Stay Out Blind@entrant gets else @Stay Out Blind                       |14          |48            |             |
+    ---------------------------------------------------------------------------------------------------------------------------------+------------+--------------+-------------+---------------
+    Entrant Facing High =@Incumbent Facing High if @Incumbent Facing High@entrant gets>@Out Of High@entrant gets else @Out Of High   |50          |60            |             |
+    Entrant Facing Low =@Incumbent Facing Low if @Incumbent Facing Low@entrant gets>@Out Of Low@entrant gets else @Out Of Low        |0           |50            |             |
+    Sighted Entrant =@belief in high*@Entrant Facing High+@belief in low*@Entrant Facing Low                                         |30          |56            |             |
+    ---------------------------------------------------------------------------------------------------------------------------------+------------+--------------+-------------+---------------
+    Enter Against Fight =@belief in high*@Fight High+@belief in low*@Fight Low                                                       |-28         |36            |             |
+    Entrant Facing Fight =@Enter Against Fight if @Enter Against Fight@entrant gets>@Stay Out Blind@entrant gets else @Stay Out Blind|0           |80            |             |
+        belief in high: 60% =@Market Entry Node@High Demand@chance/(@Market Entry Node@High Demand@chance+@Market Entry Node@Low Demand@chance)
+        belief in low: 40% =1-@belief in high
+        won in high: 50 =@Incumbent Facing High@entrant gets-@Out Of High@entrant gets
+        lost in low: 40 =@Out Of Low@entrant gets-@Incumbent Facing Low@entrant gets
+        drawn mark: Number List
+    
+- Function
+    Create Game Tree
+        output game tree
+        Frame Strategic Choice
+            output game
+            Name Focal Choice|states
+            One Player       |the focal player, which stands for the decision owner
+            Open Option      |everything the focal player could do, leaving things as they are included
+            Last Moment      |when the focal player can no longer put it off
+
+            Select Strategic Player
+                output player
+
+            Bound Tree Horizon|ends a path where
+            Settled Outcome   |nothing is left to choose
+            Idle Future       |no later move can change the focal choice
+            Solved Remainder  |a game already solved can stand as its value
+            Long Repetition   |the rounds that count are drawn, and one number stands for the rest
+
+        Grow Move Sequence
+            output game node
+            Order Observed Move|is placed
+            Seen Move          |before the choice of every player who has seen it
+            Unseen Move        |after the choice of the players who have not seen it, where that saves joining their nodes
+            Same Time Move     |before or after the other, with the nodes of the second player joined
+            Binding Promise    |early, as an action that takes later branches away
+            Repeated Round     |again at the end of every path of the round before
+
+            Branch Available Action|gives a branch to
+            Distinct Action        |each thing the player can do there, so that exactly one is chosen
+            Standing Still         |waiting, refusing or leaving: the branch most often forgotten
+            Wide Range             |a low, a middle and a high amount, each standing for those around it
+            Unlikely Action        |an action nobody expects, since the reply waiting for it is why nobody takes it
+
+            Place Chance Move|becomes
+            Open Event       |a chance node before the first player who sees it
+            Private Trait    |a chance node at the start, whose outcome only the player it belongs to sees
+            Unsure Payoff    |its average, where nobody learns it before the last choice
+            Mixed Choice     |no node: a player who randomises does it in a strategy
+
+            Join Indistinguishable Node|joins
+            Hidden Action              |the nodes after every action the player has not seen
+            Hidden Chance              |the nodes after every outcome of chance the player has not seen
+            Remembered Move            |nothing: a player tells apart the nodes its own past moves lead to
+            Different Choice           |nothing: nodes with different actions give themselves away
+                output information set
+
+        Value Terminal Node|counts
+        Own Eyes           |what that player values, never what the modeller would in its place
+        Whole Outcome      |everything that player cares about there, the cost of getting there included
+        Plain Rank         |which terminal node is better, enough while nothing is averaged
+        Measured Size      |how much better too, once a chance node or a joined set averages it
+        Own Scale          |one scale for one player, never compared with the scale of another
+            output payoff
+
+        Check Tree Form|requires                                                 |catches                                     |holds =(True,)
+        Single Start   |one initial node                                         |two stories drawn as one                    |Yes =@Market Entry Node["parent"].isna().sum()==1
+        Real Choice    |two branches or more at every node that has any          |a step drawn as a choice                    |Yes =@Market Entry Node.groupby("parent").size().min()>=2
+        Named Mover    |an information set exactly where the branches are actions|a choice nobody makes                       |Yes =set(@Market Entry Node.dropna(subset="action")["parent"])==set(@Market Entry Node@information set.dropna().index)
+        Whole Chance   |chances adding up to 100% at every chance node           |an outcome left out, or counted twice       |Yes =@Market Entry Node.dropna(subset="chance").groupby("parent")["chance"].sum().round(9).eq(1).all()
+        Alike Node     |the same actions at every node of an information set     |a choice that gives away where the player is|Yes =@Market Entry Node.dropna(subset="action").groupby("parent")["action"].agg(frozenset).groupby(@Market Entry Node@information set).nunique().max()==1
+        Kept Memory    |no path through one information set twice                |a player who forgets its own move           |Yes =(lambda sets, before: not any((up.map(sets)==sets).any() for up in itertools.accumulate(before, lambda up, _: up.map(before), initial=before)))(@Market Entry Node@information set, @Market Entry Node["parent"])
+        Full Payoff    |a payoff for every player at every terminal node         |a terminal node nobody has valued           |Yes =@Market Entry Payoff.reindex(@Market Entry Node.index.difference(@Market Entry Node["parent"].dropna())).notna().all().all()
+            input game tree
+
+        Solve Valued Tree
+            input payoff
+            Choose Solution Method      |fits a tree where                                                                         |introduced by
+            Backward Induction          |every information set holds one node                                                      |Kuhn, 1953
+            Subgame Perfect Equilibrium |every set of several nodes lies inside a subgame, solved whole and replaced by its value  |Selten, 1965
+            Perfect Bayesian Equilibrium|a set of several nodes lies in no smaller subgame, so that its player needs a belief there|Fudenberg and Tirole, 1991
+                ... mixed strategies, forward induction and endless games
+
+            Fold Node Value|is worth
+            Lone Node      |the branch its player gets most from, whatever it threatened before
+            Averaged Node  |the average of the branches, each weighed by its chance
+            Joined Node    |for each action the average over the set, weighed by belief, and of those the best
+            Equal Branch   |the same either way, each branch a solution of its own
+
+            Stress Recommended Move|asks                                                              |in market entry                                             |comes to
+            Turning Point          |at which chance or payoff another move becomes best               |the chance of high demand at which entering breaks even     |44.44444444444444% =@Market Entry Payoff@lost in low/(@Market Entry Payoff@lost in low+@Market Entry Payoff@won in high)
+            Split Set              |what a player would gain by seeing more before choosing           |the entrant sees demand first                               |16 =@Market Entry Payoff@Sighted Entrant@entrant gets-@Market Entry Payoff@Blind Entrant@entrant gets
+            Cut Branch             |what a player would gain by giving up one of its own actions      |the incumbent can no longer share                           |32 =@Market Entry Payoff@Entrant Facing Fight@incumbent gets-@Market Entry Payoff@Blind Entrant@incumbent gets
+            Rival Seat             |whether every other player would write the same payoffs for itself|the incumbent also counts the next entrant a fight keeps out|
+            Missing Branch         |which action left out would change the answer                     |a small trial entry, dropped if demand turns out low        |
