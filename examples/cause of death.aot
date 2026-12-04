@@ -1,0 +1,32 @@
+- graph
+    Condition
+        person
+        is morbid
+        is mortal
+        Injury
+            Accident
+                - drowned
+                - burnt
+                - overlaid
+            Assault
+                - murdered
+            Legal
+                - executed
+                - ...
+            Self Inflicted
+                - suicide
+        Disease
+            Infectious
+                - plague
+                - small pox
+                - measles
+                - consumption
+                - french pox
+            Non Infectious
+                - childbed
+                - cancer
+                - gout
+                - stone
+                - apoplex
+                - palsie
+        Unknown
