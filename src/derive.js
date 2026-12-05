@@ -28,10 +28,10 @@
 const { KIND, INDENT } = require("./linter");
 const {
   splitCell, splitConstraint, longestMatch,
-  tablesOf, updateTable, readValue, writtenValue, render, isRowText, isRowAt,
+  tablesOf, updateTable, writtenValue, render, isRowText, isRowAt,
   numberless, columnTerm, defaultColon, parentHeader, parentsOf,
   parentColumnOf: headerParentColumn,
-  blockAt, cells, colAt, cellStart, dividers, rowsBetween, rowName, withUnit,
+  blockAt, cells, colAt, cellStart, dividers, rowsBetween, withUnit,
 } = require("./table");
 const { typeDefaultOf, unitOf, unitNamed } = require("./crosslinks");
 
@@ -205,9 +205,9 @@ function makeCtx(d, current, registry) {
 // The rows are every Example in the Concept's scope, sub-Examples included,
 // and the rows of the kinds beneath it, depth-first (rollupRowsOf): if Acme is
 // a kind of Deal's row, `@Deal` lists it. So `@Thing` holds `- Child` as well as
-// `- Parent`. Where they nest, the grid carries the tree in a `parent` column
-// exactly as the mirror does, and where a row comes from a kind beneath, a `kind`
-// column says which, so a DataFrame can group by it.
+// `- Parent`. Where they nest, the grid carries the tree in a `parent` column,
+// as a table does, and where a row comes from a kind beneath, a `kind` column
+// says which, so a DataFrame can group by it.
 function conceptScope(concept) {
   const examples = rollupRowsOf(concept);
   const names = new Map();   // lowercased name or alias -> canonical id
@@ -329,8 +329,8 @@ function conceptScope(concept) {
     unitNamed: (alias) => unitNamed(alias, concept),
     unitOf: (id) => unitOf({ name: id, alias: null, parent: concept }),
     // the same Examples as a grid — the first column is headed by the
-    // Concept and names its Examples, as the CSV mirror writes a table's,
-    // so a line-form Concept mirrors like any other
+    // Concept and names its Examples, as a table's header does, so a
+    // line-form Concept reads like any other
     grid: () => [
       [concept.name, ...(tree.addParent ? [PARENT_COLUMN] : []), ...(addKind ? [KIND_COLUMN] : []), ...display.values()],
       ...examples.map((ex, r) => [
@@ -344,8 +344,8 @@ function conceptScope(concept) {
 }
 
 // How a scope carries its tree when it is written as a grid: a nested row
-// names the row it sits under in a `parent` column — the one shape a CSV (or
-// a DataFrame) can hold, since every reader trims the indent away. A row
+// names the row it sits under in a `parent` column — the one shape a
+// spreadsheet or a DataFrame can hold, since every reader trims the indent away. A row
 // directly under the scope's own node is top-level. A scope that already
 // states its own `parent` attribute keeps that one column (`owned`), since it
 // is the same fact under the same name. { parentOf, nested, owned, addParent }
@@ -553,157 +553,6 @@ function addExample(root, nodes, lines, concept, value, rootName, registry) {
   };
 }
 
-// Fold a grid's rows into a Concept's line-form Examples, merging by name:
-// an Example already there is updated attribute by attribute, one that is
-// not is appended whole. The Concept keeps the form it was written in — a
-// CSV arriving is data, and data is no reason to restructure somebody's
-// tree into a table.
-//
-// The grid's first column names the Example and the rest are attribute
-// names, exactly as the CSV mirror writes a table's. Two things the grid is
-// never allowed to do: a blank cell says nothing (it does not erase — the
-// CSV simply has no way to distinguish "empty" from "unsaid"), and a value
-// that carries a formula is left to its formula, which owns it.
-//
-// Returns [{ type: "replace", line, text } | { type: "insert", afterLine,
-// text }] with 1-based lines, [] when the grid changes nothing. Apply them
-// in **descending line order**, so no edit shifts the lines under another.
-// At most one op ever targets a given line, so that order is all a caller
-// has to get right.
-// A value as the file writes it: an `=` that would open a derivation
-// doubled, `==` — the reader never sees the doubling (readValue).
-const asWritten = (v) => writtenValue(v);
-// Two written spellings of one value — escaped either way, a pipe or the
-// broken bar the mirror bends one to — so a round trip through a CSV
-// rewrites nothing. Both sides must be as the file writes them: reading is
-// not idempotent (`a == b` reads 'a = b', which would read on as itself), so
-// a value the model already read goes in through writtenValue.
-const sameValue = (a, b) =>
-  readValue(String(a == null ? "" : a)).replace(/¦/g, "|") === readValue(String(b == null ? "" : b)).replace(/¦/g, "|");
-
-// What an Example silent on an attribute reads in the mirror: the nearest
-// default stated by one of its kinds, up to the Concept whose scope it is in
-// (an Example above it is a whole, which lends its parts nothing), else the
-// default of the Concept that types the attribute. undefined when nothing
-// is in force — the reading mirrorGrids writes into a silent row's cell.
-function inheritedValue(ex, key, concept) {
-  const match = (c) => isAttrKind(c) && !c.cell
-    && (c.name.toLowerCase() === key || (c.alias && c.alias.toLowerCase() === key));
-  let decl = ex.children.find((c) => isAttrKind(c) && (c.name.toLowerCase() === key || (c.alias && c.alias.toLowerCase() === key))) || null;
-  for (let p = ex.parent; p; p = p.parent) {
-    if (p.kind !== KIND.INDIVIDUAL) {
-      const hit = attrKids(p).find((c) => c.kind === KIND.DEFAULT && match(c));
-      if (hit) return hit.value || "";
-      if (!decl) decl = attrKids(p).find(match) || null;
-    }
-    if (p === concept) break;
-  }
-  const td = typeDefaultOf(decl);
-  return td ? String(td.value) : undefined;
-}
-
-function updateExamples(lines, concept, header, rows) {
-  const attrs = header.slice(1);
-  const levelOf = (depth) => " ".repeat(INDENT * Math.max(0, depth));
-  // every Example written as lines in the Concept's scope, sub-Examples
-  // too — a CSV row names one wherever it is filed (a table's rows are its
-  // table's to update)
-  const examples = scopeRowsOf(concept).filter((c) => c.nameCol === undefined);
-  const byName = new Map();
-  for (const e of examples) if (!byName.has(e.name.toLowerCase())) byName.set(e.name.toLowerCase(), e);
-  // the mirror's `parent` column is the tree, not an attribute — unless the
-  // scope states a `parent` of its own, whose column it then is
-  const owned = [concept, ...examples].some((o) => o.children.some((c) => isAttrKind(c) && c.name.toLowerCase() === PARENT_COLUMN));
-  const pk = owned ? -1 : attrs.findIndex((a) => String(a || "").trim().toLowerCase() === PARENT_COLUMN);
-  const ops = [];
-  // fresh Examples: { name, depth, under (the written Example they go
-  // under, or null for the Concept's own), lines } in the order written
-  const fresh = [];
-  for (const row of rows) {
-    const name = (row[0] || "").trim();
-    if (!name) continue;
-    const ex = byName.get(name.toLowerCase());
-    if (!ex) {
-      // a new Example goes under the one its parent cell names: written
-      // here already, or arriving in the same CSV ahead of it
-      const parentName = pk === -1 ? "" : (row[pk + 1] || "").trim().toLowerCase();
-      const under = parentName ? byName.get(parentName) || null : null;
-      const before = !under && parentName ? fresh.find((f) => f.name.toLowerCase() === parentName) : null;
-      const depth = under ? under.depth + 1 : before ? before.depth + 1 : concept.depth + 1;
-      const entry = { name, depth, under: under || (before ? before.under : null), lines: [levelOf(depth) + `- ${name}`] };
-      attrs.forEach((a, k) => {
-        if (k === pk) return;
-        const v = (row[k + 1] || "").trim();
-        if (v) entry.lines.push(levelOf(depth + 1) + `${a}: ${v}`);
-      });
-      if (before) {
-        // after the fresh parent and everything already filed under it
-        let at = fresh.indexOf(before) + 1;
-        while (at < fresh.length && fresh[at].under === before.under && fresh[at].depth > before.depth) at++;
-        fresh.splice(at, 0, entry);
-      } else fresh.push(entry);
-      continue;
-    }
-    const missing = [];
-    const ownIndent = levelOf(ex.depth + 1);
-    attrs.forEach((a, k) => {
-      if (k === pk) return; // where it is filed is not a value of it
-      const v = (row[k + 1] || "").trim();
-      if (!v) return;
-      const key = a.toLowerCase();
-      const hit = ex.children.find((c) =>
-        (c.kind === KIND.DEFAULT || c.kind === KIND.ATTRIBUTE)
-        && (c.name.toLowerCase() === key || (c.alias && c.alias.toLowerCase() === key)));
-      // a value the Example already reads, from a default, is no news: the
-      // mirror shows it, and writing it down would make it the Example's own
-      const inherited = inheritedValue(ex, key, concept);
-      if ((!hit || hit.kind === KIND.ATTRIBUTE) && inherited !== undefined && sameValue(writtenValue(inherited), v)) return;
-      if (!hit) { missing.push(ownIndent + `${a}: ${v}`); return; }
-      if (hit.formula !== undefined || sameValue(writtenValue(hit.value), v)) return;
-      const raw = lines[hit.line - 1] || "";
-      const colon = raw.indexOf(":");
-      if (colon === -1) return;
-      ops.push({ type: "replace", line: hit.line, text: raw.slice(0, colon + 1) + " " + v });
-    });
-    if (missing.length) ops.push({ type: "insert", afterLine: lastLineOf(ex), text: missing.join("\n") });
-  }
-  // the fresh ones under a written Example go after its whole subtree; the
-  // rest after the last of the Concept's own Examples, so they are siblings
-  // of the others and not children of the last one's deepest attribute
-  const groups = new Map(); // the Example they go under (null: the Concept) -> lines
-  for (const f of fresh) {
-    if (!groups.has(f.under)) groups.set(f.under, []);
-    groups.get(f.under).push(...f.lines);
-  }
-  for (const [under, text] of groups) {
-    if (!under) continue;
-    ops.push({ type: "insert", afterLine: lastLineOf(under), text: text.join("\n") });
-  }
-  if (groups.has(null)) {
-    const own = concept.children.filter((c) => c.kind === KIND.INDIVIDUAL);
-    const last = own.length ? own[own.length - 1] : concept.children[concept.children.length - 1];
-    ops.push({ type: "insert", afterLine: last ? lastLineOf(last) : concept.line, text: groups.get(null).join("\n") });
-  }
-  // Two inserts after the same line would fight. It happens whenever the
-  // *last* Example gains an attribute and a fresh Example is appended too:
-  // both land after that Example's last line, and applied bottom-up they
-  // arrive in the reverse of the order they were built — the attribute
-  // meant for the last Example would end up under the fresh one. Merge them
-  // into a single op instead, in build order, so no caller's sort can get
-  // this wrong.
-  const merged = [];
-  const insertAt = new Map(); // afterLine -> the op collecting that line's text
-  for (const op of ops) {
-    if (op.type !== "insert") { merged.push(op); continue; }
-    const collecting = insertAt.get(op.afterLine);
-    if (collecting) { collecting.text += "\n" + op.text; continue; }
-    const own = { ...op };
-    insertAt.set(op.afterLine, own);
-    merged.push(own);
-  }
-  return merged;
-}
-
 // Numbered Examples stay numbered in listed order: once any Example under a
 // Concept starts `N. `, every sibling takes the sequential prefix — the
 // first `1. <name>`, the second `2. <name>` — unnumbered names gaining a
@@ -790,20 +639,14 @@ function renumberConcepts(root, nodes) {
   return out;
 }
 
-// --- the union CSV mirror ---------------------------------------------------
-// One CSV per Concept, both notations together: the grid a Concept mirrors
-// holds every Example in its *scope* — the subtree above any deeper Concept,
-// so a table filed under an Example ('- test 1') mirrors into the first
-// Concept up the tree — and the union of every attribute those Examples and
-// the Concept carry. A row silent on a column answers the nearest enclosing
-// default, else empty; different Examples carrying different attributes all
-// fit, blank where undefined.
+// --- a Concept's rows --------------------------------------------------------
+// The Examples a Concept gathers as rows, for `@Concept` and the table keys.
 
 const isAttrKind = (c) => c.kind === KIND.DEFAULT || c.kind === KIND.ATTRIBUTE;
 
 // A node's attributes and values, gathered once: a Concept with thousands of
-// rows is not walked again for every value or row read under it (constraintOf,
-// the mirror's inherited values). Gathered again if its children change.
+// rows is not walked again for every value or row read under it (constraintOf).
+// Gathered again if its children change.
 const attrKidsMemo = new WeakMap();
 function attrKids(p) {
   const hit = attrKidsMemo.get(p);
@@ -813,43 +656,14 @@ function attrKids(p) {
   return list;
 }
 
-// The first Concept up the tree from a node (the root when none nearer).
-function nearestConcept(n, root) {
-  for (let p = n.parent; p; p = p.parent) if (p.kind === KIND.CONCEPT) return p;
-  return root;
-}
-
 // A header cell's column name: the term minus its default, its constraint
 // and its (alias) — table.columnTerm, the one reading every grid uses.
 const headerColName = (cell) => columnTerm(cell);
 
-// The Examples in a Concept's scope, document order: every INDIVIDUAL in
-// its subtree that no deeper Concept claims — and that no attribute claims.
-//
-// An Example written under an attribute is an Example *of that attribute*:
-// the values `status` is allowed to take, the operations a `measurement
-// operation used` ranges over. It is not another Example of the Concept, so
-// it is no row of the Concept's CSV — mirroring `Invoice` must not put
-// 'draft' and 'sent' beside 'INV-1' as if they were invoices. The walk
-// therefore stops at an attribute rather than descending through it, which
-// also drops the Examples nested further under those (an allowed value's own
-// refinements belong to the attribute too).
-function scopeRowsOf(concept) {
-  const out = [];
-  const walk = (n) => {
-    for (const c of n.children) {
-      if (c.kind === KIND.CONCEPT || isAttrKind(c)) continue;
-      if (c.kind === KIND.INDIVIDUAL) out.push(c);
-      walk(c);
-    }
-  };
-  walk(concept);
-  return out;
-}
-
-// The same with the kinds beneath it: what `@Deal` reads, its own rows and every
-// kind of Deal's, in the order they are written. The CSV mirror keeps to
-// scopeRowsOf, so a row lives in one CSV, that of its own kind.
+// What `@Deal` reads: its own rows and every kind of Deal's, in the order they
+// are written. An Example written under an attribute is an Example *of that
+// attribute* — the values `status` may take — and no row, so the walk stops at
+// an attribute rather than descending through it.
 function rollupRowsOf(concept) {
   const out = [];
   const walk = (n) => {
@@ -863,285 +677,13 @@ function rollupRowsOf(concept) {
   return out;
 }
 
-// One union grid per Concept: { name, node, header, rows }. Every Concept
-// with Examples grids the same way — a table, a '- ' list, or both are one
-// idea in two spellings, so the mirror never asks which one wrote the rows.
-// The column a nested scope's CSV carries its shape in. Lowercase, like
-// every column: it is an attribute of the Example, naming the Example it
-// sits under.
+// The column naming the row an Example sits under, where `@Concept` gathers
+// Examples that nest. Lowercase, like every column: it is an attribute of the
+// Example, naming the Example it sits under.
 const PARENT_COLUMN = "parent";
 // And the column naming the kind a row belongs to, where `@Concept` gathers the
 // rows of the kinds beneath it.
 const KIND_COLUMN = "kind";
-
-function mirrorGrids(root, nodes) {
-  const out = [];
-  for (const concept of [root, ...nodes].filter((n) => n && n.kind === KIND.CONCEPT)) {
-    const scopeRows = scopeRowsOf(concept);
-    const names = new Map(); // lowercased -> the name as first written
-    // a column with a unit says so in its heading, `distance (km)`, since its
-    // cells are plain numbers, which is what lets a spreadsheet sum them
-    const addNames = (owner) => {
-      for (const c of owner.children) {
-        if (!isAttrKind(c) || !c.name) continue;
-        const k = c.name.toLowerCase();
-        if (!names.has(k)) {
-          const unit = unitOf(c);
-          names.set(k, unit ? `${c.name} (${unit})` : c.name);
-        }
-      }
-    };
-    addNames(concept);
-    for (const r of scopeRows) addNames(r);
-    // a row silent on a column answers the nearest enclosing default — of
-    // its kinds: an Example above it is the whole it is a part of, and a
-    // part inherits nothing from its whole, written as lines or as a row. A
-    // bare attribute on the row names no value, so the default still holds
-    // there, as it does for the Gödel number, the FCA context and @Concept.
-    const valueAt = (r, key) => {
-      const match = (c) => isAttrKind(c)
-        && (c.name.toLowerCase() === key || (c.alias && c.alias.toLowerCase() === key));
-      const own = r.children.find((c) => c.kind === KIND.DEFAULT && match(c));
-      if (own) return own.value || "";
-      let decl = r.children.find(match) || null;
-      for (let p = r.parent; p; p = p.parent) {
-        if (p.kind !== KIND.INDIVIDUAL) {
-          const hit = attrKids(p).find((c) => c.kind === KIND.DEFAULT && !c.cell && match(c));
-          if (hit) return hit.value || "";
-          if (!decl) decl = attrKids(p).find(match) || null;
-        }
-        if (p === concept) break;
-      }
-      // nothing in force states it: the default of the Concept that types it
-      const td = key === PARENT_COLUMN ? null : typeDefaultOf(decl);
-      return td ? String(td.value) : "";
-    };
-    // A nested Example is written as a row indented under its parent row,
-    // and no CSV can hold that: every reader of a CSV trims its cells, so
-    // the indent would not survive the trip out to a spreadsheet and back.
-    // The shape travels as a column instead — `parent`, naming the row this
-    // one sits under, empty for a top-level row — which a spreadsheet
-    // cannot damage. A flat scope has no such rows and gains no column, so
-    // its CSV is exactly the file it always was.
-    // (a Concept that already states its own `parent` attribute keeps that
-    // one column: it is the same fact under the same name, not a second)
-    const { owned, addParent, parentOf } = parentColumnOf(concept, scopeRows, names);
-    out.push({
-      name: concept.name,
-      node: concept,
-      // the first column is headed by the Concept (1.9) and names its
-      // Examples, mirroring the table's own `Concept|attr…` header
-      header: [concept.name, ...(addParent ? [PARENT_COLUMN] : []), ...names.values()],
-      rows: scopeRows.map((r) => [
-        r.name,
-        ...(addParent ? [parentOf(r)] : []),
-        ...[...names.keys()].map((k) => (k === PARENT_COLUMN && owned && !valueAt(r, k)
-          ? parentOf(r)
-          : valueAt(r, k))),
-      ]),
-    });
-  }
-  return out;
-}
-
-// Fold a union CSV grid back into a Concept's scope, merging by Example
-// name wherever the Example lives: a table row updates cell by cell within
-// its table's own columns (a column the table lacks is left alone — columns
-// arrive when a table is created, never from the mirror), a line-form
-// Example updates attribute by attribute (updateExamples), and a name the
-// file does not hold yet is appended — as a row of the Concept's own table
-// when it has one, else as a '- ' block. A blank cell says nothing; a value
-// carrying a formula is left to its formula. `opts.erase` — [{ row, col }],
-// the values a CSV emptied since the two copies last agreed (csvsync) —
-// empties them: a cell, or an Example's own value line. Nothing else is ever
-// deleted (deleteExamples does that, when asked).
-// Returns ops in the updateExamples shape — plus { type: "block", from,
-// to, block } (0-based inclusive lines) for a touched table, redrawn
-// aligned exactly as updateTable redraws one, and { type: "delete", line }.
-function updateScope(lines, root, nodes, concept, header, csvRows, rootName, opts = {}) {
-  // a CSV's column is its attribute's name, whatever unit its heading says
-  header = header.map((h, k) => (k === 0 ? h : columnTerm(h)));
-  // the values to empty, by Example and column (case aside)
-  const wipe = new Map();
-  for (const e of opts.erase || []) {
-    const row = String(e.row || "").trim().toLowerCase();
-    if (!wipe.has(row)) wipe.set(row, new Set());
-    wipe.get(row).add(columnTerm(e.col).trim().toLowerCase());
-  }
-  // a CSV is data, written by whoever edited it: nothing it carries becomes
-  // code here, so an `=` that would open a derivation arrives escaped, `\=`
-  const rows = csvRows.map((r) => r.map((c, k) => (k === 0 ? c : asWritten(c))));
-  const csvIdx = new Map(); // lowercased column name -> index in a CSV row
-  header.slice(1).forEach((h, k) => {
-    const key = String(h || "").trim().toLowerCase();
-    if (key && !csvIdx.has(key)) csvIdx.set(key, k + 1);
-  });
-  const byName = new Map();
-  for (const r of rows) {
-    const n = (r[0] || "").trim();
-    if (n && !byName.has(n.toLowerCase())) byName.set(n.toLowerCase(), r);
-  }
-  // the tables in the Concept's scope: those whose first row's Example has
-  // this Concept as its first Concept up the tree
-  const inScope = tablesOf(lines, rootName).filter((t) => {
-    if (!t.rowLines.length) return false;
-    const rowNode = nodes.find((n) => n.kind === KIND.INDIVIDUAL && n.line === t.rowLines[0]);
-    return rowNode ? nearestConcept(rowNode, root) === concept : false;
-  });
-  const direct = inScope.find((t) => t.name.toLowerCase() === concept.name.toLowerCase());
-  const matched = new Set(); // names a table row already answered for
-  const touched = []; // { t, header, rows, changed }
-  // the mirror writes a nested scope's shape as a `parent` column, and a
-  // table carries it in its own `parent (thing)` column: a row's parent
-  // cell is set from the CSV's as any other cell is — the name it gives,
-  // which a spreadsheet may reorder and reword rows around freely — and a
-  // row the CSV files at the top has its cell emptied. A table nesting for
-  // the first time gains the column.
-  const parentAt = csvIdx.get(PARENT_COLUMN);
-  for (const t of inScope) {
-    let header = t.header;
-    let rowsHere = t.rows;
-    let pcol = t.parentCol === undefined ? -1 : t.parentCol;
-    // a table stating a `parent` attribute of its own is mirrored by it, as
-    // the same fact under the same name (mirrorGrids): its column is a column
-    const structured = parentAt !== undefined
-      && !header.some((h, k) => k > 0 && k !== pcol && headerColName(h).toLowerCase() === PARENT_COLUMN);
-    const wants = (cellsRow) => {
-      const rowName = splitCell(cellsRow[0] || "").value.trim();
-      const csvRow = rowName && byName.get(rowName.toLowerCase());
-      return csvRow ? (csvRow[parentAt] || "").trim() : "";
-    };
-    if (pcol === -1 && structured && rowsHere.some((r) => wants(r))) {
-      header = [header[0], parentHeader(header), ...header.slice(1)];
-      rowsHere = rowsHere.map((r) => [r[0], "", ...r.slice(1)]);
-      pcol = 1;
-    }
-    const colNames = header.map(headerColName);
-    let changed = header !== t.header;
-    const nextRows = rowsHere.map((cellsRow, i) => {
-      const next = cellsRow.slice();
-      const rowName = splitCell(next[0] || "").value.trim();
-      const rowNode = nodes.find((n) => n.kind === KIND.INDIVIDUAL && n.line === t.rowLines[i]);
-      const csvRow = rowName && byName.get(rowName.toLowerCase());
-      const wipes = rowName && wipe.get(rowName.toLowerCase());
-      if ((!csvRow && !wipes) || matched.has(rowName.toLowerCase())) return next;
-      matched.add(rowName.toLowerCase());
-      for (let k = 1; k < header.length; k++) {
-        if (k === pcol) {
-          if (!structured || !csvRow) continue;
-          const want = (csvRow[parentAt] || "").trim();
-          if ((next[k] || "").trim().toLowerCase() !== want.toLowerCase()) { next[k] = want; changed = true; }
-          continue;
-        }
-        // an emptied cell empties — unless a formula owns it
-        if (wipes && colNames[k] && wipes.has(colNames[k].toLowerCase())) {
-          const cur = splitCell(next[k] || "");
-          if (cur.eq === -1 && cur.value.trim()) { next[k] = ""; changed = true; }
-          continue;
-        }
-        if (!csvRow) continue;
-        const at = colNames[k] && csvIdx.get(colNames[k].toLowerCase());
-        if (!at) continue;
-        // a pipe divides cells, so one in a value is the broken bar here
-        const v = (csvRow[at] || "").trim().replace(/\|/g, "¦");
-        if (!v) continue; // a blank cell says nothing
-        const cur = splitCell(next[k] || "");
-        if (cur.eq !== -1) continue; // a formula owns its value
-        if (sameValue(cur.value.trim(), v)) continue;
-        // an empty cell already reads the default the CSV shows: no news
-        if (!cur.value.trim() && rowNode) {
-          const inherited = inheritedValue(rowNode, colNames[k].toLowerCase(), concept);
-          if (inherited !== undefined && sameValue(writtenValue(inherited), v)) continue;
-        }
-        next[k] = v;
-        changed = true;
-      }
-      return next;
-    });
-    touched.push({ t, header, pcol, structured, rows: nextRows, changed });
-  }
-  // the rest: line-form Examples merge in place, fresh names land in the
-  // Concept's own shape — its direct table when it has one, else '- ' form
-  // every Example of the scope written as lines, sub-Examples among them
-  const lineNames = new Set(scopeRowsOf(concept)
-    .filter((c) => c.nameCol === undefined && !isRowAt(lines, c.line - 1))
-    .map((c) => c.name.toLowerCase()));
-  const forLines = [], freshRows = [];
-  for (const r of rows) {
-    const n = (r[0] || "").trim().toLowerCase();
-    if (!n || matched.has(n)) continue;
-    if (lineNames.has(n) || !direct) forLines.push(r);
-    else freshRows.push(r);
-  }
-  const ops = [];
-  if (forLines.length) ops.push(...updateExamples(lines, concept, header, forLines));
-  // an emptied value of an Example written as lines: its own value line
-  // goes (an inherited one is no line of its own to empty), a formula's
-  // value stays its formula's
-  const lineExamples = scopeRowsOf(concept).filter((c) => c.nameCol === undefined);
-  for (const [row, cols] of wipe) {
-    if (matched.has(row)) continue;
-    const ex = lineExamples.find((c) => c.name.toLowerCase() === row);
-    if (!ex) continue;
-    for (const c of ex.children) {
-      if (c.kind !== KIND.DEFAULT || c.cell || c.formula !== undefined) continue;
-      if (cols.has(c.name.toLowerCase()) || (c.alias && cols.has(c.alias.toLowerCase()))) {
-        if (!c.children.length) ops.push({ type: "delete", line: c.line });
-      }
-    }
-  }
-  if (freshRows.length && direct) {
-    const own = touched.find((x) => x.t === direct);
-    // a new row nesting under another brings the parent column with it
-    if (own.pcol === -1 && own.structured && freshRows.some((r) => (r[parentAt] || "").trim())) {
-      own.header = [own.header[0], parentHeader(own.header), ...own.header.slice(1)];
-      own.rows = own.rows.map((r) => [r[0], "", ...r.slice(1)]);
-      own.pcol = 1;
-    }
-    for (const r of freshRows) {
-      // the parent cell takes the CSV's `parent`, as the column of that name
-      own.rows.push(own.header.map((cell, k) => {
-        // data, like every value here: a name must stay a row with that name
-        if (k === 0) return rowName(r[0]);
-        if (k === own.pcol && !own.structured) return "";
-        const at = csvIdx.get(headerColName(cell).toLowerCase());
-        return at ? (r[at] || "").trim() : "";
-      }));
-    }
-    own.changed = true;
-  }
-  // a touched table is redrawn whole, aligned, appended rows included, its
-  // dividers where they stood
-  for (const { t, header: drawnHeader, rows: nextRows, changed } of touched) {
-    if (!changed) continue;
-    const body = rowsBetween(nextRows, t.breaks, t.notes);
-    const block = render({ indent: t.indent, rows: [{ sep: false, cells: drawnHeader }, ...body] });
-    ops.push({ type: "block", from: t.start, to: t.end, block });
-  }
-  return ops;
-}
-
-// The edit that deletes Examples a CSV stopped listing, once that has been
-// asked: each one `names` holds (case aside) in the Concept's scope — a
-// table's row, or a '- ' line with everything written under it. One with a
-// sub-Example that is not going too is kept, since deleting it would take
-// a row the CSV still lists. Answers { ops, kept: [name] }, the ops one
-// { type: "delete", line } per line (1-based).
-function deleteExamples(lines, root, nodes, concept, names) {
-  const going = new Set(names.map((n) => String(n).trim().toLowerCase()));
-  const ops = [], kept = [];
-  const gone = new Set();
-  const drop = (line) => { if (!gone.has(line)) { gone.add(line); ops.push({ type: "delete", line }); } };
-  for (const ex of scopeRowsOf(concept)) {
-    if (!going.has(ex.name.toLowerCase())) continue;
-    if (scopeRowsOf(ex).some((s) => !going.has(s.name.toLowerCase()))) { kept.push(ex.name); continue; }
-    // a row is its own line, its sub-rows lines of their own; a '- ' line
-    // takes the lines written under it
-    const last = ex.nameCol !== undefined ? ex.line : lastLineOf(ex);
-    for (let l = ex.line; l <= last; l++) drop(l);
-  }
-  return { ops, kept };
-}
 
 // --- flipping a Concept between its two forms --------------------------------
 // A table is pure shorthand: the tree it parses to is identical to writing
@@ -1279,7 +821,7 @@ function toTableForm(lines, concept) {
   const declared = columnAttributes(concept, examples);
   const columns = []; // { at, cell } — the header cell as it will be drawn
   // A column is identified by the attribute's **name** and nothing else,
-  // exactly as the CSV mirror identifies one (mirrorGrids). An (alias) is a
+  // exactly as `@Concept` identifies one (conceptScope). An (alias) is a
   // crosslink to the Concept the attribute points at, not a second name for
   // the attribute — `father (person)`, `mother (person)` and `beneficiary
   // (person)` are three attributes that happen to point at one Concept, so
@@ -1326,7 +868,7 @@ function toTableForm(lines, concept) {
     && ((c.kind === KIND.MAP && !NOTE_RE.test(c.name)) || isDots(c));
   const between = examples.length ? concept.children.filter(among).sort((a, b) => a.line - b.line) : [];
   // a pipe cannot survive inside a pipe table, so it bends to a broken bar
-  // exactly as an arriving CSV's does
+  // exactly as a pasted spreadsheet's does
   const cell = (text) => String(text).replace(/\|/g, "¦");
   const consumed = new Set([...declared, ...examples.map((e) => e.node), ...between]);
   const kept = concept.children.filter((c) => !consumed.has(c) && c.line !== concept.line);
@@ -1818,8 +1360,7 @@ function hoistOps(lines, root, nodes, parentLine, attr, value, rootName, mode) {
 module.exports = {
   hoistOps,
   derivationSpans, constraintSpanOf, copyToSiblings, hostsOf, constraintOf, definitionOf, makeCtx, scopeOf, kindAbove, kindsAbove, rollupRowsOf,
-  referencesAt, conceptScope, conceptRegistry, addExample, updateExamples,
-  mirrorGrids, updateScope, deleteExamples,
+  referencesAt, conceptScope, conceptRegistry, addExample,
   lastLineOf, headerColName, renumberExamples, renumberConcepts, NOTE_RE,
   flipForm, flipBlockers, gridOfConcept, toTableForm, toLineForm, putApart, ideaAt, positionOf,
 };

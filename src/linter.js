@@ -97,7 +97,7 @@ function eachDuplicate(groups, fn) {
 // an Attribute Value (a Default); a capitalised term is a Concept, so its
 // value is the Concept's default — `Currency: EUR` says what any attribute
 // typed by Currency reads where nothing values it (crosslinks.typeDefault).
-// A default is not an Example: it is no row, no CSV line, no member of the
+// A default is not an Example: it is no row, no member of the
 // Concept's extension. value is null when there is no colon, and "" when the
 // colon has nothing after it (an empty value, caught in parse).
 function classify(text) {
@@ -917,8 +917,8 @@ function verify(root, nodes, report, accepted) {
   // A sub-Example is a part, or a finer instance, of the Example it sits
   // under — so it cannot carry that Example's own name: one name would be
   // both the whole and its part, and every path through the tree that names
-  // it (`@Order@total@X@X`, the CSV mirror's `parent` column naming its own
-  // row) would say nothing. Checked against every Example up the chain, in
+  // it (`@Order@total@X@X`, a table's `parent` column naming its own row)
+  // would say nothing. Checked against every Example up the chain, in
   // `- ` lines and nested table rows alike; numbering is presentation.
   for (const node of nodes) {
     if (node.kind !== INDIVIDUAL || !node.name) continue;

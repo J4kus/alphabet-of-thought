@@ -34,7 +34,6 @@ const lineform = require("./lineform");
 const cells = require("./cells");
 const python = require("./python");
 const uvenv = require("./uvenv");
-const csvsync = require("./csvsync");
 const recalc = require("./recalc");
 const livealign = require("./livealign");
 const filepaste = require("./filepaste");
@@ -318,25 +317,17 @@ let sweepIndex = async () => {}; // set on activation: drops what is no longer o
 let lastSweep = 0;
 const SWEEP_EVERY_MS = 5000;
 
-// Take a file, or every file under a folder, out of the index, and settle the
-// CSVs it spoke for. Answers whether anything changed for the other files.
+// Take a file, or every file under a folder, out of the index. Answers whether
+// anything changed for the other files.
 function forgetAot(fsPath) {
   const key = fileKey(fsPath);
   const out = new Map(); // key -> the path it is known by
   for (const [k, v] of workspaceIndex) if (k === key || isInside(fsPath, v.fsPath)) out.set(k, v.fsPath);
   if (!out.has(key) && /\.aot$/i.test(fsPath)) out.set(key, fsPath);
   let changed = false;
-  for (const [k, known] of out) {
+  for (const k of out.keys()) {
     if (workspaceIndex.delete(k)) changed = true;
     goneFiles.add(k);
-    // what it spoke for no longer lists its rows
-    for (const p of new Set([known, fsPath])) {
-      const before = mirrorCache.get(p);
-      if (!before) continue;
-      mirrorCache.delete(p);
-      if (syncEnabled() && !syncManual()) writeMirrorsItLeft(aotRoot({ fileName: p, uri: vscode.Uri.file(p) }), before, null);
-      changed = true;
-    }
   }
   if (changed) {
     workspaceExternal = null;
@@ -1384,9 +1375,8 @@ const referenceCompletion = {
 // the same rule the unlisted-value hint applies — so those are the
 // suggestions: the Concept's default first, then its Examples, each whole, and
 // nothing else. The editor's own list, of every word in the file, is off for a
-// .aot (the manifest's defaults), and what an archived `_<Concept>.csv` still
-// remembers is no Example. Shared by the line form and the table cells, so the
-// two spellings behave alike.
+// .aot (the manifest's defaults). Shared by the line form and the table cells,
+// so the two spellings behave alike.
 //
 // The Concept is found as a value's crosslink finds it: in this file, else in
 // another file of the repository. And its Examples are all of them: the ones
@@ -1761,16 +1751,6 @@ function holdsSame(target, f) {
   }
 }
 
-// The CSVs the repository's Concepts write, by lowercased name. One pasted under
-// such a name would be that Concept's table: read into it, and written over.
-function mirroredCsvs(dir, doc) {
-  const out = new Set();
-  const add = (facts) => { for (const g of (facts && facts.grids) || []) out.add(csvName(g.name).toLowerCase()); };
-  for (const f of scanAotFiles(path.dirname(dir))) add(mirrorFactsOf(f, doc));
-  add(mirrorFacts(doc.fileName || "", doc.getText()));
-  return out;
-}
-
 // What a picture with no name is called: the place it is pasted, as a picture a
 // formula writes is (python.outputStem) — its Concept, the attribute, the Example.
 function placeName(doc, pos, ext) {
@@ -1805,7 +1785,6 @@ function placeName(doc, pos, ext) {
 // there (`write`), which is nothing for one already there.
 function settleFiles(doc, dir, pos, found) {
   const claimed = new Set();
-  let mirrored = null;
   return found.map((f) => {
     // a file that lives there already is linked where it stands
     if (f.fsPath && isInside(dir, f.fsPath)) {
@@ -1814,12 +1793,7 @@ function settleFiles(doc, dir, pos, found) {
     const base = f.nameless ? placeName(doc, pos, filepaste.pictureExt(f.mime) || "png") : filepaste.storedName(f.name);
     let write = null;
     const name = freeName(dir, base, (n) => {
-      const key = n.toLowerCase();
-      if (claimed.has(key)) return false;
-      if (/\.csv$/i.test(n)) {
-        mirrored = mirrored || mirroredCsvs(dir, doc);
-        if (mirrored.has(key)) return false;
-      }
+      if (claimed.has(n.toLowerCase())) return false;
       const target = path.join(dir, n);
       write = fs.existsSync(target) ? null : target;
       return write !== null || holdsSame(target, f);
@@ -1881,11 +1855,18 @@ const filePaste = {
 };
 const pasteKind = () => vscode.DocumentDropOrPasteEditKind.Empty.append("aot", "file");
 
-// --- cells pasted from a spreadsheet --------------------------------------------------
+// --- cells pasted from a spreadsheet, and a copy made here --------------------------
 // Cells copied from Excel are a table at once (src/cellpaste.js says what counts as
 // cells and what is written). Pasted in a table they are its cells, as Ctrl+V there
 // has them (pasteCells): this is what the context menu's Paste takes. One cell is
 // its text, without the line break a spreadsheet puts behind it.
+//
+// A copy made in a table here puts tab-separated values on the clipboard, for a
+// spreadsheet, and pastes here as what was copied (cellClip): over a table's cells
+// as Ctrl+V pastes it, and whole lines anywhere else as the lines they were. So
+// text alone is heard too, while such a copy is held; any other text is the
+// editor's own paste. In a table Esc made plain text a paste is text: a copy made
+// here its lines as written, and anything else the editor's own.
 
 // Whether the nearest line to this one that is no `...` line is a table's row: one
 // that a table written here would be read on with.
@@ -1895,17 +1876,69 @@ function rowBeside(doc, line, dir) {
   return i >= 0 && i < doc.lineCount && rowAt(doc, i);
 }
 
+// Whether an editor on this document holds the table on `line` as plain text.
+function plainAt(doc, line) {
+  for (const e of new Set([...(vscode.window.visibleTextEditors || []), vscode.window.activeTextEditor])) {
+    const p = e && e.document === doc ? plainTable(e) : null;
+    if (p && line >= p.from && line <= p.to) return true;
+  }
+  return false;
+}
+
+// A copy made here, pasted over `range`, as `how` says: "cells" over a table's
+// cells, as Ctrl+V writes them, one cell being the editor's own paste of its
+// text; "lines" anywhere else, the lines as they were written, on lines of their
+// own — what stands in front of the cursor stays above them and what stands
+// behind goes on below, and a blank line keeps them apart from a table above or
+// below, as cells from a spreadsheet land; "text" in a table Esc made plain text,
+// the lines as text at the cursor. undefined leaves the paste to the editor.
+function ownPasted(doc, range, own, how) {
+  const applying = (title, edits) => {
+    const edit = new vscode.DocumentPasteEdit("", title, cellsKind());
+    edit.additionalEdit = new vscode.WorkspaceEdit();
+    edit.additionalEdit.set(doc.uri, edits);
+    return [edit];
+  };
+  if (how === "cells") {
+    if (own.rows.length === 1 && own.rows[0].length === 1) return undefined;
+    const spread = rowsPasted(doc, range.start, own.rows.map((r) => r.map((t) => ({ raw: String(t || "") }))));
+    return spread ? applying("Paste the cells", spread) : undefined;
+  }
+  if (own.lines === undefined) return undefined;
+  // as text, never as a snippet, so each line keeps the indent it was written at
+  const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
+  const written = (t) => t.replace(/\n/g, eol);
+  if (how === "text") return applying("Paste the text as copied", [vscode.TextEdit.replace(range, written(own.lines))]);
+  const startText = doc.lineAt(range.start.line).text, endText = doc.lineAt(range.end.line).text;
+  const before = startText.slice(0, range.start.character), after = endText.slice(range.end.character);
+  const from = before.trim() ? range.start : new vscode.Position(range.start.line, 0);
+  const to = after.trim() ? range.end : new vscode.Position(range.end.line, endText.length);
+  const under = !before.trim() && rowBeside(doc, range.start.line, -1);
+  const over = after.trim() ? rowAt(doc, range.end.line) : rowBeside(doc, range.end.line, 1);
+  const text = (before.trim() ? "\n" : "") + (under ? "\n" : "") + own.lines.replace(/\n+$/, "") + (after.trim() ? "\n" : "") + (over ? "\n" : "");
+  return applying("Paste the lines as copied", [vscode.TextEdit.replace(new vscode.Range(from.line, from.character, to.line, to.character), written(text))]);
+}
+
 const cellPaste = {
   async provideDocumentPasteEdits(doc, ranges, data) {
     if (ranges.length !== 1) return undefined;
+    // text alone is a copy of this window's own, or no business of this one
+    if (!cellClip && !data.get("text/html")) return undefined;
     const read = async (mime) => {
       const item = data.get(mime);
       return item ? String(await item.asString()) : "";
     };
-    const rows = cellpaste.cellsOf({ text: await read("text/plain"), html: await read("text/html") });
-    if (!rows) return undefined;
+    const text = await read("text/plain");
     const { start, end } = ranges[0];
     const inTable = rowAt(doc, start.line);
+    const plain = inTable && plainAt(doc, start.line);
+    const own = ownClip(text);
+    if (own) return ownPasted(doc, ranges[0], own, plain ? "text" : inTable ? "cells" : "lines");
+    // text with no HTML beside it is no spreadsheet's, nor a page's
+    const html = await read("text/html");
+    if (plain || !html) return undefined;
+    const rows = cellpaste.cellsOf({ text, html });
+    if (!rows) return undefined;
     const edit = new vscode.DocumentPasteEdit("", "Paste as a table", cellsKind());
     if (rows.length === 1 && rows[0].length === 1) {
       edit.title = "Paste the cell";
@@ -2111,18 +2144,6 @@ function appendContent(md, doc, analysis, node) {
   return true;
 }
 
-// The link that opens a Concept's CSV, once it has one. A plain file link needs
-// no trust, so the hover stays untrusted around the file's own text: nothing a
-// value says can become a command link. False when there is no CSV to open.
-function appendCsvLink(md, doc, concept) {
-  if (concept.kind !== KIND.CONCEPT || !concept.name) return false;
-  const file = csvName(concept.name);
-  const csvPath = path.join(aotFilesDir(doc), file);
-  if (!fs.existsSync(csvPath)) return false;
-  md.appendMarkdown(`[Open ${mdText(file)}](${vscode.Uri.file(csvPath)})\n\n`);
-  return true;
-}
-
 // A built-in unit named by an alias: where it sits in the hierarchy, and what it is
 // worth. `distance (km)` types `distance` by `km` as `type (category)` types `type`
 // by `Category`, but `km` is written in no file for a hover to show.
@@ -2207,7 +2228,6 @@ const hoverAtProvider = {
     if (!concept) return null;
     const found = chainsFor(doc, analysis, concept);
     const md = new vscode.MarkdownString();
-    const hadCsv = appendCsvLink(md, doc, concept);
     if (found.length) {
       md.appendMarkdown(`**'${concept.name}' dependency chains**\n\n`);
       for (const chain of found) {
@@ -2217,7 +2237,7 @@ const hoverAtProvider = {
     const hadUsages = appendUsages(md, doc, analysis, concept);
     // its content, when the Concept is this file's own
     const hadContent = analysis.nodes.includes(concept) && appendContent(md, doc, analysis, concept);
-    if (!found.length && !hadUsages && !hadContent && !hadCsv) return null;
+    if (!found.length && !hadUsages && !hadContent) return null;
     return new vscode.Hover(md, range);
   },
 };
@@ -3650,8 +3670,8 @@ async function setValueEverywhere(conceptName, attr, value) {
     const edits = [];
     for (const node of targets) {
       const hit = repo.declared(node).get(want);
-      // a table cell is the grid's business, not a line's; those follow from
-      // the CSV mirror and the table editor rather than a line rewrite
+      // a table cell is the grid's business, not a line's: the table editor's,
+      // rather than a line rewrite's
       if (!hit || hit.cell || (hit.value != null && String(hit.value) === String(value))) continue;
       const raw = doc.lineAt(hit.line - 1).text;
       const colon = raw.indexOf(":");
@@ -3710,8 +3730,8 @@ function recomputeFormulas(editor) {
 // is not a file with holes in it; it is a file whose arithmetic has already
 // been done, with its rules still in force.
 //
-// The store is `aot.files/<file>.formulas`, beside the CSV mirror. Its
-// existence is the state: a file is parked when it has one.
+// The store is `aot.files/<file>.formulas`. Its existence is the state: a file
+// is parked when it has one.
 
 const parkPath = (doc) =>
   path.join(aotFilesDir(doc), path.basename(doc.fileName).replace(/\.aot$/i, "") + ".formulas");
@@ -3842,20 +3862,18 @@ async function unparkFormulas(editor, store) {
   // the store is a file on disk like any other: what comes home from it that
   // never ran here is asked about before it runs
   markBroughtIn(doc, beforeText);
-  // a derivation whose row was renamed or deleted while it was parked is
-  // never invented back: it stays in the store, and the store stays
+  // a derivation whose row was renamed or deleted while it was parked names
+  // nothing to come home to: it is never invented back, and goes with the store
   try {
     parkCache.delete(store);
-    if (missing.length) {
-      fs.writeFileSync(store, park.serialise(parked.filter((p) => missing.includes(p.address))));
-      vscode.window.showWarningMessage(
-        `AOT: ${missing.length} parked ${missing.length === 1 ? "entry no longer names" : "entries no longer name"} anything in the file `
-        + `(${missing.slice(0, 3).join(", ")}${missing.length > 3 ? ", …" : ""}) — kept in ${path.basename(store)}.`);
-    } else {
-      fs.unlinkSync(store);
-    }
+    fs.unlinkSync(store);
   } catch (e) {
-    vscode.window.showErrorMessage(`AOT: the formulas are back, but ${path.basename(store)} could not be updated — ${e.message}`);
+    vscode.window.showErrorMessage(`AOT: the formulas are back, but ${path.basename(store)} could not be deleted — ${e.message}`);
+  }
+  if (missing.length) {
+    vscode.window.setStatusBarMessage(
+      `AOT: deleted ${missing.length} parked ${missing.length === 1 ? "formula that no longer names" : "formulas that no longer name"} anything in the file `
+      + `(${missing.slice(0, 3).join(", ")}${missing.length > 3 ? ", …" : ""})`, 6000);
   }
   // the constraints are written on their declarations again, and no longer
   // held from the store as well
@@ -3871,7 +3889,7 @@ function toggleFormulaPark(editor) {
 
 // --- formulas -----------------------------------------------------------------
 // What stands behind `=` is Python, and it calculates as a spreadsheet does:
-// when a cell is left, a file saved, a CSV arrives (recalc.js says when), each
+// when a cell is left or a file saved (recalc.js says when), each
 // pass running what is out of date and whatever reads it, in place, in one
 // persistent Python process per document (python.js, aot_runtime.py), so a
 // DataFrame one formula makes is there for the next. F9 asks for it by hand, and
@@ -4141,8 +4159,8 @@ async function pyDidSave(doc) {
 //     neither when the file was saved here;
 //   - one that arrived from outside — on disk and never run here (a pull,
 //     a clone, another tool), or brought in by the editor itself from
-//     somewhere else (unparking a store, folding a CSV back, reconciling a
-//     peer file) — is asked about before anything runs;
+//     somewhere else (unparking a store, reconciling a peer file) — is asked
+//     about before anything runs;
 //   - once allowed, or once run, a piece is the writer's for this file.
 //
 // The answers are kept in the workspace state, as every consent is.
@@ -4264,12 +4282,7 @@ function aotWillSave(doc) {
     const { own } = codeConsent(doc);
     if (own.length) approveCode(doc.fileName, own);
   } catch { /* a file that does not parse holds nothing to allow */ }
-  // which Concepts the file speaks for as it stands on disk, for the save to
-  // tell which of them it has stopped speaking for (syncAotToCsv)
-  const facts = mirrorFactsOf(doc.fileName);
-  if (facts) ownedBeforeSave.set(fileKey(doc.fileName), facts.grids.map((g) => g.name));
 }
-const ownedBeforeSave = new Map(); // fileKey -> [Concept names]
 
 // Ask about the pieces of a .aot's Python that came from outside. true when the
 // writer lets them run. Nothing stops for the answer: the values stand as they
@@ -5429,12 +5442,9 @@ async function runPython(target, opts) {
     };
   }
 
-  // a save or a CSV arriving is what set this pass off: what it computed goes
-  // to disk with them, unless the file holds work its writer has not saved
-  if (wroteAny && wasClean && opts.reasons && doc.save) {
-    if (opts.reasons.has("csv")) await saveForMirror(doc, "calculated");
-    else if (opts.reasons.has("save")) await doc.save();
-  }
+  // a save is what set this pass off: what it computed goes to disk with it,
+  // unless the file holds work its writer has not saved
+  if (wroteAny && wasClean && opts.reasons && doc.save && opts.reasons.has("save")) await doc.save();
 
   const secs = ((Date.now() - started) / 1000).toFixed(1);
   const parts = [];
@@ -6536,32 +6546,9 @@ async function renameConcept(from, to) {
   if (edit) await vscode.workspace.applyEdit(edit);
 }
 
-// --- the CSV mirror -----------------------------------------------------------
-// Every Concept with Examples lives twice: in its .aot, and as a CSV named
-// after it in the repository's 'aot.files'. One rule keeps the two in step:
-// the file saved last overrides the other (csvsync.js), even where the other
-// was edited too. Their save times decide, so nothing needs remembering. Every
-// sync point applies it: a .aot save, a .aot saved by another program, a CSV
-// edit, the catch-up when the editor starts, and AOT: Sync CSVs Now (the only
-// one, in manual mode). Both directions write only when the content genuinely
-// differs, which is what stops the two from chasing each other. Saving also
-// archives a CSV no Concept speaks for.
-
-const syncEnabled = () => vscode.workspace.getConfiguration("aot").get("tableCsvSync", true);
-// auto: every sync point; manual: AOT: Sync CSVs Now alone
-const syncManual = () => vscode.workspace.getConfiguration("aot").get("tableCsvSyncMode", "auto") === "manual";
-
-const csvName = (name) => name.replace(/[\\/:*?"<>|]/g, "-") + ".csv";
-
-// Two CSV texts hold the same data when they differ only in line endings or
-// a byte-order mark. The mirror writes LF on every platform, but a CSV is
-// exactly the file a user opens in something else — Excel and Notepad write
-// CRLF back on Windows (Excel's 'CSV UTF-8' a BOM too), and git hands out
-// CRLF wherever these are committed with 'text=auto'. Compare the bytes and
-// that round trip looks like an edit: the watcher folds a grid that never
-// changed, and the next save rewrites the file, for a diff nobody made.
-const csvTextOf = (t) => String(t).replace(/^﻿/, "").replace(/\r\n/g, "\n");
-const sameCsvText = (a, b) => csvTextOf(a) === csvTextOf(b);
+// --- the repository's aot.files ----------------------------------------------
+// Where a document's repository is, and the one folder at its root that holds
+// what the repository keeps beside its .aot files.
 
 // The workspace root a document belongs to (or its own folder, standalone).
 function workspaceRoot(doc) {
@@ -6601,10 +6588,9 @@ let watchAotRoot = () => {};
 // lives outside any of them (the formula store's parked constraints).
 let relintAll = () => {};
 
-// One 'aot.files' folder holds every table's CSV. CSVs are named plainly
-// after their Concept, so every .aot in the repo shares one folder; two
-// files with a same-named table share one CSV (the repo-wide
-// duplicate-Concept warning makes that visible).
+// One 'aot.files' folder holds what a repository keeps beside its .aot files:
+// the .formulas stores, the files a value cites or a paste saved, the Gödel
+// registry, the Python environment.
 const aotFilesDir = (doc) => path.join(aotRoot(doc), "aot.files");
 
 // Every .aot file under a root, skipping heavy and generated folders.
@@ -6622,563 +6608,6 @@ function scanAotFiles(root) {
   };
   walk(root);
   return out;
-}
-
-// Every CSV name the repo claims — the shared folder means a CSV is an
-// orphan only when *no* file speaks for it. Two things speak for one: a
-// table that would write it, and a **file-path value that points at it** —
-// a CSV copied in as evidence is referenced, not abandoned, and archiving it
-// would break the very link that names it.
-const AOT_FILES_REF = /aot\.files[\\/]([^\s|`"'<>]+)/g;
-// What one .aot speaks for: the aot.files it cites by path, the Concepts it
-// would mirror with the grid each would write, and — only when the file will
-// not parse — the names of the complete tables it still speaks for.
-function mirrorFacts(fsPath, text) {
-  const rootName = path.basename(fsPath).replace(/\.[^.]*$/, "");
-  const refs = [];
-  for (const m of text.matchAll(AOT_FILES_REF)) refs.push(path.basename(m[1]).toLowerCase());
-  // a value that is a path and nothing else is read whole, the spaces in its
-  // name and all: 'aot.files/Q3 data.csv'
-  for (const f of urls.findFiles(text.split(/\r?\n/), (t) => (/(?:^|[\\/])aot\.files[\\/]/.test(t) ? t : null))) {
-    refs.push(path.basename(f.path.replace(/\\/g, "/")).toLowerCase());
-  }
-  try {
-    const { root: r, nodes } = lint(text, rootName);
-    const grids = [];
-    for (const g of derive.mirrorGrids(r, nodes)) {
-      if (g.rows.length) grids.push({ name: g.name, grid: [g.header, ...g.rows] });
-    }
-    return { refs, grids, fallback: null };
-  } catch {
-    // an unparseable file still speaks for its complete tables — though it
-    // owns nothing, which is why the two readings are kept apart here
-    return { refs, grids: [], fallback: table.tablesOf(text.split(/\r?\n/), rootName).map((t) => t.name) };
-  }
-}
-
-// The same, cached against the file's text — every save asks what every .aot
-// in the repo speaks for, and every hand edit of a CSV asks which file owns
-// it; without this both re-lint the whole repository each time. Reading a
-// file is cheap beside linting it, and the text is the one test that cannot
-// be fooled: a file rewritten within one tick of the clock to the same size
-// (`100` becoming `110`, by a pull or a script) keeps its mtime and size. A
-// file open in the editor is read from its live text instead, so it is
-// computed fresh and never cached here.
-const mirrorCache = new Map(); // fsPath -> { text, refs, grids, fallback }
-
-function mirrorFactsOf(fsPath, currentDoc) {
-  if (currentDoc && fileKey(fsPath) === fileKey(currentDoc.fileName)) {
-    return mirrorFacts(fsPath, currentDoc.getText());
-  }
-  let text;
-  try { text = fs.readFileSync(fsPath, "utf8"); } catch { mirrorCache.delete(fsPath); return null; }
-  const hit = mirrorCache.get(fsPath);
-  if (hit && hit.text === text) return hit;
-  const entry = { text, ...mirrorFacts(fsPath, text) };
-  mirrorCache.set(fsPath, entry);
-  return entry;
-}
-
-function globalCsvNames(root, currentDoc) {
-  const names = new Set();
-  for (const f of scanAotFiles(root)) {
-    const facts = mirrorFactsOf(f, currentDoc);
-    if (!facts) continue;
-    for (const ref of facts.refs) names.add(ref);
-    // every Concept with Examples in its scope speaks for its CSV — tables
-    // and line form alike, one union file per Concept
-    for (const g of facts.grids) names.add(csvName(g.name).toLowerCase());
-    for (const name of facts.fallback || []) names.add(csvName(name).toLowerCase());
-  }
-  return names;
-}
-
-// Every Concept the repo mirrors, indexed by its lowercased name: the .aot
-// files that own it — written as a table, line form, or both, one idea, one
-// CSV — each with the grid that file would write. Built in one pass, because
-// a whole-folder import would otherwise re-scan and re-lint every .aot once
-// per CSV.
-function ownerIndex(root) {
-  const index = new Map();
-  for (const f of scanAotFiles(root)) {
-    const facts = mirrorFactsOf(f);
-    if (!facts) continue;
-    // an unparseable file owns nothing, so only the grids count here
-    for (const g of facts.grids) {
-      const low = g.name.toLowerCase();
-      if (!index.has(low)) index.set(low, []);
-      index.get(low).push({ file: f, grid: g.grid });
-    }
-  }
-  return index;
-}
-
-// A CSV whose Concept no table anywhere still has is not deleted — it is
-// prefixed with '_' so it is kept as an archive and skipped by the fold-back
-// watcher. Only .csv files, only in this folder, never recursive.
-function cleanupOrphans(dir, expected) {
-  let entries;
-  try { entries = fs.readdirSync(dir); } catch { return; }
-  for (const entry of entries) {
-    if (!/\.csv$/i.test(entry) || entry.startsWith("_")) continue;
-    if (expected.has(entry.toLowerCase())) continue;
-    const from = path.join(dir, entry), to = path.join(dir, "_" + entry);
-    try { fs.renameSync(from, to); } catch { /* a held lock loses this round; the next save retries */ }
-  }
-}
-
-// The .aot files a Concept lives in — one, or several that each spell part
-// of it — each with the grid it mirrors and its document when one is open.
-// Read as last saved, except `current` (the document being saved, its
-// mirrorFacts already read as `currentFacts`), and with `live` every open
-// document as it stands in the editor, unsaved edits and all.
-function ownersFrom(index, name, { live, current, currentFacts } = {}) {
-  const out = [];
-  const low = String(name).toLowerCase();
-  for (const e of index.get(low) || []) {
-    const open = openDocFor(e.file);
-    const isCurrent = current && fileKey(current.fileName) === fileKey(e.file);
-    const doc = isCurrent ? current : live ? open : null;
-    if (!doc) { out.push({ file: e.file, doc: open, grid: e.grid }); continue; }
-    const facts = isCurrent && currentFacts ? currentFacts : mirrorFacts(e.file, doc.getText());
-    const g = facts.grids.find((x) => x.name.toLowerCase() === low);
-    if (g) out.push({ file: e.file, doc: open || doc, grid: g.grid });
-  }
-  return out;
-}
-
-// Does a file's grid list the Example `row` (case aside)?
-const listsRow = (owner, row) => owner.grid.slice(1).some((r) => String(r[0]).trim().toLowerCase() === String(row).trim().toLowerCase());
-
-// Write a CSV. Never over a CSV open here with unsaved edits, and never in
-// silence when another program holds it locked (Excel does, with the workbook
-// open): either is said, and the next sync tries again.
-function writeCsvFile(csvPath, grid) {
-  const csv = table.toCsv(grid);
-  let onDisk = null;
-  try { onDisk = fs.readFileSync(csvPath, "utf8"); } catch { /* none yet */ }
-  if (onDisk !== null && sameCsvText(onDisk, csv)) {
-    mirrorWrote.set(fileKey(csvPath), csv);
-    return true;
-  }
-  const openCsv = openDocFor(csvPath);
-  if (openCsv && openCsv.isDirty) {
-    vscode.window.showWarningMessage(`'${path.basename(csvPath)}' has unsaved edits — save or revert it, then save the .aot again to re-mirror.`);
-    return false;
-  }
-  try {
-    fs.mkdirSync(path.dirname(csvPath), { recursive: true });
-    fs.writeFileSync(csvPath, csv);
-  } catch {
-    vscode.window.showWarningMessage(`'${path.basename(csvPath)}' is open in another program — close it and save the .aot again to re-mirror.`);
-    return false;
-  }
-  mirrorWrote.set(fileKey(csvPath), csv);
-  return true;
-}
-
-// A Concept's CSV, written as its .aot files say it — once every one of them
-// is saved: a file with unsaved edits writes it on its own save.
-function writeMirror(root, name) {
-  const index = ownerIndex(root);
-  if (sharersOfCsv(index, name).length) return false;
-  const owners = ownersFrom(index, name);
-  if (!owners.length || owners.some((o) => o.doc && o.doc.isDirty)) return false;
-  const grid = csvsync.unionGrids(owners.map((o) => o.grid));
-  return grid ? writeCsvFile(path.join(root, "aot.files", csvName(name)), grid) : false;
-}
-
-// Saving a .aot makes it the file saved last: each Concept it mirrors is
-// written out, over whatever its CSV says.
-//
-// Unless that save is the mirror's own. A CSV folding in saves the .aot it
-// folded into, and that says nothing about the other CSVs of the file: they
-// were edited too, perhaps with the editor closed, and writing over them here
-// would lose those edits before their turn came. So a fold's save settles them
-// by the rule instead (csvSavedLast, which does not count it).
-function syncAotToCsv(doc) {
-  if (doc.languageId !== "aot" || !isRealDoc(doc) || !syncEnabled() || syncManual()) return;
-  if (!/\.aot$/i.test(doc.fileName)) return;
-  const dir = aotFilesDir(doc);
-  const root = path.dirname(dir);
-  watchAotRoot(root);
-  if (fs.existsSync(dir)) cleanupOrphans(dir, globalCsvNames(root, doc));
-  // every Concept with Examples in its scope — a table, line form, or both,
-  // one idea, one CSV — read once for the whole save
-  const facts = mirrorFacts(doc.fileName, doc.getText());
-  const names = [...new Map(facts.grids.map((g) => [csvName(g.name).toLowerCase(), g.name])).values()];
-  const index = ownerIndex(root);
-  // a Concept this file spoke for until this save: its CSV still lists this
-  // file's rows, and would hand them to the file that spells the rest of it
-  const key = fileKey(doc.fileName);
-  const owned = ownedBeforeSave.get(key);
-  ownedBeforeSave.delete(key);
-  const speaks = new Set(facts.grids.map((g) => g.name.toLowerCase()));
-  for (const name of owned || []) if (!speaks.has(name.toLowerCase())) writeMirror(root, name);
-  const foldSave = foldSaving.has(key);
-  for (const name of names) {
-    if (foldSave) {
-      settleSoon(root, name);
-      continue;
-    }
-    // two Concepts writing one file: neither may write over the other
-    if (sharersOfCsv(index, name).length) {
-      warnSharedCsv(index, name);
-      continue;
-    }
-    const csvPath = path.join(dir, csvName(name));
-    // a Concept several files spell is mirrored whole, every file's rows —
-    // the file being saved among them, whatever the index has read of it
-    const owners = ownersFrom(index, name, { current: doc, currentFacts: facts });
-    if (!owners.some((o) => fileKey(o.file) === fileKey(doc.fileName))) {
-      const own = facts.grids.find((g) => g.name.toLowerCase() === name.toLowerCase());
-      if (own) owners.unshift({ file: doc.fileName, doc, grid: own.grid });
-    }
-    const grid = csvsync.unionGrids(owners.map((o) => o.grid));
-    if (grid) writeCsvFile(csvPath, grid);
-  }
-}
-
-// A .aot saved by something other than this editor — another program, a pull —
-// is a save like any other, though no save event says so: each Concept whose
-// CSV no longer says what it says is settled, which writes the CSV out.
-function syncAotSavedElsewhere(uri) {
-  const fsPath = uri.fsPath;
-  if (!syncEnabled() || syncManual() || !/\.aot$/i.test(fsPath)) return;
-  const before = mirrorCache.get(fsPath);
-  const facts = mirrorFactsOf(fsPath);
-  const root = aotRoot({ fileName: fsPath, uri });
-  writeMirrorsItLeft(root, before, facts);
-  if (!facts || !facts.grids.length) return;
-  const index = ownerIndex(root);
-  for (const { name } of facts.grids) {
-    if (sharersOfCsv(index, name).length) continue;
-    const grid = csvsync.unionGrids(ownersFrom(index, name).map((o) => o.grid));
-    if (!grid) continue;
-    let onDisk = null;
-    try { onDisk = fs.readFileSync(path.join(root, "aot.files", csvName(name)), "utf8"); } catch { /* none yet */ }
-    if (onDisk === null || !sameCsvText(onDisk, table.toCsv(grid))) settleSoon(root, name);
-  }
-}
-
-// A Concept a file no longer speaks for, or a file gone altogether: its CSV is
-// written from the files that still spell the Concept, so the rows that went
-// are not handed to them at the next catch-up. Answers nothing; a Concept no
-// file speaks for any more is archived by the next save (cleanupOrphans).
-function writeMirrorsItLeft(root, before, after) {
-  if (!before || !before.grids) return;
-  const speaks = new Set(((after && after.grids) || []).map((g) => g.name.toLowerCase()));
-  for (const g of before.grids) if (!speaks.has(g.name.toLowerCase())) writeMirror(root, g.name);
-}
-
-// One settle at a time per repository: a save and the watcher hearing the write
-// it causes must never fold the same cells at once, and two CSVs of one .aot
-// must never edit that file at once.
-const settling = new Map(); // repository root -> the settle in flight
-function settleSoon(root, name, opts) {
-  const k = fileKey(root);
-  const next = (settling.get(k) || Promise.resolve()).then(() => settleCsv(root, name, opts)).catch(() => false);
-  settling.set(k, next);
-  next.then(() => { if (settling.get(k) === next) settling.delete(k); });
-  return next;
-}
-
-// The saves the mirror itself made of a .aot, for a CSV folding in. Such a save
-// moves the file's time without anyone having saved anything, so the rule must
-// not count it: another CSV edited before it is still newer than the file as its
-// writer last saved it. Held in memory only, and only while the file's time is
-// still that save's: any later save is a real one again.
-const foldSaves = new Map(); // fileKey -> { before, after }, the times either side
-const foldSaving = new Set(); // fileKey while a fold's save is under way
-const mtimeOf = (file) => { try { return fs.statSync(file).mtimeMs; } catch { return null; } };
-function savedAt(file) {
-  const now = mtimeOf(file);
-  const own = foldSaves.get(fileKey(file));
-  return own && own.after === now ? own.before : now;
-}
-
-// What the mirror itself last wrote to each CSV. A CSV still saying exactly that
-// was saved by nobody, whatever its time says, so it overrides nothing: the
-// mirror's write is always later than the .aot it came from, and a calculation may
-// have moved that .aot on since. Held in memory only.
-const mirrorWrote = new Map(); // fileKey of the CSV -> the text written
-
-// Whether the CSV was saved after every .aot it mirrors. Only saves count, so
-// a document's unsaved edits say nothing here: its file's time is what stands
-// against the CSV's. Two saves in one tick of the clock are a tie, which goes
-// to the .aot unless the CSV is what was just heard saving (`heard`).
-function csvSavedLast(csvPath, owners, heard) {
-  const csvTime = mtimeOf(csvPath);
-  if (csvTime === null) return false;
-  for (const o of owners) {
-    const aotTime = savedAt(o.file);
-    if (aotTime === null) continue; // gone
-    if (aotTime > csvTime || (aotTime === csvTime && !heard)) return false;
-  }
-  return true;
-}
-
-// The Concept a CSV file speaks for, as a name the index answers to. A file
-// name cannot hold `\ / : * ? " < > |`, so `Input/Output` lives in
-// `Input-Output.csv`, and the file's name alone may not be a Concept's: the
-// Concept is the one that would write this file. Where two would (`Input/Output`
-// and `Input-Output`), the first cell of the CSV's header says which. null when
-// no Concept speaks for it.
-function conceptOfCsv(index, stem, csvPath) {
-  const file = `${stem}.csv`.toLowerCase();
-  const hits = [...index.keys()].filter((k) => csvName(k).toLowerCase() === file);
-  if (!hits.length) return null;
-  let low = hits[0];
-  if (hits.length > 1) {
-    let raw = "";
-    try { raw = fs.readFileSync(csvPath, "utf8"); } catch { /* none to read */ }
-    const head = ((table.fromCsv(raw)[0] || [])[0] || "").trim().toLowerCase();
-    if (!hits.includes(head)) return null;
-    low = head;
-  }
-  return String(index.get(low)[0].grid[0][0]);
-}
-
-// The other Concepts that would write this one's CSV file.
-function sharersOfCsv(index, name) {
-  const file = csvName(name).toLowerCase();
-  const low = String(name).toLowerCase();
-  return [...index.keys()].filter((k) => k !== low && csvName(k).toLowerCase() === file);
-}
-
-const sharedCsvSaid = new Set();
-function warnSharedCsv(index, name) {
-  const file = csvName(name);
-  if (sharedCsvSaid.has(file.toLowerCase())) return;
-  sharedCsvSaid.add(file.toLowerCase());
-  const names = [name, ...sharersOfCsv(index, name).map((k) => index.get(k)[0].grid[0][0])].map((n) => `'${n}'`).join(" and ");
-  vscode.window.showWarningMessage(`AOT: rename one — ${names} would both write ${file}, so neither is mirrored until one has a name of its own.`);
-}
-
-// One CSV settled by the one rule (csvsync.js): saved last, the .aot files
-// write it out; saved last itself, it overrides them: unsaved edits and all,
-// each row into the file that lists it, and a row it lacks deleted. A CSV saying
-// what the saved .aot says has nothing to say, which is what keeps the mirror's
-// own write, always the later of the two, from wiping unsaved edits made since.
-// `heard` says the watcher has just heard the CSV save. Answers whether a .aot
-// changed.
-async function settleCsv(root, name, opts = {}) {
-  const csvPath = path.join(root, "aot.files", csvName(name));
-  const index = ownerIndex(root);
-  const owners = ownersFrom(index, name, { live: true });
-  if (!owners.length) return false;
-  const live = csvsync.unionGrids(owners.map((o) => o.grid));
-  const raw = await readCsvSettled(csvPath);
-  if (raw === null) { writeMirror(root, name); return false; }
-  const saved = csvsync.unionGrids(ownersFrom(index, name).map((o) => o.grid));
-  if (sameCsvText(raw, table.toCsv(saved)) || sameCsvText(raw, table.toCsv(live))) return false;
-  // re-saved by a spreadsheet, long numbers shortened and nothing else: left as it
-  // is, so a workbook still open is not fought over it, until the .aot's next save
-  const csv = table.fromCsv(raw);
-  if (csvsync.saysTheSame(csv, saved) || csvsync.saysTheSame(csv, live)) return false;
-  const untouched = mirrorWrote.has(fileKey(csvPath)) && sameCsvText(raw, mirrorWrote.get(fileKey(csvPath)));
-  if (untouched || !csvSavedLast(csvPath, owners, opts.heard)) { writeMirror(root, name); return false; }
-  if (!csv.length) return false;
-  // a name only a spreadsheet could write reads as the row the .aot holds it as
-  const listed = new Set(live.slice(1).map((r) => String(r[0]).trim().toLowerCase()));
-  for (const r of csv.slice(1)) if (!listed.has(String(r[0]).trim().toLowerCase())) r[0] = table.rowName(r[0]);
-  const plan = csvsync.csvOverrides(csv, live);
-  const folded = await applyFold(name, owners, plan);
-  const deleted = plan.deletions.length ? await deleteRows(root, name, plan.deletions) : false;
-  // written back as the .aot files now have it; a buffer with other unsaved
-  // edits writes it on its own save
-  writeMirror(root, name);
-  if (folded || deleted) foldCounts.set(fileKey(root), (foldCounts.get(fileKey(root)) || 0) + 1);
-  return folded || deleted;
-}
-const foldCounts = new Map(); // repository root -> CSVs that have changed a .aot there
-
-// A plan's folds and erasures, each row into the files that list it — a new
-// row into the first. One edit, one undo, per file; a file with no unsaved
-// edits is saved after, one with them is left for its writer to save, so a
-// fold never saves somebody's work in progress. Answers whether any changed.
-async function applyFold(name, owners, plan) {
-  if (!plan.fold && !plan.erase.length) return false;
-  const header = plan.fold ? plan.fold[0] : [name];
-  const rows = plan.fold ? plan.fold.slice(1) : [];
-  let changed = false;
-  for (let i = 0; i < owners.length; i++) {
-    const o = owners[i];
-    const mine = rows.filter((r) => listsRow(o, r[0]) || (i === 0 && !owners.some((x) => listsRow(x, r[0]))));
-    const erase = plan.erase.filter((e) => listsRow(o, e.row));
-    if (!mine.length && !erase.length) continue;
-    let doc;
-    try { doc = o.doc || await vscode.workspace.openTextDocument(o.file); } catch { continue; }
-    let parsed;
-    try { parsed = lint(doc.getText(), docRootName(doc)); } catch { continue; }
-    const low = String(name).toLowerCase();
-    const concept = [parsed.root, ...parsed.nodes].find((n) => n && n.kind === KIND.CONCEPT && n.name.toLowerCase() === low);
-    if (!concept) continue;
-    const ops = derive.updateScope(doc.getText().split(/\r?\n/), parsed.root, parsed.nodes, concept, header, mine, docRootName(doc), { erase });
-    if (await applyOpsToDoc(doc, ops, `folded '${csvName(name)}' into`)) changed = true;
-  }
-  return changed;
-}
-
-// Ops (derive's shape) onto a document as one edit; saved after unless it
-// held unsaved edits already. Answers whether anything was applied.
-async function applyOpsToDoc(doc, ops, what) {
-  if (!ops.length) return false;
-  const wasDirty = !!doc.isDirty;
-  const beforeText = doc.getText();
-  const edit = new vscode.WorkspaceEdit();
-  edit.set(doc.uri, opsToTextEdits(doc, ops));
-  await vscode.workspace.applyEdit(edit);
-  markBroughtIn(doc, beforeText); // a CSV is written by whoever edited it
-  if (!wasDirty) await saveForMirror(doc, what);
-  return true;
-}
-
-// The mirror's own save of a .aot, which the rule does not count (foldSaves).
-async function saveForMirror(doc, what) {
-  const key = fileKey(doc.fileName);
-  const before = savedAt(doc.fileName);
-  foldSaving.add(key);
-  let saved;
-  try { saved = await doc.save(); } finally { foldSaving.delete(key); }
-  if (saved === false) vscode.window.showWarningMessage(`AOT: ${what} ${path.basename(doc.fileName)}, but could not save it.`);
-  const after = mtimeOf(doc.fileName);
-  if (before !== null && after !== null) foldSaves.set(key, { before, after });
-}
-
-// The rows a CSV saved last no longer lists go from the files that list them, a
-// row's sub-rows too when the CSV dropped those as well. A row whose sub-row the
-// CSV still lists stays, since deleting it would take that sub-row's parent, and
-// that is said. Answers whether any file changed.
-async function deleteRows(root, name, names) {
-  const kept = [];
-  let changed = false;
-  for (const o of ownersFrom(ownerIndex(root), name, { live: true })) {
-    if (!names.some((n) => listsRow(o, n))) continue;
-    let doc;
-    try { doc = o.doc || await vscode.workspace.openTextDocument(o.file); } catch { continue; }
-    let parsed;
-    try { parsed = lint(doc.getText(), docRootName(doc)); } catch { continue; }
-    const low = String(name).toLowerCase();
-    const concept = [parsed.root, ...parsed.nodes].find((n) => n && n.kind === KIND.CONCEPT && n.name.toLowerCase() === low);
-    if (!concept) continue;
-    const { ops, kept: stay } = derive.deleteExamples(doc.getText().split(/\r?\n/), parsed.root, parsed.nodes, concept, names);
-    kept.push(...stay);
-    if (await applyOpsToDoc(doc, ops, `deleted rows of '${csvName(name)}' from`)) changed = true;
-  }
-  if (kept.length) {
-    vscode.window.showInformationMessage(`AOT: kept ${kept.map((n) => `'${n}'`).join(", ")} — ${kept.length === 1 ? "a row under it is" : "rows under them are"} still in ${csvName(name)}.`);
-  }
-  writeMirror(root, name);
-  return changed;
-}
-
-// Excel does not write a CSV in place: it writes a temp file and renames it
-// over the target, so a watcher event can land in the instant the name has
-// nothing behind it — and a workbook still open holds a lock besides.
-// Neither lasts long, so read again a few times before giving the edit up
-// rather than dropping it in silence.
-const csvWait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const CSV_READ_TRIES = 3, CSV_READ_PAUSE_MS = 150;
-async function readCsvSettled(csvPath) {
-  for (let attempt = 1; ; attempt++) {
-    try { return fs.readFileSync(csvPath, "utf8"); } catch {
-      if (attempt >= CSV_READ_TRIES) return null;
-      await csvWait(CSV_READ_PAUSE_MS);
-    }
-  }
-}
-
-// A CSV in an 'aot.files' changed on disk: settled against the .aot files
-// that own its Concept. Our own write echoing back says what the .aot says
-// already, and settles nothing. Answers whether a .aot changed.
-async function syncCsvIntoAot(uri) {
-  if (!syncEnabled() || syncManual()) return false;
-  const csvPath = uri.fsPath;
-  const dir = path.dirname(csvPath);
-  if (path.basename(dir) !== "aot.files") return false;
-  if (path.basename(csvPath).startsWith("_")) return false; // an archived orphan, not synced
-  const root = path.dirname(dir);
-  const name = conceptOfCsv(ownerIndex(root), path.basename(csvPath).replace(/\.csv$/i, ""), csvPath);
-  return name ? settleSoon(root, name, { heard: true }) : false;
-}
-
-// One save from Excel is several events — the temp file's rename shows up
-// as a delete, a create and a change within a few milliseconds — and two
-// folds of one CSV running at once would both measure the same lines and
-// then both edit them. So the burst settles into a single fold. The promise
-// is the fold's, so awaiting the event still awaits the result.
-const csvPending = new Map(); // csv path -> the settling fold
-const CSV_SETTLE_MS = 80;
-function onCsvFsEvent(uri) {
-  const key = fileKey(uri.fsPath);
-  let entry = csvPending.get(key);
-  if (entry) clearTimeout(entry.timer);
-  else {
-    entry = {};
-    entry.promise = new Promise((resolve) => { entry.resolve = resolve; });
-    csvPending.set(key, entry);
-  }
-  entry.timer = setTimeout(() => {
-    csvPending.delete(key);
-    entry.resolve(syncCsvIntoAot(uri));
-  }, CSV_SETTLE_MS);
-  return entry.promise;
-}
-
-// Settle every CSV in a repository's aot.files with the .aot files that own
-// it. The watcher only hears an edit made while the editor is running, so a
-// CSV changed in Excel with the window closed — or a .aot changed by a pull —
-// would otherwise wait for the next save to be found. Catching the folder up
-// once on activation closes that window, and an unchanged folder costs
-// nothing. AOT: Sync CSVs Now (`manual`) does the same by hand, and writes
-// the CSV of every Concept that has none yet besides — the only sync there
-// is in manual mode. Answers how many CSVs changed a .aot.
-async function importCsvFolder(root, opts) {
-  const manual = !!(opts && opts.manual);
-  if (!syncEnabled() || (syncManual() && !manual)) return 0;
-  const dir = path.join(root, "aot.files");
-  const index = ownerIndex(root);
-  const names = new Map(); // lowercased -> the name a CSV is written under
-  let entries = [];
-  try { entries = fs.readdirSync(dir); } catch { /* no folder yet */ }
-  for (const entry of entries) {
-    if (!/\.csv$/i.test(entry) || entry.startsWith("_")) continue;
-    const name = conceptOfCsv(index, entry.replace(/\.csv$/i, ""), path.join(dir, entry));
-    if (name) names.set(name.toLowerCase(), name); // an orphan waits for a save to archive it
-  }
-  if (manual) {
-    for (const [low, owners] of index) if (!names.has(low)) names.set(low, String(owners[0].grid[0][0]));
-  }
-  // one at a time, never in parallel: two CSVs can fold into one .aot, and
-  // each fold edits and saves that document. A save a fold makes may settle
-  // the file's other CSVs before their turn here, so the count is of what
-  // happened rather than of the turns that did it.
-  const already = foldCounts.get(fileKey(root)) || 0;
-  for (const name of names.values()) await settleSoon(root, name);
-  const folded = (foldCounts.get(fileKey(root)) || 0) - already;
-  if (folded && !(opts && opts.silent)) {
-    vscode.window.setStatusBarMessage(`AOT: ${folded} CSV file${folded === 1 ? "" : "s"} folded into the .aot`, 4000);
-  }
-  return folded;
-}
-
-// Every repository root the CSV watchers cover, so the catch-up reaches
-// exactly the folders the live sync does — the workspace folders, and the
-// repo root above a folder opened by one of its subfolders.
-async function importAllCsvFolders(opts) {
-  const roots = new Map();
-  for (const folder of vscode.workspace.workspaceFolders || []) {
-    const root = repoRootOf(folder.uri.fsPath) || folder.uri.fsPath;
-    roots.set(fileKey(root), root);
-  }
-  let folded = 0;
-  for (const root of roots.values()) folded += await importCsvFolder(root, { ...opts, silent: true });
-  if (!(opts && opts.silent)) {
-    vscode.window.setStatusBarMessage(
-      folded ? `AOT: ${folded} CSV file${folded === 1 ? "" : "s"} folded into the .aot` : "AOT: every CSV is in step with its .aot", 4000);
-  }
-  return folded;
 }
 
 // --- table cell colouring ---------------------------------------------------
@@ -7496,7 +6925,8 @@ function typedInRow(event) {
 
 function alignTyped(event) {
   const editor = vscode.window.activeTextEditor;
-  if (!editor || editor.document !== event.document) return;
+  // a table Esc made plain text is typed in as text
+  if (!editor || editor.document !== event.document || plainTable(editor)) return;
   const typed = typedInRow(event);
   if (!typed || !vscode.workspace.getConfiguration("aot").get("alignWhileTyping", true)) return;
   const version = event.document.version;
@@ -7542,7 +6972,7 @@ async function landAligned(editor, edits) {
 // table is drawn whole now, once.
 function alignLeftCell(editor) {
   const doc = editor && editor.document;
-  if (!doc) return;
+  if (!doc || plainTable(editor)) return;
   const key = doc.uri.toString();
   const was = outOfLine.get(key);
   if (!was) return;
@@ -7754,12 +7184,10 @@ function moveInTable(editor, here, target, extend) {
 // the cell selected, so what is typed replaces it and Ctrl+arrow travels the
 // cells; Edit, a caret in the cell's text, where Ctrl+arrow steps a word. They
 // are read off the selection alone: the whole of a value or a name selected —
-// the formula alone, when the cell carries one — or the caret in a cell that
-// holds nothing, is Ready. In a table a click on a value or an Example's name
-// selects it, and a second click in the same cell leaves a caret where it lands;
-// every table key lands on its cell selected. The header's cells name the
-// Concept and its columns, and stay a plain caret: a name is typed over, never
-// replaced whole by a stray key.
+// the formula alone, when the cell carries one; a header's cell whole — or the
+// caret in a cell that holds nothing, is Ready. In a table a click on a cell
+// selects it, the header's as a value's, and a second click in the same cell
+// leaves a caret where it lands; every table key lands on its cell selected.
 
 // Whether a table row is its table's header: the first row, over any `...`
 // lines above it. A divider is a row, never a header.
@@ -7771,13 +7199,13 @@ function isHeaderRow(doc, line) {
 }
 
 // The cell a position stands in, as a span on its line — { start, end, kind }
-// — when a click or a key may select it: a data row's cell (never the header's,
-// never a divider), or a free-text Example's name or value. null elsewhere.
+// — when a click or a key may select it: a table row's cell (never a divider),
+// or a free-text Example's name or value. null elsewhere.
 function selectableCell(doc, line, character) {
   if (line < 0 || line >= doc.lineCount) return null;
   const text = doc.lineAt(line).text;
   if (rowAt(doc, line)) {
-    if (table.isSeparator(text.trim()) || isHeaderRow(doc, line)) return null;
+    if (table.isSeparator(text.trim())) return null;
     return rowSpanAt(doc, line, text, table.colAt(text, character));
   }
   if (!lineform.looksLikeCell((i) => (i >= 0 && i < doc.lineCount ? doc.lineAt(i).text : undefined), line)) return null;
@@ -7806,12 +7234,14 @@ function tableIndentAt(doc, line) {
   return 0;
 }
 
-// A row's cell as a span on its line (cells.rowCellSpan). An empty name cell
-// stands at its table's indent, which only the rows around it can say.
-function rowSpanAt(doc, line, text, col, indent) {
-  const span = cells.rowCellSpan(text, col);
+// A row's cell as a span on its line (cells.rowCellSpan): a header's cell whole.
+// An empty name cell stands at its table's indent, which only the rows around it
+// can say. `header`, when given, says whether the row is its table's header.
+function rowSpanAt(doc, line, text, col, indent, header) {
+  const head = header !== undefined ? header : isHeaderRow(doc, line);
+  const span = cells.rowCellSpan(text, col, undefined, head);
   if (!span || span.kind !== "empty" || col !== 0) return span;
-  return cells.rowCellSpan(text, col, indent !== undefined ? indent : tableIndentAt(doc, line));
+  return cells.rowCellSpan(text, col, indent !== undefined ? indent : tableIndentAt(doc, line), head);
 }
 
 // A cell selected whole: from its first character to its last, so the caret
@@ -7822,8 +7252,8 @@ const cellSelection = (line, span) => (span.end > span.start
   : new vscode.Selection(line, span.start, line, span.start));
 
 // Land on a table cell after a key, Ready: the cell selected, the caret after
-// its last character (typing replaces it), or on a header or an empty cell the
-// caret at its start.
+// its last character (typing replaces it), or on an empty cell the caret at its
+// start. A header's cell is selected as any other is.
 // `drawn`, when given, is the block as it was just drawn ({ start, lines, head,
 // indent }), so the cell is read from what the key wrote whatever the document
 // says yet.
@@ -7832,10 +7262,10 @@ function landCell(editor, line, col, drawn) {
   const fromDrawn = drawn && line >= drawn.start && line < drawn.start + drawn.lines.length;
   if (!fromDrawn && (line < 0 || line >= doc.lineCount)) return;
   const text = fromDrawn ? drawn.lines[line - drawn.start] : doc.lineAt(line).text;
-  const span = rowSpanAt(doc, line, text, col, fromDrawn && drawn.indent !== undefined ? drawn.indent : undefined);
-  const start = span ? span.start : text.length;
   const header = fromDrawn ? line === drawn.start + drawn.head : isHeaderRow(doc, line);
-  const whole = span && span.end > span.start && !header && !table.isSeparator(text.trim());
+  const span = rowSpanAt(doc, line, text, col, fromDrawn && drawn.indent !== undefined ? drawn.indent : undefined, header);
+  const start = span ? span.start : text.length;
+  const whole = span && span.end > span.start && !table.isSeparator(text.trim());
   editor.selection = whole ? cellSelection(line, span) : new vscode.Selection(line, start, line, start);
   editor.revealRange(new vscode.Range(line, start, line, whole ? span.end : start));
 }
@@ -7864,7 +7294,8 @@ function landLine(editor, line, ch) {
 const lastClick = new WeakMap(); // editor -> { uri, line, start, end }: the cell a click selected
 function clickSelects(editor, selections) {
   const doc = editor.document;
-  if (doc.languageId !== "aot" || selections.length !== 1 || !selections[0].isEmpty) { lastClick.delete(editor); return; }
+  // in a table Esc made plain text a click is only a click
+  if (doc.languageId !== "aot" || selections.length !== 1 || !selections[0].isEmpty || plainTable(editor)) { lastClick.delete(editor); return; }
   const at = selections[0].active;
   if (!rowAt(doc, at.line)) {
     lastClick.delete(editor);
@@ -7892,99 +7323,77 @@ function forgetClick(editor) {
 // --- F2 and Escape --------------------------------------------------------------
 // F2 on a highlighted cell edits it: the highlight goes, and a caret stands
 // after the cell's last character, as a spreadsheet's F2 leaves it. With a
-// caret already in the text F2 is the editor's own key, which renames. Typing
-// over a highlighted cell edits it too. While a cell is being edited, Escape
-// puts back what it said and highlights it again.
-const cellEdits = new WeakMap(); // editor -> the cell being edited, as readyCell read it
-const lastReady = new WeakMap(); // editor -> the cell the selection last had whole
-
-// The cell the editor's one selection has whole, or null: { uri, line, col
-// (-1 in free text), start, end, before (a table cell's text), beforeLine }.
-function readyCell(editor) {
-  const doc = editor && editor.document;
-  if (!doc || doc.languageId !== "aot") return null;
-  const sels = editor.selections && editor.selections.length ? editor.selections : editor.selection ? [editor.selection] : [];
-  if (sels.length !== 1) return null;
-  const s = sels[0];
-  const line = s.active.line;
-  if (s.start.line !== s.end.line || line < 0 || line >= doc.lineCount) return null;
-  const span = selectableCell(doc, line, s.active.character);
-  if (!span || !cells.isWhole(span, s.anchor.character, s.active.character)) return null;
-  const text = doc.lineAt(line).text;
-  const col = rowAt(doc, line) ? table.colAt(text, s.active.character) : -1;
-  const cell = col === -1 ? null : table.cells(text)[col];
-  return { uri: doc.uri.toString(), line, col, start: span.start, end: span.end, before: cell ? cell.text : "", beforeLine: text };
-}
-
-// On every move of the selection: which cell is Ready, and whether the cell
-// being edited still is.
-function syncEdit(editor) {
-  if (!editor) return;
-  const ready = readyCell(editor);
-  if (ready) lastReady.set(editor, ready); else lastReady.delete(editor);
-  const e = cellEdits.get(editor);
-  if (!e) return;
-  const doc = editor.document;
-  const s = editor.selection;
-  const inCell = doc.uri.toString() === e.uri && e.line < doc.lineCount
-    && s.active.line === e.line && s.anchor.line === e.line
-    && (e.col === -1 || table.colAt(doc.lineAt(e.line).text, s.active.character) === e.col);
-  // the whole cell selected again is Ready, not Edit
-  if (!inCell || ready) cellEdits.delete(editor);
-}
-
-// Typing over a highlighted cell begins an edit of it.
-function editBegan(event) {
-  if (ownEdits > 0 || event.contentChanges.length !== 1) return;
-  const editor = vscode.window.activeTextEditor;
-  if (!editor || editor.document !== event.document || cellEdits.has(editor)) return;
-  const reasons = vscode.TextDocumentChangeReason;
-  if (reasons && (event.reason === reasons.Undo || event.reason === reasons.Redo)) return;
-  const was = lastReady.get(editor);
-  const c = event.contentChanges[0];
-  if (!was || was.uri !== event.document.uri.toString() || /[\r\n]/.test(c.text)) return;
-  if (c.range.start.line !== was.line || c.range.end.line !== was.line) return;
-  if (c.range.start.character !== was.start || c.range.end.character !== was.end) return;
-  cellEdits.set(editor, was);
-}
-
-// F2: the highlighted cell, with a caret after its last character.
+// caret already in the text F2 is the editor's own key, which renames.
 function editCell(editor) {
-  const ready = readyCell(editor);
   const at = editor.selection.active;
-  if (ready) cellEdits.set(editor, ready);
   rangeState.delete(editor);
   editor.selection = new vscode.Selection(at.line, at.character, at.line, at.character);
   paintRange(editor);
   updateTableContext();
 }
 
-// Escape: the marks of a copy come off, and a cell being edited says again what
-// it said before, highlighted.
-async function escapeCell(editor) {
+// Esc in a table hands it to the editor's own keys: Home goes to the line's
+// start, Tab puts in spaces or indents the lines selected, a click is only a
+// click, and a row is not drawn again as it is typed. That lasts while the
+// cursor stays in the table, and the next time it comes into a table the table
+// keys are back. What was typed in a cell stays as typed (Ctrl+Z takes it
+// back), what was highlighted goes as Esc takes it anywhere, and so does the
+// dashed border of a copy, in a table or out of one.
+const plainTables = new WeakMap(); // editor -> { uri, from, to }: the table's first and last line, 0-based
+
+// The table an editor holds as plain text, or null.
+function plainTable(editor) {
+  const p = editor && plainTables.get(editor);
+  return p && editor.document && p.uri === editor.document.uri.toString() ? p : null;
+}
+
+function escapeTable(editor) {
   clearCopyMarks(editor);
-  const e = cellEdits.get(editor);
   const doc = editor.document;
-  if (!e || e.uri !== doc.uri.toString() || e.line >= doc.lineCount) return;
-  cellEdits.delete(editor);
-  const text = doc.lineAt(e.line).text;
-  if (e.col === -1) {
-    if (text !== e.beforeLine) await editor.edit((b) => b.replace(new vscode.Range(e.line, 0, e.line, text.length), e.beforeLine));
-    landLine(editor, e.line, 0);
-    return;
+  const at = editor.selection.active;
+  if (at.line < doc.lineCount && rowAt(doc, at.line) && !plainTable(editor)) {
+    const span = tableSpanAt(doc, at.line);
+    plainTables.set(editor, { uri: doc.uri.toString(), from: span.start, to: span.end });
+    lastClick.delete(editor);
+    if (rangeState.delete(editor)) paintRange(editor);
+    const sels = editor.selections && editor.selections.length ? editor.selections : [editor.selection];
+    if (sels.length === 1 && !sels[0].isEmpty) editor.selection = new vscode.Selection(at.line, at.character, at.line, at.character);
+    vscode.window.setStatusBarMessage("AOT: this table is plain text until the cursor leaves it", 4000);
   }
-  const lines = doc.getText().split(/\r?\n/);
-  const block = table.blockAt(lines, e.line);
-  const row = block && block.rows[e.line - block.start];
-  if (row && !row.sep) {
-    table.padRows(block);
-    if ((row.cells[e.col] || "") !== e.before) {
-      row.cells[e.col] = e.before;
-      await redrawBlock(editor, lines, block, table.render(block));
+  updateTableContext();
+}
+
+// The cursor left the table Esc made plain text: the table keys are back.
+function leavePlain(editor) {
+  const p = plainTables.get(editor);
+  if (!p) return;
+  const line = editor.selection.active.line;
+  if (!plainTable(editor) || line < p.from || line > p.to) plainTables.delete(editor);
+}
+
+// The table's lines move with an edit above them, and grow or shrink with one
+// in them. An edit across its first line leaves no table to speak of, and the
+// table keys are back.
+function plainEdited(event) {
+  const editors = new Set([...(vscode.window.visibleTextEditors || []), vscode.window.activeTextEditor]);
+  for (const editor of editors) {
+    const p = plainTable(editor);
+    if (!p || editor.document !== event.document) continue;
+    for (const c of event.contentChanges) {
+      const delta = (c.text.match(/\n/g) || []).length - (c.range.end.line - c.range.start.line);
+      if (c.range.end.line < p.from) {
+        p.from += delta;
+        p.to += delta;
+      } else if (c.range.start.line < p.from) {
+        plainTables.delete(editor);
+        break;
+      } else if (c.range.start.line <= p.to) {
+        p.to = Math.max(p.from, p.to + delta);
+      }
     }
   }
-  landCell(editor, e.line, e.col);
 }
+
 
 // --- the plain arrows -------------------------------------------------------------
 // In a table the arrows travel the cells, as a spreadsheet's do: up and down
@@ -8051,8 +7460,7 @@ function editedCell(doc, pos) {
   const span = rowSpanAt(doc, pos.line, text, col);
   if (!cell || !span) return null;
   if (!cell.text) return { line: pos.line, start: span.start, end: span.start, from: span.start };
-  const end = cell.col + cell.text.length;
-  return { line: pos.line, start: isHeaderRow(doc, pos.line) ? cell.col : span.start, end, from: cell.col };
+  return { line: pos.line, start: span.start, end: cell.col + cell.text.length, from: cell.col };
 }
 
 // Home while a cell is edited: its first character. In a formula that is the
@@ -8649,18 +8057,26 @@ function columnProfileHover(doc, position) {
 }
 
 // --- copy, cut and paste over cells ------------------------------------------------
-// A rectangle copied is its values as tab-separated rows, a spreadsheet's own
-// shape, so it pastes into Excel cell for cell. The cells as written are kept
-// beside it (cellClip): pasted back here, that same copy brings its formulas
-// along, each without the value it had where it stood, as a fill carries one.
-// Anything else pasted into a table — rows from a spreadsheet — is data: a
-// leading '=' is written as data and a pipe bends to '¦', as from a CSV. A
-// paste fills its cells from the cursor's, growing rows but never columns (a
-// column needs a name); over a rectangle larger than what was copied it fills
+// A copy made in a table is its values as tab-separated rows, a spreadsheet's
+// own shape, so it pastes into Excel cell for cell: a rectangle of cells, and
+// whole lines of a table — the table Ctrl+A selects, which Ctrl+X cuts — whose
+// header names each column as its attribute is named. What was copied, as
+// written, is kept beside it (cellClip): pasted back here, the same copy brings
+// its formulas along, over cells each without the value it had where it stood,
+// as a fill carries one, and whole lines anywhere else as the lines they were,
+// dividers, `...` lines and all. Anything else pasted into a table — rows from a
+// spreadsheet — is data: a leading '=' is written as data and a pipe bends to
+// '¦'. A paste fills its cells from the cursor's, growing rows but never columns
+// (a column needs a name); over a rectangle larger than what was copied it fills
 // the rectangle, as a spreadsheet's does. Outside a table, a spreadsheet's rows
 // are a table of their own (cellPaste).
-let cellClip = null; // { text, rows: [[cell text as written]] }: the last copy made from cells
+let cellClip = null; // { text, rows: [[cell text as written]], lines? (whole lines, as written) }: the last copy made from cells
 const clipText = (t) => String(t || "").replace(/\r\n/g, "\n").replace(/\n+$/, "");
+// a copy of this window's own, as the clipboard now holds it, or null
+const ownClip = (text) => (cellClip && clipText(text) && cellClip.text === clipText(text) ? cellClip : null);
+// a cell as a spreadsheet takes it: a pipe as itself, a line break a space
+const sheetCell = (t) => String(t).replace(/¦/g, "|").replace(new RegExp(table.LINE_BREAK, "g"), " ");
+const sheetRows = (rows) => rows.map((row) => row.map(sheetCell).join("\t")).join(os.EOL);
 const copyMarks = new WeakMap(); // editor -> true while a dashed border marks what was copied
 function clearCopyMarks(editor) {
   if (!editor || !copyMarks.has(editor)) return;
@@ -8678,7 +8094,7 @@ function markCopied(editor, grid, rect) {
 
 // The rectangle a key takes: the one the range keys made, or — a drag, a
 // Shift+click — the cells between a selection's two ends in one table. Whole
-// lines selected are lines, and stay the editor's own. { grid, rect, block }.
+// lines selected are lines (tableLines). { grid, rect, block }.
 function cellRect(editor, lines) {
   const doc = editor.document;
   const st = validRange(editor);
@@ -8755,11 +8171,76 @@ function valueAtCaret(editor) {
   return cells.lineValue(doc.lineAt(at.line).text, at.character);
 }
 
+// Whole lines of one table selected — the table Ctrl+A selects, rows picked by
+// their line numbers — as { block, first, last, sel } (0-based lines), or null.
+// The selection may start in the spaces in front of its first line's text, and
+// end in the spaces behind its last or at the start of the line after it.
+function tableLines(editor, lines) {
+  const sels = editor.selections && editor.selections.length ? editor.selections : [editor.selection];
+  if (sels.length !== 1 || !sels[0] || sels[0].isEmpty) return null;
+  const sel = sels[0];
+  const first = sel.start.line;
+  const last = sel.end.character === 0 && sel.end.line > first ? sel.end.line - 1 : sel.end.line;
+  if (last >= lines.length || lines[first].slice(0, sel.start.character).trim()) return null;
+  if (last === sel.end.line && lines[last].slice(sel.end.character).trim()) return null;
+  let row = first;
+  while (row <= last && !table.isRowAt(lines, row)) row++;
+  const block = row <= last ? table.blockAt(lines, row) : null;
+  if (!block || table.headerIndex(block) === -1 || first < block.start || last > block.end) return null;
+  return { block, first, last, sel };
+}
+
+// Whole lines of a table copied, or cut: their cells as a spreadsheet takes
+// them, the header's as its columns are named — a bound, a default or a
+// definition is no part of a column's name — and every other cell's value
+// without its formula; a divider and a `...` line have no cells to give. The
+// lines as written are kept for a paste here. A cut takes the lines out.
+async function copyTableLines(editor, lines, { block, first, last, sel }, cut) {
+  const doc = editor.document;
+  const head = table.headerIndex(block);
+  const width = Math.max(1, ...block.rows.filter((r) => !r.sep).map((r) => r.cells.length));
+  const heading = (t, c) => {
+    const { name, alias } = table.headerTerm(t, c === 0);
+    return alias ? `${name} (${alias})` : name;
+  };
+  const values = [], raw = [];
+  for (let i = first; i <= last; i++) {
+    const row = block.rows[i - block.start];
+    if (!row || row.sep) continue;
+    const said = Array.from({ length: width }, (_, c) => row.cells[c] || "");
+    raw.push(said);
+    values.push(said.map((t, c) => (i - block.start === head ? heading(t, c) : cells.valueOf(t))));
+  }
+  const text = sheetRows(values);
+  if (vscode.env && vscode.env.clipboard) await vscode.env.clipboard.writeText(text);
+  const written = sel.start.line === sel.end.line
+    ? lines[sel.start.line].slice(sel.start.character, sel.end.character)
+    : [lines[sel.start.line].slice(sel.start.character), ...lines.slice(sel.start.line + 1, sel.end.line), lines[sel.end.line].slice(0, sel.end.character)].join("\n");
+  cellClip = { text: clipText(text), rows: raw, lines: written };
+  clearCopyMarks(editor);
+  if (cut) {
+    await editor.edit((b) => b.replace(new vscode.Range(sel.start.line, sel.start.character, sel.end.line, sel.end.character), ""));
+    return;
+  }
+  // the dashed border round what was copied, over the rows on screen
+  const grid = cells.tableGrid(lines, block, hiddenLines(doc, lines, block));
+  let top = -1, bottom = -1;
+  for (let i = first; i <= last; i++) {
+    const at = grid.at(i, 0);
+    if (!at) continue;
+    if (top === -1) top = at.r;
+    bottom = at.r;
+  }
+  if (top !== -1) markCopied(editor, grid, { top, bottom, left: 0, right: grid.cols - 1 });
+}
+
 async function copyRange(editor, cut) {
   const doc = editor.document;
   const lines = doc.getText().split(/\r?\n/);
   const found = cellRect(editor, lines);
   if (!found) {
+    const whole = tableLines(editor, lines);
+    if (whole) return copyTableLines(editor, lines, whole, cut);
     const value = cut ? null : valueAtCaret(editor);
     rememberCell(editor);
     clearCopyMarks(editor);
@@ -8768,9 +8249,7 @@ async function copyRange(editor, cut) {
   }
   const { grid, rect, block } = found;
   const raw = cells.rectTexts(grid, rect);
-  const text = raw
-    .map((row) => row.map((t) => cells.valueOf(t).replace(/¦/g, "|").replace(new RegExp(table.LINE_BREAK, "g"), " ")).join("\t"))
-    .join(os.EOL);
+  const text = sheetRows(raw.map((row) => row.map((t) => cells.valueOf(t))));
   if (vscode.env && vscode.env.clipboard) await vscode.env.clipboard.writeText(text);
   cellClip = { text: clipText(text), rows: raw };
   clearCopyMarks(editor);
@@ -8872,7 +8351,7 @@ async function pasteCells(editor) {
   // which hands it to filePaste
   if (!clip) return native();
   const text = String(clip).replace(/(\r?\n)+$/, "");
-  const own = cellClip && cellClip.text === clipText(text) ? cellClip : null;
+  const own = ownClip(text);
   const doc = editor.document;
   const st = validRange(editor);
   const ranged = manyCells(st) && st.kind === "table";
@@ -9255,7 +8734,7 @@ const tableMoves = {
 
 // Ctrl+; / Ctrl+Shift+;: today's date, or the time now, at every cursor.
 // The date is written YYYY-MM-DD, the one form every reader of a value — a
-// formula's comparison, a date constraint, the CSV mirror — takes as a date.
+// formula's comparison, a date constraint, a spreadsheet — takes as a date.
 function insertNow(editor, what) {
   const now = new Date();
   const two = (n) => String(n).padStart(2, "0");
@@ -9307,21 +8786,27 @@ function tableFromLines(editor, startLine, endLine) {
 // text (`age` under a Concept written as lines): that line is the column's
 // header, so the column keys — Alt+←/→, Alt+Shift+←/→, Ctrl+Alt+←/→ — work
 // there too, while Tab keeps indenting it.
+//
+// aot.plainTable: the cursor is in a table Esc made plain text, where every one
+// of these is off, so each key is the editor's own (escapeTable).
 function updateTableContext() {
   const editor = vscode.window.activeTextEditor;
   const doc = editor && editor.document;
   const line = editor ? editor.selection.active.line : -1;
   const ok = !!(doc && doc.languageId === "aot" && line >= 0 && line < doc.lineCount);
+  const held = ok && plainTable(editor);
+  const plain = !!held && line >= held.from && line <= held.to;
+  const keys = ok && !plain;
   const textOf = (i) => (i >= 0 && i < doc.lineCount ? doc.lineAt(i).text : undefined);
-  const inTable = ok && rowAt(doc, line);
-  const inGrid = inTable || (ok && lineform.looksLikeCell(textOf, line));
-  const inColumn = inGrid || (ok && lineform.looksLikeDeclaration(textOf, line));
+  const inTable = keys && rowAt(doc, line);
+  const inGrid = inTable || (keys && lineform.looksLikeCell(textOf, line));
+  const inColumn = inGrid || (keys && lineform.looksLikeDeclaration(textOf, line));
   // aot.cellRange: a rectangle of cells the selection keys made, still held.
   // aot.cellSelected: a cell is Ready — the whole of it selected, or the caret
   // in one with nothing in it — or a rectangle is. Ctrl+←/→ travel the cells
   // only then, and step a word while a caret edits the text; Shift+arrow grows
   // a rectangle then, in a table, and selects text otherwise.
-  const cellRange = ok && manyCells(validRange(editor));
+  const cellRange = keys && manyCells(validRange(editor));
   let cellSelected = cellRange;
   if (!cellSelected && inGrid && (editor.selections || [editor.selection]).length === 1) {
     const sel = editor.selection;
@@ -9335,15 +8820,14 @@ function updateTableContext() {
   vscode.commands.executeCommand("setContext", "aot.inColumn", inColumn);
   vscode.commands.executeCommand("setContext", "aot.cellSelected", cellSelected);
   vscode.commands.executeCommand("setContext", "aot.cellRange", cellRange);
-  // aot.cellEditing: a cell that was highlighted is being typed in, so Escape
-  // can put it back. aot.copyMarks: a dashed border still marks what was copied.
-  vscode.commands.executeCommand("setContext", "aot.cellEditing", ok && cellEdits.has(editor));
+  vscode.commands.executeCommand("setContext", "aot.plainTable", plain);
+  // aot.copyMarks: a dashed border still marks what was copied, which Esc takes off
   vscode.commands.executeCommand("setContext", "aot.copyMarks", ok && copyMarks.has(editor));
   // aot.inValue: free text, nothing highlighted, the caret in a value, which is
   // what Ctrl+C copies there. aot.inIndent: the caret in the spaces in front of a
   // line's text, where the editor's own indent would leave it behind.
-  vscode.commands.executeCommand("setContext", "aot.inValue", ok && valueAtCaret(editor) !== null);
-  vscode.commands.executeCommand("setContext", "aot.inIndent", ok && !inTable && caretInIndent(editor));
+  vscode.commands.executeCommand("setContext", "aot.inValue", keys && valueAtCaret(editor) !== null);
+  vscode.commands.executeCommand("setContext", "aot.inIndent", keys && !inTable && caretInIndent(editor));
 }
 
 // --- Tab in free text -------------------------------------------------------------
@@ -10002,7 +9486,7 @@ function activate(context) {
     const doc = event.document;
     if (doc.languageId !== "aot" || !event.contentChanges.length || ownEdits > 0) return;
     // a burst is the writer's, in the editor being written in: an edit made
-    // to a document no one is typing in (a CSV folded in, a peer reconciled)
+    // to a document no one is typing in (a peer reconciled, a store unparked)
     // has no cursor to leave its family, and holds nothing
     const active = vscode.window.activeTextEditor;
     if (!active || active.document !== doc) return;
@@ -10055,7 +9539,7 @@ function activate(context) {
       // a reload of what another tool wrote, or an undo back to the save
       if (event.document.languageId === "aot" && event.document.isDirty === false && event.contentChanges.length) rememberDiskCode(event.document);
       if (event.document.languageId === "aot") {
-        guarded("on edit: cell edit", editBegan)(event); // typing over a highlighted cell edits it, and Escape can undo that
+        guarded("on edit: plain table", plainEdited)(event); // a table Esc made plain text moves with the edits around it
         guarded("on edit: cell range", rangeEdited)(event); // an edit outside the active cell ends a rectangle of cells
       }
       // each step guarded on its own: one that throws stops none of the others
@@ -10136,16 +9620,17 @@ function activate(context) {
     // the values an attribute's Concept vouches for — '|' also triggers it, so
     // entering a fresh table cell pops the list
     vscode.languages.registerCompletionItemProvider({ language: "aot" }, guardedProvider("value completion", valueCompletion), "|", " "),
-    // a file or a picture pasted is saved in aot.files and linked, and a spreadsheet's
-    // cells are a table (VS Code 1.97 on). Cells have HTML beside their text, so a
-    // paste of nothing but text never waits for the extension.
+    // a file or a picture pasted is saved in aot.files and linked, a spreadsheet's
+    // cells are a table (VS Code 1.97 on), and a copy made in a table here pastes as
+    // what was copied. Cells have HTML beside their text; text alone is a copy made
+    // here, and is answered at once while none is held.
     ...(vscode.languages.registerDocumentPasteEditProvider && vscode.DocumentPasteEdit && vscode.DocumentDropOrPasteEditKind
       ? [vscode.languages.registerDocumentPasteEditProvider({ language: "aot" }, guardedProvider("paste", filePaste), {
         providedPasteEditKinds: [pasteKind()],
         pasteMimeTypes: ["files", "image/*", "text/uri-list"],
       }), vscode.languages.registerDocumentPasteEditProvider({ language: "aot" }, guardedProvider("paste cells", cellPaste), {
         providedPasteEditKinds: [cellsKind()],
-        pasteMimeTypes: ["text/html"],
+        pasteMimeTypes: ["text/html", "text/plain"],
       })] : []),
     // URLs and file-path values are Ctrl+clickable — a URL opens externally
     // (hover fetches its metadata), a file opens in the editor. A file cited
@@ -10206,10 +9691,6 @@ function activate(context) {
     // the repo-wide sweep, and the lightbulb that settles a value two files
     // disagree about (src/repo.js)
     vscode.commands.registerCommand("aot.reconcileAcrossFiles", reconcileAcrossFiles),
-    // a root may be named (the tests do, and a script may): without one the
-    // command catches up every repository the watchers cover
-    // AOT: Sync CSVs Now — both directions, by hand; in manual mode the only sync
-    vscode.commands.registerCommand("aot.importCsvFiles", (root) => (root ? importCsvFolder(root, { manual: true }) : importAllCsvFolders({ manual: true }))),
     vscode.commands.registerCommand("aot.setValueEverywhere", setValueEverywhere),
     // the Quick Fix that brings a cited file into the repo's own file store
     vscode.commands.registerCommand("aot.copyFileIntoRepo", copyFileIntoRepo),
@@ -10299,7 +9780,7 @@ function activate(context) {
     vscode.commands.registerTextEditorCommand("aot.table.fillRange", fillRange),
     // F2 edits the highlighted cell, Escape puts it back
     vscode.commands.registerTextEditorCommand("aot.table.editCell", editCell),
-    vscode.commands.registerTextEditorCommand("aot.table.escape", escapeCell),
+    vscode.commands.registerTextEditorCommand("aot.table.escape", escapeTable),
     // Ctrl+Plus and Ctrl+Minus: insert and delete cells, rows and columns
     vscode.commands.registerTextEditorCommand("aot.table.insertCells", (editor) => insertOrDeleteCells(editor, false)),
     vscode.commands.registerTextEditorCommand("aot.table.deleteCells", (editor) => insertOrDeleteCells(editor, true)),
@@ -10342,12 +9823,12 @@ function activate(context) {
       // click in it leaves the caret (Edit), as any click in free text does
       const kinds = vscode.TextEditorSelectionChangeKind;
       if (event && event.textEditor) {
+        // a cursor that left the table Esc made plain text has the table keys back
+        leavePlain(event.textEditor);
         if (kinds && event.kind === kinds.Mouse) clickSelects(event.textEditor, event.selections || [event.textEditor.selection]);
         else forgetClick(event.textEditor);
-        // a selection that left the active cell ends a rectangle, and one that
-        // left the cell being edited ends the edit
+        // a selection that left the active cell ends a rectangle
         syncRange(event.textEditor);
-        syncEdit(event.textEditor);
         // and one that left a cell too wide for its column has the table drawn
         alignLeftCell(event.textEditor);
       }
@@ -10450,8 +9931,7 @@ function activate(context) {
         ];
       }));
     }),
-    // the CSV mirror: .aot saves write the CSVs, CSV edits fold back in;
-    // a save also releases any live hold — saving says "I am done here"
+    // a save releases any live hold — saving says "I am done here"
     vscode.workspace.onDidSaveTextDocument((doc) => {
       // a Python file saved here is the writer's own edit; and every Python
       // value that names it may be stale now
@@ -10476,20 +9956,14 @@ function activate(context) {
         reindexAot(doc.fileName, doc.getText());
         refreshPeers(doc.fileName);
       }
-      const byMirror = foldSaving.has(fileKey(doc.fileName || ""));
-      syncAotToCsv(doc);
       // the stable Gödel numbers, grown by what this save added
       saveGodelRegistry(doc);
       // a save commits whatever was being typed, and other files on screen may
       // read this one
-      commitCalc(doc, byMirror ? "csv" : "save");
+      commitCalc(doc, "save");
       commitVisible("peer", doc);
     }),
   );
-  const csvWatcher = vscode.workspace.createFileSystemWatcher("**/aot.files/*.csv");
-  csvWatcher.onDidChange(onCsvFsEvent);
-  csvWatcher.onDidCreate(onCsvFsEvent);
-  context.subscriptions.push(csvWatcher);
 
   // the store's existence is the state, so a store edited, written or deleted
   // outside the editor changes which values are marked as computed. Parking
@@ -10527,11 +10001,11 @@ function activate(context) {
   pyWatcher.onDidDelete(onPyFsEvent(true));
   context.subscriptions.push(pyWatcher);
 
-  // Those two globs reach inside the workspace folders and nowhere else, so
+  // The store's glob reaches inside the workspace folders and nowhere else, so
   // a repository opened by one of its subfolders — its 'aot.files' at the
-  // root, above the folder on screen — would be watched by neither. Such a
-  // root gets watchers of its own, once, and the folder that is already
-  // covered gets none, so no event is ever handled twice.
+  // root, above the folder on screen — would not be watched. Such a root gets
+  // a watcher of its own, once, and the folder that is already covered gets
+  // none, so no event is ever handled twice.
   const watchedRoots = new Set();
   watchAotRoot = (root) => {
     if (!root || watchedRoots.has(fileKey(root))) return;
@@ -10541,13 +10015,11 @@ function activate(context) {
     if ((vscode.workspace.workspaceFolders || []).some((f) => isInside(f.uri.fsPath, dir))) return;
     const watch = (glob) => vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(vscode.Uri.file(dir), glob));
-    const csv = watch("*.csv"), park = watch("*.formulas");
-    csv.onDidChange(onCsvFsEvent);
-    csv.onDidCreate(onCsvFsEvent);
+    const park = watch("*.formulas");
     park.onDidChange(onParkFsEvent);
     park.onDidCreate(onParkFsEvent);
     park.onDidDelete(onParkFsEvent);
-    context.subscriptions.push(csv, park);
+    context.subscriptions.push(park);
   };
   for (const folder of vscode.workspace.workspaceFolders || []) watchAotRoot(repoRootOf(folder.uri.fsPath));
 
@@ -10555,11 +10027,6 @@ function activate(context) {
   // files and repo-wide duplicates surface. Built once, kept fresh by a
   // watcher for files edited outside the editor.
   buildWorkspaceIndex();
-
-  // a CSV edited while the editor was closed has had no watcher to hear it,
-  // and the next save of its .aot would overwrite it unread. Catch the
-  // folder up once, in the background: an unchanged folder does nothing.
-  importAllCsvFolders({ silent: true });
 
   // a merge driver set up by an older copy of this extension, pointed here
   try { repairGitMerge(); } catch { /* left as it was */ }
@@ -10571,7 +10038,6 @@ function activate(context) {
     if (isInside(aotFilesDir({ fileName: uri.fsPath, uri }), uri.fsPath)) return;
     try { reindexAot(uri.fsPath, fs.readFileSync(uri.fsPath, "utf8")); } catch { /* gone */ }
     refreshPeers(uri.fsPath);
-    syncAotSavedElsewhere(uri);
   };
   aotWatcher.onDidChange(onAotFsEvent);
   aotWatcher.onDidCreate(onAotFsEvent);

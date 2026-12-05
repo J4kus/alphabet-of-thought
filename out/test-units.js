@@ -14,7 +14,6 @@ const python = require("../src/python");
 const table = require("../src/table");
 const derive = require("../src/derive");
 const units = require("../src/units");
-const csvsync = require("../src/csvsync");
 const { readsAsExpression } = require("../src/pyshape");
 const { unitOf, unitNamed, unitsFromTree, isUnitConcept } = require("../src/crosslinks");
 const gates = require("../src/gates");
@@ -261,26 +260,7 @@ check("describe: the first, and the notation", /the first of its kind/.test(unit
 }
 check("bound: a number with its unit reads as a bound", ["500 km", "$5,000", "30%", "40 km/h", "CHF 500", "@cap - CHF 5"].every(readsAsExpression) && !readsAsExpression("none noted") && !readsAsExpression("18 years old") && !readsAsExpression("CHF francs") && !readsAsExpression("x CHF 5"));
 
-// --- 6. the CSV mirror ----------------------------------------------------------------
-{
-  const text = ["Trip|distance (km)|price ($)|note", "A   |120          |5        |x", "B   |75 mi        |6        |y"].join("\n");
-  const { root, nodes } = lint(text, "T");
-  const grid = derive.mirrorGrids(root, nodes).find((g) => g.name === "Trip");
-  check("csv: the heading says the unit, the cells stay plain numbers",
-    JSON.stringify(grid.header) === JSON.stringify(["Trip", "distance (km)", "price ($)", "note"])
-    && JSON.stringify(grid.rows[0]) === JSON.stringify(["A", "120", "5", "x"]) && grid.rows[1][1] === "75 mi", grid);
-  const aot = [grid.header, ...grid.rows];
-  check("csv: says the same to itself", csvsync.saysTheSame(aot.map((r) => r.slice()), aot));
-  const edited = [["Trip", "distance", "price ($)", "note"], ["A", "130", "5", "x"], ["B", "75 mi", "6", "y"]];
-  const plan = csvsync.csvOverrides(edited, aot);
-  check("csv: a column is its name, whatever its heading kept", plan.fold && plan.fold[0].includes("distance (km)") && plan.fold.some((r) => r[0] === "A" && r.includes("130")), plan);
-  const ops = derive.updateScope(text.split("\n"), root, nodes, grid.node, plan.fold[0], plan.fold.slice(1), "T", {});
-  const block = ops.find((o) => o.type === "block");
-  check("csv: folded back, the cell is the number and the header keeps the unit", block && block.block.join("\n").includes("|130") && block.block[0].includes("distance (km)"), ops);
-  check("csv: a spreadsheet's 15 digits are the same number, percent or currency", csvsync.saysTheSame([["T", "a"], ["x", "€0.333333333333333"]], [["T", "a"], ["x", "€0.3333333333333333"]]));
-}
-
-// --- 7. the flip keeps it ---------------------------------------------------------------
+// --- 6. the flip keeps it ---------------------------------------------------------------
 {
   const text = ["Trip|distance (km)", "A   |120", "B   |7"].join("\n");
   const { root, nodes } = lint(text, "T");
@@ -293,7 +273,7 @@ check("bound: a number with its unit reads as a bound", ["500 km", "$5,000", "30
   check("flip: and each value still in km", values.length === 2 && values.every((v) => unitOf(v) === "km"), values.map((v) => v.alias));
 }
 
-// --- 8. what the linter holds a unit to --------------------------------------------------
+// --- 7. what the linter holds a unit to --------------------------------------------------
 {
   const errorsOf = (...lines) => lint(lines.join("\n"), "T").errors.map((e) => e.message);
   const bad = errorsOf("Money", "    format: CHF", "    factor: ten", "    Cent", "        factor: 0", "        offset: lots", "        exponent: 0");
@@ -337,7 +317,7 @@ check("bound: a number with its unit reads as a bound", ["500 km", "$5,000", "30
   none();
 }
 
-// --- 9. the formula engine --------------------------------------------------------------
+// --- 8. the formula engine --------------------------------------------------------------
 function pythonHere() {
   const interpreter = (process.platform === "win32" ? ["python"] : ["python3", "python"]).find((p) => {
     const r = spawnSync(p, ["-c", "import sys; print(sys.version_info[0])"], { encoding: "utf8", timeout: 15000 });

@@ -324,8 +324,8 @@ function check(name, ok) {
 
 // --- 6a. Python sees sub-Examples ----------------------------------------------
 // A Concept's rows are every Example in its scope, sub-Examples included, and
-// where they nest the frame carries the tree in a `parent` column, as the CSV
-// mirror does. A value on an Example reaches the Examples beneath it.
+// where they nest the frame carries the tree in a `parent` column, as a table
+// does. A value on an Example reaches the Examples beneath it.
 {
   const text = [
     "Thing",

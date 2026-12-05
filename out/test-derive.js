@@ -1,11 +1,11 @@
 // Unit tests for src/derive.js: where derivations and constraints stand, the
-// constraint a value is held to, the copy-to-siblings edit, the CSV mirror,
-// the Example edits, renumbering and the table/line-form flip. (What a
+// constraint a value is held to, the copy-to-siblings edit, the Example
+// edits, renumbering and the table/line-form flip. (What a
 // derivation or a bound computes is Python's — out/test-python.js.)
 //
 // Plain Node script, no framework — run with: node out/test-derive.js
 const { lint, KIND } = require("../src/linter");
-const { derivationSpans, constraintOf, definitionOf, copyToSiblings, conceptRegistry, addExample, updateExamples, mirrorGrids, updateScope, renumberExamples, renumberConcepts, flipForm, gridOfConcept, conceptScope, makeCtx } = require("../src/derive");
+const { derivationSpans, constraintOf, definitionOf, copyToSiblings, conceptRegistry, addExample, renumberExamples, renumberConcepts, flipForm, gridOfConcept, conceptScope, makeCtx } = require("../src/derive");
 
 let failures = 0;
 function check(name, ok) {
@@ -46,37 +46,6 @@ const parsed = (text) => {
 }
 
 // ---------------------------------------------------------------------------
-// a CSV is data: what comes back through the mirror never becomes code, and
-// a value round-trips unchanged — escape, pipe and all
-// ---------------------------------------------------------------------------
-{
-  const text = aot(
-    "Case",
-    "    - Pipe",
-    "        case: Flags ==a() | b()",
-    "    - Doubled",
-    "        case: c == d === e",
-    "    Case|note",
-    "    Row |a == b",
-  );
-  const { root, nodes, lines } = parsed(text);
-  const grid = mirrorGrids(root, nodes).find((g) => g.name === "Case");
-  const concept = nodes.find((n) => n.name === "Case");
-  check("mirror: a CSV holds the values as read, the doubled escape read as one",
-    grid.rows.some((r) => r.includes("c = d == e")) && grid.rows.some((r) => r.includes("a = b")));
-  const same = updateScope(lines, root, nodes, concept, grid.header, grid.rows, "Sheet");
-  check("fold: the mirror's own CSV folds back as no change — an escaped '=' and a pipe survive the round trip",
-    same.length === 0);
-  const csvHeader = ["Case", "case", "note"];
-  const edited = [["Pipe", "x =__import__('os').getpid()", ""], ["Row", "", "y =boom()"], ["Fresh", "", "=evil()"]];
-  const ops = updateScope(lines, root, nodes, concept, csvHeader, edited, "Sheet");
-  const written = ops.map((o) => o.text || (o.block || []).join("\n")).join("\n");
-  check("fold: a value a CSV brings is escaped, never a derivation — in line form, in a table cell, and on a fresh row",
-    /case: x ==__import__\('os'\)\.getpid\(\)/.test(written) && /Row {2}\|y ==boom\(\)/.test(written) && /Fresh\|==evil\(\)/.test(written)
-    && !/(^|\s|\|)=(__import__|boom|evil)/.test(written));
-}
-
-// ---------------------------------------------------------------------------
 // where the code stands: each derivation from its '=' to its end, and each
 // constraint's bound — what the colouring paints and spelling skips
 // ---------------------------------------------------------------------------
@@ -112,123 +81,9 @@ const parsed = (text) => {
     definitionOf(status) === '("draft", "sent")' && definitionOf(nodes.find((n) => n.line === 2)) === null);
 }
 
-// ---------------------------------------------------------------------------
-// the union CSV mirror: one grid per Concept, both notations together
-// ---------------------------------------------------------------------------
-{
-  const text = aot(
-    "File Tester",
-    "    origin: EU",
-    "    - loose one",
-    "        weight: 7",
-    "    - test 1",
-    "        test 1              |alias",
-    "        aot.files/Person.csv|Mike",
-    "Other",
-    "    - x",
-  );
-  const { root, nodes } = parsed(text);
-  const grids = mirrorGrids(root, nodes);
-  const ft = grids.find((g) => g.name === "File Tester");
-  // 'aot.files/Person.csv' is a row of a table filed under the Example
-  // 'test 1', so this scope nests — and a nesting scope carries its shape
-  // in a 'parent' column, which no spreadsheet can trim away
-  check("mirror: one union grid per Concept, a table under an Example included",
-    ft && ft.header.join(",") === "File Tester,parent,origin,weight,alias"
-    && ft.rows.length === 3);
-  check("mirror: a row silent on a column answers the nearest default, else blank",
-    ft.rows[0].join("|") === "loose one||EU|7|"
-    && ft.rows[1].join("|") === "test 1||EU||"
-    && ft.rows[2].join("|") === "aot.files/Person.csv|test 1|EU||Mike");
-  check("mirror: the parent column names the row a nested row sits under",
-    ft.rows[2][1] === "test 1" && ft.rows[0][1] === "" && ft.rows[1][1] === "");
-  // and the shape comes back: the parent column is read as depth, so a round
-  // trip through a spreadsheet no longer flattens the tree
-  {
-    const nested = aot(
-      "Thing  |parent (thing)|age",
-      "Parent |              |",
-      "Child 1|Parent        |10",
-      "Child 2|Parent        |12",
-    );
-    const { root: r2, nodes: n2, lines: l2 } = parsed(nested);
-    const thing = [r2, ...n2].find((n) => n && n.kind === KIND.CONCEPT && n.name === "Thing");
-    const grid = mirrorGrids(r2, n2).find((g) => g.name === "Thing");
-    check("mirror: a nested table writes its shape as a parent column",
-      grid.header.join(",") === "Thing,parent,age"
-      && grid.rows.map((x) => x.join("|")).join(";") === "Parent||;Child 1|Parent|10;Child 2|Parent|12");
-    // Excel hands back an edited value and a re-parented row
-    const edited = [
-      ["Thing", "parent", "age"],
-      ["Parent", "", ""],
-      ["Child 1", "Parent", "11"],
-      ["Child 2", "Child 1", "12"],
-    ];
-    const ops = updateScope(l2, r2, n2, thing, edited[0], edited.slice(1), "Sheet");
-    const block = ops.find((o) => o.type === "block");
-    check("mirror: folding back keeps the tree and applies the edit, in the parent column",
-      block && block.block.join("\n") === aot(
-        "Thing  |parent (thing)|age",
-        "Parent |              |",
-        "Child 1|Parent        |11",
-        "Child 2|Child 1       |12",
-      ));
-    // a flat table nesting for the first time gains the column, second
-    const flat = aot("Thing  |age", "Parent |", "Child 1|10");
-    const p3 = parsed(flat);
-    const thing3 = p3.nodes.find((n) => n.kind === KIND.CONCEPT && n.name === "Thing");
-    const ops3 = updateScope(p3.lines, p3.root, p3.nodes, thing3, ["Thing", "parent", "age"],
-      [["Parent", "", ""], ["Child 1", "Parent", "10"], ["Child 2", "Parent", "4"]], "Sheet");
-    const block3 = ops3.find((o) => o.type === "block");
-    check("mirror: a CSV nesting a flat table's rows adds its parent column, new rows filed by it",
-      block3 && block3.block.join("\n") === aot(
-        "Thing  |parent (thing)|age",
-        "Parent |              |",
-        "Child 1|Parent        |10",
-        "Child 2|Parent        |4",
-      ));
-    // a CSV row the spreadsheet moved back to the top empties its parent cell
-    const p4 = parsed(block3.block.join("\n"));
-    const thing4 = p4.nodes.find((n) => n.kind === KIND.CONCEPT && n.name === "Thing");
-    const ops4 = updateScope(p4.lines, p4.root, p4.nodes, thing4, ["Thing", "parent", "age"],
-      [["Parent", "", ""], ["Child 1", "", "10"], ["Child 2", "Parent", "4"]], "Sheet");
-    const block4 = ops4.find((o) => o.type === "block");
-    check("mirror: a row the CSV files at the top has its parent cell emptied",
-      block4 && block4.block[2] === "Child 1|              |10");
-  }
-  // a nested '- ' Example is found where it is written, never appended again
-  // at the top with a literal 'parent:' line
-  {
-    const text = aot(
-      "Thing",
-      "    - Parent",
-      "        - Child 1",
-      "            age: 10",
-    );
-    const p = parsed(text);
-    const thing = p.nodes.find((n) => n.kind === KIND.CONCEPT && n.name === "Thing");
-    const ops = updateScope(p.lines, p.root, p.nodes, thing, ["Thing", "parent", "age"],
-      [["Parent", "", ""], ["Child 1", "Parent", "11"], ["Child 2", "Parent", "3"]], "Sheet");
-    const out = require("../src/repo").applyOps(p.lines, ops).join("\n");
-    check("mirror: folding into nested line-form Examples updates them where they stand, and files a new one under its parent",
-      out === aot(
-        "Thing",
-        "    - Parent",
-        "        - Child 1",
-        "            age: 11",
-        "        - Child 2",
-        "            age: 3",
-      ));
-  }
-
-  const other = grids.find((g) => g.name === "Other");
-  check("mirror: a pure line-form Concept grids exactly the same way",
-    other && other.rows.length === 1 && other.header.join(",") === "Other");
-}
-
 // An Example under an attribute is an Example *of that attribute* — the
 // values it is allowed to take — not another Example of the Concept, so it
-// is no row of the Concept's CSV. Nor are the refinements listed under it.
+// is no row of @Concept. Nor are the refinements listed under it.
 {
   const text = aot(
     "Invoice",
@@ -240,55 +95,11 @@ const parsed = (text) => {
     "        - sent",
   );
   const { root, nodes } = parsed(text);
-  const inv = mirrorGrids(root, nodes).find((g) => g.name === "Invoice");
-  check("mirror: an attribute's Examples are the attribute's allowed values, not rows",
-    inv && inv.rows.length === 1 && inv.rows[0][0] === "INV-1");
-  check("mirror: the attribute still heads a column of its own",
-    inv && inv.header.join(",") === "Invoice,status,amount");
-}
-
-// ---------------------------------------------------------------------------
-// updateScope: the union CSV folds back by Example name, wherever it lives
-// ---------------------------------------------------------------------------
-{
-  const text = aot(
-    "Order",
-    "    origin: EU",
-    "    - Loose",
-    "        weight: 7",
-    "    name|price",
-    "    Acme|10",
-    "    Bolt|=@price@Acme",
-  );
-  const { root, nodes, lines } = parsed(text);
-  const concept = nodes.find((n) => n.name === "Order");
-  const header = ["name", "price", "weight", "origin"];
-  const rows = [
-    ["Acme", "12", "5", ""],   // the price cell updates; weight has no column
-    ["Bolt", "99", "", ""],    // a formula cell keeps its formula
-    ["Loose", "", "8", ""],    // a line-form Example updates in place
-    ["Fresh", "3", "", ""],    // a new name lands as a row of the direct table
-  ];
-  const ops = updateScope(lines, root, nodes, concept, header, rows, "Sheet");
-  const applied = lines.slice();
-  const lineOf = (op) => (op.type === "replace" ? op.line : op.type === "block" ? op.from + 1 : op.afterLine);
-  for (const op of [...ops].sort((a, b) => lineOf(b) - lineOf(a))) {
-    if (op.type === "block") applied.splice(op.from, op.to - op.from + 1, ...op.block);
-    else if (op.type === "replace") applied[op.line - 1] = op.text;
-    else applied.splice(op.afterLine, 0, ...op.text.split("\n"));
-  }
-  const out = applied.join("\n");
-  check("fold: a table row updates within its own columns, redrawn aligned",
-    out.includes("Acme |12"));
-  check("fold: a formula cell keeps its formula",
-    out.includes("Bolt |=@price@Acme"));
-  check("fold: a fresh name lands as a row of the Concept's own table",
-    out.includes("Fresh|3"));
-  check("fold: a line-form Example updates attribute by attribute",
-    out.includes("weight: 8"));
-  check("fold: a valued cell whose table lacks the column is left to the tree",
-    !out.includes("weight: 5") && !out.includes("5"));
-  check("fold: a blank cell erases nothing", out.includes("origin: EU"));
+  const grid = conceptScope(nodes.find((n) => n.name === "Invoice")).grid();
+  check("@Concept: an attribute's Examples are the attribute's allowed values, not rows",
+    grid.length === 2 && grid[1][0] === "INV-1");
+  check("@Concept: the attribute still heads a column of its own",
+    grid[0].join(",") === "Invoice,status,amount");
 }
 
 // ---------------------------------------------------------------------------
@@ -319,103 +130,6 @@ const parsed = (text) => {
     row && row.changed && row.block.some((l) => /^\s*James\s*\|\s*$/.test(l)));
   check("addExample: the new row keeps the table's own columns",
     row && row.block[0].includes("name") && row.block[0].includes("alias"));
-}
-
-// ---------------------------------------------------------------------------
-// updateExamples: a CSV's rows merge into a line-form Concept by name,
-// leaving the Concept in the form its author wrote it in
-// ---------------------------------------------------------------------------
-{
-  const text = aot(
-    "Integer",
-    "    - 1",
-    "        is prime: Yes",
-    "        weight: 4",
-    "    - 35",
-    "        is prime: Maybe",       // the grid corrects this
-    "    - 9",
-    "        is prime: No",
-    "        weight: =1+1",          // derived: the formula owns it
-  );
-  const { root, nodes, lines } = parsed(text);
-  const integer = nodes.find((n) => n.name === "Integer");
-  const header = ["name", "is prime", "weight"];
-  const rows = [
-    ["1", "Yes", "4"],      // unchanged throughout
-    ["35", "No", "6"],      // one value corrected, one attribute missing
-    ["9", "No", "99"],      // the weight is derived: left alone
-    ["7", "Yes", "2"],      // a whole new Example
-  ];
-  const ops = updateExamples(lines, integer, header, rows);
-
-  check("updateExamples: a changed value replaces its own line, nothing else",
-    ops.filter((o) => o.type === "replace").length === 1
-    && ops.find((o) => o.type === "replace").line === 6
-    && ops.find((o) => o.type === "replace").text === "        is prime: No");
-  check("updateExamples: an attribute the Example lacks is added beneath it",
-    ops.some((o) => o.type === "insert" && o.afterLine === 6 && o.text === "        weight: 6"));
-  check("updateExamples: a derived value is left to its formula",
-    !ops.some((o) => /weight: 99/.test(o.text)));
-  check("updateExamples: a row with no Example is appended whole, as line form",
-    ops.some((o) => o.type === "insert" && o.afterLine === 9
-      && o.text === "    - 7\n        is prime: Yes\n        weight: 2"));
-  check("updateExamples: a grid that changes nothing edits nothing",
-    updateExamples(lines, integer, header, [["1", "Yes", "4"]]).length === 0);
-  check("updateExamples: a blank cell says nothing rather than erasing",
-    updateExamples(lines, integer, header, [["1", "", ""]]).length === 0);
-
-  // applied bottom-up, the ops land where they were measured
-  const applied = lines.slice();
-  const lineOf = (o) => (o.type === "replace" ? o.line : o.afterLine);
-  for (const op of [...ops].sort((a, b) => lineOf(b) - lineOf(a))) {
-    if (op.type === "replace") applied[op.line - 1] = op.text;
-    else applied.splice(op.afterLine, 0, ...op.text.split("\n"));
-  }
-  const re = lint(applied.join("\n"), "Sheet");
-  const scope = conceptRegistry(re.root, re.nodes).get("integer");
-  check("updateExamples: the folded file reads back as the grid that made it",
-    scope.rows.join(",") === "1,35,9,7"
-    && scope.cellAt("is prime", 1) === "No" && scope.cellAt("weight", 1) === "6"
-    && scope.cellAt("weight", 3) === "2");
-  check("updateExamples: the Concept is still line form, not a table",
-    !applied.some((l) => l.trim().startsWith("|")));
-}
-
-// the collision: when the *last* Example gains an attribute and a fresh
-// Example is appended too, both land after that Example's last line. Applied
-// bottom-up they would arrive reversed, putting the attribute meant for the
-// last Example under the fresh one — so they must merge into one op.
-{
-  const text = aot(
-    "Integer",
-    "    - 1",
-    "        is prime: Yes",
-    "    - 35",                // the last Example ...
-    "        is prime: No",    // ... and its last line
-  );
-  const { root, nodes, lines } = parsed(text);
-  const integer = nodes.find((n) => n.name === "Integer");
-  const ops = updateExamples(lines, integer, ["name", "is prime", "weight"], [
-    ["35", "No", "6"],   // an attribute for the last Example
-    ["7", "Yes", "2"],   // and a fresh Example after it
-  ]);
-  check("updateExamples: two inserts after one line merge into a single op",
-    ops.length === 1 && ops[0].type === "insert" && ops[0].afterLine === 5);
-
-  const applied = lines.slice();
-  const lineOf = (o) => (o.type === "replace" ? o.line : o.afterLine);
-  for (const op of [...ops].sort((a, b) => lineOf(b) - lineOf(a))) {
-    if (op.type === "replace") applied[op.line - 1] = op.text;
-    else applied.splice(op.afterLine, 0, ...op.text.split("\n"));
-  }
-  const re = lint(applied.join("\n"), "Sheet");
-  const ex35 = re.nodes.find((n) => n.name === "35");
-  const ex7 = re.nodes.find((n) => n.name === "7");
-  check("updateExamples: the last Example's own attribute stays under it",
-    ex35 && ex35.children.some((c) => c.name === "weight" && c.value === "6"));
-  check("updateExamples: the fresh Example keeps its own attributes, and only those",
-    ex7 && ex7.children.filter((c) => c.name === "weight").length === 1
-    && ex7.children.find((c) => c.name === "weight").value === "2");
 }
 
 // ---------------------------------------------------------------------------
@@ -984,7 +698,7 @@ const parsed = (text) => {
 }
 
 // 1.13: a Concept's default (`Currency: EUR`) is what an attribute typed by
-// it reads where nothing values it — read the same way by the mirror, a
+// it reads where nothing values it — read the same way by a
 // Concept's scope, a line-form reference, the links and the Gödel number —
 // and a header cell may state a column's default
 {
@@ -1006,10 +720,6 @@ const parsed = (text) => {
   ];
   const { root, nodes } = lint(lines.join("\n"), "Shop");
   const order = nodes.find((n) => n.name === "Order");
-  const grid = mirrorGrids(root, nodes).find((g) => g.name === "Order");
-  const col = grid.header.indexOf("currency");
-  check("type default: the CSV mirror writes it for an Example silent on the attribute, and an Example's own value wins",
-    grid.rows.find((r) => r[0] === "Acme")[col] === "EUR" && grid.rows.find((r) => r[0] === "Kite")[col] === "GBP");
   const scope = conceptScope(order);
   check("type default: a Concept's scope (what @Order reads) reads it too",
     scope.cellAt("currency", 0) === "EUR" && scope.typeDefault("currency") === "EUR");
@@ -1032,10 +742,9 @@ const parsed = (text) => {
     !godel.hoists(root, nodes).some((h) => h.attr === "currency"));
 
   const header = lint(["Order|price|tax rate: 0.2", "Acme |100  |", "Bolt |50   |0.1"].join("\n"), "Shop");
-  const hgrid = mirrorGrids(header.root, header.nodes).find((g) => g.name === "Order");
-  const tcol = hgrid.header.indexOf("tax rate");
+  const hscope = conceptScope(header.nodes.find((n) => n.name === "Order"));
   check("header default: an empty cell inherits the column's default the header states; a cell's own value wins",
-    tcol > 0 && hgrid.rows.find((r) => r[0] === "Acme")[tcol] === "0.2" && hgrid.rows.find((r) => r[0] === "Bolt")[tcol] === "0.1");
+    hscope.cellAt("tax rate", 0) === "0.2" && hscope.cellAt("tax rate", 1) === "0.1");
 }
 
 // a link covers the value as written: an escaped '=' is two characters on
@@ -1108,13 +817,8 @@ const parsed = (text) => {
   const lines = ["Trip|cost", "Bus |10", "... Rail|20", "Air |30"];
   const parsed = lint(lines.join("\n"), "Model");
   const concept = parsed.nodes.find((n) => n.kind === KIND.CONCEPT);
-  const grid = mirrorGrids(parsed.root, parsed.nodes).find((g) => g.name === "Trip");
-  check("'...' row: the Example is gone from the model and the CSV", grid.rows.map((r) => r[0]).join() === "Bus,Air");
-  // a CSV arriving redraws the table: the line stays between the same rows
-  const ops = updateScope(lines, parsed.root, parsed.nodes, concept, ["Trip", "cost"], [["Bus", "11"], ["New", "5"]], "Model");
-  const block = ops.find((o) => o.type === "block");
-  check("'...' row: a CSV folding in keeps it between the same rows",
-    block && block.block.join("\n") === ["Trip|cost", "Bus |11", "... Rail|20", "Air |30", "New |5"].join("\n"));
+  const grid = conceptScope(concept).grid();
+  check("'...' row: the Example is gone from the model, and from @Concept", grid.slice(1).map((r) => r[0]).join() === "Bus,Air");
   // the flip writes it as a line, and nothing is lost
   const flipped = flipForm(lines, concept, "Model");
   const out = flipped.block.join("\n");

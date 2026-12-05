@@ -25,7 +25,7 @@
 //     Department B |
 //
 // which is the same pipe doing the only job it has left. It is drawn
-// wherever such a table is drawn — folded back from a one-column CSV,
+// wherever such a table is drawn — pasted from one column of a spreadsheet,
 // flipped over from free text, typed by hand — and it is READ as the empty
 // last cell it looks like, exactly as any other trailing pipe is, which is
 // why drawing it again changes nothing: the padding of an empty last column
@@ -52,9 +52,9 @@
 //     Ollie|              |5      <- an Example of Otter
 //     Pup  |Ollie         |1      <- a sub-Example of Ollie
 //
-// It is the column the CSV mirror has always carried the tree in, so the
-// table, its spreadsheet and a DataFrame of it are one shape, and a row can
-// stand anywhere: sorted, moved, parent below child.
+// A spreadsheet carries the tree in the same column, so the table, its
+// spreadsheet and a DataFrame of it are one shape, and a row can stand
+// anywhere: sorted, moved, parent below child.
 //
 // A DIVIDER — dashes crossed where the columns divide, `-----+----` — groups
 // the rows, as a blank line groups an outline's lines (the flip turns one into
@@ -515,8 +515,8 @@ const numberless = (name) => String(name || "").replace(NUMBER_PREFIX, "");
 // one line of the file again, an empty name cell is the error it was
 // before the cookie made an exception of it, and `<24>` is now nothing but
 // part of a column's name. A table that has a genuinely long value is one
-// wide table, and every reader of it — the cursor, the CSV mirror, a
-// formula's `len()` — reads the value where it stands.
+// wide table, and every reader of it — the cursor, a copy to a spreadsheet,
+// a formula's `len()` — reads the value where it stands.
 
 // Each column's width: its widest cell across the rows.
 function widthsOf(block) {
@@ -551,7 +551,7 @@ function render(block) {
   // at all would read back as an outline line and the table would be gone.
   // (A block read from the file already carries that pipe as its empty last
   // cell, so this is the drawing that puts one there in the first place —
-  // a one-column CSV folded back, free text flipped over, a row appended to
+  // one column pasted from a spreadsheet, free text flipped over, a row appended to
   // a table that has nothing in it yet.)
   const closes = widths.length === 1;
   const drawRow = (parts) => (closes
@@ -1403,7 +1403,7 @@ const readValue = (text) => String(text)
 // readValue's inverse: a value as the file must write it so that it reads
 // back as itself — every run of '=' at its start or after a space one
 // longer, so none of them can open a derivation. What Python returns, what a
-// CSV brings and every fact a quick fix moves is written through here: data
+// spreadsheet's paste brings and every fact a quick fix moves is written through here: data
 // never becomes code.
 // A tab becomes a space on the way in: a value holds none (linter noTabs).
 const writtenValue = (value) => String(value == null ? "" : value)
@@ -1668,7 +1668,7 @@ function writtenForm(old) {
 
 // Render a computed result. A number is written with every digit it has and
 // thousands separators (`1,215.6`, `0.30000000000000004`), in the unit the
-// runtime sends: the file is what the CSV, git and other files read, so it holds
+// runtime sends: the file is what a copy, git and other files read, so it holds
 // the value itself, and shortNumber says what the screen shows of it. The unit is
 // spelled as the cell spells it, and a negative where the cell brackets one stands
 // in brackets. With no word from the runtime the cell's own unit stands.
@@ -2033,11 +2033,10 @@ function enclosingScope(lines, block, registry, rootName) {
   return name ? registry.scopes.get(String(name).toLowerCase()) : undefined;
 }
 
-// --- the CSV mirror ---------------------------------------------------------
-// Every table is mirrored to a CSV file named after its parent Concept and
-// kept in sync both ways. The functions here are the pure halves: find the
-// tables in a text, serialise a grid to CSV and back, and work out the
-// exact line edit that folds a CSV grid back into its .aot table.
+// --- a table as a grid --------------------------------------------------------
+// Find the tables in a text, each with the name it is filed under, and work out
+// the exact line edit that writes a grid back into its table: an Example added,
+// a value reconciled across files.
 
 // The name a table is filed under: its parent line's term, stripped of an
 // Example marker, a derivation (`Sales =by_month(@raw)` files as `Sales`),
@@ -2111,63 +2110,8 @@ function tablesOf(lines, rootName, { headerOnly = false } = {}) {
 }
 
 // One row of a table is one line of the file, so a line break inside a cell —
-// Alt+Enter in Excel — is held as this character, and is a real line break again
-// in the CSV. Nothing is lost on the way round, and no row is split.
+// Alt+Enter in Excel — is held as this character. No row is split.
 const LINE_BREAK = "↵";
-
-// A grid as RFC 4180 CSV: cells holding a comma, quote or newline are
-// quoted, quotes doubled; rows end in '\n'.
-function toCsv(grid) {
-  const cell = (c) => {
-    const t = String(c).split(LINE_BREAK).join("\n");
-    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
-  };
-  return grid.map((row) => row.map(cell).join(",")).join("\n") + "\n";
-}
-
-// The character separating the cells of a CSV. The mirror always writes
-// commas, but Excel writes the list separator of its locale, which is a
-// semicolon wherever the comma is the decimal mark — a file the mirror can
-// still be handed back. The test is deliberately narrow, so a comma file
-// whose cells merely hold semicolons is never misread: only a first line
-// with no comma at all and at least one semicolon is semicolon-delimited.
-function delimiterOf(text) {
-  const first = String(text).split(/\r?\n/, 1)[0] || "";
-  return !first.includes(",") && first.includes(";") ? ";" : ",";
-}
-
-// CSV text back to a grid. Quoted cells may hold commas, doubled quotes
-// and newlines; unquoted cells are trimmed. A pipe cannot survive inside a
-// pipe table, so it is bent to a broken bar, and a line break inside a cell is
-// held as LINE_BREAK, since one row is one line. A leading byte-order mark is
-// dropped: Excel's 'CSV UTF-8' writes one, and it would otherwise ride into
-// the header's first cell — the very cell that names the Concept.
-function fromCsv(text) {
-  text = String(text).replace(/^\uFEFF/, "");
-  const sep = delimiterOf(text);
-  const grid = [];
-  let row = [], cell = "", quoted = false;
-  for (let i = 0; i <= text.length; i++) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (ch === '"') quoted = false;
-      else if (ch !== undefined) cell += ch;
-      continue;
-    }
-    if (ch === '"' && cell.trim() === "") { quoted = true; cell = ""; continue; }
-    if (ch === sep) { row.push(cell.trim()); cell = ""; continue; }
-    if (ch === "\n" || ch === "\r" || ch === undefined) {
-      if (ch === "\r" && text[i + 1] === "\n") i++;
-      if (cell !== "" || row.length) { row.push(cell.trim()); grid.push(row); }
-      row = []; cell = "";
-      continue;
-    }
-    cell += ch;
-  }
-  // a tab in a cell becomes a space: a value holds none (linter noTabs)
-  return grid.map((r) => r.map((c) => c.replace(/\r\n|\r|\n/g, LINE_BREAK).replace(/\|/g, "¦").replace(/\t/g, " ")));
-}
 
 // A name that must not read as code or as anything but a name: its operators
 // made full-width, and any colon too, since one in a header cell would state a
@@ -2193,7 +2137,7 @@ function rowName(name) {
   return reads ? t : inertName(t);
 }
 
-// The line edit that folds a CSV grid back into its table: replace the
+// The line edit that writes a grid back into its table: replace the
 // Concept's existing table block, or insert one directly beneath the
 // Concept when it has none yet. Returns { changed, from, to, block } —
 // lines from..to (inclusive) become the block; to < from is a pure insert
@@ -2254,7 +2198,7 @@ function updateTable(lines, name, header, rows, rootName, registry, breaks) {
     }
   }
   // the table's dividers stay where they stood, before the same data rows
-  // — a grid from a CSV has no way to say where they were
+  // — a grid has no way to say where they were
   const keep = rows.length ? breaks || (selfBlock ? breaksOf(selfBlock) : []) : [];
   const body = rowsBetween(rows, keep, selfBlock ? notesOf(selfBlock) : []);
   const block = render({ indent, rows: [{ sep: false, cells: header }, ...body] });
@@ -2292,7 +2236,7 @@ function notesOf(block) {
 
 // A table's data rows as a block holds them, with what stands between them put
 // back before the same rows: its dividers and its `...` lines. Every redraw
-// from a grid goes through here, so neither is lost by a CSV arriving, a
+// from a grid goes through here, so neither is lost by an Example added, a
 // reconcile or a value moving up.
 function rowsBetween(rows, breaks, notes) {
   const keep = new Set(breaks || []);
@@ -2349,7 +2293,7 @@ module.exports = {
   jumpCell, cornerCell, fill, fillDown, fillRight, copyFormulaFromAbove, copyValueFromAbove,
   columnTerm, columnAlias, defaultColon, withUnit, writtenForm,
   padCell, headerIndex,
-  cleanName, tablesOf, toCsv, fromCsv, updateTable, LINE_BREAK, inertName, rowName,
+  cleanName, tablesOf, updateTable, LINE_BREAK, inertName, rowName,
   splitCell, splitConstraint, STORED_OPS, formatValue, formatNumberText, shortNumber,
   longestMatch, numericValue, tableCtx, tableReader,
   readValue, writtenValue,

@@ -1,0 +1,2144 @@
+- graph
+    ICD Chapter  |code range|title
+    Chapter I    |A00-B99   |Certain infectious and parasitic diseases
+    Chapter II   |C00-D48   |Neoplasms
+    Chapter III  |D50-D89   |Diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism
+    Chapter IV   |E00-E90   |Endocrine, nutritional and metabolic diseases
+    Chapter V    |F01-F99   |Mental and behavioral disorders
+    Chapter VI   |G00-G98   |Diseases of the nervous system
+    Chapter VII  |H00-H59   |Diseases of the eye and adnexa
+    Chapter VIII |H60-H95   |Diseases of the ear and mastoid process
+    Chapter IX   |I00-I99   |Diseases of the circulatory system
+    Chapter X    |J00-J98   |Diseases of the respiratory system
+    Chapter XI   |K00-K92   |Diseases of the digestive system
+    Chapter XII  |L00-L98   |Diseases of the skin and subcutaneous tissue
+    Chapter XIII |M00-M99   |Diseases of the musculoskeletal system and connective tissue
+    Chapter XIV  |N00-N99   |Diseases of the genitourinary system
+    Chapter XV   |O00-O99   |Pregnancy, childbirth and the puerperium
+    Chapter XVI  |P00-P96   |Certain conditions originating in the perinatal period
+    Chapter XVII |Q00-Q99   |Congenital malformations, deformations and chromosomal abnormalities
+    Chapter XVIII|R00-R99   |Symptoms, signs and abnormal clinical and laboratory findings, not elsewhere classified
+    Chapter XIX  |S00-T98   |Injury, poisoning and certain other consequences of external causes
+    Chapter XX   |V01-Y89   |External causes of mortality
+    Chapter XXII |U00-U85   |Codes for special purposes
+        ... left out, as in the NCHS list of codes valid for deaths: Chapter XXI, the asterisk categories, A15 and Y90-Y98; NCHS's own terrorism codes *U01-*U03 are no part of ICD-10
+        ... titles as of the NCHS 2011 list, updated from its 2023 list where a three-character code has a title of its own
+
+    ICD Block|icd chapter  |title
+    A00-A09  |Chapter I    |Intestinal infectious diseases
+    A16-A19  |Chapter I    |Tuberculosis
+    A20-A28  |Chapter I    |Certain zoonotic bacterial diseases
+    A30-A49  |Chapter I    |Other bacterial diseases
+    A50-A64  |Chapter I    |Infections with a predominantly sexual mode of transmission
+    A65-A69  |Chapter I    |Other spirochetal diseases
+    A70-A74  |Chapter I    |Other diseases caused by chlamydiae
+    A75-A79  |Chapter I    |Rickettsioses
+    A80-A89  |Chapter I    |Viral infections of the central nervous system
+    A90-A99  |Chapter I    |Arthropod-borne viral fevers and viral hemorrhagic fevers
+    B00-B09  |Chapter I    |Viral infections characterized by skin and mucous membrane lesions
+    B15-B19  |Chapter I    |Viral hepatitis
+    B20-B24  |Chapter I    |Human immunodeficiency virus [HIV] disease
+    B25-B34  |Chapter I    |Other viral diseases
+    B35-B49  |Chapter I    |Mycoses
+    B50-B64  |Chapter I    |Protozoal diseases
+    B65-B83  |Chapter I    |Helminthiases
+    B85-B89  |Chapter I    |Pediculosis, acariasis and other infestations
+    B90-B94  |Chapter I    |Sequelae of infectious and parasitic diseases
+    B99      |Chapter I    |Other infectious diseases
+    C00-C97  |Chapter II   |Malignant neoplasms
+    C00-C14  |Chapter II   |Malignant neoplasms of lip, oral cavity and pharynx
+    C15-C26  |Chapter II   |Malignant neoplasms of digestive organs
+    C30-C39  |Chapter II   |Malignant neoplasms of respiratory and intrathoracic organs
+    C37-D48  |Chapter II   |Neoplasms of uncertain or unknown behavior
+    C40-C41  |Chapter II   |Malignant neoplasms of bone and articular cartilage
+    C43-C44  |Chapter II   |Melanoma and other malignant neoplasms of skin
+    C45-C49  |Chapter II   |Malignant neoplasms of mesothelial and soft tissue
+    C50      |Chapter II   |Malignant neoplasm of breast
+    C51-C58  |Chapter II   |Malignant neoplasms of female genital organs
+    C60-C63  |Chapter II   |Malignant neoplasms of male genital organs
+    C64-C68  |Chapter II   |Malignant neoplasms of urinary tract
+    C69-C72  |Chapter II   |Malignant neoplasms of eye, brain and other parts of central nervous system
+    C73-C75  |Chapter II   |Malignant neoplasms of thyroid and other endocrine glands
+    C76-C80  |Chapter II   |Malignant neoplasms of ill-defined, secondary and unspecified sites
+    C81-C96  |Chapter II   |Malignant neoplasms of lyphoid, hematopoietic and related tissue
+    C97      |Chapter II   |Malignant neoplasms of independent (primary) multiple sites
+    D00-D09  |Chapter II   |In situ neoplasms
+    D10-D36  |Chapter II   |Benign neoplasms
+    D50-D53  |Chapter III  |Nutritional anemias
+    D55-D59  |Chapter III  |Hemolytic anemias
+    D60-D64  |Chapter III  |Aplastic and other anemias
+    D65-D69  |Chapter III  |Coagulation defects, purpura and other hemorrhagic conditions
+    D70-D76  |Chapter III  |Other diseases of blood and blood-forming organs
+    D80-D89  |Chapter III  |Certain disorders involving the immune mechanism
+    E00-E07  |Chapter IV   |Disorders of thyroid gland
+    E10-E14  |Chapter IV   |Diabetes mellitus
+    E15-E16  |Chapter IV   |Other disorders of glucose regulation and pancreatic internal secretion
+    E20-E34  |Chapter IV   |Disorders of other endocrine glands
+    E40-E46  |Chapter IV   |Malnutrition
+    E50-E64  |Chapter IV   |Other nutritional deficiencies
+    E65-E68  |Chapter IV   |Obesity and other hyperalimentation
+    E70-E89  |Chapter IV   |Metabolic disorders
+    F01-F09  |Chapter V    |Organic, including symptomatic, mental disoders
+    F10-F19  |Chapter V    |Mental and behavioral disorders due to psychoactive substance use
+    F20-F29  |Chapter V    |Schizophrenia, schizotypal and delusional disorders
+    F30-F39  |Chapter V    |Mood [affective] disorders
+    F40-F48  |Chapter V    |Neurotic, stress-related and somatoform disorders
+    F50-F59  |Chapter V    |Behavioral syndromes associated with physiological disturbances and physical factors
+    F60-F69  |Chapter V    |Disorders of adult personality and behavior
+    F70-F79  |Chapter V    |Mental retardation
+    F80-F89  |Chapter V    |Disorders of psychological development
+    F90-F98  |Chapter V    |Behavioral and emotional disorders with onset usually occurring in childhood and adolescence
+    F99      |Chapter V    |Mental disorder, not otherwise specified
+    G00-G09  |Chapter VI   |Inflammatory diseases of the central nervous system
+    G10-G14  |Chapter VI   |Systemic atrophies primarily affecting the central nervous system
+    G20-G25  |Chapter VI   |Extrapyramidal and movement disorders
+    G30-G31  |Chapter VI   |Other degenerative diseases of the nervous system
+    G35-G37  |Chapter VI   |Demyelinating diseases of the central nervous system
+    G40-G47  |Chapter VI   |Episodic and paroxysmal disorders
+    G50-G58  |Chapter VI   |Nerve, nerve root and plexus disorders
+    G60-G64  |Chapter VI   |Polyneuropathies and other disorders of the peripheral nervous system
+    G70-G72  |Chapter VI   |Diseases of myoneural junction and muscle
+    G80-G83  |Chapter VI   |Cerebral palsy and other paralytic syndromes
+    G90-G98  |Chapter VI   |Other disorders of the nervous system
+    H00-H05  |Chapter VII  |Disorders of eyelid, lacrimal system and orbit
+    H10-H11  |Chapter VII  |Disorders of conjunctiva
+    H15-H21  |Chapter VII  |Disorders of sclera, cornea, iris and ciliary body
+    H25-H27  |Chapter VII  |Disorders of lens
+    H30-H35  |Chapter VII  |Disorders of choroid and retina
+    H40      |Chapter VII  |Glaucoma
+    H43-H44  |Chapter VII  |Disorders of vitreous body and globe
+    H46-H47  |Chapter VII  |Disorders of optic nerve and visual pathways
+    H49-H52  |Chapter VII  |Disorders of ocular muscles, binocular movement, accommodation and refraction
+    H53-H54  |Chapter VII  |Visual distrubances and blindness
+    H55-H59  |Chapter VII  |Other disorders of eye and adnexa
+    H60-H61  |Chapter VIII |Diseases of external ear
+    H65-H74  |Chapter VIII |Diseases of middle ear and mastoid
+    H80-H83  |Chapter VIII |Diseases of inner ear
+    H90-H95  |Chapter VIII |Other disorders of ear
+    I00-I02  |Chapter IX   |Acute rheumatic fever
+    I05-I09  |Chapter IX   |Chronic rheumatic heart diseases
+    I10-I15  |Chapter IX   |Hypertensive diseases
+    I20-I25  |Chapter IX   |Ischemic heart diseases
+    I26-I28  |Chapter IX   |Pulmonary heart disease and diseases of pulmonary circulation
+    I30-I51  |Chapter IX   |Other forms of heart disease
+    I60-I69  |Chapter IX   |Cerebrovascular diseases
+    I70-I78  |Chapter IX   |Diseases of arteries, arterioles and capillaries
+    I80-I89  |Chapter IX   |Diseases of veins, lymphatic vessels and lymph nodes, not elsewhere classified
+    I95-I99  |Chapter IX   |Other and unspecified disorders of the circulatory system
+    J00-J06  |Chapter X    |Acute upper respiratory infections
+    J09-J18  |Chapter X    |Influenza and pneumonia
+    J20-J22  |Chapter X    |Other acute lower respiratory infections
+    J30-J39  |Chapter X    |Other diseases of upper respiratory tract
+    J40-J47  |Chapter X    |Chronic lower respiratory diseases
+    J60-J70  |Chapter X    |Lung diseases due to external agents
+    J80-J84  |Chapter X    |Other respiratory diseases principally affecting the interstitium
+    J85-J86  |Chapter X    |Suppurative and necrotic conditions of lower respiratory tract
+    J90-J94  |Chapter X    |Other diseases of pleura
+    J95-J98  |Chapter X    |Other diseases of the respiratory system
+    K00-K14  |Chapter XI   |Diseases of oral cavity, salivary glands and jaws
+    K20-K31  |Chapter XI   |Diseases of esophagus, stomach and duodenum
+    K35-K38  |Chapter XI   |Diseases of appendix
+    K40-K46  |Chapter XI   |Hernia
+    K50-K52  |Chapter XI   |Noninfective enteritis and colitis
+    K55-K63  |Chapter XI   |Other diseases of intestines
+    K65-K66  |Chapter XI   |Diseases of peritoneum
+    K70-K76  |Chapter XI   |Diseases of liver
+    K80-K86  |Chapter XI   |Diorders of gallbladder, biliary tract and pancreas
+    K90-K92  |Chapter XI   |Other diseases of the digestive system
+    L00-L08  |Chapter XII  |Infections of the skin and subcutaneous tissue
+    L10-L13  |Chapter XII  |Bullous disorders
+    L20-L30  |Chapter XII  |Dermatitis and eczema
+    L40-L44  |Chapter XII  |Papulosquamous disorders
+    L50-L53  |Chapter XII  |Urticaria and erythema
+    L55-L59  |Chapter XII  |Radiation-related disorders of the skin and subcutaneous tissue
+    L60-L75  |Chapter XII  |Disorders of skin appendages
+    L80-L98  |Chapter XII  |Other disorders of the skin and subcutaneous tissue
+    M00-M25  |Chapter XIII |Arthropathies
+    M00-M02  |Chapter XIII |Infectious arthropathies
+    M05-M13  |Chapter XIII |Inflammatory polyarthropathies
+    M15-M19  |Chapter XIII |Arthrosis
+    M20-M25  |Chapter XIII |Other joint disorders
+    M30-M35  |Chapter XIII |Systemic connective tissue disorders
+    M40-M54  |Chapter XIII |Dorsopathies
+    M40-M43  |Chapter XIII |Deforming dorsopathies
+    M45-M48  |Chapter XIII |Spondylopathies
+    M50-M54  |Chapter XIII |Other dorsopathies
+    M60-M79  |Chapter XIII |Soft tissue disorders
+    M60-M62  |Chapter XIII |Disorders of muscles
+    M65-M67  |Chapter XIII |Disorders of synovium and tendon
+    M70-M79  |Chapter XIII |Other soft tissue disorders
+    M80-M94  |Chapter XIII |Osteopathies and chondropathies
+    M80-M85  |Chapter XIII |Disorders of bone density and structure
+    M86-M89  |Chapter XIII |Other osteopathies
+    M91-M94  |Chapter XIII |Chondropathies
+    M95-M99  |Chapter XIII |Other disorders of the musculoskeletal system and connective tissue
+    N00-N07  |Chapter XIV  |Glomerular diseases
+    N10-N15  |Chapter XIV  |Renal tubulo-interstitial diseases
+    N17-N19  |Chapter XIV  |Renal failure
+    N20-N23  |Chapter XIV  |Urolithiasis
+    N25-N28  |Chapter XIV  |Other disorders of kidney and ureter
+    N30-N39  |Chapter XIV  |Other diseases of urinary system
+    N40-N50  |Chapter XIV  |Diseases of male genital organs
+    N60-N64  |Chapter XIV  |Disorders of breast
+    N70-N76  |Chapter XIV  |Inflammatory diseases of female pelvic organs
+    N80-N98  |Chapter XIV  |Noninflammatory disorders of female genital tract
+    N99      |Chapter XIV  |Other disorders of the genitourinary system
+    O00-O08  |Chapter XV   |Pregnancy with abortive outcome
+    O10-O16  |Chapter XV   |Edema, proteinuria and hypertensive disorders in pregnancy, childbirth and the puerperium
+    O20-O29  |Chapter XV   |Other maternal disorders predominantly related to pregnancy
+    O30-O48  |Chapter XV   |Maternal care related to the fetus and amniotic cavity and possible delivery problems
+    O60-O75  |Chapter XV   |Complications of labor and delivery
+    O85-O92  |Chapter XV   |Complications predominantly related to the puerperium
+    O95-O99  |Chapter XV   |Other obstetric conditions, not elsewhere classified
+    P00-P04  |Chapter XVI  |Newborn affected by maternal factors and by complications of pregnancy, labor and delivery
+    P05-P08  |Chapter XVI  |Disorders related to length of gestation and fetal growth
+    P10-P15  |Chapter XVI  |Birth trauma
+    P20-P29  |Chapter XVI  |Respiratory and cardiovascular disorders specific to the perinatal period
+    P35-P39  |Chapter XVI  |Infections specific to the perinatal period
+    P50-P61  |Chapter XVI  |Hemorrhagic and hematological disorders of fetus and newborn
+    P70-P74  |Chapter XVI  |Transitory endocrine and metabolic disorders specific to newborn
+    P76-P78  |Chapter XVI  |Digestive system disorders of newborn
+    P80-P83  |Chapter XVI  |Conditions involving the integument and temperature regulation of newborn
+    P90-P96  |Chapter XVI  |Other disorders originating in the perinatal period
+    Q00-Q07  |Chapter XVII |Congenital malformations of the nervous system
+    Q10-Q18  |Chapter XVII |Congenital malformations of eye, ear, face and neck
+    Q20-Q28  |Chapter XVII |Congenital malformations of the circulatory system
+    Q30-Q34  |Chapter XVII |Congenital malformations of the respiratory system
+    Q35-Q37  |Chapter XVII |Cleft lip and cleft palate
+    Q38-Q45  |Chapter XVII |Other congenital malformations of the digestive system
+    Q50-Q56  |Chapter XVII |Congenital malformations of genital organs
+    Q60-Q64  |Chapter XVII |Congenital malformations of the urinary system
+    Q65-Q79  |Chapter XVII |Congenital malformations and deformations of the musculoskeletal system
+    Q80-Q89  |Chapter XVII |Other congenital malformations
+    Q90-Q99  |Chapter XVII |Chromosomal abnormalities, not elsewhere classified
+    R00-R09  |Chapter XVIII|Symptoms and signs involving the circulatory and respiratory systems
+    R10-R19  |Chapter XVIII|Symptoms and signs involving the digestive system and abdomen
+    R20-R23  |Chapter XVIII|Symptoms and signs involving the skin and subcutaneous tissue
+    R25-R29  |Chapter XVIII|Symptoms and signs involving the nervous and musculoskeletal systems
+    R30-R39  |Chapter XVIII|Symptoms and signs involving the urinary system
+    R40-R46  |Chapter XVIII|Symptoms and signs involving cognition, perception, emotional state and behavior
+    R47-R49  |Chapter XVIII|Symptoms and signs involving speech and voice
+    R50-R68  |Chapter XVIII|General symptoms and signs
+    R70-R79  |Chapter XVIII|Abnormal findings on examination of blood, without diagnosis
+    R80-R82  |Chapter XVIII|Abnormal findings on examination of urine, without diagnosis
+    R83-R89  |Chapter XVIII|Abnormal findings on examination of other body fluids, substances and tissues, without diagnosis
+    R90-R94  |Chapter XVIII|Abnormal findings on diagnostic imaging and in function studies, without diagnosis
+    R95-R99  |Chapter XVIII|Ill-defined and unknown causes of mortality
+    S00-S09  |Chapter XIX  |Injuries to the head
+    S10-S19  |Chapter XIX  |Injuries to the neck
+    S20-S29  |Chapter XIX  |Injuries to the thorax
+    S30-S39  |Chapter XIX  |Injuries to the abdomen, lower back, lumbar spine and pelvis
+    S40-S49  |Chapter XIX  |Injuries to the shoulder and upper arm
+    S50-S59  |Chapter XIX  |Injuries to the elbow and forearm
+    S60-S69  |Chapter XIX  |Injuries to the wrist and hand
+    S70-S79  |Chapter XIX  |Injuries to the hip and thigh
+    S80-S89  |Chapter XIX  |Injuries to the knee and lower leg
+    S90-S99  |Chapter XIX  |Injuries to the ankle and foot
+    T00-T07  |Chapter XIX  |Injuries involving multiple body regions
+    T08-T14  |Chapter XIX  |Injuries to unspecified part of trunk, limb or body region
+    T15-T19  |Chapter XIX  |Effects of foreign body entering through natural orifice
+    T20-T32  |Chapter XIX  |Burns and corrosions
+    T20-T25  |Chapter XIX  |Burns and corrosions of external body surface, specified by site
+    T26-T28  |Chapter XIX  |Burns and corrosions confined to eye and internal organs
+    T30-T32  |Chapter XIX  |Burns and corrosions of multiple and unspecified body regions
+    T33-T35  |Chapter XIX  |Frostbite
+    T36-T50  |Chapter XIX  |Poisoning by drugs, medicaments and biological substances
+    T51-T65  |Chapter XIX  |Toxic effects of substances chiefly nonmedicinal as to source
+    T66-T78  |Chapter XIX  |Other and unspecified effects of external causes
+    T79      |Chapter XIX  |Certain early complications of trauma
+    T80-T88  |Chapter XIX  |Complications of surgical and medical care, not elsewhere classified
+    T90-T98  |Chapter XIX  |Sequelae of injuries, of poisoning and of other consequences of external causes
+    V01-V09  |Chapter XX   |Pedestrian injured in transport accident
+    V10-V19  |Chapter XX   |Pedal cyclist injured in transport accident
+    V20-V29  |Chapter XX   |Motorcycle rider injured in transport accident
+    V30-V39  |Chapter XX   |Occupant of three-wheeled motor vehicle injured in transport accident
+    V40-V49  |Chapter XX   |Car occupant injured in transport accident
+    V50-V59  |Chapter XX   |Occupant of pick-up truck or van injured in transport accident
+    V60-V69  |Chapter XX   |Occupant of heavy transport vehicle injured in transport accident
+    V70-V79  |Chapter XX   |Bus occupant injured in transport accident
+    V80-V89  |Chapter XX   |Other land transport accidents
+    V90-V94  |Chapter XX   |Water transport accidents
+    V95-V97  |Chapter XX   |Air and space transport accidents
+    V98-V99  |Chapter XX   |Other and unspecified transport accidents
+    W00-X59  |Chapter XX   |Other external causes of accidental injury
+    W00-W19  |Chapter XX   |Falls
+    W20-W49  |Chapter XX   |Exposure to inanimate mechanical forces
+    W50-W64  |Chapter XX   |Exposure to animate mechanical forces
+    W65-W74  |Chapter XX   |Accidental drowning and submersion
+    W75-W84  |Chapter XX   |Other accidental threats to breathing
+    W85-W99  |Chapter XX   |Exposure to electric current, radiation and extreme ambient air temperature and pressure
+    X00-X09  |Chapter XX   |Exposure to smoke, fire and flames
+    X10-X19  |Chapter XX   |Contact with heat and hot substances
+    X20-X29  |Chapter XX   |Contact with venomous animals and plants
+    X30-X39  |Chapter XX   |Exposure to forces of nature
+    X40-X49  |Chapter XX   |Accidental poisoning by and exposure to noxious substances
+    X50-X57  |Chapter XX   |Overexertion, travel and privation
+    X58-X59  |Chapter XX   |Accidental exposure to other and unspecified factors
+    X60-X84  |Chapter XX   |Intentional self-harm
+    X85-Y09  |Chapter XX   |Assault (homicide)
+    Y10-Y34  |Chapter XX   |Event of undetermined intent
+    Y35-Y36  |Chapter XX   |Legal intervention and operations of war
+    Y40-Y84  |Chapter XX   |Complications of medical and surgical care
+    Y40-Y59  |Chapter XX   |Drugs, medicaments and biological substances causing adverse effects in therapeutic use
+    Y60-Y69  |Chapter XX   |Misadventures to patients during surgical and medical care
+    Y70-Y82  |Chapter XX   |Medical devices associated with adverse incidents in diagnostic and therapeutic use
+    Y83-Y84  |Chapter XX   |Surgical and other medical procedures as the cause of abnormal reaction of the patient, or of later complication, without mention of misadventure at the time of the procedure
+    Y85-Y89  |Chapter XX   |Sequelae of external causes of mortality
+    U00-U49  |Chapter XXII |Provisional assignment of new diseases of uncertain etiology or emergency use
+    
+    
+    ICD Category|icd block|is valid underlying cause|title
+    A00         |A00-A09  |Yes                      |Cholera
+    A01         |A00-A09  |Yes                      |Typhoid and paratyphoid fevers
+    A02         |A00-A09  |Yes                      |Other salmonella infections
+    A03         |A00-A09  |Yes                      |Shigellosis
+    A04         |A00-A09  |Yes                      |Other bacterial intestinal infections
+    A05         |A00-A09  |Yes                      |Other bacterial foodborne intoxications, not elsewhere classified
+    A06         |A00-A09  |Yes                      |Amebiasis
+    A07         |A00-A09  |Yes                      |Other protozoal intestinal diseases
+    A08         |A00-A09  |Yes                      |Viral and other specified intestinal infections
+    A09         |A00-A09  |Yes                      |Diarrhea and gastroenteritis of infectious origin
+    A16         |A16-A19  |Yes                      |Respiratory tuberculosis, not confirmed bacteriologically or histologically
+    A17         |A16-A19  |Yes                      |Tuberculosis of nervous system
+    A18         |A16-A19  |Yes                      |Tuberculosis of other organs
+    A19         |A16-A19  |Yes                      |Miliary tuberculosis
+    A20         |A20-A28  |Yes                      |Plague
+    A21         |A20-A28  |Yes                      |Tularemia
+    A22         |A20-A28  |Yes                      |Anthrax
+    A23         |A20-A28  |Yes                      |Brucellosis
+    A24         |A20-A28  |Yes                      |Glanders and melioidosis
+    A25         |A20-A28  |Yes                      |Rat-bite fevers
+    A26         |A20-A28  |Yes                      |Erysipeloid
+    A27         |A20-A28  |Yes                      |Leptospirosis
+    A28         |A20-A28  |Yes                      |Other zoonotic bacterial diseases, not elsewhere classified
+    A30         |A30-A49  |Yes                      |Leprosy [Hansen's disease]
+    A31         |A30-A49  |Yes                      |Infection due to other mycobacteria
+    A32         |A30-A49  |Yes                      |Listeriosis
+    A33         |A30-A49  |Yes                      |Tetanus neonatorum
+    A34         |A30-A49  |Yes                      |Obstetrical tetanus
+    A35         |A30-A49  |Yes                      |Other tetanus
+    A36         |A30-A49  |Yes                      |Diphtheria
+    A37         |A30-A49  |Yes                      |Whooping cough
+    A38         |A30-A49  |Yes                      |Scarlet fever
+    A39         |A30-A49  |Yes                      |Meningococcal infection
+    A40         |A30-A49  |Yes                      |Streptococcal septicemia
+    A41         |A30-A49  |Yes                      |Other septicemia
+    A42         |A30-A49  |Yes                      |Actinomycosis
+    A43         |A30-A49  |Yes                      |Nocardiosis
+    A44         |A30-A49  |Yes                      |Bartonellosis
+    A46         |A30-A49  |Yes                      |Erysipelas
+    A48         |A30-A49  |Yes                      |Other bacterial diseases, not elsewhere classified
+    A49         |A30-A49  |Yes                      |Bacterial infection of unspecified site
+    A50         |A50-A64  |Yes                      |Congenital syphilis
+    A51         |A50-A64  |Yes                      |Early syphilis
+    A52         |A50-A64  |Yes                      |Late syphilis
+    A53         |A50-A64  |Yes                      |Other and unspecified syphilis
+    A54         |A50-A64  |Yes                      |Gonococcal infection
+    A55         |A50-A64  |Yes                      |Chlamydial lymphogranuloma (venereum)
+    A56         |A50-A64  |Yes                      |Other sexually transmitted chlamydial diseases
+    A57         |A50-A64  |Yes                      |Chancroid
+    A58         |A50-A64  |Yes                      |Granuloma inguinale
+    A59         |A50-A64  |Yes                      |Trichomoniasis
+    A60         |A50-A64  |Yes                      |Anogenital herpesviral [herpes simplex] infection
+    A63         |A50-A64  |Yes                      |Other predominantly sexually transmitted diseases, not elsewhere classified
+    A64         |A50-A64  |Yes                      |Unspecified sexually transmitted disease
+    A65         |A65-A69  |Yes                      |Nonvenereal syphilis
+    A66         |A65-A69  |Yes                      |Yaws
+    A67         |A65-A69  |Yes                      |Pinta [carate]
+    A68         |A65-A69  |Yes                      |Relapsing fevers
+    A69         |A65-A69  |Yes                      |Other spirochetal infections
+    A70         |A70-A74  |Yes                      |Chlamydia psittaci infection
+    A71         |A70-A74  |Yes                      |Trachoma
+    A74         |A70-A74  |Yes                      |Other diseases caused by chlamydiae
+    A75         |A75-A79  |Yes                      |Typhus fever
+    A77         |A75-A79  |Yes                      |Spotted fever [tick-borne rickettsioses]
+    A78         |A75-A79  |Yes                      |Q fever
+    A79         |A75-A79  |Yes                      |Other rickettsioses
+    A80         |A80-A89  |Yes                      |Acute poliomyelitis
+    A81         |A80-A89  |Yes                      |Atypical virus infections of central nervous system
+    A82         |A80-A89  |Yes                      |Rabies
+    A83         |A80-A89  |Yes                      |Mosquito-borne viral encephalitis
+    A84         |A80-A89  |Yes                      |Tick-borne viral encephalitis
+    A85         |A80-A89  |Yes                      |Other viral encephalitis, not elsewhere classified
+    A86         |A80-A89  |Yes                      |Unspecified viral encephalitis
+    A87         |A80-A89  |Yes                      |Viral meningitis
+    A88         |A80-A89  |Yes                      |Other viral infections of the central nervous system, not elsewhere classified
+    A89         |A80-A89  |Yes                      |Unspecified viral infection of central nervous system
+    A90         |A90-A99  |Yes                      |Dengue fever [classical dengue]
+    A91         |A90-A99  |Yes                      |Dengue hemorrhagic fever
+    A92         |A90-A99  |Yes                      |Other mosquito-borne viral fevers
+    A93         |A90-A99  |Yes                      |Other arthropod-borne viral fevers, not elsewhere classified
+    A94         |A90-A99  |Yes                      |Unspecified arthropod-borne viral fever
+    A95         |A90-A99  |Yes                      |Yellow fever
+    A96         |A90-A99  |Yes                      |Arenaviral hemorrhagic fever
+    A98         |A90-A99  |Yes                      |Other viral hemorrhagic fevers, not elsewhere classified
+    A99         |A90-A99  |Yes                      |Unspecified viral hemorrhagic fever
+    B00         |B00-B09  |Yes                      |Herpesviral [herpes simplex] infections
+    B01         |B00-B09  |Yes                      |Varicella [chickenpox]
+    B02         |B00-B09  |Yes                      |Zoster [herpes zoster]
+    B03         |B00-B09  |Yes                      |Smallpox
+    B04         |B00-B09  |Yes                      |Monkeypox
+    B05         |B00-B09  |Yes                      |Measles
+    B06         |B00-B09  |Yes                      |Rubella [German measles]
+    B07         |B00-B09  |Yes                      |Viral warts
+    B08         |B00-B09  |Yes                      |Other viral infections characterized by skin and mucous membrane lesions, not elsewhere classified
+    B09         |B00-B09  |Yes                      |Unspecified viral infection characterized by skin and mucous membrane lesions
+    B15         |B15-B19  |Yes                      |Acute hepatitis A
+    B16         |B15-B19  |Yes                      |Acute hepatitis B
+    B17         |B15-B19  |Yes                      |Other acute viral hepatitis
+    B18         |B15-B19  |Yes                      |Chronic viral hepatitis
+    B19         |B15-B19  |Yes                      |Unspecified viral hepatitis
+    B20         |B20-B24  |Yes                      |Human immunodeficiency virus [HIV] disease with infectious and parasitic diseases
+    B21         |B20-B24  |Yes                      |Human immunodeficiency virus [HIV] disease with malignant neoplasms
+    B22         |B20-B24  |Yes                      |Human immunodeficiency virus [HIV] disease with other specified diseases
+    B23         |B20-B24  |Yes                      |Human immunodeficiency virus [HIV] disease with other conditions
+    B24         |B20-B24  |Yes                      |Unspecified human immunodeficiency virus [HIV] disease
+    B25         |B25-B34  |Yes                      |Cytomegaloviral disease
+    B26         |B25-B34  |Yes                      |Mumps
+    B27         |B25-B34  |Yes                      |Infectious mononucleosis
+    B30         |B25-B34  |Yes                      |Viral conjunctivitis
+    B33         |B25-B34  |Yes                      |Other viral diseases, not elsewhere classified
+    B34         |B25-B34  |Yes                      |Viral infection of unspecified site
+    B35         |B35-B49  |Yes                      |Dermatophytosis
+    B36         |B35-B49  |Yes                      |Other superficial mycoses
+    B37         |B35-B49  |Yes                      |Candidiasis
+    B38         |B35-B49  |Yes                      |Coccidioidomycosis
+    B39         |B35-B49  |Yes                      |Histoplasmosis
+    B40         |B35-B49  |Yes                      |Blastomycosis
+    B41         |B35-B49  |Yes                      |Paracoccidioidomycosis
+    B42         |B35-B49  |Yes                      |Sporotrichosis
+    B43         |B35-B49  |Yes                      |Chromomycosis and pheomycotic abscess
+    B44         |B35-B49  |Yes                      |Aspergillosis
+    B45         |B35-B49  |Yes                      |Cryptococcosis
+    B46         |B35-B49  |Yes                      |Zygomycosis
+    B47         |B35-B49  |Yes                      |Mycetoma
+    B48         |B35-B49  |Yes                      |Other mycoses, not elsewhere classified
+    B49         |B35-B49  |Yes                      |Unspecified mycosis
+    B50         |B50-B64  |Yes                      |Plasmodium falciparum malaria
+    B51         |B50-B64  |Yes                      |Plasmodium vivax malaria
+    B52         |B50-B64  |Yes                      |Plasmodium malariae malaria
+    B53         |B50-B64  |Yes                      |Other parasitologically confirmed malaria
+    B54         |B50-B64  |Yes                      |Unspecified malaria
+    B55         |B50-B64  |Yes                      |Leishmaniasis
+    B56         |B50-B64  |Yes                      |African trypanosomiasis
+    B57         |B50-B64  |Yes                      |Chagas' disease
+    B58         |B50-B64  |Yes                      |Toxoplasmosis
+    B59         |B50-B64  |Yes                      |Pneumocystosis
+    B60         |B50-B64  |Yes                      |Other protozoal diseases, not elsewhere classified
+    B64         |B50-B64  |Yes                      |Unspecified protozoal disease
+    B65         |B65-B83  |Yes                      |Schistosomiasis [bilharziasis]
+    B66         |B65-B83  |Yes                      |Other fluke infections
+    B67         |B65-B83  |Yes                      |Echinococcosis
+    B68         |B65-B83  |Yes                      |Teniasis
+    B69         |B65-B83  |Yes                      |Cysticercosis
+    B70         |B65-B83  |Yes                      |Diphyllobothriasis and sparganosis
+    B71         |B65-B83  |Yes                      |Other cestode infections
+    B72         |B65-B83  |Yes                      |Dracunculiasis
+    B73         |B65-B83  |Yes                      |Onchocerciasis
+    B74         |B65-B83  |Yes                      |Filariasis
+    B75         |B65-B83  |Yes                      |Trichinellosis
+    B76         |B65-B83  |Yes                      |Hookworm diseases
+    B77         |B65-B83  |Yes                      |Ascariasis
+    B78         |B65-B83  |Yes                      |Strongyloidiasis
+    B79         |B65-B83  |Yes                      |Trichuriasis
+    B80         |B65-B83  |Yes                      |Enterobiasis
+    B81         |B65-B83  |Yes                      |Other intestinal helminthiases, not elsewhere classified
+    B82         |B65-B83  |Yes                      |Unspecified intestinal parasitism
+    B83         |B65-B83  |Yes                      |Other helminthiases
+    B85         |B85-B89  |Yes                      |Pediculosis and phthiriasis
+    B86         |B85-B89  |Yes                      |Scabies
+    B87         |B85-B89  |Yes                      |Myiasis
+    B88         |B85-B89  |Yes                      |Other infestations
+    B89         |B85-B89  |Yes                      |Unspecified parasitic disease
+    B90         |B90-B94  |Yes                      |Sequelae of tuberculosis
+    B91         |B90-B94  |Yes                      |Sequelae of poliomyelitis
+    B92         |B90-B94  |Yes                      |Sequelae of leprosy
+    B94         |B90-B94  |Yes                      |Sequelae of other and unspecified infectious and parasitic diseases
+    B99         |B99      |Yes                      |Other and unspecified infectious diseases
+    C00         |C00-C14  |Yes                      |Malignant neoplasm of lip
+    C01         |C00-C14  |Yes                      |Malignant neoplasm of base of tongue
+    C02         |C00-C14  |Yes                      |Malignant neoplasm of other and unspecified parts of tongue
+    C03         |C00-C14  |Yes                      |Malignant neoplasm of gum
+    C04         |C00-C14  |Yes                      |Malignant neoplasm of floor of mouth
+    C05         |C00-C14  |Yes                      |Malignant neoplasm of palate
+    C06         |C00-C14  |Yes                      |Malignant neoplasm of other and unspecified parts of mouth
+    C07         |C00-C14  |Yes                      |Malignant neoplasm of parotid gland
+    C08         |C00-C14  |Yes                      |Malignant neoplasm of other and unspecified major salivary glands
+    C09         |C00-C14  |Yes                      |Malignant neoplasm of tonsil
+    C10         |C00-C14  |Yes                      |Malignant neoplasm of oropharynx
+    C11         |C00-C14  |Yes                      |Malignant neoplasm of nasopharynx
+    C12         |C00-C14  |Yes                      |Malignant neoplasm of pyriform sinus
+    C13         |C00-C14  |Yes                      |Malignant neoplasm of hypopharynx
+    C14         |C00-C14  |Yes                      |Malignant neoplasm of other and ill-defined sites in the lip, oral cavity, and pharynx
+    C15         |C15-C26  |Yes                      |Malignant neoplasm of esophagus
+    C16         |C15-C26  |Yes                      |Malignant neoplasm of stomach
+    C17         |C15-C26  |Yes                      |Malignant neoplasm of small intestine
+    C18         |C15-C26  |Yes                      |Malignant neoplasm of colon
+    C19         |C15-C26  |Yes                      |Malignant neoplasm of rectosigmoid junction
+    C20         |C15-C26  |Yes                      |Malignant neoplasm of rectum
+    C21         |C15-C26  |Yes                      |Malignant neoplasm of anus and anal canal
+    C22         |C15-C26  |Yes                      |Malignant neoplasm of liver and intrahepatic bile ducts
+    C23         |C15-C26  |Yes                      |Malignant neoplasm of gallbladder
+    C24         |C15-C26  |Yes                      |Malignant neoplasm of other and unspecified parts of biliary tract
+    C25         |C15-C26  |Yes                      |Malignant neoplasm of pancreas
+    C26         |C15-C26  |Yes                      |Malignant neoplasm of other and ill-defined digestive organs
+    C30         |C30-C39  |Yes                      |Malignant neoplasm of nasal cavity and middle ear
+    C31         |C30-C39  |Yes                      |Malignant neoplasm of accessory sinuses
+    C32         |C30-C39  |Yes                      |Malignant neoplasm of larynx
+    C33         |C30-C39  |Yes                      |Malignant neoplasm of trachea
+    C34         |C30-C39  |Yes                      |Malignant neoplasm of bronchus and lung
+    C37         |C30-C39  |Yes                      |Malignant neoplasm of thymus
+    C38         |C30-C39  |Yes                      |Malignant neoplasm of heart, mediastinum, and pleura
+    C39         |C30-C39  |Yes                      |Malignant neoplasm of other and ill-defined sites in the respiratory system and intrathoracic organs
+    D37         |C37-D48  |Yes                      |Neoplasm of uncertain or unknown behavior of oral cavity and digestive organs
+    D38         |C37-D48  |Yes                      |Neoplasm of uncertain or unknown behavior of middle ear and respiratory and intrathoracic organs
+    D39         |C37-D48  |Yes                      |Neoplasm of uncertain or unknown behavior of female genital organs
+    D40         |C37-D48  |Yes                      |Neoplasm of uncertain or unknown behavior of male genital organs
+    D41         |C37-D48  |Yes                      |Neoplasm of uncertain or unknown behavior of urinary organs
+    D42         |C37-D48  |Yes                      |Neoplasm of uncertain or unknown behavior of meninges
+    D43         |C37-D48  |Yes                      |Neoplasm of uncertain or unknown behavior of brain and central nervous system
+    D44         |C37-D48  |Yes                      |Neoplasm of uncertain or unknown behavior of endocrine glands
+    D45         |C37-D48  |Yes                      |Polycythemia vera
+    D46         |C37-D48  |Yes                      |Myelodysplastic syndromes
+    D47         |C37-D48  |Yes                      |Other neoplasms of uncertain or unknown behavior of lymphoid, hematopoietic, and related tissue
+    D48         |C37-D48  |Yes                      |Neoplasm of uncertain or unknown behavior of other and unspecified sites
+    C40         |C40-C41  |Yes                      |Malignant neoplasm of bone and articular cartilage of limbs
+    C41         |C40-C41  |Yes                      |Malignant neoplasm of bone and articular cartilage of other and unspecified sites
+    C43         |C43-C44  |Yes                      |Malignant melanoma of skin
+    C44         |C43-C44  |Yes                      |Other malignant neoplasms of skin
+    C45         |C45-C49  |Yes                      |Mesothelioma
+    C46         |C45-C49  |Yes                      |Kaposi's sarcoma
+    C47         |C45-C49  |Yes                      |Malignant neoplasm of peripheral nerves and autonomic nervous system
+    C48         |C45-C49  |Yes                      |Malignant neoplasm of retroperitoneum and peritoneum
+    C49         |C45-C49  |Yes                      |Malignant neoplasm of other connective and soft tissue
+    C50         |C50      |Yes                      |Malignant neoplasm of breast
+    C51         |C51-C58  |Yes                      |Malignant neoplasm of vulva
+    C52         |C51-C58  |Yes                      |Malignant neoplasm of vagina
+    C53         |C51-C58  |Yes                      |Malignant neoplasm of cervix uteri
+    C54         |C51-C58  |Yes                      |Malignant neoplasm of corpus uteri
+    C55         |C51-C58  |Yes                      |Malignant neoplasm of uterus, part unspecified
+    C56         |C51-C58  |Yes                      |Malignant neoplasm of ovary
+    C57         |C51-C58  |Yes                      |Malignant neoplasm of other and unspecified female genital organs
+    C58         |C51-C58  |Yes                      |Malignant neoplasm of placenta
+    C60         |C60-C63  |Yes                      |Malignant neoplasm of penis
+    C61         |C60-C63  |Yes                      |Malignant neoplasm of prostate
+    C62         |C60-C63  |Yes                      |Malignant neoplasm of testis
+    C63         |C60-C63  |Yes                      |Malignant neoplasm of other and unspecified male genital organs
+    C64         |C64-C68  |Yes                      |Malignant neoplasm of kidney, except renal pelvis
+    C65         |C64-C68  |Yes                      |Malignant neoplasm of renal pelvis
+    C66         |C64-C68  |Yes                      |Malignant neoplasm of ureter
+    C67         |C64-C68  |Yes                      |Malignant neoplasm of bladder
+    C68         |C64-C68  |Yes                      |Malignant neoplasm of other and unspecified urinary organs
+    C69         |C69-C72  |Yes                      |Malignant neoplasm of eye and adnexa
+    C70         |C69-C72  |Yes                      |Malignant neoplasm of meninges
+    C71         |C69-C72  |Yes                      |Malignant neoplasm of brain
+    C72         |C69-C72  |Yes                      |Malignant neoplasm of spinal cord, cranial nerves, and other parts of central nervous system
+    C73         |C73-C75  |Yes                      |Malignant neoplasm of thyroid gland
+    C74         |C73-C75  |Yes                      |Malignant neoplasm of adrenal gland
+    C75         |C73-C75  |Yes                      |Malignant neoplasm of other endocrine glands and related structures
+    C76         |C76-C80  |Yes                      |Malignant neoplasm of other and ill-defined sites
+    C77         |C76-C80  |Yes                      |Secondary and unspecified malignant neoplasm of lymph nodes
+    C78         |C76-C80  |Yes                      |Secondary malignant neoplasm of respiratory and digestive organs
+    C79         |C76-C80  |Yes                      |Secondary malignant neoplasm of other sites
+    C80         |C76-C80  |Yes                      |Malignant neoplasm without specification of site
+    C81         |C81-C96  |Yes                      |Hodgkin's disease
+    C82         |C81-C96  |Yes                      |Follicular [nodular] non-Hodgkin's lymphoma
+    C83         |C81-C96  |Yes                      |Diffuse non-Hodgkin's lymphoma
+    C84         |C81-C96  |Yes                      |Peripheral and cutaneous T-cell lymphomas
+    C85         |C81-C96  |Yes                      |Other and unspecified types of non-Hodgkin's lymphoma
+    C88         |C81-C96  |Yes                      |Malignant immunoproliferative diseases
+    C90         |C81-C96  |Yes                      |Multiple myeloma and malignant plasma cell neoplasms
+    C91         |C81-C96  |Yes                      |Lymphoid leukemia
+    C92         |C81-C96  |Yes                      |Myeloid leukemia
+    C93         |C81-C96  |Yes                      |Monocytic leukemia
+    C94         |C81-C96  |Yes                      |Other leukemias of specified cell type
+    C95         |C81-C96  |Yes                      |Leukemia of unspecified cell type
+    C96         |C81-C96  |Yes                      |Other and unspecified malignant neoplasms of lymphoid, hematopoietic, and related tissue
+    C97         |C97      |Yes                      |Malignant neoplasms of independent (primary) multiple sites
+    D00         |D00-D09  |Yes                      |Carcinoma in situ of oral cavity, esophagus, and stomach
+    D01         |D00-D09  |Yes                      |Carcinoma in situ of other and unspecified digestive organs
+    D02         |D00-D09  |Yes                      |Carcinoma in situ of middle ear and respiratory system
+    D03         |D00-D09  |Yes                      |Melanoma in situ
+    D04         |D00-D09  |Yes                      |Carcinoma in situ of skin
+    D05         |D00-D09  |Yes                      |Carcinoma in situ of breast
+    D06         |D00-D09  |Yes                      |Carcinoma in situ of cervix uteri
+    D07         |D00-D09  |Yes                      |Carcinoma in situ of other and unspecified genital organs
+    D09         |D00-D09  |Yes                      |Carcinoma in situ of other and unspecified sites
+    D10         |D10-D36  |Yes                      |Benign neoplasm of mouth and pharynx
+    D11         |D10-D36  |Yes                      |Benign neoplasm of major salivary glands
+    D12         |D10-D36  |Yes                      |Benign neoplasm of colon, rectum, anus, and anal canal
+    D13         |D10-D36  |Yes                      |Benign neoplasm of other and ill-defined parts of digestive system
+    D14         |D10-D36  |Yes                      |Benign neoplasm of middle ear and respiratory system
+    D15         |D10-D36  |Yes                      |Benign neoplasm of other and unspecified intrathoracic organs
+    D16         |D10-D36  |Yes                      |Benign neoplasm of bone and articular cartilage
+    D17         |D10-D36  |Yes                      |Benign lipomatous neoplasm
+    D18         |D10-D36  |Yes                      |Hemangioma and lymphangioma, any site
+    D19         |D10-D36  |Yes                      |Benign neoplasm of mesothelial tissue
+    D20         |D10-D36  |Yes                      |Benign neoplasm of soft tissue of retroperitoneum and peritoneum
+    D21         |D10-D36  |Yes                      |Other benign neoplasms of connective and other soft tissue
+    D22         |D10-D36  |Yes                      |Melanocytic nevi
+    D23         |D10-D36  |Yes                      |Other benign neoplasms of skin
+    D24         |D10-D36  |Yes                      |Benign neoplasm of breast
+    D25         |D10-D36  |Yes                      |Leiomyoma of uterus
+    D26         |D10-D36  |Yes                      |Other benign neoplasms of uterus
+    D27         |D10-D36  |Yes                      |Benign neoplasm of ovary
+    D28         |D10-D36  |Yes                      |Benign neoplasm of other and unspecified female genital organs
+    D29         |D10-D36  |Yes                      |Benign neoplasm of male genital organs
+    D30         |D10-D36  |Yes                      |Benign neoplasm of urinary organs
+    D31         |D10-D36  |Yes                      |Benign neoplasm of eye and adnexa
+    D32         |D10-D36  |Yes                      |Benign neoplasm of meninges
+    D33         |D10-D36  |Yes                      |Benign neoplasm of brain and other parts of central nervous system
+    D34         |D10-D36  |Yes                      |Benign neoplasm of thyroid gland
+    D35         |D10-D36  |Yes                      |Benign neoplasm of other and unspecified endocrine glands
+    D36         |D10-D36  |Yes                      |Benign neoplasm of other and unspecified sites
+    D50         |D50-D53  |Yes                      |Iron deficiency anemia
+    D51         |D50-D53  |Yes                      |Vitamin B12 deficiency anemia
+    D52         |D50-D53  |Yes                      |Folate deficiency anemia
+    D53         |D50-D53  |Yes                      |Other nutritional anemias
+    D55         |D55-D59  |Yes                      |Anemia due to enzyme disorders
+    D56         |D55-D59  |Yes                      |Thalassemia
+    D57         |D55-D59  |Yes                      |Sickle-cell disorders
+    D58         |D55-D59  |Yes                      |Other hereditary hemolytic anemias
+    D59         |D55-D59  |Yes                      |Acquired hemolytic anemia
+    D60         |D60-D64  |Yes                      |Acquired pure red cell aplasia [erythroblastopenia]
+    D61         |D60-D64  |Yes                      |Other aplastic anemias
+    D62         |D60-D64  |Yes                      |Acute posthemorrhagic anemia
+    D64         |D60-D64  |Yes                      |Other anemias
+    D65         |D65-D69  |Yes                      |Disseminated intravascular coagulation [defibrination syndrome]
+    D66         |D65-D69  |Yes                      |Hereditary factor VIII deficiency
+    D67         |D65-D69  |Yes                      |Hereditary factor IX deficiency
+    D68         |D65-D69  |Yes                      |Other coagulation defects
+    D69         |D65-D69  |Yes                      |Purpura and other hemorrhagic conditions
+    D70         |D70-D76  |Yes                      |Agranulocytosis
+    D71         |D70-D76  |Yes                      |Functional disorders of polymorphonuclear neutrophils
+    D72         |D70-D76  |Yes                      |Other disorders of white blood cells
+    D73         |D70-D76  |Yes                      |Diseases of spleen
+    D74         |D70-D76  |Yes                      |Methemoglobinemia
+    D75         |D70-D76  |Yes                      |Other diseases of blood and blood-forming organs
+    D76         |D70-D76  |Yes                      |Certain diseases involving lymphoreticular tissue and reticulohistiocytic system
+    D80         |D80-D89  |Yes                      |Immunodeficiency with predominantly antibody defects
+    D81         |D80-D89  |Yes                      |Combined immunodeficiencies
+    D82         |D80-D89  |Yes                      |Immunodeficiency associated with other major defects
+    D83         |D80-D89  |Yes                      |Common variable immunodeficiency
+    D84         |D80-D89  |Yes                      |Other immunodeficiencies
+    D86         |D80-D89  |Yes                      |Sarcoidosis
+    D89         |D80-D89  |Yes                      |Other disorders involving the immune mechanism, not elsewhere classified
+    E00         |E00-E07  |Yes                      |Congenital iodine-deficiency syndrome
+    E01         |E00-E07  |Yes                      |Iodine-deficiency-related thyroid disorders and allied conditions
+    E02         |E00-E07  |Yes                      |Subclinical iodine-deficiency hypothyroidism
+    E03         |E00-E07  |Yes                      |Other hypothyroidism
+    E04         |E00-E07  |Yes                      |Other nontoxic goiter
+    E05         |E00-E07  |Yes                      |Thyrotoxicosis [hyperthyroidism]
+    E06         |E00-E07  |Yes                      |Thyroiditis
+    E07         |E00-E07  |Yes                      |Other disorders of thyroid
+    E10         |E10-E14  |Yes                      |Insulin-dependent diabetes mellitus
+    E11         |E10-E14  |Yes                      |Non-insulin-dependent diabetes mellitus
+    E12         |E10-E14  |Yes                      |Malnutrition-related diabetes mellitus
+    E13         |E10-E14  |Yes                      |Other specified diabetes mellitus
+    E14         |E10-E14  |Yes                      |Unspecified diabetes mellitus
+    E15         |E15-E16  |Yes                      |Nondiabetic hypoglycemic coma
+    E16         |E15-E16  |Yes                      |Other disorders of pancreatic internal secretion
+    E20         |E20-E34  |Yes                      |Hypoparathyroidism
+    E21         |E20-E34  |Yes                      |Hyperparathyroidism and other disorders of parathyroid gland
+    E22         |E20-E34  |Yes                      |Hyperfunction of pituitary gland
+    E23         |E20-E34  |Yes                      |Hypofunction and other disorders of the pituitary gland
+    E24         |E20-E34  |Yes                      |Cushing's syndrome
+    E25         |E20-E34  |Yes                      |Adrenogenital disorders
+    E26         |E20-E34  |Yes                      |Hyperaldosteronism
+    E27         |E20-E34  |Yes                      |Other disorders of adrenal gland
+    E28         |E20-E34  |Yes                      |Ovarian dysfunction
+    E29         |E20-E34  |Yes                      |Testicular dysfunction
+    E30         |E20-E34  |Yes                      |Disorders of puberty, not elsewhere classified
+    E31         |E20-E34  |Yes                      |Polyglandular dysfunction
+    E32         |E20-E34  |Yes                      |Diseases of thymus
+    E34         |E20-E34  |Yes                      |Other endocrine disorders
+    E40         |E40-E46  |Yes                      |Kwashiorkor
+    E41         |E40-E46  |Yes                      |Nutritional marasmus
+    E42         |E40-E46  |Yes                      |Marasmic kwashiorkor
+    E43         |E40-E46  |Yes                      |Unspecified severe protein-energy malnutrition
+    E44         |E40-E46  |Yes                      |Protein-energy malnutrition of moderate and mild degree
+    E45         |E40-E46  |Yes                      |Retarded development following protein-energy malnutrition
+    E46         |E40-E46  |Yes                      |Unspecified protein-energy malnutrition
+    E50         |E50-E64  |Yes                      |Vitamin A deficiency
+    E51         |E50-E64  |Yes                      |Thiamin deficiency
+    E52         |E50-E64  |Yes                      |Niacin deficiency [pellagra]
+    E53         |E50-E64  |Yes                      |Deficiency of other B group vitamins
+    E54         |E50-E64  |Yes                      |Ascorbic acid deficiency
+    E55         |E50-E64  |Yes                      |Vitamin D deficiency
+    E56         |E50-E64  |Yes                      |Other vitamin deficiencies
+    E58         |E50-E64  |Yes                      |Dietary calcium deficiency
+    E59         |E50-E64  |Yes                      |Dietary selenium deficiency
+    E60         |E50-E64  |Yes                      |Dietary zinc deficiency
+    E61         |E50-E64  |Yes                      |Deficiency of other nutrient elements
+    E63         |E50-E64  |Yes                      |Other nutritional deficiencies
+    E64         |E50-E64  |Yes                      |Sequelae of malnutrition and other nutritional deficiencies
+    E65         |E65-E68  |Yes                      |Localized adiposity
+    E66         |E65-E68  |Yes                      |Obesity
+    E67         |E65-E68  |Yes                      |Other hyperalimentation
+    E68         |E65-E68  |Yes                      |Sequelae of hyperalimentation
+    E70         |E70-E89  |Yes                      |Disorders of aromatic amino-acid metabolism
+    E71         |E70-E89  |Yes                      |Disorders of branched-chain amino-acid metabolism and fatty-acid metabolism
+    E72         |E70-E89  |Yes                      |Other disorders of amino-acid metabolism
+    E73         |E70-E89  |Yes                      |Lactose intolerance
+    E74         |E70-E89  |Yes                      |Other disorders of carbohydrate metabolism
+    E75         |E70-E89  |Yes                      |Disorders of sphingolipid metabolism and other lipid storage disorders
+    E76         |E70-E89  |Yes                      |Disorders of glycosaminoglycan metabolism
+    E77         |E70-E89  |Yes                      |Disorders of glycoprotein metabolism
+    E78         |E70-E89  |Yes                      |Disorders of lipoprotein metabolism and other lipidemias
+    E79         |E70-E89  |Yes                      |Disorders of purine and pyrimidine metabolism
+    E80         |E70-E89  |Yes                      |Disorders of porphyrin and bilirubin metabolism
+    E83         |E70-E89  |Yes                      |Disorders of mineral metabolism
+    E84         |E70-E89  |Yes                      |Cystic fibrosis
+    E85         |E70-E89  |Yes                      |Amyloidosis
+    E86         |E70-E89  |Yes                      |Volume depletion
+    E87         |E70-E89  |Yes                      |Other disorders of fluid, electrolyte, and acid-base balance
+    E88         |E70-E89  |Yes                      |Other metabolic disorders
+    E89         |E70-E89  |No                       |Postprocedural endocrine and metabolic disorders, not elsewhere classified
+    F01         |F01-F09  |Yes                      |Vascular dementia
+    F03         |F01-F09  |Yes                      |Unspecified dementia
+    F04         |F01-F09  |Yes                      |Organic amnesic syndrome, not induced by alcohol and other psychoactive substances
+    F05         |F01-F09  |Yes                      |Delirium, not induced by alcohol and other psychoactive substances
+    F06         |F01-F09  |Yes                      |Other mental disorders due to brain damage and dysfunction and to physical disease
+    F07         |F01-F09  |Yes                      |Personality and behavioral disorders due to brain disease, damage, and dysfunction
+    F09         |F01-F09  |Yes                      |Unspecified organic or symptomatic mental disorder
+    F10         |F10-F19  |Yes                      |Mental and behavioral disorders due to use of alcohol
+    F11         |F10-F19  |Yes                      |Mental and behavioral disorders due to use of opioids
+    F12         |F10-F19  |Yes                      |Mental and behavioral disorders due to use of cannabinoids
+    F13         |F10-F19  |Yes                      |Mental and behavioral disorders due to use of sedatives or hypnotics
+    F14         |F10-F19  |Yes                      |Mental and behavioral disorders due to use of cocaine
+    F15         |F10-F19  |Yes                      |Mental and behavioral disorders due to use of other stimulants, including caffeine
+    F16         |F10-F19  |Yes                      |Mental and behavioral disorders due to use of hallucinogens
+    F17         |F10-F19  |Yes                      |Mental and behavioral disorders due to use of tobacco
+    F18         |F10-F19  |Yes                      |Mental and behavioral disorders due to use of volatile solvents
+    F19         |F10-F19  |Yes                      |Mental and behavioral disorders due to multiple drug use and use of other psychoactive substances
+    F20         |F20-F29  |Yes                      |Schizophrenia
+    F21         |F20-F29  |Yes                      |Schizotypal disorder
+    F22         |F20-F29  |Yes                      |Persistent delusional disorders
+    F23         |F20-F29  |Yes                      |Acute and transient psychotic disorders
+    F24         |F20-F29  |Yes                      |Induced delusional disorder
+    F25         |F20-F29  |Yes                      |Schizoaffective disorders
+    F28         |F20-F29  |Yes                      |Other nonorganic psychotic disorders
+    F29         |F20-F29  |Yes                      |Unspecified nonorganic psychosis
+    F30         |F30-F39  |Yes                      |Manic episode
+    F31         |F30-F39  |Yes                      |Bipolar affective disorder
+    F32         |F30-F39  |Yes                      |Depressive episode
+    F33         |F30-F39  |Yes                      |Recurrent depressive disorder
+    F34         |F30-F39  |Yes                      |Persistent mood [affective] disorders
+    F38         |F30-F39  |Yes                      |Other mood [affective] disorders
+    F39         |F30-F39  |Yes                      |Unspecified mood [affective] disorder
+    F40         |F40-F48  |Yes                      |Phobic anxiety disorders
+    F41         |F40-F48  |Yes                      |Other anxiety disorders
+    F42         |F40-F48  |Yes                      |Obsessive-compulsive disorder
+    F43         |F40-F48  |Yes                      |Reaction to severe stress, and adjustment disorders
+    F44         |F40-F48  |Yes                      |Dissociative [conversion] disorders
+    F45         |F40-F48  |Yes                      |Somatoform disorders
+    F48         |F40-F48  |Yes                      |Other neurotic disorders
+    F50         |F50-F59  |Yes                      |Eating disorders
+    F51         |F50-F59  |Yes                      |Nonorganic sleep disorders
+    F52         |F50-F59  |Yes                      |Sexual dysfunction, not caused by organic disorder or disease
+    F53         |F50-F59  |Yes                      |Mental and behavioral disorders associated with the puerperium, not elsewhere classified
+    F54         |F50-F59  |Yes                      |Psychological and behavioral factors associated with disorders or diseases classified elsewhere
+    F55         |F50-F59  |Yes                      |Abuse of non-dependence-producing substances
+    F59         |F50-F59  |Yes                      |Unspecified behavioral syndromes associated with physiological disturbances and physical factors
+    F60         |F60-F69  |Yes                      |Specific personality disorders
+    F61         |F60-F69  |Yes                      |Mixed and other personality disorders
+    F62         |F60-F69  |Yes                      |Enduring personality changes, not attributable to brain damage and disease
+    F63         |F60-F69  |Yes                      |Habit and impulse disorders
+    F64         |F60-F69  |Yes                      |Gender identity disorders
+    F65         |F60-F69  |Yes                      |Disorders of sexual preference
+    F66         |F60-F69  |Yes                      |Psychological and behavioral disorders associated with sexual development and orientation
+    F68         |F60-F69  |Yes                      |Other disorders of adult personality and behavior
+    F69         |F60-F69  |Yes                      |Unspecified disorder of adult personality and behavior
+    F70         |F70-F79  |Yes                      |Mild mental retardation
+    F71         |F70-F79  |Yes                      |Moderate mental retardation
+    F72         |F70-F79  |Yes                      |Severe mental retardation
+    F73         |F70-F79  |Yes                      |Profound mental retardation
+    F78         |F70-F79  |Yes                      |Other mental retardation
+    F79         |F70-F79  |Yes                      |Unspecified mental retardation
+    F80         |F80-F89  |Yes                      |Specific developmental disorders of speech and language
+    F81         |F80-F89  |Yes                      |Specific developmental disorders of scholastic skills
+    F82         |F80-F89  |Yes                      |Specific developmental disorder of motor function
+    F83         |F80-F89  |Yes                      |Mixed specific developmental disorders
+    F84         |F80-F89  |Yes                      |Pervasive developmental disorders
+    F88         |F80-F89  |Yes                      |Other disorders of psychological development
+    F89         |F80-F89  |Yes                      |Unspecified disorder of psychological development
+    F90         |F90-F98  |Yes                      |Hyperkinetic disorders
+    F91         |F90-F98  |Yes                      |Conduct disorders
+    F92         |F90-F98  |Yes                      |Mixed disorders of conduct and emotions
+    F93         |F90-F98  |Yes                      |Emotional disorders with onset specific to childhood
+    F94         |F90-F98  |Yes                      |Disorders of social functioning with onset specific to childhood and adolescence
+    F95         |F90-F98  |Yes                      |Tic disorders
+    F98         |F90-F98  |Yes                      |Other behavioral and emotional disorders with onset usually occurring in childhood and adolescence
+    F99         |F99      |Yes                      |Mental disorder, not otherwise specified
+    G00         |G00-G09  |Yes                      |Bacterial meningitis, not elsewhere classified
+    G03         |G00-G09  |Yes                      |Meningitis due to other and unspecified causes
+    G04         |G00-G09  |Yes                      |Encephalitis, myelitis, and encephalomyelitis
+    G06         |G00-G09  |Yes                      |Intracranial and intraspinal abscess and granuloma
+    G08         |G00-G09  |Yes                      |Intracranial and intraspinal phlebitis and thrombophlebitis
+    G09         |G00-G09  |Yes                      |Sequelae of inflammatory diseases of central nervous system
+    G10         |G10-G14  |Yes                      |Huntington disease
+    G11         |G10-G14  |Yes                      |Hereditary ataxia
+    G12         |G10-G14  |Yes                      |Spinal muscular atrophy and related syndromes
+    G14         |G10-G14  |Yes                      |Postpolio syndrome
+    G20         |G20-G25  |Yes                      |Parkinson disease
+    G21         |G20-G25  |Yes                      |Secondary parkinsonism
+    G23         |G20-G25  |Yes                      |Other degenerative diseases of basal ganglia
+    G24         |G20-G25  |Yes                      |Dystonia
+    G25         |G20-G25  |Yes                      |Other extrapyramidal and movement disorders
+    G30         |G30-G31  |Yes                      |Alzheimer's disease
+    G31         |G30-G31  |Yes                      |Other degenerative diseases of nervous system, not elsewhere classified
+    G35         |G35-G37  |Yes                      |Multiple sclerosis
+    G36         |G35-G37  |Yes                      |Other acute disseminated demyelination
+    G37         |G35-G37  |Yes                      |Other demyelinating diseases of central nervous system
+    G40         |G40-G47  |Yes                      |Epilepsy
+    G41         |G40-G47  |Yes                      |Status epilepticus
+    G43         |G40-G47  |Yes                      |Migraine
+    G44         |G40-G47  |Yes                      |Other headache syndromes
+    G45         |G40-G47  |Yes                      |Transient cerebral ischemic attacks and related syndromes
+    G47         |G40-G47  |Yes                      |Sleep disorders
+    G50         |G50-G58  |Yes                      |Disorders of trigeminal nerve
+    G51         |G50-G58  |Yes                      |Facial nerve disorders
+    G52         |G50-G58  |Yes                      |Disorders of other cranial nerves
+    G54         |G50-G58  |Yes                      |Nerve root and plexus disorders
+    G56         |G50-G58  |Yes                      |Mononeuropathies of upper limb
+    G57         |G50-G58  |Yes                      |Mononeuropathies of lower limb
+    G58         |G50-G58  |Yes                      |Other mononeuropathies
+    G60         |G60-G64  |Yes                      |Hereditary and idiopathic neuropathy
+    G61         |G60-G64  |Yes                      |Inflammatory polyneuropathy
+    G62         |G60-G64  |Yes                      |Other polyneuropathies
+    G64         |G60-G64  |Yes                      |Other disorders of peripheral nervous system
+    G70         |G70-G72  |Yes                      |Myasthenia gravis and other myoneural disorders
+    G71         |G70-G72  |Yes                      |Primary disorders of muscles
+    G72         |G70-G72  |Yes                      |Other myopathies
+    G80         |G80-G83  |Yes                      |Infantile cerebral palsy
+    G81         |G80-G83  |Yes                      |Hemiplegia
+    G82         |G80-G83  |Yes                      |Paraplegia and tetraplegia
+    G83         |G80-G83  |Yes                      |Other paralytic syndromes
+    G90         |G90-G98  |Yes                      |Disorders of autonomic nervous system
+    G91         |G90-G98  |Yes                      |Hydrocephalus
+    G92         |G90-G98  |Yes                      |Toxic encephalopathy
+    G93         |G90-G98  |Yes                      |Other disorders of brain
+    G95         |G90-G98  |Yes                      |Other diseases of spinal cord
+    G96         |G90-G98  |Yes                      |Other disorders of central nervous system
+    G97         |G90-G98  |No                       |Postprocedural disorders of nervous system, not elsewhere classified
+    G98         |G90-G98  |Yes                      |Other disorders of nervous system, not elsewhere classified
+    H00         |H00-H05  |Yes                      |Hordeolum and chalazion
+    H01         |H00-H05  |Yes                      |Other inflammation of eyelid
+    H02         |H00-H05  |Yes                      |Other disorders of eyelid
+    H04         |H00-H05  |Yes                      |Disorders of lacrimal system
+    H05         |H00-H05  |Yes                      |Disorders of orbit
+    H10         |H10-H11  |Yes                      |Conjunctivitis
+    H11         |H10-H11  |Yes                      |Other disorders of conjunctiva
+    H15         |H15-H21  |Yes                      |Disorders of sclera
+    H16         |H15-H21  |Yes                      |Keratitis
+    H17         |H15-H21  |Yes                      |Corneal scars and opacities
+    H18         |H15-H21  |Yes                      |Other disorders of cornea
+    H20         |H15-H21  |Yes                      |Iridocyclitis
+    H21         |H15-H21  |Yes                      |Other disorders of iris and ciliary body
+    H25         |H25-H27  |Yes                      |Senile cataract
+    H26         |H25-H27  |Yes                      |Other cataract
+    H27         |H25-H27  |Yes                      |Other disorders of lens
+    H30         |H30-H35  |Yes                      |Chorioretinal inflammation
+    H31         |H30-H35  |Yes                      |Other disorders of choroid
+    H33         |H30-H35  |Yes                      |Retinal detachments and breaks
+    H34         |H30-H35  |Yes                      |Retinal vascular occlusions
+    H35         |H30-H35  |Yes                      |Other retinal disorders
+    H40         |H40      |Yes                      |Glaucoma
+    H43         |H43-H44  |Yes                      |Disorders of vitreous body
+    H44         |H43-H44  |Yes                      |Disorders of globe
+    H46         |H46-H47  |Yes                      |Optic neuritis
+    H47         |H46-H47  |Yes                      |Other disorders of optic [second] nerve and visual pathways
+    H49         |H49-H52  |Yes                      |Paralytic strabismus
+    H50         |H49-H52  |Yes                      |Other strabismus
+    H51         |H49-H52  |Yes                      |Other disorders of binocular movement
+    H52         |H49-H52  |Yes                      |Disorders of refraction and accommodation
+    H53         |H53-H54  |Yes                      |Visual disturbances
+    H54         |H53-H54  |Yes                      |Blindness and low vision
+    H55         |H55-H59  |Yes                      |Nystagmus and other irregular eye movements
+    H57         |H55-H59  |Yes                      |Other disorders of eye and adnexa
+    H59         |H55-H59  |No                       |Postprocedural disorders of eye and adnexa, not elsewhere classified
+    H60         |H60-H61  |Yes                      |Otitis externa
+    H61         |H60-H61  |Yes                      |Other disorders of external ear
+    H65         |H65-H74  |Yes                      |Nonsuppurative otitis media
+    H66         |H65-H74  |Yes                      |Suppurative and unspecified otitis media
+    H68         |H65-H74  |Yes                      |Eustachian salpingitis and obstruction
+    H69         |H65-H74  |Yes                      |Other disorders of Eustachian tube
+    H70         |H65-H74  |Yes                      |Mastoiditis and related conditions
+    H71         |H65-H74  |Yes                      |Cholesteatoma of middle ear
+    H72         |H65-H74  |Yes                      |Perforation of tympanic membrane
+    H73         |H65-H74  |Yes                      |Other disorders of tympanic membrane
+    H74         |H65-H74  |Yes                      |Other disorders of middle ear and mastoid
+    H80         |H80-H83  |Yes                      |Otosclerosis
+    H81         |H80-H83  |Yes                      |Disorders of vestibular function
+    H83         |H80-H83  |Yes                      |Other diseases of inner ear
+    H90         |H90-H95  |Yes                      |Conductive and sensorineural hearing loss
+    H91         |H90-H95  |Yes                      |Other hearing loss
+    H92         |H90-H95  |Yes                      |Otalgia and effusion of ear
+    H93         |H90-H95  |Yes                      |Other disorders of ear, not elsewhere classified
+    H95         |H90-H95  |No                       |Postprocedural disorders of ear and mastoid process, not elsewhere classified
+    I00         |I00-I02  |Yes                      |Rheumatic fever without mention of heart involvement
+    I01         |I00-I02  |Yes                      |Rheumatic fever with heart involvement
+    I02         |I00-I02  |Yes                      |Rheumatic chorea
+    I05         |I05-I09  |Yes                      |Rheumatic mitral valve diseases
+    I06         |I05-I09  |Yes                      |Rheumatic aortic valve diseases
+    I07         |I05-I09  |Yes                      |Rheumatic tricuspid valve diseases
+    I08         |I05-I09  |Yes                      |Multiple valve diseases
+    I09         |I05-I09  |Yes                      |Other rheumatic heart diseases
+    I10         |I10-I15  |Yes                      |Essential (primary) hypertension
+    I11         |I10-I15  |Yes                      |Hypertensive heart disease
+    I12         |I10-I15  |Yes                      |Hypertensive renal disease
+    I13         |I10-I15  |Yes                      |Hypertensive heart and renal disease
+    I15         |I10-I15  |Yes                      |Secondary hypertension
+    I20         |I20-I25  |Yes                      |Angina pectoris
+    I21         |I20-I25  |Yes                      |Acute myocardial infarction
+    I22         |I20-I25  |Yes                      |Subsequent myocardial infarction
+    I24         |I20-I25  |Yes                      |Other acute ischemic heart diseases
+    I25         |I20-I25  |Yes                      |Chronic ischemic heart disease
+    I26         |I26-I28  |Yes                      |Pulmonary embolism
+    I27         |I26-I28  |Yes                      |Other pulmonary heart diseases
+    I28         |I26-I28  |Yes                      |Other diseases of pulmonary vessels
+    I30         |I30-I51  |Yes                      |Acute pericarditis
+    I31         |I30-I51  |Yes                      |Other diseases of pericardium
+    I33         |I30-I51  |Yes                      |Acute and subacute endocarditis
+    I34         |I30-I51  |Yes                      |Nonrheumatic mitral valve disorders
+    I35         |I30-I51  |Yes                      |Nonrheumatic aortic valve disorders
+    I36         |I30-I51  |Yes                      |Nonrheumatic tricuspid valve disorders
+    I37         |I30-I51  |Yes                      |Pulmonary valve disorders
+    I38         |I30-I51  |Yes                      |Endocarditis, valve unspecified
+    I40         |I30-I51  |Yes                      |Acute myocarditis
+    I42         |I30-I51  |Yes                      |Cardiomyopathy
+    I44         |I30-I51  |Yes                      |Atrioventricular and left bundle-branch block
+    I45         |I30-I51  |Yes                      |Other conduction disorders
+    I46         |I30-I51  |Yes                      |Cardiac arrest
+    I47         |I30-I51  |Yes                      |Paroxysmal tachycardia
+    I48         |I30-I51  |Yes                      |Atrial fibrillation and flutter
+    I49         |I30-I51  |Yes                      |Other cardiac arrhythmias
+    I50         |I30-I51  |Yes                      |Heart failure
+    I51         |I30-I51  |Yes                      |Complications and ill-defined descriptions of heart disease
+    I60         |I60-I69  |Yes                      |Subarachnoid hemorrhage
+    I61         |I60-I69  |Yes                      |Intracerebral hemorrhage
+    I62         |I60-I69  |Yes                      |Other nontraumatic intracranial hemorrhage
+    I63         |I60-I69  |Yes                      |Cerebral infarction
+    I64         |I60-I69  |Yes                      |Stroke, not specified as hemorrhage or infarction
+    I67         |I60-I69  |Yes                      |Other cerebrovascular diseases
+    I69         |I60-I69  |Yes                      |Sequelae of cerebrovascular disease
+    I70         |I70-I78  |Yes                      |Atherosclerosis
+    I71         |I70-I78  |Yes                      |Aortic aneurysm and dissection
+    I72         |I70-I78  |Yes                      |Other aneurysm
+    I73         |I70-I78  |Yes                      |Other peripheral vascular diseases
+    I74         |I70-I78  |Yes                      |Arterial embolism and thrombosis
+    I77         |I70-I78  |Yes                      |Other disorders of arteries and arterioles
+    I78         |I70-I78  |Yes                      |Diseases of capillaries
+    I80         |I80-I89  |Yes                      |Phlebitis and thrombophlebitis
+    I81         |I80-I89  |Yes                      |Portal vein thrombosis
+    I82         |I80-I89  |Yes                      |Other venous embolism and thrombosis
+    I83         |I80-I89  |Yes                      |Varicose veins of lower extremities
+    I84         |I80-I89  |Yes                      |Hemorrhoids
+    I85         |I80-I89  |Yes                      |Esophageal varices
+    I86         |I80-I89  |Yes                      |Varicose veins of other sites
+    I87         |I80-I89  |Yes                      |Other disorders of veins
+    I88         |I80-I89  |Yes                      |Nonspecific lymphadenitis
+    I89         |I80-I89  |Yes                      |Other noninfective disorders of lymphatic vessels and lymph nodes
+    I95         |I95-I99  |Yes                      |Hypotension
+    I97         |I95-I99  |No                       |Postprocedural disorders of circulatory system, not elsewhere classified
+    I99         |I95-I99  |Yes                      |Other and unspecified disorders of circulatory system
+    J00         |J00-J06  |Yes                      |Acute nasopharyngitis [common cold]
+    J01         |J00-J06  |Yes                      |Acute sinusitis
+    J02         |J00-J06  |Yes                      |Acute pharyngitis
+    J03         |J00-J06  |Yes                      |Acute tonsillitis
+    J04         |J00-J06  |Yes                      |Acute laryngitis and tracheitis
+    J05         |J00-J06  |Yes                      |Acute obstructive laryngitis [croup] and epiglottitis
+    J06         |J00-J06  |Yes                      |Acute upper respiratory infections of multiple and unspecified sites
+    J09         |J09-J18  |Yes                      |Influenza due to identified zoonotic or pandemic influenza virus
+    J10         |J09-J18  |Yes                      |Influenza due to identified influenza virus
+    J11         |J09-J18  |Yes                      |Influenza, virus not identified
+    J12         |J09-J18  |Yes                      |Viral pneumonia, not elsewhere classified
+    J13         |J09-J18  |Yes                      |Pneumonia due to Streptococcus pneumoniae
+    J14         |J09-J18  |Yes                      |Pneumonia due to Hemophilus influenzae
+    J15         |J09-J18  |Yes                      |Bacterial pneumonia, not elsewhere classified
+    J16         |J09-J18  |Yes                      |Pneumonia due to other infectious organisms, not elsewhere classified
+    J18         |J09-J18  |Yes                      |Pneumonia, organism unspecified
+    J20         |J20-J22  |Yes                      |Acute bronchitis
+    J21         |J20-J22  |Yes                      |Acute bronchiolitis
+    J22         |J20-J22  |Yes                      |Unspecified acute lower respiratory infection
+    J30         |J30-J39  |Yes                      |Vasomotor and allergic rhinitis
+    J31         |J30-J39  |Yes                      |Chronic rhinitis, nasopharyngitis, and pharyngitis
+    J32         |J30-J39  |Yes                      |Chronic sinusitis
+    J33         |J30-J39  |Yes                      |Nasal polyp
+    J34         |J30-J39  |Yes                      |Other disorders of nose and nasal sinuses
+    J35         |J30-J39  |Yes                      |Chronic diseases of tonsils and adenoids
+    J36         |J30-J39  |Yes                      |Peritonsillar abscess
+    J37         |J30-J39  |Yes                      |Chronic laryngitis and laryngotracheitis
+    J38         |J30-J39  |Yes                      |Diseases of vocal cords and larynx, not elsewhere classified
+    J39         |J30-J39  |Yes                      |Other diseases of upper respiratory tract
+    J40         |J40-J47  |Yes                      |Bronchitis, not specified as acute or chronic
+    J41         |J40-J47  |Yes                      |Simple and mucopurulent chronic bronchitis
+    J42         |J40-J47  |Yes                      |Unspecified chronic bronchitis
+    J43         |J40-J47  |Yes                      |Emphysema
+    J44         |J40-J47  |Yes                      |Other chronic obstructive pulmonary disease
+    J45         |J40-J47  |Yes                      |Asthma
+    J46         |J40-J47  |Yes                      |Status asthmaticus
+    J47         |J40-J47  |Yes                      |Bronchiectasis
+    J60         |J60-J70  |Yes                      |Coalworker pneumoconiosis
+    J61         |J60-J70  |Yes                      |Pneumoconiosis due to asbestos and other mineral fibers
+    J62         |J60-J70  |Yes                      |Pneumoconiosis due to dust containing silica
+    J63         |J60-J70  |Yes                      |Pneumoconiosis due to other inorganic dusts
+    J64         |J60-J70  |Yes                      |Unspecified pneumoconiosis
+    J65         |J60-J70  |Yes                      |Pneumoconiosis associated with tuberculosis
+    J66         |J60-J70  |Yes                      |Airway disease due to specific organic dust
+    J67         |J60-J70  |Yes                      |Hypersensitivity pneumonitis due to organic dust
+    J68         |J60-J70  |Yes                      |Respiratory conditions due to inhalation of chemicals, gases, fumes, and vapors
+    J69         |J60-J70  |Yes                      |Pneumonitis due to solids and liquids
+    J70         |J60-J70  |Yes                      |Respiratory conditions due to other external agents
+    J80         |J80-J84  |Yes                      |Adult respiratory distress syndrome
+    J81         |J80-J84  |Yes                      |Pulmonary edema
+    J82         |J80-J84  |Yes                      |Pulmonary eosinophilia, not elsewhere classified
+    J84         |J80-J84  |Yes                      |Other interstitial pulmonary diseases
+    J85         |J85-J86  |Yes                      |Abscess of lung and mediastinum
+    J86         |J85-J86  |Yes                      |Pyothorax
+    J90         |J90-J94  |Yes                      |Pleural effusion, not elsewhere classified
+    J92         |J90-J94  |Yes                      |Pleural plaque
+    J93         |J90-J94  |Yes                      |Pneumothorax
+    J94         |J90-J94  |Yes                      |Other pleural conditions
+    J95         |J95-J98  |No                       |Postprocedural respiratory disorders, not elsewhere classified
+    J96         |J95-J98  |Yes                      |Respiratory failure, not elsewhere classified
+    J98         |J95-J98  |Yes                      |Other respiratory disorders
+    K00         |K00-K14  |Yes                      |Disorders of tooth development and eruption
+    K01         |K00-K14  |Yes                      |Embedded and impacted teeth
+    K02         |K00-K14  |Yes                      |Dental caries
+    K03         |K00-K14  |Yes                      |Other diseases of hard tissues of teeth
+    K04         |K00-K14  |Yes                      |Diseases of pulp and periapical tissues
+    K05         |K00-K14  |Yes                      |Gingivitis and periodontal diseases
+    K06         |K00-K14  |Yes                      |Other disorders of gingiva and edentulous alveolar ridge
+    K07         |K00-K14  |Yes                      |Dentofacial anomalies [including malocclusion]
+    K08         |K00-K14  |Yes                      |Other disorders of the teeth and supporting structures
+    K09         |K00-K14  |Yes                      |Cysts of oral region, not elsewhere classified
+    K10         |K00-K14  |Yes                      |Other diseases of jaws
+    K11         |K00-K14  |Yes                      |Diseases of salivary glands
+    K12         |K00-K14  |Yes                      |Stomatitis and related lesions
+    K13         |K00-K14  |Yes                      |Other diseases of lip and oral mucosa
+    K14         |K00-K14  |Yes                      |Diseases of tongue
+    K20         |K20-K31  |Yes                      |Esophagitis
+    K21         |K20-K31  |Yes                      |Gastroesophageal reflux disease
+    K22         |K20-K31  |Yes                      |Other diseases of esophagus
+    K25         |K20-K31  |Yes                      |Gastric ulcer
+    K26         |K20-K31  |Yes                      |Duodenal ulcer
+    K27         |K20-K31  |Yes                      |Peptic ulcer, site unspecified
+    K28         |K20-K31  |Yes                      |Gastrojejunal ulcer
+    K29         |K20-K31  |Yes                      |Gastritis and duodenitis
+    K30         |K20-K31  |Yes                      |Dyspepsia
+    K31         |K20-K31  |Yes                      |Other diseases of stomach and duodenum
+    K35         |K35-K38  |Yes                      |Acute appendicitis
+    K36         |K35-K38  |Yes                      |Other appendicitis
+    K37         |K35-K38  |Yes                      |Unspecified appendicitis
+    K38         |K35-K38  |Yes                      |Other diseases of appendix
+    K40         |K40-K46  |Yes                      |Inguinal hernia
+    K41         |K40-K46  |Yes                      |Femoral hernia
+    K42         |K40-K46  |Yes                      |Umbilical hernia
+    K43         |K40-K46  |Yes                      |Ventral hernia
+    K44         |K40-K46  |Yes                      |Diaphragmatic hernia
+    K45         |K40-K46  |Yes                      |Other abdominal hernia
+    K46         |K40-K46  |Yes                      |Unspecified abdominal hernia
+    K50         |K50-K52  |Yes                      |Crohn's disease [regional enteritis]
+    K51         |K50-K52  |Yes                      |Ulcerative colitis
+    K52         |K50-K52  |Yes                      |Other noninfective gastroenteritis and colitis
+    K55         |K55-K63  |Yes                      |Vascular disorders of intestine
+    K56         |K55-K63  |Yes                      |Paralytic ileus and intestinal obstruction without hernia
+    K57         |K55-K63  |Yes                      |Diverticular disease of intestine
+    K58         |K55-K63  |Yes                      |Irritable bowel syndrome
+    K59         |K55-K63  |Yes                      |Other functional intestinal disorders
+    K60         |K55-K63  |Yes                      |Fissure and fistula of anal and rectal regions
+    K61         |K55-K63  |Yes                      |Abscess of anal and rectal regions
+    K62         |K55-K63  |Yes                      |Other diseases of anus and rectum
+    K63         |K55-K63  |Yes                      |Other diseases of intestine
+    K65         |K65-K66  |Yes                      |Peritonitis
+    K66         |K65-K66  |Yes                      |Other disorders of peritoneum
+    K70         |K70-K76  |Yes                      |Alcoholic liver disease
+    K71         |K70-K76  |Yes                      |Toxic liver disease
+    K72         |K70-K76  |Yes                      |Hepatic failure, not elsewhere classified
+    K73         |K70-K76  |Yes                      |Chronic hepatitis, not elsewhere classified
+    K74         |K70-K76  |Yes                      |Fibrosis and cirrhosis of liver
+    K75         |K70-K76  |Yes                      |Other inflammatory liver diseases
+    K76         |K70-K76  |Yes                      |Other diseases of liver
+    K80         |K80-K86  |Yes                      |Cholelithiasis
+    K81         |K80-K86  |Yes                      |Cholecystitis
+    K82         |K80-K86  |Yes                      |Other diseases of gallbladder
+    K83         |K80-K86  |Yes                      |Other diseases of biliary tract
+    K85         |K80-K86  |Yes                      |Acute pancreatitis
+    K86         |K80-K86  |Yes                      |Other diseases of pancreas
+    K90         |K90-K92  |Yes                      |Intestinal malabsorption
+    K91         |K90-K92  |No                       |Postprocedural disorders of digestive system, not elsewhere classified
+    K92         |K90-K92  |Yes                      |Other diseases of digestive system
+    L00         |L00-L08  |Yes                      |Staphylococcal scalded skin syndrome
+    L01         |L00-L08  |Yes                      |Impetigo
+    L02         |L00-L08  |Yes                      |Cutaneous abscess, furuncle, and carbuncle
+    L03         |L00-L08  |Yes                      |Cellulitis
+    L04         |L00-L08  |Yes                      |Acute lymphadenitis
+    L05         |L00-L08  |Yes                      |Pilonidal cyst
+    L08         |L00-L08  |Yes                      |Other local infections of skin and subcutaneous tissue
+    L10         |L10-L13  |Yes                      |Pemphigus
+    L11         |L10-L13  |Yes                      |Other acantholytic disorders
+    L12         |L10-L13  |Yes                      |Pemphigoid
+    L13         |L10-L13  |Yes                      |Other bullous disorders
+    L20         |L20-L30  |Yes                      |Atopic dermatitis
+    L21         |L20-L30  |Yes                      |Seborrheic dermatitis
+    L22         |L20-L30  |Yes                      |Diaper [napkin] dermatitis
+    L23         |L20-L30  |Yes                      |Allergic contact dermatitis
+    L24         |L20-L30  |Yes                      |Irritant contact dermatitis
+    L25         |L20-L30  |Yes                      |Unspecified contact dermatitis
+    L26         |L20-L30  |Yes                      |Exfoliative dermatitis
+    L27         |L20-L30  |Yes                      |Dermatitis due to substances taken internally
+    L28         |L20-L30  |Yes                      |Lichen simplex chronicus and prurigo
+    L29         |L20-L30  |Yes                      |Pruritus
+    L30         |L20-L30  |Yes                      |Other dermatitis
+    L40         |L40-L44  |Yes                      |Psoriasis
+    L41         |L40-L44  |Yes                      |Parapsoriasis
+    L42         |L40-L44  |Yes                      |Pityriasis rosea
+    L43         |L40-L44  |Yes                      |Lichen planus
+    L44         |L40-L44  |Yes                      |Other papulosquamous disorders
+    L50         |L50-L53  |Yes                      |Urticaria
+    L51         |L50-L53  |Yes                      |Erythema multiforme
+    L52         |L50-L53  |Yes                      |Erythema nodosum
+    L53         |L50-L53  |Yes                      |Other erythematous conditions
+    L55         |L55-L59  |Yes                      |Sunburn
+    L56         |L55-L59  |Yes                      |Other acute skin changes due to ultraviolet radiation
+    L57         |L55-L59  |Yes                      |Skin changes due to chronic exposure to nonionizing radiation
+    L58         |L55-L59  |Yes                      |Radiodermatitis
+    L59         |L55-L59  |Yes                      |Other disorders of skin and subcutaneous tissue related to radiation
+    L60         |L60-L75  |Yes                      |Nail disorders
+    L63         |L60-L75  |Yes                      |Alopecia areata
+    L64         |L60-L75  |Yes                      |Androgenic alopecia
+    L65         |L60-L75  |Yes                      |Other nonscarring hair loss
+    L66         |L60-L75  |Yes                      |Cicatricial alopecia [scarring hair loss]
+    L67         |L60-L75  |Yes                      |Hair color and hair shaft abnormalities
+    L68         |L60-L75  |Yes                      |Hypertrichosis
+    L70         |L60-L75  |Yes                      |Acne
+    L71         |L60-L75  |Yes                      |Rosacea
+    L72         |L60-L75  |Yes                      |Follicular cysts of skin and subcutaneous tissue
+    L73         |L60-L75  |Yes                      |Other follicular disorders
+    L74         |L60-L75  |Yes                      |Eccrine sweat disorders
+    L75         |L60-L75  |Yes                      |Apocrine sweat disorders
+    L80         |L80-L98  |Yes                      |Vitiligo
+    L81         |L80-L98  |Yes                      |Other disorders of pigmentation
+    L82         |L80-L98  |Yes                      |Seborrheic keratosis
+    L83         |L80-L98  |Yes                      |Acanthosis nigricans
+    L84         |L80-L98  |Yes                      |Corns and callousities
+    L85         |L80-L98  |Yes                      |Other epidermal thickening
+    L87         |L80-L98  |Yes                      |Transepidermal elimination disorders
+    L88         |L80-L98  |Yes                      |Pyoderma gangrenosum
+    L89         |L80-L98  |Yes                      |Decubitus ulcer
+    L90         |L80-L98  |Yes                      |Atrophic disorders of the skin
+    L91         |L80-L98  |Yes                      |Hypertrophic disorders of the skin
+    L92         |L80-L98  |Yes                      |Granulomatous disorders of skin and subcutaneous tissue
+    L93         |L80-L98  |Yes                      |Lupus erythematosus
+    L94         |L80-L98  |Yes                      |Other localized connective tissue disorders
+    L95         |L80-L98  |Yes                      |Vasculitis limited to the skin, not elsewhere classified
+    L97         |L80-L98  |Yes                      |Ulcer of lower limb, not elsewhere classified
+    L98         |L80-L98  |Yes                      |Other disorders of skin and subcutaneous tissue, not elsewhere classified
+    M00         |M00-M02  |Yes                      |Pyogenic arthritis
+    M02         |M00-M02  |Yes                      |Reactive arthropathies
+    M05         |M05-M13  |Yes                      |Seropositive rheumatoid arthritis
+    M06         |M05-M13  |Yes                      |Other rheumatoid arthritis
+    M08         |M05-M13  |Yes                      |Juvenile arthritis
+    M10         |M05-M13  |Yes                      |Gout
+    M11         |M05-M13  |Yes                      |Other crystal arthropathies
+    M12         |M05-M13  |Yes                      |Other specific arthropathies
+    M13         |M05-M13  |Yes                      |Other arthritis
+    M15         |M15-M19  |Yes                      |Polyarthrosis
+    M16         |M15-M19  |Yes                      |Coxarthrosis [arthrosis of hip]
+    M17         |M15-M19  |Yes                      |Gonarthrosis [arthrosis of knee]
+    M18         |M15-M19  |Yes                      |Arthrosis of first carpometacarpal joint
+    M19         |M15-M19  |Yes                      |Other arthrosis
+    M20         |M20-M25  |Yes                      |Acquired deformities of fingers and toes
+    M21         |M20-M25  |Yes                      |Other acquired deformities of limbs
+    M22         |M20-M25  |Yes                      |Disorders of patella
+    M23         |M20-M25  |Yes                      |Internal derangement of knee
+    M24         |M20-M25  |Yes                      |Other specific joint derangements
+    M25         |M20-M25  |Yes                      |Other joint disorders, not elsewhere classified
+    M30         |M30-M35  |Yes                      |Polyarteritis nodosa and related conditions
+    M31         |M30-M35  |Yes                      |Other necrotizing vasculopathies
+    M32         |M30-M35  |Yes                      |Systemic lupus erythematosus
+    M33         |M30-M35  |Yes                      |Dermatopolymyositis
+    M34         |M30-M35  |Yes                      |Systemic sclerosis
+    M35         |M30-M35  |Yes                      |Other systemic involvement of connective tissue
+    M40         |M40-M43  |Yes                      |Kyphosis and lordosis
+    M41         |M40-M43  |Yes                      |Scoliosis
+    M42         |M40-M43  |Yes                      |Spinal osteochondrosis
+    M43         |M40-M43  |Yes                      |Other deforming dorsopathies
+    M45         |M45-M48  |Yes                      |Ankylosing spondylitis
+    M46         |M45-M48  |Yes                      |Other inflammatory spondylopathies
+    M47         |M45-M48  |Yes                      |Spondylosis
+    M48         |M45-M48  |Yes                      |Other spondylopathies
+    M50         |M50-M54  |Yes                      |Cervical disc disorders
+    M51         |M50-M54  |Yes                      |Other intervertebral disc disorders
+    M53         |M50-M54  |Yes                      |Other dorsopathies, not elsewhere classified
+    M54         |M50-M54  |Yes                      |Dorsalgia
+    M60         |M60-M62  |Yes                      |Myositis
+    M61         |M60-M62  |Yes                      |Calcification and ossification of muscle
+    M62         |M60-M62  |Yes                      |Other disorders of muscle
+    M65         |M65-M67  |Yes                      |Synovitis and tenosynovitis
+    M66         |M65-M67  |Yes                      |Spontaneous rupture of synovium and tendon
+    M67         |M65-M67  |Yes                      |Other disorders of synovium and tendon
+    M70         |M70-M79  |Yes                      |Soft tissue disorders related to use, overuse, and pressure
+    M71         |M70-M79  |Yes                      |Other bursopathies
+    M72         |M70-M79  |Yes                      |Fibroblastic disorders
+    M75         |M70-M79  |Yes                      |Shoulder lesions
+    M76         |M70-M79  |Yes                      |Enthesopathies of lower limb, excluding foot
+    M77         |M70-M79  |Yes                      |Other enthesopathies
+    M79         |M70-M79  |Yes                      |Other soft tissue disorders, not elsewhere classified
+    M80         |M80-M85  |Yes                      |Osteoporosis with pathological fracture
+    M81         |M80-M85  |Yes                      |Osteoporosis without pathological fracture
+    M83         |M80-M85  |Yes                      |Adult osteomalacia
+    M84         |M80-M85  |Yes                      |Disorders of continuity of bone
+    M85         |M80-M85  |Yes                      |Other disorders of bone density and structure
+    M86         |M86-M89  |Yes                      |Osteomyelitis
+    M87         |M86-M89  |Yes                      |Osteonecrosis
+    M88         |M86-M89  |Yes                      |Paget's disease of bone [osteitis deformans]
+    M89         |M86-M89  |Yes                      |Other disorders of bone
+    M91         |M91-M94  |Yes                      |Juvenile osteochondrosis of hip and pelvis
+    M92         |M91-M94  |Yes                      |Other juvenile osteochondrosis
+    M93         |M91-M94  |Yes                      |Other osteochondropathies
+    M94         |M91-M94  |Yes                      |Other disorders of cartilage
+    M95         |M95-M99  |Yes                      |Other acquired deformities of musculoskeletal system and connective tissue
+    M96         |M95-M99  |No                       |Postprocedural musculoskeletal disorders, not elsewhere classified
+    M99         |M95-M99  |Yes                      |Biomechanical lesions, not elsewhere classified
+    N00         |N00-N07  |Yes                      |Acute nephritic syndrome
+    N01         |N00-N07  |Yes                      |Rapidly progressive nephritic syndrome
+    N02         |N00-N07  |Yes                      |Recurrent and persistent hematuria
+    N03         |N00-N07  |Yes                      |Chronic nephritic syndrome
+    N04         |N00-N07  |Yes                      |Nephrotic syndrome
+    N05         |N00-N07  |Yes                      |Unspecified nephritic syndrome
+    N06         |N00-N07  |Yes                      |Isolated proteinuria with specified morphological lesion
+    N07         |N00-N07  |Yes                      |Hereditary nephropathy, not elsewhere classified
+    N10         |N10-N15  |Yes                      |Acute tubulo-interstitial nephritis
+    N11         |N10-N15  |Yes                      |Chronic tubulo-interstitial nephritis
+    N12         |N10-N15  |Yes                      |Tubulo-interstitial nephritis, not specified as acute or chronic
+    N13         |N10-N15  |Yes                      |Obstructive and reflux uropathy
+    N14         |N10-N15  |Yes                      |Drug- and heavy-metal-induced tubulo-interstitial and tubular conditions
+    N15         |N10-N15  |Yes                      |Other renal tubulo-interstitial diseases
+    N17         |N17-N19  |Yes                      |Acute renal failure
+    N18         |N17-N19  |Yes                      |Chronic renal failure
+    N19         |N17-N19  |Yes                      |Unspecified renal failure
+    N20         |N20-N23  |Yes                      |Calculus of kidney and ureter
+    N21         |N20-N23  |Yes                      |Calculus of lower urinary tract
+    N23         |N20-N23  |Yes                      |Unspecified renal colic
+    N25         |N25-N28  |Yes                      |Disorders resulting from impaired renal tubular function
+    N26         |N25-N28  |Yes                      |Unspecified contracted kidney
+    N27         |N25-N28  |Yes                      |Small kidney of unknown cause
+    N28         |N25-N28  |Yes                      |Other disorders of kidney and ureter, not elsewhere classified
+    N30         |N30-N39  |Yes                      |Cystitis
+    N31         |N30-N39  |Yes                      |Neuromuscular dysfunction of bladder, not elsewhere classified
+    N32         |N30-N39  |Yes                      |Other disorders of bladder
+    N34         |N30-N39  |Yes                      |Urethritis and urethral syndrome
+    N35         |N30-N39  |Yes                      |Urethral stricture
+    N36         |N30-N39  |Yes                      |Other disorders of urethra
+    N39         |N30-N39  |Yes                      |Other disorders of urinary system
+    N40         |N40-N50  |Yes                      |Hyperplasia of prostate
+    N41         |N40-N50  |Yes                      |Inflammatory diseases of prostate
+    N42         |N40-N50  |Yes                      |Other disorders of prostate
+    N43         |N40-N50  |Yes                      |Hydrocele and spermatocele
+    N44         |N40-N50  |Yes                      |Torsion of testis
+    N45         |N40-N50  |Yes                      |Orchitis and epididymitis
+    N46         |N40-N50  |Yes                      |Male infertility
+    N47         |N40-N50  |Yes                      |Redundant prepuce, phimosis, and paraphimosis
+    N48         |N40-N50  |Yes                      |Other disorders of penis
+    N49         |N40-N50  |Yes                      |Inflammatory disorders of male genital organs, not elsewhere classified
+    N50         |N40-N50  |Yes                      |Other disorders of male genital organs
+    N60         |N60-N64  |Yes                      |Benign mammary dysplasia
+    N61         |N60-N64  |Yes                      |Inflammatory disorders of breast
+    N62         |N60-N64  |Yes                      |Hypertrophy of breast
+    N63         |N60-N64  |Yes                      |Unspecified lump in breast
+    N64         |N60-N64  |Yes                      |Other disorders of breast
+    N70         |N70-N76  |Yes                      |Salpingitis and oophoritis
+    N71         |N70-N76  |Yes                      |Inflammatory disease of uterus, except cervix
+    N72         |N70-N76  |Yes                      |Inflammatory disease of cervix uteri
+    N73         |N70-N76  |Yes                      |Other female pelvic inflammatory diseases
+    N75         |N70-N76  |Yes                      |Diseases of Bartholin's gland
+    N76         |N70-N76  |Yes                      |Other inflammation of vagina and vulva
+    N80         |N80-N98  |Yes                      |Endometriosis
+    N81         |N80-N98  |Yes                      |Female genital prolapse
+    N82         |N80-N98  |Yes                      |Fistulae involving female genital tract
+    N83         |N80-N98  |Yes                      |Noninflammatory disorders of ovary, fallopian tube, and broad ligament
+    N84         |N80-N98  |Yes                      |Polyp of female genital tract
+    N85         |N80-N98  |Yes                      |Other noninflammatory disorders of uterus, except cervix
+    N86         |N80-N98  |Yes                      |Erosion and ectropion of cervix uteri
+    N87         |N80-N98  |Yes                      |Dysplasia of cervix uteri
+    N88         |N80-N98  |Yes                      |Other noninflammatory disorders of cervix uteri
+    N89         |N80-N98  |Yes                      |Other noninflammatory disorders of vagina
+    N90         |N80-N98  |Yes                      |Other noninflammatory disorders of vulva and perineum
+    N91         |N80-N98  |Yes                      |Absent, scanty, and rare menstruation
+    N92         |N80-N98  |Yes                      |Excessive, frequent, and irregular menstruation
+    N93         |N80-N98  |Yes                      |Other abnormal uterine and vaginal bleeding
+    N94         |N80-N98  |Yes                      |Pain and other conditions associated with female genital organs and menstrual cycle
+    N95         |N80-N98  |Yes                      |Menopausal and other perimenopausal disorders
+    N96         |N80-N98  |Yes                      |Habitual aborter
+    N97         |N80-N98  |Yes                      |Female infertility
+    N98         |N80-N98  |Yes                      |Complications associated with artificial fertilization
+    N99         |N99      |No                       |Postprocedural disorders of genitourinary system, not elsewhere classified
+    O00         |O00-O08  |Yes                      |Ectopic pregnancy
+    O01         |O00-O08  |Yes                      |Hydatidiform mole
+    O02         |O00-O08  |Yes                      |Other abnormal products of conception
+    O03         |O00-O08  |Yes                      |Spontaneous abortion
+    O04         |O00-O08  |Yes                      |Medical abortion
+    O05         |O00-O08  |Yes                      |Other abortion
+    O06         |O00-O08  |Yes                      |Unspecified abortion
+    O07         |O00-O08  |Yes                      |Failed attempted abortion
+    O08         |O00-O08  |No                       |Complications following abortion and ectopic and molar pregnancy
+    O10         |O10-O16  |Yes                      |Pre-existing hypertension complicating pregnancy, childbirth and the puerperium
+    O11         |O10-O16  |Yes                      |Preexisting hypertensive disorder with superimposed proteinuria
+    O12         |O10-O16  |Yes                      |Gestational [pregnancy-induced] edema and proteinuria without hypertension
+    O13         |O10-O16  |Yes                      |Gestational [pregnancy-induced] hypertension without significant proteinuria
+    O14         |O10-O16  |Yes                      |Gestational [pregnancy-induced] hypertension with significant proteinuria
+    O15         |O10-O16  |Yes                      |Eclampsia
+    O16         |O10-O16  |Yes                      |Unspecified maternal hypertension
+    O20         |O20-O29  |Yes                      |Hemorrhage in early pregnancy
+    O21         |O20-O29  |Yes                      |Excessive vomiting in pregnancy
+    O22         |O20-O29  |Yes                      |Venous complications in pregnancy
+    O23         |O20-O29  |Yes                      |Infections of genitourinary tract in pregnancy
+    O24         |O20-O29  |Yes                      |Diabetes mellitus in pregnancy
+    O25         |O20-O29  |Yes                      |Malnutrition in pregnancy
+    O26         |O20-O29  |Yes                      |Maternal care for other conditions predominantly related to pregnancy
+    O28         |O20-O29  |Yes                      |Abnormal findings on antenatal screening of mother
+    O29         |O20-O29  |Yes                      |Complications of anesthesia during pregnancy
+    O30         |O30-O48  |Yes                      |Multiple gestation
+    O31         |O30-O48  |Yes                      |Complications specific to multiple gestation
+    O32         |O30-O48  |Yes                      |Maternal care for known or suspected malpresentation of fetus
+    O33         |O30-O48  |Yes                      |Maternal care for known or suspected disproportion
+    O34         |O30-O48  |Yes                      |Maternal care for known or suspected abnormality of pelvic organs
+    O35         |O30-O48  |Yes                      |Maternal care for known or suspected fetal abnormality and damage
+    O36         |O30-O48  |Yes                      |Maternal care for other known or suspected fetal problems
+    O40         |O30-O48  |Yes                      |Polyhydramnios
+    O41         |O30-O48  |Yes                      |Other disorders of amniotic fluid and membranes
+    O42         |O30-O48  |Yes                      |Premature rupture of membranes
+    O43         |O30-O48  |Yes                      |Placental disorders
+    O44         |O30-O48  |Yes                      |Placenta previa
+    O45         |O30-O48  |Yes                      |Premature separation of placenta [abruptio placentae]
+    O46         |O30-O48  |Yes                      |Antepartum hemorrhage, not elsewhere classified
+    O47         |O30-O48  |Yes                      |False labor
+    O48         |O30-O48  |Yes                      |Prolonged pregnancy
+    O60         |O60-O75  |Yes                      |Preterm delivery
+    O61         |O60-O75  |Yes                      |Failed induction of labor
+    O62         |O60-O75  |Yes                      |Abnormality of forces of labor
+    O63         |O60-O75  |Yes                      |Long labor
+    O64         |O60-O75  |Yes                      |Obstructed labor due to malposition and malpresentation of fetus
+    O65         |O60-O75  |Yes                      |Obstructed labor due to maternal pelvic abnormality
+    O66         |O60-O75  |Yes                      |Other obstructed labor
+    O67         |O60-O75  |Yes                      |Labor and delivery complicated by intrapartum hemorrhage, not elsewhere classified
+    O68         |O60-O75  |Yes                      |Labor and delivery complicated by fetal stress [distress]
+    O69         |O60-O75  |Yes                      |Labor and delivery complicated by umbilical cord complications
+    O70         |O60-O75  |Yes                      |Perineal laceration during delivery
+    O71         |O60-O75  |Yes                      |Other obstetric trauma
+    O72         |O60-O75  |Yes                      |Postpartum hemorrhage
+    O73         |O60-O75  |Yes                      |Retained placenta and membranes, without hemorrhage
+    O74         |O60-O75  |Yes                      |Complications of anesthesia during labor and delivery
+    O75         |O60-O75  |Yes                      |Other complications of labor and delivery, not elsewhere classified
+    O85         |O85-O92  |Yes                      |Puerperal sepsis
+    O86         |O85-O92  |Yes                      |Other puerperal infections
+    O87         |O85-O92  |Yes                      |Venous complications in the puerperium
+    O88         |O85-O92  |Yes                      |Obstetric embolism
+    O89         |O85-O92  |Yes                      |Complications of anesthesia during the puerperium
+    O90         |O85-O92  |Yes                      |Complications of the puerperium, not elsewhere classified
+    O91         |O85-O92  |Yes                      |Infections of breast associated with childbirth
+    O92         |O85-O92  |Yes                      |Other disorders of breast and lactation associated with childbirth
+    O95         |O95-O99  |Yes                      |Obstetric death of unspecified cause
+    O96         |O95-O99  |Yes                      |Death from any obstetric cause occurring more than 42 days but less than 1 year after delivery
+    O97         |O95-O99  |Yes                      |Death from sequelae of obstetric causes
+    O98         |O95-O99  |Yes                      |Maternal infectious and parasitic diseases classifiable elsewhere but complicating pregnancy, childbirth, and the puerperium
+    O99         |O95-O99  |Yes                      |Other maternal diseases classifiable elsewhere but complicating pregnancy, childbirth, and the puerperium
+    P00         |P00-P04  |Yes                      |Newborn affected by maternal conditions that may be unrelated to present pregnancy
+    P01         |P00-P04  |Yes                      |Newborn affected by maternal complications of pregnancy
+    P02         |P00-P04  |Yes                      |Newborn affected by complications of placenta, cord, and membranes
+    P03         |P00-P04  |Yes                      |Newborn affected by other complications of labor and delivery
+    P04         |P00-P04  |Yes                      |Newborn affected by noxious influences transmitted via placenta or breast milk
+    P05         |P05-P08  |Yes                      |Slow fetal growth and fetal malnutrition
+    P07         |P05-P08  |Yes                      |Disorders related to short gestation and low birthweight, not elsewhere classified
+    P08         |P05-P08  |Yes                      |Disorders related to long gestation and high birthweight
+    P10         |P10-P15  |Yes                      |Intracranial laceration and hemorrhage due to birth injury
+    P11         |P10-P15  |Yes                      |Other birth injuries to central nervous system
+    P12         |P10-P15  |Yes                      |Birth injury to scalp
+    P13         |P10-P15  |Yes                      |Birth injury to skeleton
+    P14         |P10-P15  |Yes                      |Birth injury to peripheral nervous system
+    P15         |P10-P15  |Yes                      |Other birth injuries
+    P20         |P20-P29  |Yes                      |Intrauterine hypoxia
+    P21         |P20-P29  |Yes                      |Birth asphyxia
+    P22         |P20-P29  |Yes                      |Respiratory distress of newborn
+    P23         |P20-P29  |Yes                      |Congenital pneumonia
+    P24         |P20-P29  |Yes                      |Neonatal aspiration syndromes
+    P25         |P20-P29  |Yes                      |Interstitial emphysema and related conditions originating in the perinatal period
+    P26         |P20-P29  |Yes                      |Pulmonary hemorrhage originating in the perinatal period
+    P27         |P20-P29  |Yes                      |Chronic respiratory disease originating in the perinatal period
+    P28         |P20-P29  |Yes                      |Other respiratory conditions originating in the perinatal period
+    P29         |P20-P29  |Yes                      |Cardiovascular disorders originating in the perinatal period
+    P35         |P35-P39  |Yes                      |Congenital viral diseases
+    P36         |P35-P39  |Yes                      |Bacterial sepsis of newborn
+    P37         |P35-P39  |Yes                      |Other congenital infectious and parasitic diseases
+    P38         |P35-P39  |Yes                      |Omphalitis of newborn with or without mild hemorrhage
+    P39         |P35-P39  |Yes                      |Other infections specific to the perinatal period
+    P50         |P50-P61  |Yes                      |Fetal blood loss
+    P51         |P50-P61  |Yes                      |Umbilical hemorrhage of newborn
+    P52         |P50-P61  |Yes                      |Intracranial nontraumatic hemorrhage of fetus and newborn
+    P53         |P50-P61  |Yes                      |Hemorrhagic disease of newborn
+    P54         |P50-P61  |Yes                      |Other neonatal hemorrhages
+    P55         |P50-P61  |Yes                      |Hemolytic disease of fetus and newborn
+    P56         |P50-P61  |Yes                      |Hydrops fetalis due to hemolytic disease
+    P57         |P50-P61  |Yes                      |Kernicterus
+    P58         |P50-P61  |Yes                      |Neonatal jaundice due to other excessive hemolysis
+    P59         |P50-P61  |Yes                      |Neonatal jaundice from other and unspecified causes
+    P60         |P50-P61  |Yes                      |Disseminated intravascular coagulation of newborn
+    P61         |P50-P61  |Yes                      |Other perinatal hematological disorders
+    P70         |P70-P74  |Yes                      |Transitory disorders of carbohydrate metabolism specific to newborn
+    P71         |P70-P74  |Yes                      |Transitory neonatal disorders of calcium and magnesium metabolism
+    P72         |P70-P74  |Yes                      |Other transitory neonatal endocrine disorders
+    P74         |P70-P74  |Yes                      |Other transitory neonatal electrolyte and metabolic disturbances
+    P76         |P76-P78  |Yes                      |Other intestinal obstruction of newborn
+    P77         |P76-P78  |Yes                      |Necrotizing enterocolitis of newborn
+    P78         |P76-P78  |Yes                      |Other perinatal digestive system disorders
+    P80         |P80-P83  |Yes                      |Hypothermia of newborn
+    P81         |P80-P83  |Yes                      |Other disturbances of temperature regulation of newborn
+    P83         |P80-P83  |Yes                      |Other conditions of integument specific to newborn
+    P90         |P90-P96  |Yes                      |Convulsions of newborn
+    P91         |P90-P96  |Yes                      |Other disturbances of cerebral status of newborn
+    P92         |P90-P96  |Yes                      |Feeding problems of newborn
+    P93         |P90-P96  |Yes                      |Reactions and intoxications due to drugs administered to newborn
+    P94         |P90-P96  |Yes                      |Disorders of muscle tone of newborn
+    P96         |P90-P96  |Yes                      |Other conditions originating in the perinatal period
+    Q00         |Q00-Q07  |Yes                      |Anencephaly and similar malformations
+    Q01         |Q00-Q07  |Yes                      |Encephalocele
+    Q02         |Q00-Q07  |Yes                      |Microcephaly
+    Q03         |Q00-Q07  |Yes                      |Congenital hydrocephalus
+    Q04         |Q00-Q07  |Yes                      |Other congenital malformations of brain
+    Q05         |Q00-Q07  |Yes                      |Spina bifida
+    Q06         |Q00-Q07  |Yes                      |Other congenital malformations of spinal cord
+    Q07         |Q00-Q07  |Yes                      |Other congenital malformations of nervous system
+    Q10         |Q10-Q18  |Yes                      |Congenital malformations of eyelid, lacrimal apparatus, and orbit
+    Q11         |Q10-Q18  |Yes                      |Anophthalmos, microphthalmos, and macrophthalmos
+    Q12         |Q10-Q18  |Yes                      |Congenital lens malformations
+    Q13         |Q10-Q18  |Yes                      |Congenital malformations of anterior segment of eye
+    Q14         |Q10-Q18  |Yes                      |Congenital malformations of posterior segment of eye
+    Q15         |Q10-Q18  |Yes                      |Other congenital malformations of eye
+    Q16         |Q10-Q18  |Yes                      |Congenital malformations of ear causing impairment of hearing
+    Q17         |Q10-Q18  |Yes                      |Other congenital malformations of ear
+    Q18         |Q10-Q18  |Yes                      |Other congenital malformations of face and neck
+    Q20         |Q20-Q28  |Yes                      |Congenital malformations of cardiac chambers and connections
+    Q21         |Q20-Q28  |Yes                      |Congenital malformations of cardiac septa
+    Q22         |Q20-Q28  |Yes                      |Congenital malformations of pulmonary and tricuspid valves
+    Q23         |Q20-Q28  |Yes                      |Congenital malformations of aortic and mitral valves
+    Q24         |Q20-Q28  |Yes                      |Other congenital malformations of heart
+    Q25         |Q20-Q28  |Yes                      |Congenital malformations of great arteries
+    Q26         |Q20-Q28  |Yes                      |Congenital malformations of great veins
+    Q27         |Q20-Q28  |Yes                      |Other congenital malformations of peripheral vascular system
+    Q28         |Q20-Q28  |Yes                      |Other congenital malformations of circulatory system
+    Q30         |Q30-Q34  |Yes                      |Congenital malformations of nose
+    Q31         |Q30-Q34  |Yes                      |Congenital malformations of larynx
+    Q32         |Q30-Q34  |Yes                      |Congenital malformations of trachea and bronchus
+    Q33         |Q30-Q34  |Yes                      |Congenital malformations of lung
+    Q34         |Q30-Q34  |Yes                      |Other congenital malformations of respiratory system
+    Q35         |Q35-Q37  |Yes                      |Cleft palate
+    Q36         |Q35-Q37  |Yes                      |Cleft lip
+    Q37         |Q35-Q37  |Yes                      |Cleft palate with cleft lip
+    Q38         |Q38-Q45  |Yes                      |Other congenital malformations of tongue, mouth and pharynx
+    Q39         |Q38-Q45  |Yes                      |Congenital malformations of esophagus
+    Q40         |Q38-Q45  |Yes                      |Other congenital malformations of upper alimentary tract
+    Q41         |Q38-Q45  |Yes                      |Congenital absence, atresia, and stenosis of small intestine
+    Q42         |Q38-Q45  |Yes                      |Congenital absence, atresia, and stenosis of large intestine
+    Q43         |Q38-Q45  |Yes                      |Other congenital malformations of intestine
+    Q44         |Q38-Q45  |Yes                      |Congenital malformations of gallbladder, bile ducts, and liver
+    Q45         |Q38-Q45  |Yes                      |Other congenital malformations of digestive system
+    Q50         |Q50-Q56  |Yes                      |Congenital malformations of ovaries, fallopian tubes, and broad ligaments
+    Q51         |Q50-Q56  |Yes                      |Congenital malformations of uterus and cervix
+    Q52         |Q50-Q56  |Yes                      |Other congenital malformations of female genitalia
+    Q53         |Q50-Q56  |Yes                      |Undescended testicle
+    Q54         |Q50-Q56  |Yes                      |Hypospadias
+    Q55         |Q50-Q56  |Yes                      |Other congenital malformations of male genital organs
+    Q56         |Q50-Q56  |Yes                      |Indeterminate sex and pseudohermaphroditism
+    Q60         |Q60-Q64  |Yes                      |Renal agenesis and other reduction defects of kidney
+    Q61         |Q60-Q64  |Yes                      |Cystic kidney disease
+    Q62         |Q60-Q64  |Yes                      |Congenital obstructive defects of renal pelvis and congenital malformations of ureter
+    Q63         |Q60-Q64  |Yes                      |Other congenital malformations of kidney
+    Q64         |Q60-Q64  |Yes                      |Other congenital malformations of urinary system
+    Q65         |Q65-Q79  |Yes                      |Congenital deformities of hip
+    Q66         |Q65-Q79  |Yes                      |Congenital deformities of feet
+    Q67         |Q65-Q79  |Yes                      |Congenital musculoskeletal deformities of head, face, spine, and chest
+    Q68         |Q65-Q79  |Yes                      |Other congenital musculoskeletal deformities
+    Q69         |Q65-Q79  |Yes                      |Polydactyly
+    Q70         |Q65-Q79  |Yes                      |Syndactyly
+    Q71         |Q65-Q79  |Yes                      |Reduction defects of upper limb
+    Q72         |Q65-Q79  |Yes                      |Reduction defects of lower limb
+    Q73         |Q65-Q79  |Yes                      |Reduction defects of unspecified limb
+    Q74         |Q65-Q79  |Yes                      |Other congenital malformations of limb(s)
+    Q75         |Q65-Q79  |Yes                      |Other congenital malformations of skull and face bones
+    Q76         |Q65-Q79  |Yes                      |Congenital malformations of spine and bony thorax
+    Q77         |Q65-Q79  |Yes                      |Osteochondrodysplasia with defects of growth of tubular bones and spine
+    Q78         |Q65-Q79  |Yes                      |Other osteochondrodysplasias
+    Q79         |Q65-Q79  |Yes                      |Congenital malformations of musculoskeletal system, not elsewhere classified
+    Q80         |Q80-Q89  |Yes                      |Congenital ichthyosis
+    Q81         |Q80-Q89  |Yes                      |Epidermolysis bullosa
+    Q82         |Q80-Q89  |Yes                      |Other congenital malformations of skin
+    Q83         |Q80-Q89  |Yes                      |Congenital malformations of breast
+    Q84         |Q80-Q89  |Yes                      |Other congenital malformations of integument
+    Q85         |Q80-Q89  |Yes                      |Phakomatoses, not elsewhere classified
+    Q86         |Q80-Q89  |Yes                      |Congenital malformation syndromes due to known exogenous causes, not elsewhere classified
+    Q87         |Q80-Q89  |Yes                      |Other specified congenital malformation syndromes affecting multiple systems
+    Q89         |Q80-Q89  |Yes                      |Other congenital malformations, not elsewhere classified
+    Q90         |Q90-Q99  |Yes                      |Down's syndrome
+    Q91         |Q90-Q99  |Yes                      |Edwards' syndrome and Patau's syndrome
+    Q92         |Q90-Q99  |Yes                      |Other trisomies and partial trisomies of autosomes, not elsewhere classified
+    Q93         |Q90-Q99  |Yes                      |Monosomies and deletions from the autosomes, not elsewhere classified
+    Q95         |Q90-Q99  |Yes                      |Balanced rearrangements and structural markers, not elsewhere classified
+    Q96         |Q90-Q99  |Yes                      |Turner's syndrome
+    Q97         |Q90-Q99  |Yes                      |Other sex chromosome abnormalities, female phenotype, not elsewhere classified
+    Q98         |Q90-Q99  |Yes                      |Other sex chromosome abnormalities, male phenotype, not elsewhere classified
+    Q99         |Q90-Q99  |Yes                      |Other chromosome abnormalities, not elsewhere classified
+    R00         |R00-R09  |Yes                      |Abnormalities of heart beat
+    R01         |R00-R09  |Yes                      |Cardiac murmurs and other cardiac sounds
+    R02         |R00-R09  |Yes                      |Gangrene, not elsewhere classified
+    R03         |R00-R09  |Yes                      |Abnormal blood-pressure reading, without diagnosis
+    R04         |R00-R09  |Yes                      |Hemorrhage from respiratory passages
+    R05         |R00-R09  |Yes                      |Cough
+    R06         |R00-R09  |Yes                      |Abnormalities of breathing
+    R07         |R00-R09  |Yes                      |Pain in throat and chest
+    R09         |R00-R09  |Yes                      |Other symptoms and signs involving the circulatory and respiratory systems
+    R10         |R10-R19  |Yes                      |Abdominal and pelvic pain
+    R11         |R10-R19  |Yes                      |Nausea and vomiting
+    R12         |R10-R19  |Yes                      |Heartburn
+    R13         |R10-R19  |Yes                      |Dysphagia
+    R14         |R10-R19  |Yes                      |Flatulence and related conditions
+    R15         |R10-R19  |Yes                      |Fecal incontinence
+    R16         |R10-R19  |Yes                      |Hepatomegaly and splenomegaly, not elsewhere classified
+    R17         |R10-R19  |Yes                      |Unspecified jaundice
+    R18         |R10-R19  |Yes                      |Ascites
+    R19         |R10-R19  |Yes                      |Other symptoms and signs involving the digestive system and abdomen
+    R20         |R20-R23  |Yes                      |Disturbances of skin sensation
+    R21         |R20-R23  |Yes                      |Rash and other nonspecific skin eruption
+    R22         |R20-R23  |Yes                      |Localized swelling, mass, and lump of skin and subcutaneous tissue
+    R23         |R20-R23  |Yes                      |Other skin changes
+    R25         |R25-R29  |Yes                      |Abnormal involuntary movements
+    R26         |R25-R29  |Yes                      |Abnormalities of gait and mobility
+    R27         |R25-R29  |Yes                      |Other lack of coordination
+    R29         |R25-R29  |Yes                      |Other symptoms and signs involving the nervous and musculoskeletal systems
+    R30         |R30-R39  |Yes                      |Pain associated with micturition
+    R31         |R30-R39  |Yes                      |Unspecified hematuria
+    R32         |R30-R39  |Yes                      |Unspecified urinary incontinence
+    R33         |R30-R39  |Yes                      |Retention of urine
+    R34         |R30-R39  |Yes                      |Anuria and oliguria
+    R35         |R30-R39  |Yes                      |Polyuria
+    R36         |R30-R39  |Yes                      |Urethral discharge
+    R39         |R30-R39  |Yes                      |Other symptoms and signs involving the urinary system
+    R40         |R40-R46  |Yes                      |Somnolence, stupor, and coma
+    R41         |R40-R46  |Yes                      |Other symptoms and signs involving cognitive functions and awareness
+    R42         |R40-R46  |Yes                      |Dizziness and giddiness
+    R43         |R40-R46  |Yes                      |Disturbances of smell and taste
+    R44         |R40-R46  |Yes                      |Other symptoms and signs involving general sensations and perceptions
+    R45         |R40-R46  |Yes                      |Symptoms and signs involving emotional state
+    R46         |R40-R46  |Yes                      |Symptoms and signs involving appearance and behavior
+    R47         |R47-R49  |Yes                      |Speech disturbances, not elsewhere classified
+    R48         |R47-R49  |Yes                      |Dyslexia and other symbolic dysfunctions, not elsewhere classified
+    R49         |R47-R49  |Yes                      |Voice disturbances
+    R50         |R50-R68  |Yes                      |Fever of unknown origin
+    R51         |R50-R68  |Yes                      |Headache
+    R52         |R50-R68  |Yes                      |Pain, not elsewhere classified
+    R53         |R50-R68  |Yes                      |Malaise and fatigue
+    R54         |R50-R68  |Yes                      |Senility
+    R55         |R50-R68  |Yes                      |Syncope and collapse
+    R56         |R50-R68  |Yes                      |Convulsions, not elsewhere classified
+    R57         |R50-R68  |Yes                      |Shock, not elsewhere classified
+    R58         |R50-R68  |Yes                      |Hemorrhage, not elsewhere classified
+    R59         |R50-R68  |Yes                      |Enlarged lymph nodes
+    R60         |R50-R68  |Yes                      |Edema, not elsewhere classified
+    R61         |R50-R68  |Yes                      |Hyperhidrosis
+    R62         |R50-R68  |Yes                      |Lack of expected normal physiological development
+    R63         |R50-R68  |Yes                      |Symptoms and signs concerning food and fluid intake
+    R64         |R50-R68  |Yes                      |Cachexia
+    R68         |R50-R68  |Yes                      |Other general symptoms and signs
+    R70         |R70-R79  |Yes                      |Elevated erythrocyte sedimentation rate and abnormality of plasma viscosity
+    R71         |R70-R79  |Yes                      |Abnormality of red blood cells
+    R72         |R70-R79  |Yes                      |Abnormality of white blood cells, not elsewhere classified
+    R73         |R70-R79  |Yes                      |Elevated blood glucose level
+    R74         |R70-R79  |Yes                      |Abnormal serum enzyme levels
+    R75         |R70-R79  |Yes                      |Laboratory evidence of human immunodeficiency virus [HIV]
+    R76         |R70-R79  |Yes                      |Other abnormal immunological findings in serum
+    R77         |R70-R79  |Yes                      |Other abnormalities of plasma proteins
+    R78         |R70-R79  |Yes                      |Findings of drugs and other substances, not normally found in blood
+    R79         |R70-R79  |Yes                      |Other abnormal findings of blood chemistry
+    R80         |R80-R82  |Yes                      |Isolated proteinuria
+    R81         |R80-R82  |Yes                      |Glycosuria
+    R82         |R80-R82  |Yes                      |Other abnormal findings in urine
+    R83         |R83-R89  |Yes                      |Abnormal findings in cerebrospinal fluid
+    R84         |R83-R89  |Yes                      |Abnormal findings in specimens from respiratory organs and thorax
+    R85         |R83-R89  |Yes                      |Abnormal findings in specimens from digestive organs and abdominal cavity
+    R86         |R83-R89  |Yes                      |Abnormal findings in specimens from male genital organs
+    R87         |R83-R89  |Yes                      |Abnormal findings in specimens from female genital organs
+    R89         |R83-R89  |Yes                      |Abnormal findings in specimens from other organs, systems, and tissues
+    R90         |R90-R94  |Yes                      |Abnormal findings on diagnostic imaging of central nervous system
+    R91         |R90-R94  |Yes                      |Abnormal findings on diagnostic imaging of lung
+    R92         |R90-R94  |Yes                      |Abnormal findings on diagnostic imaging of breast
+    R93         |R90-R94  |Yes                      |Abnormal findings on diagnostic imaging of other body structures
+    R94         |R90-R94  |Yes                      |Abnormal results of function studies
+    R95         |R95-R99  |Yes                      |Sudden infant death syndrome
+    R96         |R95-R99  |Yes                      |Other sudden death, cause unknown
+    R98         |R95-R99  |Yes                      |Unattended death
+    R99         |R95-R99  |Yes                      |Other ill-defined and unspecified causes of mortality
+    S00         |S00-S09  |No                       |Superficial injury of head
+    S01         |S00-S09  |No                       |Open wound of head
+    S02         |S00-S09  |No                       |Fracture of skull and facial bones
+    S03         |S00-S09  |No                       |Dislocation, sprain, and strain of joints and ligaments of head
+    S04         |S00-S09  |No                       |Injury of cranial nerves
+    S05         |S00-S09  |No                       |Injury of eye and orbit
+    S06         |S00-S09  |No                       |Intracranial injury
+    S07         |S00-S09  |No                       |Crushing injury of head
+    S08         |S00-S09  |No                       |Traumatic amputation of part of head
+    S09         |S00-S09  |No                       |Other and unspecified injuries of head
+    S10         |S10-S19  |No                       |Superficial injury of neck
+    S11         |S10-S19  |No                       |Open wound of neck
+    S12         |S10-S19  |No                       |Fracture of neck
+    S13         |S10-S19  |No                       |Dislocation, sprain, and strain of joints and ligaments at neck level
+    S14         |S10-S19  |No                       |Injury of nerves and spinal cord at neck level
+    S15         |S10-S19  |No                       |Injury of blood vessels at neck level
+    S16         |S10-S19  |No                       |Injury of muscle and tendon at neck level
+    S17         |S10-S19  |No                       |Crushing injury of neck
+    S18         |S10-S19  |No                       |Traumatic amputation at neck level
+    S19         |S10-S19  |No                       |Other and unspecified injuries of neck
+    S20         |S20-S29  |No                       |Superficial injury of thorax
+    S21         |S20-S29  |No                       |Open wound of thorax
+    S22         |S20-S29  |No                       |Fracture of rib(s), sternum, and thoracic spine
+    S23         |S20-S29  |No                       |Dislocation, sprain, and strain of joints and ligaments of thorax
+    S24         |S20-S29  |No                       |Injury of nerves and spinal cord at thorax level
+    S25         |S20-S29  |No                       |Injury of blood vessels of thorax
+    S26         |S20-S29  |No                       |Injury of heart
+    S27         |S20-S29  |No                       |Injury of other and unspecified intrathoracic organs
+    S28         |S20-S29  |No                       |Crushing injury of thorax and traumatic amputation of part of thorax
+    S29         |S20-S29  |No                       |Other and unspecified injuries of thorax
+    S30         |S30-S39  |No                       |Superficial injury of abdomen, lower back, and pelvis
+    S31         |S30-S39  |No                       |Open wound of abdomen, lower back, and pelvis
+    S32         |S30-S39  |No                       |Fracture of lumbar spine and pelvis
+    S33         |S30-S39  |No                       |Dislocation, sprain, and strain of joints and ligaments of lumbar spine and pelvis
+    S34         |S30-S39  |No                       |Injury of nerves and lumbar spinal cord at abdomen, lower back, and pelvis level
+    S35         |S30-S39  |No                       |Injury of blood vessels at abdomen, lower back, and pelvis level
+    S36         |S30-S39  |No                       |Injury of intra-abdominal organs
+    S37         |S30-S39  |No                       |Injury of pelvic organs
+    S38         |S30-S39  |No                       |Crushing injury and traumatic amputation of part of abdomen, lower back, and pelvis
+    S39         |S30-S39  |No                       |Other and unspecified injuries of abdomen, lower back, and pelvis
+    S40         |S40-S49  |No                       |Superficial injury of shoulder and upper arm
+    S41         |S40-S49  |No                       |Open wound of shoulder and upper arm
+    S42         |S40-S49  |No                       |Fracture of shoulder and upper arm
+    S43         |S40-S49  |No                       |Dislocation, sprain, and strain of joints and ligaments of shoulder girdle
+    S44         |S40-S49  |No                       |Injury of nerves at shoulder and upper arm level
+    S45         |S40-S49  |No                       |Injury of blood vessels at shoulder and upper arm level
+    S46         |S40-S49  |No                       |Injury of muscle and tendon at shoulder and upper arm level
+    S47         |S40-S49  |No                       |Crushing injury of shoulder and upper arm
+    S48         |S40-S49  |No                       |Traumatic amputation of shoulder and upper arm
+    S49         |S40-S49  |No                       |Other and unspecified injuries of shoulder and upper arm
+    S50         |S50-S59  |No                       |Superficial injury of forearm
+    S51         |S50-S59  |No                       |Open wound of elbow and forearm
+    S52         |S50-S59  |No                       |Fracture of forearm
+    S53         |S50-S59  |No                       |Dislocation, sprain, and strain of joints and ligaments of elbow
+    S54         |S50-S59  |No                       |Injury of nerves at forearm level
+    S55         |S50-S59  |No                       |Injury of blood vessels at forearm level
+    S56         |S50-S59  |No                       |Injury of muscle and tendon at forearm level
+    S57         |S50-S59  |No                       |Crushing injury of forearm
+    S58         |S50-S59  |No                       |Traumatic amputation of forearm
+    S59         |S50-S59  |No                       |Other and unspecified injuries of forearm
+    S60         |S60-S69  |No                       |Superficial injury of wrist and hand
+    S61         |S60-S69  |No                       |Open wound of wrist and hand
+    S62         |S60-S69  |No                       |Fracture at wrist and hand level
+    S63         |S60-S69  |No                       |Dislocation, sprain, and strain of joints and ligaments at wrist and hand level
+    S64         |S60-S69  |No                       |Injury of nerves at wrist and hand level
+    S65         |S60-S69  |No                       |Injury of blood vessels at wrist and hand level
+    S66         |S60-S69  |No                       |Injury of muscle and tendon at wrist and hand level
+    S67         |S60-S69  |No                       |Crushing injury of wrist and hand
+    S68         |S60-S69  |No                       |Traumatic amputation of wrist and hand
+    S69         |S60-S69  |No                       |Other and unspecified injuries of wrist and hand
+    S70         |S70-S79  |No                       |Superficial injury of hip and thigh
+    S71         |S70-S79  |No                       |Open wound of hip and thigh
+    S72         |S70-S79  |No                       |Fracture of femur
+    S73         |S70-S79  |No                       |Dislocation, sprain, and strain of joint and ligaments of hip
+    S74         |S70-S79  |No                       |Injury of nerves at hip and thigh level
+    S75         |S70-S79  |No                       |Injury of blood vessels at hip and thigh level
+    S76         |S70-S79  |No                       |Injury of muscle and tendon at hip and thigh level
+    S77         |S70-S79  |No                       |Crushing injury of hip and thigh
+    S78         |S70-S79  |No                       |Traumatic amputation of hip and thigh
+    S79         |S70-S79  |No                       |Other and unspecified injuries of hip and thigh
+    S80         |S80-S89  |No                       |Superficial injury of lower leg
+    S81         |S80-S89  |No                       |Open wound of lower leg
+    S82         |S80-S89  |No                       |Fracture of lower leg, including ankle
+    S83         |S80-S89  |No                       |Dislocation, sprain, and strain of joints and ligaments of knee
+    S84         |S80-S89  |No                       |Injury of nerves at lower leg level
+    S85         |S80-S89  |No                       |Injury of blood vessels at lower leg level
+    S86         |S80-S89  |No                       |Injury of muscle and tendon at lower leg level
+    S87         |S80-S89  |No                       |Crushing injury of lower leg
+    S88         |S80-S89  |No                       |Traumatic amputation of lower leg
+    S89         |S80-S89  |No                       |Other and unspecified injuries of lower leg
+    S90         |S90-S99  |No                       |Superficial injury of ankle and foot
+    S91         |S90-S99  |No                       |Open wound of ankle and foot
+    S92         |S90-S99  |No                       |Fracture of foot except ankle
+    S93         |S90-S99  |No                       |Dislocation, sprain, and strain of joints and ligaments at ankle and foot level
+    S94         |S90-S99  |No                       |Injury of nerves at ankle and foot level
+    S95         |S90-S99  |No                       |Injury of blood vessels at ankle and foot level
+    S96         |S90-S99  |No                       |Injury of muscle and tendon at ankle and foot level
+    S97         |S90-S99  |No                       |Crushing injury of ankle and foot
+    S98         |S90-S99  |No                       |Traumatic amputation of ankle and foot
+    S99         |S90-S99  |No                       |Other and unspecified injuries of ankle and foot
+    T00         |T00-T07  |No                       |Superficial injuries involving multiple body regions
+    T01         |T00-T07  |No                       |Open wounds involving multiple body regions
+    T02         |T00-T07  |No                       |Fractures involving multiple body regions
+    T03         |T00-T07  |No                       |Dislocations, sprains, and strains involving multiple body regions
+    T04         |T00-T07  |No                       |Crushing injuries involving multiple body regions
+    T05         |T00-T07  |No                       |Traumatic amputations involving multiple body regions
+    T06         |T00-T07  |No                       |Other injuries involving multiple body regions, not elsewhere classified
+    T07         |T00-T07  |No                       |Unspecified multiple injuries
+    T08         |T08-T14  |No                       |Fracture of spine, level unspecified
+    T09         |T08-T14  |No                       |Other injuries of spine and trunk, level unspecified
+    T10         |T08-T14  |No                       |Fracture of upper limb, level unspecified
+    T11         |T08-T14  |No                       |Other injuries of upper limb, level unspecified
+    T12         |T08-T14  |No                       |Fracture of lower limb, level unspecified
+    T13         |T08-T14  |No                       |Other injuries of lower limb, level unspecified
+    T14         |T08-T14  |No                       |Injury of unspecified body region
+    T15         |T15-T19  |No                       |Foreign body on external eye
+    T16         |T15-T19  |No                       |Foreign body in ear
+    T17         |T15-T19  |No                       |Foreign body in respiratory tract
+    T18         |T15-T19  |No                       |Foreign body in alimentary tract
+    T19         |T15-T19  |No                       |Foreign body in genitourinary tract
+    T20         |T20-T25  |No                       |Burn and corrosion of head and neck
+    T21         |T20-T25  |No                       |Burn and corrosion of trunk
+    T22         |T20-T25  |No                       |Burn and corrosion of shoulder and upper limb except wrist and hand
+    T23         |T20-T25  |No                       |Burn and corrosion of wrist and hand
+    T24         |T20-T25  |No                       |Burn and corrosion of hip and lower limb except ankle and foot
+    T25         |T20-T25  |No                       |Burn and corrosion of ankle and foot
+    T26         |T26-T28  |No                       |Burn and corrosion confined to eye and adnexa
+    T27         |T26-T28  |No                       |Burn and corrosion of respiratory tract
+    T28         |T26-T28  |No                       |Burn and corrosion of other internal organs
+    T30         |T30-T32  |No                       |Burn and corrosion, body region unspecified
+    T31         |T30-T32  |No                       |Burns classified according to extent of body surface involved
+    T32         |T30-T32  |No                       |Corrosions classified according to extent of body surface involved
+    T33         |T33-T35  |No                       |Superficial frostbite
+    T34         |T33-T35  |No                       |Frostbite with tissue necrosis
+    T35         |T33-T35  |No                       |Frostbite involving multiple body regions and unspecified frostbite
+    T36         |T36-T50  |No                       |Poisoning by systemic antibiotics
+    T37         |T36-T50  |No                       |Poisoning by other systemic anti-infectives and antiparasitics
+    T38         |T36-T50  |No                       |Poisoning by hormones and their synthetic substitutes and antagonists, not elsewhere classified
+    T39         |T36-T50  |No                       |Poisoning by nonopioid analgesics, antipyretics, and antirheumatics
+    T40         |T36-T50  |No                       |Poisoning by narcotics and psychodysleptics [hallucinogens]
+    T41         |T36-T50  |No                       |Poisoning by anesthetics and therapeutic gases
+    T42         |T36-T50  |No                       |Poisoning by antiepileptic, sedative-hypnotic, and antiparkinsonism drugs
+    T43         |T36-T50  |No                       |Poisoning by psychotropic drugs, not elsewhere classified
+    T44         |T36-T50  |No                       |Poisoning by drugs primarily affecting the autonomic nervous system
+    T45         |T36-T50  |No                       |Poisoning by primarily systemic and hematological agents, not elsewhere classified
+    T46         |T36-T50  |No                       |Poisoning by agents primarily affecting the cardiovascular system
+    T47         |T36-T50  |No                       |Poisoning by agents primarily affecting the gastrointestinal system
+    T48         |T36-T50  |No                       |Poisoning by agents primarily acting on smooth and skeletal muscles and the respiratory system
+    T49         |T36-T50  |No                       |Poisoning by topical agents primarily affecting skin and mucous membrane and by ophthalmological, otorhinolaryngological, and dental drugs
+    T50         |T36-T50  |No                       |Poisoning by diuretics and other and unspecified drugs, medicaments, and biological substances
+    T51         |T51-T65  |No                       |Toxic effect of alcohol
+    T52         |T51-T65  |No                       |Toxic effect of organic solvents
+    T53         |T51-T65  |No                       |Toxic effect of halogen derivatives of aliphatic and aromatic hydrocarbons
+    T54         |T51-T65  |No                       |Toxic effect of corrosive substances
+    T55         |T51-T65  |No                       |Toxic effect of soaps and detergents
+    T56         |T51-T65  |No                       |Toxic effect of metals
+    T57         |T51-T65  |No                       |Toxic effect of other inorganic substances
+    T58         |T51-T65  |No                       |Toxic effect of carbon monoxide
+    T59         |T51-T65  |No                       |Toxic effect of other gases, fumes, and vapors
+    T60         |T51-T65  |No                       |Toxic effect of pesticides
+    T61         |T51-T65  |No                       |Toxic effect of noxious substances eaten as seafood
+    T62         |T51-T65  |No                       |Toxic effect of other noxious substances eaten as food
+    T63         |T51-T65  |No                       |Toxic effect of contact with venomous animals
+    T64         |T51-T65  |No                       |Toxic effect of aflatoxin and other mycotoxin food contaminants
+    T65         |T51-T65  |No                       |Toxic effect of other and unspecified substances
+    T66         |T66-T78  |No                       |Unspecified effects of radiation
+    T67         |T66-T78  |No                       |Effects of heat and light
+    T68         |T66-T78  |No                       |Hypothermia
+    T69         |T66-T78  |No                       |Other effects of reduced temperature
+    T70         |T66-T78  |No                       |Effects of air pressure and water pressure
+    T71         |T66-T78  |No                       |Asphyxiation
+    T73         |T66-T78  |No                       |Effects of other deprivation
+    T74         |T66-T78  |No                       |Maltreatment syndrome
+    T75         |T66-T78  |No                       |Effects of other external causes
+    T78         |T66-T78  |No                       |Adverse effects, not elsewhere classified
+    T79         |T79      |No                       |Certain early complications of trauma, not elsewhere classified
+    T80         |T80-T88  |No                       |Complications following infusion, transfusion, and therapeutic injection
+    T81         |T80-T88  |No                       |Complications of procedures, not elsewhere classified
+    T82         |T80-T88  |No                       |Complications of cardiac and vascular prosthetic devices, implants, and grafts
+    T83         |T80-T88  |No                       |Complications of genitourinary prosthetic devices, implants, and grafts
+    T84         |T80-T88  |No                       |Complications of internal orthopedic prosthetic devices, implants, and grafts
+    T85         |T80-T88  |No                       |Complications of other internal prosthetic devices, implants, and grafts
+    T86         |T80-T88  |No                       |Failure and rejection of transplanted organs and tissues
+    T87         |T80-T88  |No                       |Complications peculiar to reattachment and amputation
+    T88         |T80-T88  |No                       |Other complications of surgical and medical care, not elsewhere classified
+    T90         |T90-T98  |No                       |Sequelae of injuries of head
+    T91         |T90-T98  |No                       |Sequelae of injuries of neck and trunk
+    T92         |T90-T98  |No                       |Sequelae of injuries of upper limb
+    T93         |T90-T98  |No                       |Sequelae of injuries of lower limb
+    T94         |T90-T98  |No                       |Sequelae of injuries involving multiple and unspecified body regions
+    T95         |T90-T98  |No                       |Sequelae of burns, corrosions, and frostbite
+    T96         |T90-T98  |No                       |Sequelae of poisoning by drugs, medicaments, and biological substances
+    T97         |T90-T98  |No                       |Sequelae of toxic effects of substances chiefly nonmedicinal as to source
+    T98         |T90-T98  |No                       |Sequelae of other and unspecified effects of external causes
+    V01         |V01-V09  |Yes                      |Pedestrian injured in collision with pedal cycle
+    V02         |V01-V09  |Yes                      |Pedestrian injured in collision with two- or three-wheeled motor vehicle
+    V03         |V01-V09  |Yes                      |Pedestrian injured in collision with car, pickup truck, or van
+    V04         |V01-V09  |Yes                      |Pedestrian injured in collision with heavy transport vehicle or bus
+    V05         |V01-V09  |Yes                      |Pedestrian injured in collision with railway train or railway vehicle
+    V06         |V01-V09  |Yes                      |Pedestrian injured in collision with other nonmotor vehicle
+    V09         |V01-V09  |Yes                      |Pedestrian injured in other and unspecified transport accidents
+    V10         |V10-V19  |Yes                      |Pedal cyclist injured in collision with pedestrian or animal
+    V11         |V10-V19  |Yes                      |Pedal cyclist injured in collision with other pedal cycle
+    V12         |V10-V19  |Yes                      |Pedal cyclist injured in collision with two- or three-wheeled motor vehicle
+    V13         |V10-V19  |Yes                      |Pedal cyclist injured in collision with car, pickup truck, or van
+    V14         |V10-V19  |Yes                      |Pedal cyclist injured in collision with heavy transport vehicle or bus
+    V15         |V10-V19  |Yes                      |Pedal cyclist injured in collision with railway train or railway vehicle
+    V16         |V10-V19  |Yes                      |Pedal cyclist injured in collision with other nonmotor vehicle
+    V17         |V10-V19  |Yes                      |Pedal cyclist injured in collision with fixed or stationary object
+    V18         |V10-V19  |Yes                      |Pedal cyclist injured in noncollision transport accident
+    V19         |V10-V19  |Yes                      |Pedal cyclist injured in other and unspecified transport accidents
+    V20         |V20-V29  |Yes                      |Motorcycle rider injured in collision with pedestrian or animal
+    V21         |V20-V29  |Yes                      |Motorcycle rider injured in collision with pedal cycle
+    V22         |V20-V29  |Yes                      |Motorcycle rider injured in collision with two- or three-wheeled motor vehicle
+    V23         |V20-V29  |Yes                      |Motorcycle rider injured in collision with car, pickup truck, or van
+    V24         |V20-V29  |Yes                      |Motorcycle rider injured in collision with heavy transport vehicle or bus
+    V25         |V20-V29  |Yes                      |Motorcycle rider injured in collision with railway train or railway vehicle
+    V26         |V20-V29  |Yes                      |Motorcycle rider injured in collision with other nonmotor vehicle
+    V27         |V20-V29  |Yes                      |Motorcycle rider injured in collision with fixed or stationary object
+    V28         |V20-V29  |Yes                      |Motorcycle rider injured in noncollision transport accident
+    V29         |V20-V29  |Yes                      |Motorcycle rider injured in other and unspecified transport accidents
+    V30         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in collision with pedestrian or animal
+    V31         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in collision with pedal cycle
+    V32         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in collision with two- or three-wheeled motor vehicle
+    V33         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in collision with car, pickup truck, or van
+    V34         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in collision with heavy transport vehicle or bus
+    V35         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in collision with railway train or railway vehicle
+    V36         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in collison with other nonmotor vehicle
+    V37         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in collision with fixed or stationary object
+    V38         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in noncollision transport accident
+    V39         |V30-V39  |Yes                      |Occupant of three-wheeled motor vehicle injured in other and unspecified transport accidents
+    V40         |V40-V49  |Yes                      |Car occupant injured in collision with pedestrian or animal
+    V41         |V40-V49  |Yes                      |Car occupant injured in collision with pedal cycle
+    V42         |V40-V49  |Yes                      |Car occupant injured in collision with two- or three-wheeled motor vehicle
+    V43         |V40-V49  |Yes                      |Car occupant injured in collision with car, pickup truck, or van
+    V44         |V40-V49  |Yes                      |Car occupant injured in collision with heavy transport vehicle or bus
+    V45         |V40-V49  |Yes                      |Car occupant injured in collision with railway train or railway vehicle
+    V46         |V40-V49  |Yes                      |Car occupant injured in collision with other nonmotor vehicle
+    V47         |V40-V49  |Yes                      |Car occupant injured in collision with fixed or stationary object
+    V48         |V40-V49  |Yes                      |Car occupant injured in noncollision transport accident
+    V49         |V40-V49  |Yes                      |Car occupant injured in other and unspecified transport accidents
+    V50         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in collision with pedestrian or animal
+    V51         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in collision with pedal cycle
+    V52         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in collision with two- or three-wheeled motor vehicle
+    V53         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in collision with car, pickup truck, or van
+    V54         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in collision with heavy transport vehicle or bus
+    V55         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in collision with railway train or railway vehicle
+    V56         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in collision with other nonmotor vehicle
+    V57         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in collision with fixed or stationary object
+    V58         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in noncollision transport accident
+    V59         |V50-V59  |Yes                      |Occupant of pickup truck or van injured in other and unspecified transport accidents
+    V60         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in collision with pedestrian or animal
+    V61         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in collision with pedal cycle
+    V62         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in collision with two- or three-wheeled motor vehicle
+    V63         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in collision with car, pickup truck, or van
+    V64         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in collision with heavy transport vehicle or bus
+    V65         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in collision with railway train or railway vehicle
+    V66         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in collision with other nonmotor vehicle
+    V67         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in collision with fixed or stationary object
+    V68         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in noncollision transport accident
+    V69         |V60-V69  |Yes                      |Occupant of heavy transport vehicle injured in other and unspecified transport accidents
+    V70         |V70-V79  |Yes                      |Bus occupant injured in collision with pedestrian or animal
+    V71         |V70-V79  |Yes                      |Bus occupant injured in collision with pedal cycle
+    V72         |V70-V79  |Yes                      |Bus occupant injured in collision with two- or three-wheeled motor vehicle
+    V73         |V70-V79  |Yes                      |Bus occupant injured in collision with car, pickup truck, or van
+    V74         |V70-V79  |Yes                      |Bus occupant injured in collision with heavy transport vehicle or bus
+    V75         |V70-V79  |Yes                      |Bus occupant injured in collision with railway train or railway vehicle
+    V76         |V70-V79  |Yes                      |Bus occupant injured in collision with other nonmotor vehicle
+    V77         |V70-V79  |Yes                      |Bus occupant injured in collision with fixed or stationary object
+    V78         |V70-V79  |Yes                      |Bus occupant injured in noncollision transport accident
+    V79         |V70-V79  |Yes                      |Bus occupant injured in other and unspecified transport accidents
+    V80         |V80-V89  |Yes                      |Animal-rider or occupant of animal-drawn vehicle injured in transport accident
+    V81         |V80-V89  |Yes                      |Occupant of railway train or railway vehicle injured in transport accident
+    V82         |V80-V89  |Yes                      |Occupant of streetcar injured in transport accident
+    V83         |V80-V89  |Yes                      |Occupant of special vehicle mainly used on industrial premises injured in transport accident
+    V84         |V80-V89  |Yes                      |Occupant of special vehicle mainly used in agriculture injured in transport accident
+    V85         |V80-V89  |Yes                      |Occupant of special construction vehicle injured in transport accident
+    V86         |V80-V89  |Yes                      |Occupant of special all-terrain or other motor vehicle designed primarily for off-road use, injured in transport accident
+    V87         |V80-V89  |Yes                      |Traffic accident of specified type but victim's mode of transport unknown
+    V88         |V80-V89  |Yes                      |Nontraffic accident of specified type but victim's mode of transport unknown
+    V89         |V80-V89  |Yes                      |Motor- or nonmotor-vehicle accident, type of vehicle unspecified
+    V90         |V90-V94  |Yes                      |Accident to watercraft causing drowning and submersion
+    V91         |V90-V94  |Yes                      |Accident to watercraft causing other injury
+    V92         |V90-V94  |Yes                      |Water-transport-related drowning and submersion without accident to watercraft
+    V93         |V90-V94  |Yes                      |Accident onboard watercraft without accident to watercraft, not causing drowning and submersion
+    V94         |V90-V94  |Yes                      |Other and unspecified water transport accidents
+    V95         |V95-V97  |Yes                      |Accident to powered aircraft causing injury to occupant
+    V96         |V95-V97  |Yes                      |Accident to nonpowered aircraft causing injury to occupant
+    V97         |V95-V97  |Yes                      |Other specified air transport accidents
+    V98         |V98-V99  |Yes                      |Other specified transport accidents
+    V99         |V98-V99  |Yes                      |Unspecified transport accident
+    W00         |W00-W19  |Yes                      |Fall on same level involving ice and snow
+    W01         |W00-W19  |Yes                      |Fall on same level from slipping, tripping, and stumbling
+    W02         |W00-W19  |Yes                      |Fall involving ice skates, skis, roller skates, or skateboards
+    W03         |W00-W19  |Yes                      |Other fall on same level due to collision with, or pushing by, another person
+    W04         |W00-W19  |Yes                      |Fall while being carried or supported by other persons
+    W05         |W00-W19  |Yes                      |Fall involving wheelchair
+    W06         |W00-W19  |Yes                      |Fall involving bed
+    W07         |W00-W19  |Yes                      |Fall involving chair
+    W08         |W00-W19  |Yes                      |Fall involving other furniture
+    W09         |W00-W19  |Yes                      |Fall involving playground equipment
+    W10         |W00-W19  |Yes                      |Fall on and from stairs and steps
+    W11         |W00-W19  |Yes                      |Fall on and from ladder
+    W12         |W00-W19  |Yes                      |Fall on and from scaffolding
+    W13         |W00-W19  |Yes                      |Fall from, out of, or through building or structure
+    W14         |W00-W19  |Yes                      |Fall from tree
+    W15         |W00-W19  |Yes                      |Fall from cliff
+    W16         |W00-W19  |Yes                      |Diving or jumping into water causing injury other than drowning or submersion
+    W17         |W00-W19  |Yes                      |Other fall from one level to another
+    W18         |W00-W19  |Yes                      |Other fall on same level
+    W19         |W00-W19  |Yes                      |Unspecified fall
+    W20         |W20-W49  |Yes                      |Struck by thrown, projected, or falling object
+    W21         |W20-W49  |Yes                      |Striking against or struck by sports equipment
+    W22         |W20-W49  |Yes                      |Striking against or struck by other objects
+    W23         |W20-W49  |Yes                      |Caught, crushed, jammed, or pinched in or between objects
+    W24         |W20-W49  |Yes                      |Contact with lifting and transmission devices, not elsewhere classified
+    W25         |W20-W49  |Yes                      |Contact with sharp glass
+    W26         |W20-W49  |Yes                      |Contact with knife, sword, or dagger
+    W27         |W20-W49  |Yes                      |Contact with nonpowered hand tool
+    W28         |W20-W49  |Yes                      |Contact with powered lawn mower
+    W29         |W20-W49  |Yes                      |Contact with other powered hand tools and household machinery
+    W30         |W20-W49  |Yes                      |Contact with agricultural machinery
+    W31         |W20-W49  |Yes                      |Contact with other and unspecified machinery
+    W32         |W20-W49  |Yes                      |Handgun discharge
+    W33         |W20-W49  |Yes                      |Rifle, shotgun, and larger firearm discharge
+    W34         |W20-W49  |Yes                      |Discharge from other and unspecified firearms
+    W35         |W20-W49  |Yes                      |Explosion and rupture of boiler
+    W36         |W20-W49  |Yes                      |Explosion and rupture of gas cylinder
+    W37         |W20-W49  |Yes                      |Explosion and rupture of pressurized tire, pipe, or hose
+    W38         |W20-W49  |Yes                      |Explosion and rupture of other specified pressurized devices
+    W39         |W20-W49  |Yes                      |Discharge of firework
+    W40         |W20-W49  |Yes                      |Explosion of other materials
+    W41         |W20-W49  |Yes                      |Exposure to high pressure jet
+    W42         |W20-W49  |Yes                      |Exposure to noise
+    W43         |W20-W49  |Yes                      |Exposure to vibration
+    W44         |W20-W49  |Yes                      |Foreign body entering into or through eye or natural orifice
+    W45         |W20-W49  |Yes                      |Foreign body or object entering through skin
+    W46         |W20-W49  |Yes                      |Contact with hypodermic needle
+    W49         |W20-W49  |Yes                      |Exposure to other and unspecified inanimate mechanical forces
+    W50         |W50-W64  |Yes                      |Hit, struck, kicked, twisted, bitten, or scratched by another person
+    W51         |W50-W64  |Yes                      |Striking against or bumped into by another person
+    W52         |W50-W64  |Yes                      |Crushed, pushed, or stepped on by crowd or human stampede
+    W53         |W50-W64  |Yes                      |Bitten by rat
+    W54         |W50-W64  |Yes                      |Bitten or struck by dog
+    W55         |W50-W64  |Yes                      |Bitten or struck by other mammals
+    W56         |W50-W64  |Yes                      |Contact with marine animal
+    W57         |W50-W64  |Yes                      |Bitten or stung by nonvenomous insect and other nonvenomous arthropods
+    W58         |W50-W64  |Yes                      |Bitten or struck by crocodile or alligator
+    W59         |W50-W64  |Yes                      |Bitten or crushed by other reptiles
+    W60         |W50-W64  |Yes                      |Contact with plant thorns, spines, and sharp leaves
+    W64         |W50-W64  |Yes                      |Exposure to other and unspecified animate mechanical forces
+    W65         |W65-W74  |Yes                      |Drowning and submersion while in bathtub
+    W66         |W65-W74  |Yes                      |Drowning and submersion following fall into bathtub
+    W67         |W65-W74  |Yes                      |Drowning and submersion while in swimming pool
+    W68         |W65-W74  |Yes                      |Drowning and submersion following fall into swimming pool
+    W69         |W65-W74  |Yes                      |Drowning and submersion while in natural water
+    W70         |W65-W74  |Yes                      |Drowning and submersion following fall into natural water
+    W73         |W65-W74  |Yes                      |Other specified drowning and submersion
+    W74         |W65-W74  |Yes                      |Unspecified drowning and submersion
+    W75         |W75-W84  |Yes                      |Accidental suffocation and strangulation in bed
+    W76         |W75-W84  |Yes                      |Other accidental hanging and strangulation
+    W77         |W75-W84  |Yes                      |Threat to breathing due to cave-in, falling earth, and other substances
+    W78         |W75-W84  |Yes                      |Inhalation of gastric contents
+    W79         |W75-W84  |Yes                      |Inhalation and ingestion of food causing obstruction of respiratory tract
+    W80         |W75-W84  |Yes                      |Inhalation and ingestion of other objects causing obstruction of respiratory tract
+    W81         |W75-W84  |Yes                      |Confined to or trapped in a low-oxygen environment
+    W83         |W75-W84  |Yes                      |Other specified threats to breathing
+    W84         |W75-W84  |Yes                      |Unspecified threat to breathing
+    W85         |W85-W99  |Yes                      |Exposure to electric transmission lines
+    W86         |W85-W99  |Yes                      |Exposure to other specified electric current
+    W87         |W85-W99  |Yes                      |Exposure to unspecified electric current
+    W88         |W85-W99  |Yes                      |Exposure to ionizing radiation
+    W89         |W85-W99  |Yes                      |Exposure to man-made visible and ultraviolet light
+    W90         |W85-W99  |Yes                      |Exposure to other nonionizing radiation
+    W91         |W85-W99  |Yes                      |Exposure to unspecified type of radiation
+    W92         |W85-W99  |Yes                      |Exposure to excessive heat of man-made origin
+    W93         |W85-W99  |Yes                      |Exposure to excessive cold of man-made origin
+    W94         |W85-W99  |Yes                      |Exposure to high and low air pressure and changes in air pressure
+    W99         |W85-W99  |Yes                      |Exposure to other and unspecified man-made environmental factors
+    X00         |X00-X09  |Yes                      |Exposure to uncontrolled fire in building or structure
+    X01         |X00-X09  |Yes                      |Exposure to uncontrolled fire, not in building or structure
+    X02         |X00-X09  |Yes                      |Exposure to controlled fire in building or structure
+    X03         |X00-X09  |Yes                      |Exposure to controlled fire, not in building or structure
+    X04         |X00-X09  |Yes                      |Exposure to ignition of highly flammable material
+    X05         |X00-X09  |Yes                      |Exposure to ignition or melting of nightwear
+    X06         |X00-X09  |Yes                      |Exposure to ignition or melting of other clothing and apparel
+    X08         |X00-X09  |Yes                      |Exposure to other specified smoke, fire, and flames
+    X09         |X00-X09  |Yes                      |Exposure to unspecified smoke, fire, and flames
+    X10         |X10-X19  |Yes                      |Contact with hot drinks, food, fats, and cooking oils
+    X11         |X10-X19  |Yes                      |Contact with hot tap water
+    X12         |X10-X19  |Yes                      |Contact with other hot fluids
+    X13         |X10-X19  |Yes                      |Contact with steam and hot vapors
+    X14         |X10-X19  |Yes                      |Contact with hot air and gases
+    X15         |X10-X19  |Yes                      |Contact with hot household appliances
+    X16         |X10-X19  |Yes                      |Contact with hot heating appliances, radiators, and pipes
+    X17         |X10-X19  |Yes                      |Contact with hot engines, machinery, and tools
+    X18         |X10-X19  |Yes                      |Contact with other hot metals
+    X19         |X10-X19  |Yes                      |Contact with other and unspecified heat and hot substances
+    X20         |X20-X29  |Yes                      |Contact with venomous snakes and lizards
+    X21         |X20-X29  |Yes                      |Contact with venomous spiders
+    X22         |X20-X29  |Yes                      |Contact with scorpions
+    X23         |X20-X29  |Yes                      |Contact with hornets, wasps, and bees
+    X24         |X20-X29  |Yes                      |Contact with centipedes and venomous millipedes (tropical)
+    X25         |X20-X29  |Yes                      |Contact with other specified venomous arthropods
+    X26         |X20-X29  |Yes                      |Contact with venomous marine animals and plants
+    X27         |X20-X29  |Yes                      |Contact with other specified venomous animals
+    X28         |X20-X29  |Yes                      |Contact with other specified venomous plants
+    X29         |X20-X29  |Yes                      |Contact with unspecified venomous animal or plant
+    X30         |X30-X39  |Yes                      |Exposure to excessive natural heat
+    X31         |X30-X39  |Yes                      |Exposure to excessive natural cold
+    X32         |X30-X39  |Yes                      |Exposure to sunlight
+    X33         |X30-X39  |Yes                      |Victim of lightning
+    X34         |X30-X39  |Yes                      |Victim of earthquake
+    X35         |X30-X39  |Yes                      |Victim of volcanic eruption
+    X36         |X30-X39  |Yes                      |Victim of avalanche, landslide, and other earth movements
+    X37         |X30-X39  |Yes                      |Victim of cataclysmic storm
+    X38         |X30-X39  |Yes                      |Victim of flood
+    X39         |X30-X39  |Yes                      |Exposure to other and unspecified forces of nature
+    X40         |X40-X49  |Yes                      |Accidental poisoning by and exposure to nonopioid analgesics, antipyretics, and antirheumatics
+    X41         |X40-X49  |Yes                      |Accidental poisoning by and exposure to antiepileptic, sedative-hypnotic, antiparkinsonism, and psychotropic drugs, not elsewhere classified
+    X42         |X40-X49  |Yes                      |Accidental poisoning by and exposure to narcotics and psychodysleptics [hallucinogens], not elsewhere classified
+    X43         |X40-X49  |Yes                      |Accidental poisoning by and exposure to other drugs acting on the autonomic nervous system
+    X44         |X40-X49  |Yes                      |Accidental poisoning by and exposure to other and unspecified drugs, medicaments, and biological substances
+    X45         |X40-X49  |Yes                      |Accidental poisoning by and exposure to alcohol
+    X46         |X40-X49  |Yes                      |Accidental poisoning by and exposure to organic solvents and halogenated hydrocarbons and their vapors
+    X47         |X40-X49  |Yes                      |Accidental poisoning by and exposure to other gases and vapors
+    X48         |X40-X49  |Yes                      |Accidental poisoning by and exposure to pesticides
+    X49         |X40-X49  |Yes                      |Accidental poisoning by and exposure to other and unspecified chemicals and noxious substances
+    X50         |X50-X57  |Yes                      |Overexertion and strenuous or repetitive movements
+    X51         |X50-X57  |Yes                      |Travel and motion
+    X52         |X50-X57  |Yes                      |Prolonged stay in weightless environment
+    X53         |X50-X57  |Yes                      |Lack of food
+    X54         |X50-X57  |Yes                      |Lack of water
+    X57         |X50-X57  |Yes                      |Unspecified privation
+    X58         |X58-X59  |Yes                      |Exposure to other specified factors
+    X59         |X58-X59  |Yes                      |Exposure to unspecified factor
+    X60         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to nonopioid analgesics, antipyretics, and antirheumatics
+    X61         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to antiepileptic, sedative-hypnotic, antiparkinsonism, and psychotropic drugs, not elsewhere classified
+    X62         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to narcotics and psychodysleptics [hallucinogens], not elsewhere classified
+    X63         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to other drugs acting on the autonomic nervous system
+    X64         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to other and unspecified drugs, medicaments, and biological substances
+    X65         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to alcohol
+    X66         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to organic solvents and halogenated hydrocarbons and their vapors
+    X67         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to other gases and vapors
+    X68         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to pesticides
+    X69         |X60-X84  |Yes                      |Intentional self-poisoning (suicide) by and exposure to other and unspecified chemicals and noxious substances
+    X70         |X60-X84  |Yes                      |Intentional self-harm (suicide) by hanging, strangulation, and suffocation
+    X71         |X60-X84  |Yes                      |Intentional self-harm (suicide) by drowning and submersion
+    X72         |X60-X84  |Yes                      |Intentional self-harm (suicide) by handgun discharge
+    X73         |X60-X84  |Yes                      |Intentional self-harm (suicide) by rifle, shotgun, and larger firearm discharge
+    X74         |X60-X84  |Yes                      |Intentional self-harm (suicide) by other and unspecified firearm discharge
+    X75         |X60-X84  |Yes                      |Intentional self-harm (suicide) by explosive material
+    X76         |X60-X84  |Yes                      |Intentional self-harm (suicide) by smoke, fire, and flames
+    X77         |X60-X84  |Yes                      |Intentional self-harm (suicide) by steam, hot vapors, and hot objects
+    X78         |X60-X84  |Yes                      |Intentional self-harm (suicide) by sharp object
+    X79         |X60-X84  |Yes                      |Intentional self-harm (suicide) by blunt object
+    X80         |X60-X84  |Yes                      |Intentional self-harm (suicide) by jumping from a high place
+    X81         |X60-X84  |Yes                      |Intentional self-harm (suicide) by jumping or lying before moving object
+    X82         |X60-X84  |Yes                      |Intentional self-harm (suicide) by crashing of motor vehicle
+    X83         |X60-X84  |Yes                      |Intentional self-harm (suicide) by other specified means
+    X84         |X60-X84  |Yes                      |Intentional self-harm (suicide) by unspecified means
+    X85         |X85-Y09  |Yes                      |Assault (homicide) by drugs, medicaments, and biological substances
+    X86         |X85-Y09  |Yes                      |Assault (homicide) by corrosive substance
+    X87         |X85-Y09  |Yes                      |Assault (homicide) by pesticides
+    X88         |X85-Y09  |Yes                      |Assault (homicide) by gases and vapors
+    X89         |X85-Y09  |Yes                      |Assault (homicide) by other specified chemicals and noxious substances
+    X90         |X85-Y09  |Yes                      |Assault (homicide) by unspecified chemical or noxious substance
+    X91         |X85-Y09  |Yes                      |Assault (homicide) by hanging, strangulation, and suffocation
+    X92         |X85-Y09  |Yes                      |Assault (homicide) by drowning and submersion
+    X93         |X85-Y09  |Yes                      |Assault (homicide) by handgun discharge
+    X94         |X85-Y09  |Yes                      |Assault (homicide) by rifle, shotgun, and larger firearm discharge
+    X95         |X85-Y09  |Yes                      |Assault (homicide) by other and unspecified firearm discharge
+    X96         |X85-Y09  |Yes                      |Assault (homicide) by explosive material
+    X97         |X85-Y09  |Yes                      |Assault (homicide) by smoke, fire, and flames
+    X98         |X85-Y09  |Yes                      |Assault (homicide) by steam, hot vapors, and hot objects
+    X99         |X85-Y09  |Yes                      |Assault (homicide) by sharp object
+    Y00         |X85-Y09  |Yes                      |Assault (homicide) by blunt object
+    Y01         |X85-Y09  |Yes                      |Assault (homicide) by pushing from high place
+    Y02         |X85-Y09  |Yes                      |Assault (homicide) by pushing or placing victim before moving object
+    Y03         |X85-Y09  |Yes                      |Assault (homicide) by crashing of motor vehicle
+    Y04         |X85-Y09  |Yes                      |Assault (homicide) by bodily force
+    Y05         |X85-Y09  |Yes                      |Sexual assault (homicide) by bodily force
+    Y06         |X85-Y09  |Yes                      |Neglect and abandonment
+    Y07         |X85-Y09  |Yes                      |Other maltreatment syndromes
+    Y08         |X85-Y09  |Yes                      |Assault (homicide) by other specified means
+    Y09         |X85-Y09  |Yes                      |Assault (homicide) by unspecified means
+    Y10         |Y10-Y34  |Yes                      |Poisoning by and exposure to nonopioid analgesics, antipyretics, and antirheumatics, undetermined intent
+    Y11         |Y10-Y34  |Yes                      |Poisoning by and exposure to antiepileptic, sedative-hypnotic, antiparkinsonism, and psychotropic drugs, not elsewhere classified, undetermined intent
+    Y12         |Y10-Y34  |Yes                      |Poisoning by and exposure to narcotics and psychodysleptics [hallucinogens], not elsewhere classified, undetermined intent
+    Y13         |Y10-Y34  |Yes                      |Poisoning by and exposure to other drugs acting on the autonomic nervous system, undetermined intent
+    Y14         |Y10-Y34  |Yes                      |Poisoning by and exposure to other and unspecified drugs, medicaments, and biological substances, undetermined intent
+    Y15         |Y10-Y34  |Yes                      |Poisoning by and exposure to alcohol, undetermined intent
+    Y16         |Y10-Y34  |Yes                      |Poisoning by and exposure to organic solvents and halogenated hydrocarbons and their vapors, undetermined intent
+    Y17         |Y10-Y34  |Yes                      |Poisoning by and exposure to other gases and vapors, undetermined intent
+    Y18         |Y10-Y34  |Yes                      |Poisoning by and exposure to pesticides, undetermined intent
+    Y19         |Y10-Y34  |Yes                      |Poisoning by and exposure to other and unspecified chemicals and noxious substances, undetermined intent
+    Y20         |Y10-Y34  |Yes                      |Hanging, strangulation, and suffocation, undetermined intent
+    Y21         |Y10-Y34  |Yes                      |Drowning and submersion, undetermined intent
+    Y22         |Y10-Y34  |Yes                      |Handgun discharge, undetermined intent
+    Y23         |Y10-Y34  |Yes                      |Rifle, shotgun, and larger firearm discharge, undetermined intent
+    Y24         |Y10-Y34  |Yes                      |Other and unspecified firearm discharge, undetermined intent
+    Y25         |Y10-Y34  |Yes                      |Contact with explosive material, undetermined intent
+    Y26         |Y10-Y34  |Yes                      |Exposure to smoke, fire, and flames, undetermined intent
+    Y27         |Y10-Y34  |Yes                      |Contact with steam, hot vapors, and hot objects, undetermined intent
+    Y28         |Y10-Y34  |Yes                      |Contact with sharp object, undetermined intent
+    Y29         |Y10-Y34  |Yes                      |Contact with blunt object, undetermined intent
+    Y30         |Y10-Y34  |Yes                      |Falling, jumping, or pushed from a high place, undetermined intent
+    Y31         |Y10-Y34  |Yes                      |Falling, lying, or running before or into moving object, undetermined intent
+    Y32         |Y10-Y34  |Yes                      |Crashing of motor vehicle, undetermined intent
+    Y33         |Y10-Y34  |Yes                      |Other specified events, undetermined intent
+    Y34         |Y10-Y34  |Yes                      |Unspecified event, undetermined intent
+    Y35         |Y35-Y36  |Yes                      |Legal intervention
+    Y36         |Y35-Y36  |Yes                      |Operations of war
+    Y40         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, systemic antibiotics
+    Y41         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, other systemic anti-infectives and antiparasitics
+    Y42         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, hormones and their synthetic substitutes and antagonists, not elsewhere classified
+    Y43         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, primarily systemic agents
+    Y44         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, agents primarily affecting blood constituents
+    Y45         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, analgesics, antipyretics, and anti-inflammatory drugs
+    Y46         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, antiepileptics and antiparkinsonism drugs
+    Y47         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, sedatives, hypnotics, and antianxiety drugs
+    Y48         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, anesthetics and therapeutic gases
+    Y49         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, psychotropic drugs, not elsewhere classified
+    Y50         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, central nervous system stimulants, not elsewhere classified
+    Y51         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, drugs primarily affecting the autonomic nervous system
+    Y52         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, agents primarily affecting the cardiovascular system
+    Y53         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, agents primarily affecting the gastrointestinal system
+    Y54         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, agents primarily affecting water balance and mineral and uric acid metabolism
+    Y55         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, agents primarily acting on smooth and skeletal muscles and the respiratory system
+    Y56         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, topical agents primarily affecting skin and mucous membrane and ophthalmological, otorhinolaryngological, and dental drugs
+    Y57         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, other and unspecified drugs and medicaments
+    Y58         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, bacterial vaccines
+    Y59         |Y40-Y59  |Yes                      |Adverse effects in therapeutic use, other and unspecified vaccines and biological substances
+    Y60         |Y60-Y69  |Yes                      |Unintentional cut, puncture, perforation, or hemorrhage during surgical and medical care
+    Y61         |Y60-Y69  |Yes                      |Foreign object accidentally left in body during surgical and medical care
+    Y62         |Y60-Y69  |Yes                      |Failure of sterile precautions during surgical and medical care
+    Y63         |Y60-Y69  |Yes                      |Failure in dosage during surgical and medical care
+    Y64         |Y60-Y69  |Yes                      |Contaminated medical or biological substances
+    Y65         |Y60-Y69  |Yes                      |Other misadventures during surgical and medical care
+    Y66         |Y60-Y69  |Yes                      |Nonadministration of surgical and medical care
+    Y69         |Y60-Y69  |Yes                      |Unspecified misadventure during surgical and medical care
+    Y70         |Y70-Y82  |Yes                      |Anesthesiology devices associated with adverse incidents
+    Y71         |Y70-Y82  |Yes                      |Cardiovascular devices associated with adverse incidents
+    Y72         |Y70-Y82  |Yes                      |Otorhinolaryngological devices associated with adverse incidents
+    Y73         |Y70-Y82  |Yes                      |Gastroenterology and urology devices associated with adverse incidents
+    Y74         |Y70-Y82  |Yes                      |General hospital and personal-use devices associated with adverse incidents
+    Y75         |Y70-Y82  |Yes                      |Neurological devices associated with adverse incidents
+    Y76         |Y70-Y82  |Yes                      |Obstetric and gynecological devices associated with adverse incidents
+    Y77         |Y70-Y82  |Yes                      |Ophthalmic devices associated with adverse incidents
+    Y78         |Y70-Y82  |Yes                      |Radiological devices associated with adverse incidents
+    Y79         |Y70-Y82  |Yes                      |Orthopedic devices associated with adverse incidents
+    Y80         |Y70-Y82  |Yes                      |Physical medicine devices associated with adverse incidents
+    Y81         |Y70-Y82  |Yes                      |General- and plastic-surgery devices associated with adverse incidents
+    Y82         |Y70-Y82  |Yes                      |Other and unspecified medical devices associated with adverse incidents
+    Y83         |Y83-Y84  |Yes                      |Surgical operation and other surgical procedures as the cause of abnormal reaction of the patient, or of later complication, without mention of misadventure at the time of the procedure
+    Y84         |Y83-Y84  |Yes                      |Other medical procedures as the cause of abnormal reaction of the patient, or of later complication, without mention of misadventure at the time of the procedure
+    Y85         |Y85-Y89  |Yes                      |Sequelae of transport accidents
+    Y86         |Y85-Y89  |Yes                      |Sequelae of other accidents
+    Y87         |Y85-Y89  |Yes                      |Sequelae of intentional self harm, assault, and events of undetermined intent
+    Y88         |Y85-Y89  |Yes                      |Sequelae with surgical and medical care as external cause
+    Y89         |Y85-Y89  |Yes                      |Sequelae of other external causes
+    U04         |U00-U49  |Yes                      |Severe acute respiratory syndrome [SARS]
+    U07         |U00-U49  |Yes                      |Emergency use of U07
+    U09         |U00-U49  |No                       |Post COVID-19 condition

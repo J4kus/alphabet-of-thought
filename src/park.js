@@ -406,7 +406,7 @@ function park(lines, nodes, rootName, generated) {
 // Put them back where they came from. Returns { lines, missing } — missing
 // names the addresses that no longer resolve, because the row was renamed or
 // deleted while the derivations were parked. Nothing is invented for those:
-// they are handed back so the caller can say so and keep them.
+// they name nothing any more, and the caller deletes them with the store.
 function unpark(lines, nodes, rootName, parked) {
   const out = lines.slice();
   const missing = [];

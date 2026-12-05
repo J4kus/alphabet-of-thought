@@ -7,7 +7,7 @@ const {
   cells, isSeparator, align, blockAt, widthsOf, render, cellStart, colAt,
   padRows, dataRow, nextCell, prevCell, nextRow, moveColumn, moveRow,
   insertColumn, insertColumns, deleteColumn, insertRow, insertRows, deleteRow,
-  sortRows, fromRegion, cleanName, tablesOf, toCsv, fromCsv, updateTable,
+  sortRows, fromRegion, cleanName, tablesOf, updateTable,
   splitCell, splitConstraint, formatValue, tableCtx,
   valueType, copyFormulaDown, copyFormulaAcross, referenceNames,
   copyCell, moveCell, copyRow, copyColumn, headerIndex,
@@ -163,35 +163,6 @@ function check(name, ok) {
   check("blockAt: a row shallower than the header opens a table of its own, as the linter reads it",
     first.start === 0 && first.end === 1 && first.indent === "    "
     && second.start === 2 && second.end === 3 && second.indent === "");
-}
-
-// --- what Excel hands back ---------------------------------------------------
-// A CSV is the one file in the mirror another program owns as much as this
-// one does, so the reader takes the spellings Excel writes: a byte-order
-// mark in front of the first cell, and the list separator of a locale where
-// the comma is the decimal mark.
-{
-  check("fromCsv: a leading BOM is dropped, not carried into the Concept's cell",
-    JSON.stringify(fromCsv("\uFEFFPerson,age\nAristotle,10\n")) === JSON.stringify([["Person", "age"], ["Aristotle", "10"]]));
-
-  check("fromCsv: a BOM with CRLF endings reads the same as plain LF",
-    JSON.stringify(fromCsv("\uFEFFPerson,age\r\nAristotle,10\r\n")) === JSON.stringify(fromCsv("Person,age\nAristotle,10\n")));
-
-  check("fromCsv: a semicolon-delimited file (Excel's other locale) reads as cells",
-    JSON.stringify(fromCsv("Person;age\nAristotle;10\n")) === JSON.stringify([["Person", "age"], ["Aristotle", "10"]]));
-
-  // the sniff is narrow on purpose: a comma file whose cells merely hold
-  // semicolons is still a comma file
-  check("fromCsv: semicolons inside a comma file's cells never switch the delimiter",
-    JSON.stringify(fromCsv("Person,note\nAristotle,\"a; b; c\"\n")) === JSON.stringify([["Person", "note"], ["Aristotle", "a; b; c"]]));
-
-  // one column and no delimiter at all is a comma file with a single cell
-  check("fromCsv: a one-column file is unaffected by the sniff",
-    JSON.stringify(fromCsv("Philosopher\nAristotle\n")) === JSON.stringify([["Philosopher"], ["Aristotle"]]));
-
-  // and the mirror keeps writing commas whatever it was handed
-  check("toCsv: the mirror always writes commas, never the locale's separator",
-    toCsv([["Person", "age"], ["Aristotle", "10"]]) === "Person,age\nAristotle,10\n");
 }
 
 const doc = [
@@ -783,7 +754,7 @@ const fresh = () => blockAt(doc, 2);
 }
 
 // ---------------------------------------------------------------------------
-// the CSV mirror: tablesOf / toCsv / fromCsv / updateTable
+// tablesOf / updateTable
 // ---------------------------------------------------------------------------
 {
   const sheet = [
@@ -808,15 +779,6 @@ const fresh = () => blockAt(doc, 2);
 
   check("cleanName: strips markers, values and aliases",
     cleanName("Refund (Return)") === "Refund" && cleanName("- Acme: x") === "Acme");
-
-  check("toCsv: quotes only what needs it",
-    toCsv([["name", "note"], ["Acme", 'a, "b"\nc']]) === 'name,note\nAcme,"a, ""b""\nc"\n');
-  const grid = fromCsv('name,note\r\nAcme,"a, ""b""\nc"\r\n');
-  check("fromCsv: quoted commas, doubled quotes and newlines survive, one row being one line",
-    grid.length === 2 && grid[1][1] === 'a, "b"↵c');
-  check("fromCsv: a pipe is bent to a broken bar", fromCsv("a|b,c")[0][0] === "a¦b");
-  check("fromCsv round-trips toCsv",
-    JSON.stringify(fromCsv(toCsv([["a", "b"], ["1", "x,y"]]))) === JSON.stringify([["a", "b"], ["1", "x,y"]]));
 
   const u = updateTable(sheet, "Order", ["Order", "country", "currency"], [["Acme", "France", "EUR"]]);
   check("updateTable: replaces the Concept's block in place",
@@ -1052,20 +1014,6 @@ const fresh = () => blockAt(doc, 2);
     const [found] = t.tablesOf([`${name}|cost`, "Bus|10"], "Model");
     check(`tablesOf: '${name}' names its own table`, found && found.name === name && found.nameLine === 1);
   }
-}
-
-// ---------------------------------------------------------------------------
-// a line break in a CSV cell: one cell here, a real line break there
-// ---------------------------------------------------------------------------
-{
-  const t = require("../src/table");
-  const csv = 'Pet,note\nRex,"Line 1\nLine 2"\nTom,"a\r\nb"\n';
-  const grid = t.fromCsv(csv);
-  check("fromCsv: a line break in a quoted cell is held as ↵, whatever its ending",
-    grid.length === 3 && grid[1][1] === "Line 1↵Line 2" && grid[2][1] === "a↵b");
-  check("toCsv: ↵ is a real line break again, and the cell is quoted",
-    t.toCsv(grid) === 'Pet,note\nRex,"Line 1\nLine 2"\nTom,"a\nb"\n');
-  check("round trip: what toCsv wrote reads back the same", JSON.stringify(t.fromCsv(t.toCsv(grid))) === JSON.stringify(grid));
 }
 
 // ---------------------------------------------------------------------------

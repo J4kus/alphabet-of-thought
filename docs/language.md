@@ -124,7 +124,7 @@ Invoice
 `INV-1`'s currency is `EUR`, from the default. `INV-2` says `USD` itself.
 - The attribute must be typed by the Concept: through its last words (`currency`, `home currency`), or through its `(alias)`.
 - A value equal to the default links, dotted, to the Concept's line, and the completion offers it first.
-- A default is **not an Example**: it is no row of the Concept's CSV, no `@Currency` row and no member of the Concept's extension. Examples are written as `- ` lines or as rows.
+- A default is **not an Example**: it is no row, no `@Currency` row and no member of the Concept's extension. Examples are written as `- ` lines or as rows.
 - A default is stated, not derived. `Currency: EUR =pick()` is an error for now. A literal `=` in it is doubled, as in any value.
 - (Before 1.13 the value was an inline first Example. See the [CHANGELOG](../CHANGELOG.md) for what that changed.)
 
@@ -182,7 +182,7 @@ Parent
 
 `Child` inherits `essential parent attribute: normal value` from `Parent`. `- Child Example` **overrides** that inherited value with `new value`, assigns a value to `essential child attribute not in parent`, and adds `child example attribute` — an accidental attribute not present on the `Child` Concept. The two `...` lines mark the model as deliberately incomplete, which is the only thing a Map does.
 
-**A part inherits nothing from its whole.** Inheritance runs down the kinds — a Concept, and the Concepts above it — never from one Example to the Example beneath it. A sub-Example is a part of its parent Example, or a finer instance of it, not a kind of it: `- Wheel` under `- Bicycle` does not weigh what the bicycle weighs. The Gödel numbers, the FCA audit, the CSV mirror and Python all read it so.
+**A part inherits nothing from its whole.** Inheritance runs down the kinds — a Concept, and the Concepts above it — never from one Example to the Example beneath it. A sub-Example is a part of its parent Example, or a finer instance of it, not a kind of it: `- Wheel` under `- Bicycle` does not weigh what the bicycle weighs. The Gödel numbers, the FCA audit and Python all read it so.
 
 ### Concepts across files
 
@@ -259,7 +259,7 @@ Alphabet of Thought is **not a word-explanation language**: a definition termina
 | **Alias** (has-another-name) | Parentheses after a term: `Human (Natural Person)` | Provides an alternative or derived name for an idea. If some or all of an attribute's trailing words match a Concept, those words already act as an alias — no parentheses required. Where they are part of the name, they are coloured as an alias and work as one: `length mm` is typed by `Millimetre (mm)`, read and written in mm, as `length (mm)` is. |
 | **Map** | An indented `...` line, optionally followed by a note: `... todo: list the remaining operations` | Marks **only** what is intentionally omitted, still a todo, or held at low confidence — **never** a plain description of the line above it. To explain or rename a term, use an alias instead. A Map excuses its parent from the completeness checks (see [Verification](checks.md)). One shape, `... N more in file.aot:12`, is [maintained for you](#concepts-across-files) and says where the rest of a Concept's Examples live; every other Map is yours alone. A table row carries one in its [`...` column](tables.md). |
 
-**`Ctrl+/` takes a line out of the model and puts it back.** The comment mark is `...`, so a commented-out line is a Map. `... Rail|20` in a table is no row: the Example is gone from the model and its CSV, the table stays one table, and every redraw keeps the line where it stands, as written. A Map excuses its parent from the completeness checks, so a commented-out line does too, and commenting out a parent but not its children gives the usual "Map has children" error.
+**`Ctrl+/` takes a line out of the model and puts it back.** The comment mark is `...`, so a commented-out line is a Map. `... Rail|20` in a table is no row: the Example is gone from the model, the table stays one table, and every redraw keeps the line where it stands, as written. A Map excuses its parent from the completeness checks, so a commented-out line does too, and commenting out a parent but not its children gives the usual "Map has children" error.
 
 ### Numbering
 

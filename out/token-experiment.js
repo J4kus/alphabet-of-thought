@@ -77,10 +77,12 @@ function asProse(rows) {
 // --------------------------------------------------------------------------
 // 1) input — the facts, put in front of the model
 // --------------------------------------------------------------------------
-// The same grid as the CSV the mirror already writes — no alignment padding.
-// Worth measuring because it is not hypothetical: aot.files holds exactly
-// this, so it is a form you can hand a model today.
-const { toCsv } = require("../src/table");
+// The same grid as a CSV — no alignment padding: the cheapest form a table's
+// rows take. Cells holding a comma, quote or newline are quoted (RFC 4180).
+const toCsv = (grid) => grid.map((row) => row.map((c) => {
+  const s = String(c);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}).join(",")).join("\n") + "\n";
 const asCsv = (rows) => toCsv([["name", ...COLUMNS], ...rows.map((r) => [r.name, ...COLUMNS.map((c) => r[c])])]);
 
 console.log("INPUT — the same facts, as Alpha and as prose\n");

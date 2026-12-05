@@ -239,12 +239,11 @@ const vscode = {
     // the editor's own delete and rename of files and folders
     onDidDeleteFiles: (fn) => { vscode.workspace._filesDeleted = fn; return { dispose() {} }; },
     onDidRenameFiles: (fn) => { vscode.workspace._filesRenamed = fn; return { dispose() {} }; },
-    // three watchers live in aot.files or beside it: the CSV mirror, the
-    // .formulas stores, and the .aot files themselves. They are told apart
-    // by their glob, so one never takes another's handlers.
+    // three watchers: the .formulas stores in aot.files, the Python files and
+    // the .aot files themselves. They are told apart by their glob, so one
+    // never takes another's handlers.
     createFileSystemWatcher: (glob) => {
       const slot = /\.formulas/.test(glob || "") ? "_park"
-        : /aot\.files/.test(glob || "") ? "_csv"
         : /\.py$/.test(glob || "") ? "_py"
         : "_aot";
       return {
@@ -265,7 +264,7 @@ const vscode = {
         }
       },
     }),
-    // a real file-backed document, so the CSV sync can be tested end to end
+    // a real file-backed document, so what a save does can be tested end to end
     openTextDocument: async (p) => {
       const doc = {
         lines: fs.readFileSync(p, "utf8").split(/\r?\n/),
@@ -273,8 +272,7 @@ const vscode = {
         get lineCount() { return this.lines.length; },
         getText() { return this.lines.join("\n"); },
         lineAt(i) { return { range: new vscode.Range(i, 0, i, this.lines[i].length), text: this.lines[i] }; },
-        // a save fires the save event, as the real one does: what the mirror
-        // does on a save is half of what a fold does
+        // a save fires the save event, as the real one does
         save: async () => {
           fs.writeFileSync(p, doc.lines.join("\n"));
           if (vscode.workspace._save) vscode.workspace._save(doc);
@@ -639,6 +637,31 @@ const listed = [
     : "UNEXPECTED truth-value hint");
 }
 
+// 3e) a value naming an Example in another file still finds it when this
+// file uses the same name for something else: `- CapeGate` as a step here
+// must not hide the Shop row CapeGate there, for the hint or the link.
+{
+  const { unlistedValues, resolve, externalIndex } = require("../src/crosslinks");
+  const defs = ["Shop     |size", "CapeGate |1", "Haasendal|2"].join("\n");
+  const use = [
+    "Open IQ",
+    "    - CapeGate",
+    "Login",
+    "    shop: CapeGate",
+    "    shop: Durbanville",
+  ].join("\n");
+  const d = lint(defs, "Reporting");
+  const u = lint(use, "VAT");
+  const external = externalIndex([{ file: "A1.aot", root: d.root, nodes: d.nodes }]);
+  const found = unlistedValues(use, u.root, u.nodes, external).map((f) => f.value);
+  const link = resolve(use, u.root, u.nodes, external)
+    .find((l) => l.line === 4 && l.text === "CapeGate");
+  console.log(found.length === 1 && found[0] === "Durbanville"
+    && link && link.file === "A1.aot" && link.target.line === 2
+    ? "PASS (unlisted values: a local namesake does not hide another file's Example)"
+    : "UNEXPECTED cross-file namesake " + JSON.stringify({ found, link: link && [link.file, link.target.line] }));
+}
+
 // 4) tables: a value cell crosslinks to the Example it names, the header
 // cell to the Concept its attribute is typed by, and Format Document
 // aligns the columns as org-mode's TAB does.
@@ -791,24 +814,19 @@ const listed = [
     : "UNEXPECTED repoint " + JSON.stringify({
       target: repointed && repointed.target.fsPath, hover: hover && hover.contents.value }));
 
-  // a CSV a value points at is claimed, not an orphan: no table writes
-  // 'evidence.csv', but the model cites it, so the save must leave it be —
-  // archiving it would break the very link that names it. 'stray.csv',
-  // which nothing speaks for, is archived as before.
+  // a save writes no table into aot.files, and leaves what is there alone: a
+  // CSV nothing cites stays as it is, never archived
   const filesDir = path.join(wsRoot, "aot.files");
-  fs.writeFileSync(path.join(filesDir, "evidence.csv"), "a,b\n1,2\n");
   fs.writeFileSync(path.join(filesDir, "stray.csv"), "a,b\n3,4\n");
-  const citing = ["Study", "    source: aot.files/evidence.csv", "    Otter", "        name", "        Ollie"].join("\n");
-  fs.writeFileSync(aotPath, citing);
+  const model = ["Study", "    source: aot.files/report.txt", "Otter|age", "Ollie|3"].join("\n");
+  fs.writeFileSync(aotPath, model);
   vscode.workspace.workspaceFolders = [{ uri: { fsPath: wsRoot } }];
-  vscode.workspace._save(makeDoc(aotPath, citing));
+  vscode.workspace._save(makeDoc(aotPath, model));
   vscode.workspace.workspaceFolders = folders;
-  const kept = fs.existsSync(path.join(filesDir, "evidence.csv"))
-    && !fs.existsSync(path.join(filesDir, "_evidence.csv"));
-  const archived = fs.existsSync(path.join(filesDir, "_stray.csv"));
-  console.log(kept && archived
-    ? "PASS (copy file: a CSV a value cites is claimed; one nothing speaks for is still archived)"
-    : "UNEXPECTED orphan claim " + JSON.stringify(fs.readdirSync(filesDir)));
+  const held = fs.readdirSync(filesDir);
+  console.log(held.includes("stray.csv") && !held.some((n) => /^otter\.csv$|^study\.csv$|^_/i.test(n))
+    ? "PASS (save: no table is written into aot.files, and nothing there is archived)"
+    : "UNEXPECTED aot.files after a save " + JSON.stringify(held));
   fs.rmSync(root, { recursive: true, force: true });
 })();
 
@@ -940,6 +958,20 @@ const listed = [
     && copy && /\(aot\.inGrid \|\| aot\.inValue\)/.test(copy.when) && right && /aot\.inColumn/.test(right.when)
     ? "PASS (keys: Tab from a line's indent, Home in a cell, Ctrl+C in a value and Alt+Shift+→ reach their commands)"
     : "UNEXPECTED new keys " + JSON.stringify({ ownIn, ownOut, indent, row, cell, copy, right }));
+  // Escape in a table makes it plain text, and there Tab and Shift+Tab are the
+  // editor's own: neither the table's nor free text's
+  const esc = bound("aot.table.escape", "escape");
+  const plainTab = [indent, outdent, ownIn, ownOut].every((k) => /!aot\.plainTable/.test(k.when));
+  console.log(esc && /\(aot\.inTable \|\| aot\.copyMarks\)/.test(esc.when) && /!suggestWidgetVisible/.test(esc.when) && plainTab
+    && !manifest.contributes.keybindings.some((k) => /cellEditing/.test(k.when))
+    ? "PASS (keys: Escape in a table makes it plain text, where Tab and Shift+Tab are the editor's own)"
+    : "UNEXPECTED plain text keys " + JSON.stringify({ esc, plainTab }));
+  // the CSV mirror is gone, setting and command alike
+  console.log(!Object.keys(manifest.contributes.configuration.properties).some((k) => /csv/i.test(k))
+    && !manifest.contributes.commands.some((c) => /csv/i.test(c.command + c.title))
+    && !manifest.contributes.keybindings.some((k) => /csv/i.test(k.command + k.when))
+    ? "PASS (manifest: no CSV setting, command or key)"
+    : "UNEXPECTED CSV in the manifest");
 }
 
 // 5b2a) Ctrl+/ writes the language's own `...`, and there is no block comment
@@ -1243,745 +1275,21 @@ const listed = [
     : "UNEXPECTED sliced colours " + JSON.stringify({ sliced, same, reaches, n: tokens.length, whole: whole.size }));
 })();
 
-// 7) the CSV mirror, end to end: saving the .aot writes each table's CSV
-// into one 'aot.files' folder at the repository root, named after the
-// Concept; a CSV edit folds back; an orphaned CSV is archived with '_' (never
-// deleted).
-(async () => {
-  // a fresh folder outside the repository: a file-syncing client (OneDrive)
-  // watching the repository can write an earlier run's copy back into a
-  // fixture kept there, mid-test
-  const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "aot-sync-"));
-  // the fixture is a repository of its own: 'aot.files' hangs off the root
-  // the '.git' marks, and without one the walk would climb out of the
-  // fixture and into whatever repository holds it
-  fs.mkdirSync(path.join(tmp, ".git"), { recursive: true });
-  vscode.workspace.workspaceFolders = [{ uri: { fsPath: tmp } }];
-  const aotPath = path.join(tmp, "World.aot");
-  const aotText = [
-    "Otter",
-    "    Otter | size",
-    "    Ollie | 5",
-  ].join("\n");
-  fs.writeFileSync(aotPath, aotText);
-
-  // a CSV no Concept speaks for
-  const dir = path.join(tmp, "aot.files");
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "Ghost.csv"), "name\nBoo\n");
-
-  // save the .aot -> aot.files/Otter.csv appears; the orphaned Ghost.csv is
-  // archived as _Ghost.csv
-  vscode.workspace._save(makeDoc(aotPath, aotText));
-  const csvPath = path.join(dir, "Otter.csv");
-  const written = fs.existsSync(csvPath) && fs.readFileSync(csvPath, "utf8");
-  console.log(written === "Otter,size\nOllie,5\n"
-    ? "PASS (csv mirror: saving writes aot.files/<Concept>.csv at the workspace root)"
-    : "UNEXPECTED csv written: " + JSON.stringify(written));
-  console.log(!fs.existsSync(path.join(dir, "Ghost.csv")) && fs.existsSync(path.join(dir, "_Ghost.csv"))
-    ? "PASS (csv mirror: an orphan is archived _Ghost.csv, not deleted)"
-    : "UNEXPECTED orphan state " + JSON.stringify(fs.existsSync(dir) && fs.readdirSync(dir)));
-
-  // edit the CSV -> the owning .aot's table gains the row, aligned, and saves
-  fs.writeFileSync(csvPath, "Otter,size\nOllie,5\nPebble,3\n");
-  await vscode.workspace._csvChanged({ fsPath: csvPath });
-  const after = fs.readFileSync(aotPath, "utf8").split(/\r?\n/);
-  console.log(after[2] === "    Ollie |5" && after[3] === "    Pebble|3"
-    ? "PASS (csv mirror: a CSV edit folds back into the owning .aot table)"
-    : "UNEXPECTED aot after csv edit: " + JSON.stringify(after));
-
-  // the same CSV with Windows line endings is the same data: a clone that
-  // git handed CRLF ('* text=auto') must not be rewritten on every save,
-  // nor folded back as though somebody had edited it
-  {
-    const lf = fs.readFileSync(csvPath, "utf8");
-    fs.writeFileSync(csvPath, lf.replace(/\n/g, "\r\n"));
-    const aotBefore = fs.readFileSync(aotPath, "utf8");
-    await vscode.workspace._csvChanged({ fsPath: csvPath });
-    const foldedNothing = fs.readFileSync(aotPath, "utf8") === aotBefore;
-    vscode.workspace._save(makeDoc(aotPath, aotBefore));
-    const leftAlone = fs.readFileSync(csvPath, "utf8").includes("\r\n");
-    console.log(foldedNothing && leftAlone
-      ? "PASS (csv mirror: CRLF and LF are the same data — no rewrite, no fold-back)"
-      : "UNEXPECTED eol churn " + JSON.stringify({ foldedNothing, leftAlone }));
-    fs.writeFileSync(csvPath, lf);
-  }
-
-  // our own write echoing back does nothing
-  const before = fs.readFileSync(aotPath, "utf8");
-  await vscode.workspace._csvChanged({ fsPath: csvPath });
-  console.log(fs.readFileSync(aotPath, "utf8") === before
-    ? "PASS (csv mirror: no self-chase — an unchanged grid edits nothing)"
-    : "UNEXPECTED csv loop");
-
-  // an archived _CSV is ignored by the fold-back watcher
-  fs.writeFileSync(path.join(dir, "_Ghost.csv"), "name\nZzz\n");
-  await vscode.workspace._csvChanged({ fsPath: path.join(dir, "_Ghost.csv") });
-  console.log(fs.readFileSync(aotPath, "utf8") === before
-    ? "PASS (csv mirror: an archived _CSV is not folded back)"
-    : "UNEXPECTED archived csv folded");
-
-  // renaming the Concept: the fresh save writes Beaver.csv and archives the
-  // now-orphaned Otter.csv as _Otter.csv (never deleted)
-  const renamed = aotText.replace(/Otter/g, "Beaver"); // the Concept line and the header cell that names it
-  fs.writeFileSync(aotPath, renamed);
-  vscode.workspace._save(makeDoc(aotPath, renamed));
-  console.log(fs.existsSync(path.join(dir, "Beaver.csv")) && !fs.existsSync(csvPath) && fs.existsSync(path.join(dir, "_Otter.csv"))
-    ? "PASS (csv mirror: a renamed Concept's old CSV is archived _Otter.csv on save)"
-    : "UNEXPECTED rename cleanup " + JSON.stringify(fs.readdirSync(dir)));
-  vscode.workspace.workspaceFolders = undefined;
-  fs.rmSync(tmp, { recursive: true, force: true });
-})();
-
-// 7a) one 'aot.files' per repository. The folder hangs off the repository
-// root - the nearest '.git' above the file - so a subfolder opened on its
-// own, and a file opened with no folder at all, both write to the one
-// place.
-(async () => {
-  const os = require("os");
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "aot-onefolder-"));
-  fs.mkdirSync(path.join(repo, ".git"));
-  const sub = path.join(repo, "sub");
-  fs.mkdirSync(sub);
-
-  const dir = path.join(repo, "aot.files");
-  fs.mkdirSync(dir);
-
-  const aotPath = path.join(sub, "Deep.aot");
-  const aotText = ["Otter", "    Otter | size", "    Ollie | 5"].join("\n");
-  fs.writeFileSync(aotPath, aotText);
-
-  // the workspace is the subfolder, and the CSV still goes to the root
-  vscode.workspace.workspaceFolders = [{ uri: { fsPath: sub } }];
-  vscode.workspace._save(makeDoc(aotPath, aotText));
-  console.log(fs.existsSync(path.join(dir, "Otter.csv")) && !fs.existsSync(path.join(sub, "aot.files"))
-    ? "PASS (one folder: the CSV lands at the repository root, not at the opened subfolder)"
-    : "UNEXPECTED mirror location " + JSON.stringify(fs.readdirSync(repo)));
-
-  // a file opened on its own, no folder in sight: still the repository's
-  // folder, never a second one beside the file
-  vscode.workspace.workspaceFolders = undefined;
-  const lone = path.join(repo, "deeper");
-  fs.mkdirSync(lone);
-  const lonePath = path.join(lone, "Lone.aot");
-  const loneText = ["Beaver", "    Beaver | size", "    Bucky  | 9"].join("\n");
-  fs.writeFileSync(lonePath, loneText);
-  vscode.workspace._save(makeDoc(lonePath, loneText));
-  console.log(fs.existsSync(path.join(dir, "Beaver.csv")) && !fs.existsSync(path.join(lone, "aot.files"))
-    ? "PASS (one folder: a lone file with no workspace still writes to its repository's folder)"
-    : "UNEXPECTED lone-file location " + JSON.stringify(fs.readdirSync(lone)));
-
-  fs.rmSync(repo, { recursive: true, force: true });
-})();
-
-// 6d) the catch-up. The fold-back watcher only hears a CSV edited while the
-// editor is running, so a file changed in Excel with the window closed
-// would wait for the next save of its .aot, which overwrites it. On activation
-// — and from 'aot.importCsvFiles' by hand — the folder is caught up: a CSV
-// saved after its .aot folds in, an unchanged one costs nothing, and an
-// archived '_' file is left alone exactly as the watcher leaves it. The command is given its root, so this holds no global and
-// races with nothing else here.
-(async () => {
-  const os = require("os");
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "aot-catchup-"));
-  const dir = path.join(root, "aot.files");
-  fs.mkdirSync(dir);
-  const aotPath = path.join(root, "Numbers.aot");
-  fs.writeFileSync(aotPath, ["Integer", "    - 1", "        is prime: Yes"].join("\n"));
-  const importCsvs = () => plainCommands.get("aot.importCsvFiles")(root);
-  // a CSV saved after everything so far, whatever the clock's tick says
-  let later = Date.now() / 1000;
-  const saveCsv = (text) => {
-    fs.writeFileSync(path.join(dir, "Integer.csv"), text);
-    later += 10;
-    fs.utimesSync(path.join(dir, "Integer.csv"), later, later);
-  };
-
-  // the editor was closed for this edit: no watcher heard it
-  saveCsv("Integer,is prime\n1,Yes\n7,Yes\n");
-  const folded = await importCsvs();
-  const after = fs.readFileSync(aotPath, "utf8").split(/\r?\n/);
-  console.log(folded === 1 && after[3] === "    - 7" && after[4] === "        is prime: Yes"
-    ? "PASS (csv catch-up: a CSV edited with the editor closed folds in on the import)"
-    : "UNEXPECTED catch-up fold " + JSON.stringify({ folded, after }));
-
-  // and again changes nothing: the CSV now says what the .aot says, so an
-  // ordinary launch does no work at all
-  const settled = fs.readFileSync(aotPath, "utf8");
-  const again = await importCsvs();
-  console.log(again === 0 && fs.readFileSync(aotPath, "utf8") === settled
-    ? "PASS (csv catch-up: a folder already in step folds nothing — a launch is a no-op)"
-    : "UNEXPECTED catch-up not idempotent " + JSON.stringify({ again }));
-
-  // an archived orphan is never folded back, on the import as on the watcher
-  fs.writeFileSync(path.join(dir, "_Ghost.csv"), "Integer,is prime\n99,No\n");
-  const withGhost = await importCsvs();
-  console.log(withGhost === 0 && fs.readFileSync(aotPath, "utf8") === settled
-    ? "PASS (csv catch-up: an archived _CSV is skipped by the import too)"
-    : "UNEXPECTED catch-up folded an archive " + JSON.stringify({ withGhost }));
-
-  // what Excel writes is read as what it means: a BOM in front of the
-  // Concept's own cell, and CRLF throughout, is the same grid
-  saveCsv("\uFEFFInteger,is prime\r\n1,Yes\r\n7,Yes\r\n13,Yes\r\n");
-  const fromExcel = await importCsvs();
-  const excelAfter = fs.readFileSync(aotPath, "utf8").split(/\r?\n/);
-  console.log(fromExcel === 1 && excelAfter[5] === "    - 13" && excelAfter[6] === "        is prime: Yes"
-    ? "PASS (csv catch-up: a BOM'd CRLF file from Excel folds in as the grid it is)"
-    : "UNEXPECTED excel catch-up " + JSON.stringify({ fromExcel, excelAfter }));
-
-  // a semicolon file, which is all Excel writes where the comma is the
-  // decimal mark, folds in exactly as a comma one does
-  saveCsv("Integer;is prime\n1;Yes\n7;Yes\n13;Yes\n21;No\n");
-  const semi = await importCsvs();
-  const semiAfter = fs.readFileSync(aotPath, "utf8").split(/\r?\n/);
-  console.log(semi === 1 && semiAfter[7] === "    - 21" && semiAfter[8] === "        is prime: No"
-    ? "PASS (csv catch-up: a semicolon-delimited file from Excel folds in too)"
-    : "UNEXPECTED semicolon catch-up " + JSON.stringify({ semi, semiAfter }));
-
-  fs.rmSync(root, { recursive: true, force: true });
-})();
-
-
-// 6b9) the CSV mirror's data-loss cases: every edit in every CSV arrives, with
-// the .aot open or closed, the editor running or not, a diff open or not
-(async () => {
-  const os = require("os");
-  const fresh = (name) => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), `aot-${name}-`));
-    fs.mkdirSync(path.join(root, ".git"));
-    const dir = path.join(root, "aot.files");
-    fs.mkdirSync(dir);
-    return { root, dir };
-  };
-  const ago = (file, seconds) => { const t = new Date(Date.now() - seconds * 1000); fs.utimesSync(file, t, t); };
-  const read = (file) => fs.readFileSync(file, "utf8");
-  const sync = (root) => plainCommands.get("aot.importCsvFiles")(root);
-
-  // two CSVs of one .aot edited with the editor closed: both arrive, and
-  // neither is overwritten by the save the other's fold makes
-  {
-    const { root, dir } = fresh("two-csvs");
-    const aot = path.join(root, "Shop.aot");
-    fs.writeFileSync(aot, ["Pet|age", "Rex|1", "", "Toy|price", "Ball|2", ""].join("\n"));
-    fs.writeFileSync(path.join(dir, "Pet.csv"), "Pet,age\nRex,9\n");
-    fs.writeFileSync(path.join(dir, "Toy.csv"), "Toy,price\nBall,7\n");
-    ago(aot, 60);
-    await sync(root);
-    const text = read(aot);
-    console.log(/Rex\|9/.test(text) && /Ball\|7/.test(text)
-      && read(path.join(dir, "Pet.csv")) === "Pet,age\nRex,9\n" && read(path.join(dir, "Toy.csv")) === "Toy,price\nBall,7\n"
-      ? "PASS (csv: two CSVs edited while closed both reach the .aot, and neither is overwritten)"
-      : "UNEXPECTED two csvs " + JSON.stringify({ text, pet: read(path.join(dir, "Pet.csv")), toy: read(path.join(dir, "Toy.csv")) }));
-
-    // the same with the editor running: a script saving both at once
-    fs.writeFileSync(path.join(dir, "Pet.csv"), "Pet,age\nRex,3\n");
-    fs.writeFileSync(path.join(dir, "Toy.csv"), "Toy,price\nBall,4\n");
-    await Promise.all([vscode.workspace._csvChanged({ fsPath: path.join(dir, "Pet.csv") }), vscode.workspace._csvChanged({ fsPath: path.join(dir, "Toy.csv") })]);
-    const live = read(aot);
-    console.log(/Rex\|3/.test(live) && /Ball\|4/.test(live)
-      ? "PASS (csv: two CSVs saved at once with the editor running both arrive)"
-      : "UNEXPECTED two csvs live " + JSON.stringify(live));
-
-    // a person's save of the .aot is a save: it wins over a CSV older than it
-    fs.writeFileSync(path.join(dir, "Pet.csv"), "Pet,age\nRex,100\n");
-    ago(path.join(dir, "Pet.csv"), 60);
-    fs.writeFileSync(aot, live);
-    await sync(root);
-    console.log(/Rex\|3/.test(read(aot)) && read(path.join(dir, "Pet.csv")) === "Pet,age\nRex,3\n"
-      ? "PASS (csv: the rule stands — a .aot a person saved later overrides an older CSV)"
-      : "UNEXPECTED rule " + JSON.stringify({ aot: read(aot), csv: read(path.join(dir, "Pet.csv")) }));
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-
-  // an open diff: the read-only `git:` copy of the file is not the file
-  {
-    const { root, dir } = fresh("diff");
-    const aot = path.join(root, "Shop.aot");
-    fs.writeFileSync(aot, ["Pet|age", "Rex|1", ""].join("\n"));
-    fs.writeFileSync(path.join(dir, "Pet.csv"), "Pet,age\nRex,1\n");
-    const old = ["Pet|age", "Rex|0", ""].join("\n");
-    const copy = {
-      languageId: "aot", fileName: aot, eol: vscode.EndOfLine.LF, isDirty: false,
-      uri: { scheme: "git", fsPath: aot, toString: () => "git:/" + aot },
-      lineCount: 3, getText: () => old,
-      lineAt: (i) => { const l = old.split("\n")[i]; return { range: new vscode.Range(i, 0, i, l.length), text: l }; },
-      save: async () => { throw new Error("a git: copy cannot be saved"); },
-    };
-    vscode.workspace.textDocuments.push(copy);
-    const pick = ext._test.openDocFor(aot);
-    fs.writeFileSync(path.join(dir, "Pet.csv"), "Pet,age\nRex,9\n");
-    await vscode.workspace._csvChanged({ fsPath: path.join(dir, "Pet.csv") });
-    vscode.workspace.textDocuments.splice(vscode.workspace.textDocuments.indexOf(copy), 1);
-    console.log(pick === null && /Rex\|9/.test(read(aot)) && read(path.join(dir, "Pet.csv")) === "Pet,age\nRex,9\n"
-      ? "PASS (csv: a diff open on the file changes nothing — the edit reaches the real file, and the CSV keeps it)"
-      : "UNEXPECTED diff " + JSON.stringify({ picked: !!pick, aot: read(aot), csv: read(path.join(dir, "Pet.csv")) }));
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-
-  // a line break in an Excel cell stays one cell, and comes back a line break
-  {
-    const { root, dir } = fresh("line-break");
-    const aot = path.join(root, "Notes.aot");
-    fs.writeFileSync(aot, ["Pet|note", "Rex|old", ""].join("\n"));
-    const csv = path.join(dir, "Pet.csv");
-    fs.writeFileSync(csv, 'Pet,note\nRex,"Line 1\nLine 2"\n');
-    await vscode.workspace._csvChanged({ fsPath: csv });
-    const text = read(aot);
-    const parsed = lint(text, "Notes");
-    console.log(/^Rex\|Line 1↵Line 2$/m.test(text) && parsed.errors.length === 0
-      && parsed.nodes.filter((n) => n.kind === 0).length === 1 && read(csv) === 'Pet,note\nRex,"Line 1\nLine 2"\n'
-      ? "PASS (csv: a line break in a cell stays one row, and survives the round trip)"
-      : "UNEXPECTED line break " + JSON.stringify({ text, csv: read(csv) }));
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-
-  // a new row's name is data: it stays a row with that name, and never code
-  {
-    const { root, dir } = fresh("row-names");
-    const aot = path.join(root, "Day.aot");
-    fs.writeFileSync(aot, ["Event|room", "Lunch|A", ""].join("\n"));
-    const csv = path.join(dir, "Event.csv");
-    fs.writeFileSync(csv, "Event,room\nLunch,A\n10:30 Standup,B\n=x(),C\nstandup: late,D\n... rest,E\n");
-    await vscode.workspace._csvChanged({ fsPath: csv });
-    const text = read(aot);
-    const parsed = lint(text, "Day");
-    const rows = parsed.nodes.filter((n) => n.kind === 0).map((n) => n.name);
-    const hosts = require("../src/python").hostsOf(parsed.nodes, text.split(/\r?\n/), "Day");
-    console.log(parsed.errors.length === 0 && !hosts.length && rows.join("|") === "Lunch|10:30 Standup|＝x()|standup: late|… rest"
-      && !/^=/m.test(text) && /10:30 Standup,B/.test(read(csv))
-      ? "PASS (csv: a new row's name stays a row, unchanged where it can be, and never becomes code)"
-      : "UNEXPECTED row names " + JSON.stringify({ rows, hosts: hosts.length, errors: parsed.errors.map((e) => e.message), csv: read(csv) }));
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-
-  // a name a file name cannot hold: the Concept that writes the file answers
-  {
-    const { root, dir } = fresh("slash");
-    const aot = path.join(root, "Io.aot");
-    fs.writeFileSync(aot, ["Input/Output|rate", "Disk|1", "", "Is it valid?|ok", "A|no", ""].join("\n"));
-    const slash = path.join(dir, "Input-Output.csv"), mark = path.join(dir, "Is it valid-.csv");
-    fs.writeFileSync(slash, "Input/Output,rate\nDisk,5\n");
-    await vscode.workspace._csvChanged({ fsPath: slash });
-    fs.writeFileSync(mark, "Is it valid?,ok\nA,yes\n");
-    ago(aot, 60);
-    await sync(root);
-    const text = read(aot);
-    console.log(/^Disk *\|5$/m.test(text) && /^A *\|yes$/m.test(text) && read(slash) === "Input/Output,rate\nDisk,5\n"
-      ? "PASS (csv: 'Input/Output' and 'Is it valid?' sync through the files their names write)"
-      : "UNEXPECTED slash " + JSON.stringify({ text, csv: read(slash) }));
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-
-  // two Concepts one file name: neither writes over the other, and it is said
-  {
-    const { root, dir } = fresh("shared-csv");
-    const aot = path.join(root, "Both.aot");
-    const body = ["Input/Output|rate", "Disk|1", "", "Input-Output|cost", "Tape|2", ""].join("\n");
-    fs.writeFileSync(aot, body);
-    const csv = path.join(dir, "Input-Output.csv");
-    fs.writeFileSync(csv, "keep me\n");
-    vscode.window._warnings.length = 0;
-    vscode.workspace._save(makeDoc(aot, body));
-    console.log(read(csv) === "keep me\n" && vscode.window._warnings.some((w) => /^AOT: rename one — .*would both write Input-Output\.csv/.test(w))
-      ? "PASS (csv: two Concepts writing one file overwrite nothing, and say so)"
-      : "UNEXPECTED shared csv " + JSON.stringify({ csv: read(csv), warned: vscode.window._warnings }));
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-
-  // a model in a folder named `out` is a model like any other
-  {
-    const { root, dir } = fresh("out-folder");
-    fs.mkdirSync(path.join(root, "reports", "out"), { recursive: true });
-    const aot = path.join(root, "reports", "out", "Q3.aot");
-    fs.writeFileSync(aot, ["Quarter|sales", "Q3|1", ""].join("\n"));
-    const csv = path.join(dir, "Quarter.csv");
-    fs.writeFileSync(csv, "Quarter,sales\nQ3,5\n");
-    await vscode.workspace._csvChanged({ fsPath: csv });
-    const other = path.join(root, "Other.aot");
-    fs.writeFileSync(other, "Thing\n    - A\n");
-    vscode.workspace._save(makeDoc(other, "Thing\n    - A\n"));
-    console.log(/^Q3 *\|5$/m.test(read(aot)) && fs.existsSync(csv) && !fs.existsSync(path.join(dir, "_Quarter.csv"))
-      ? "PASS (csv: a model in a folder named 'out' syncs, and its CSV is not archived)"
-      : "UNEXPECTED out folder " + JSON.stringify({ aot: read(aot), dir: fs.readdirSync(dir) }));
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-
-  // a Concept taken out of one of two files: its rows stay gone
-  {
-    const { root, dir } = fresh("left-behind");
-    const a = path.join(root, "A.aot"), b = path.join(root, "B.aot");
-    const aBefore = ["Pet|age", "Rex|1", "", "Toy|price", "Ball|2", ""].join("\n");
-    const bText = ["Pet|age", "Tom|2", ""].join("\n");
-    fs.writeFileSync(a, aBefore);
-    fs.writeFileSync(b, bText);
-    vscode.workspace._save(makeDoc(a, aBefore));
-    const csv = path.join(dir, "Pet.csv");
-    const both = read(csv);
-    const aAfter = ["Toy|price", "Ball|2", ""].join("\n");
-    vscode.workspace._willSave({ document: makeDoc(a, aBefore), waitUntil: () => {} });
-    fs.writeFileSync(a, aAfter);
-    vscode.workspace._save(makeDoc(a, aAfter));
-    const written = read(csv);
-    await sync(root);
-    console.log(/Rex/.test(both) && written === "Pet,age\nTom,2\n" && !/Rex/.test(read(b))
-      ? "PASS (csv: a Concept taken out of one of two files leaves its rows gone, and the other file untouched)"
-      : "UNEXPECTED left behind " + JSON.stringify({ both, written, b: read(b) }));
-    // a file deleted altogether, likewise
-    fs.writeFileSync(a, aBefore);
-    vscode.workspace._save(makeDoc(a, aBefore));
-    plainCommands.get("aot.importCsvFiles")(root);
-    await new Promise((r) => setTimeout(r, 20));
-    fs.rmSync(a);
-    vscode.workspace._aotDeleted({ fsPath: a });
-    await sync(root);
-    console.log(read(csv) === "Pet,age\nTom,2\n" && !/Rex/.test(read(b))
-      ? "PASS (csv: a file deleted leaves its rows gone from the CSV it shared)"
-      : "UNEXPECTED deleted " + JSON.stringify({ csv: read(csv), b: read(b) }));
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-})();
-
-// 6c) the mirror reaches line-form Concepts too, exactly as it does
-// tables: the first save writes the CSV unbidden — a Concept listing bare
-// names included, just as a one-column table of names would write. A CSV
-// of the Concept's name folds its rows in as Examples (line form kept).
-(async () => {
-  const os = require("os");
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "aot-lineform-"));
-  vscode.workspace.workspaceFolders = [{ uri: { fsPath: root } }];
-  const dir = path.join(root, "aot.files");
-  fs.mkdirSync(dir);
-  const aotPath = path.join(root, "Numbers.aot");
-  const aotText = ["Integer", "    - 1", "        is prime: Yes", "    - 35", "        is prime: No"].join("\n");
-  fs.writeFileSync(aotPath, aotText);
-
-  // no CSV yet, but the Examples carry values: the first save mirrors out
-  vscode.workspace._save(makeDoc(aotPath, aotText));
-  let written; try { written = fs.readFileSync(path.join(dir, "Integer.csv"), "utf8"); } catch { written = null; }
-  console.log(written === "Integer,is prime\n1,Yes\n35,No\n"
-    ? "PASS (csv mirror: a line-form Concept with attribute values mirrors out unbidden)"
-    : "UNEXPECTED line-form mirror " + JSON.stringify({ written }));
-
-  // bare names are Examples all the same: a name-only Concept mirrors out
-  // on its first save, exactly as a one-column table of names would
-  const namesPath = path.join(root, "Colours.aot");
-  const namesText = ["Colour", "    - Red", "    - Blue"].join("\n");
-  fs.writeFileSync(namesPath, namesText);
-  vscode.workspace._save(makeDoc(namesPath, namesText));
-  let colours; try { colours = fs.readFileSync(path.join(dir, "Colour.csv"), "utf8"); } catch { colours = null; }
-  console.log(colours === "Colour\nRed\nBlue\n"
-    ? "PASS (csv mirror: a name-only line-form Concept mirrors out unbidden, as a table would)"
-    : "UNEXPECTED name-only mirror " + JSON.stringify({ colours }));
-
-  // and back: a new row folds in as a '- Example', line form kept
-  fs.writeFileSync(path.join(dir, "Integer.csv"), "Integer,is prime\n1,Yes\n35,No\n7,Yes\n");
-  await vscode.workspace._csvChanged({ fsPath: path.join(dir, "Integer.csv") });
-  const after = fs.readFileSync(aotPath, "utf8").split(/\r?\n/);
-  const folded = after[5] === "    - 7" && after[6] === "        is prime: Yes";
-  const stillLineForm = !after.some((l) => l.trim().startsWith("|"));
-  console.log(folded && stillLineForm
-    ? "PASS (csv mirror: a CSV row folds into a line-form Concept as an Example, not a table)"
-    : "UNEXPECTED line-form fold " + JSON.stringify(after));
-
-  vscode.workspace.workspaceFolders = undefined;
-  fs.rmSync(root, { recursive: true, force: true });
-})();
-
-// 6e) the CSV mirror's one rule (1.13): the file saved last overrides the other,
-// even where the other was edited too. Run late and on a timer: it presses
-// buttons on the shared warning mock, which another block's message must not
-// answer — and the blocks that do the same wait for it to finish (lateBlocks).
+// Blocks that answer the shared warning mock, or stand in for applyEdit, run
+// late and one after another (late), so no other block's message is answered
+// by them.
 let lateBlocks = Promise.resolve();
 const late = (ms, fn) => {
   const ready = new Promise((r) => setTimeout(r, ms));
   lateBlocks = Promise.all([lateBlocks, ready]).then(fn);
 };
-late(2600, async () => {
-  const os = require("os");
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "aot-lastsaved-"));
-  fs.mkdirSync(path.join(root, ".git"));
-  vscode.workspace.workspaceFolders = [{ uri: { fsPath: root } }];
-  const dir = path.join(root, "aot.files");
-  const aotPath = path.join(root, "Shop.aot");
-  const csvPath = path.join(dir, "Order.csv");
-  // the save times are the test's own, each later than every one before it, so
-  // "saved last" never rests on a tick of the clock
-  let clock = Date.now() / 1000;
-  const stamp = (p) => { clock += 10; fs.utimesSync(p, clock, clock); };
-  const writeAot = (...lines) => { fs.writeFileSync(aotPath, lines.join("\n")); stamp(aotPath); };
-  const writeCsv = (text) => { fs.writeFileSync(csvPath, text); stamp(csvPath); };
-  const aot = () => fs.readFileSync(aotPath, "utf8");
-  const csv = () => fs.readFileSync(csvPath, "utf8").replace(/\r\n/g, "\n");
-  const sync = () => plainCommands.get("aot.importCsvFiles")(root);
-  const settle = () => new Promise((r) => setTimeout(r, 60)); // a button's answer lands
-  const results = [];
-  const expect = (name, ok, detail) => results.push(ok ? `PASS (csv last save: ${name})` : `UNEXPECTED csv last save ${name} ${JSON.stringify(detail)}`);
-  const notices = () => vscode.window._warnings.filter((w) => /Order\.csv|Shop\.aot/.test(w));
-  const quiet = () => { vscode.window._warnings.length = 0; };
-
-  writeAot("Order|price|qty", "Acme |100  |1", "Bolt |50   |2");
-  vscode.workspace._save(makeDoc(aotPath, aot()));
-  expect("the first save writes the CSV", csv() === "Order,price,qty\nAcme,100,1\nBolt,50,2\n", csv());
-
-  // saving a .aot in the editor overwrites the CSV, unread, whatever it said
-  writeCsv("Order,price,qty\nAcme,100,1\nBolt,99,2\n");
-  writeAot("Order|price|qty", "Acme |101  |1", "Bolt |50   |2");
-  vscode.workspace._save(makeDoc(aotPath, aot()));
-  expect("a .aot saved in the editor overwrites the CSV, an edit the CSV had included",
-    csv() === "Order,price,qty\nAcme,101,1\nBolt,50,2\n", csv());
-
-  // the same with the editor closed: only the save times say which is later
-  writeCsv("Order,price,qty\nAcme,101,1\nBolt,98,2\n");
-  writeAot("Order|price|qty", "Acme |110  |1", "Bolt |50   |2");
-  quiet();
-  await sync();
-  expect("both edited in different cells, the .aot saved last: the .aot overrides the whole CSV",
-    aot() === "Order|price|qty\nAcme |110  |1\nBolt |50   |2" && csv() === "Order,price,qty\nAcme,110,1\nBolt,50,2\n" && !notices().length,
-    { aot: aot(), csv: csv(), notices: notices() });
-
-  writeAot("Order|price|qty", "Acme |111  |1", "Bolt |50   |2");
-  writeCsv("Order,price,qty\nAcme,110,1\nBolt,55,2\n");
-  quiet();
-  await sync();
-  expect("both edited in different cells, the CSV saved last: the CSV overrides the whole .aot",
-    aot() === "Order|price|qty\nAcme |110  |1\nBolt |55   |2" && csv() === "Order,price,qty\nAcme,110,1\nBolt,55,2\n" && !notices().length,
-    { aot: aot(), csv: csv(), notices: notices() });
-
-  // the same cell: no conflict to report, the later save simply stands
-  writeAot("Order|price|qty", "Acme |120  |1", "Bolt |55   |2");
-  writeCsv("Order,price,qty\nAcme,130,1\nBolt,55,2\n");
-  quiet();
-  await sync();
-  expect("one cell edited on both sides goes to the later save, and nothing is said",
-    aot().includes("Acme |130  |1") && !notices().length, { aot: aot(), notices: notices() });
-  writeCsv("Order,price,qty\nAcme,131,1\nBolt,55,2\n");
-  writeAot("Order|price|qty", "Acme |140  |1", "Bolt |55   |2");
-  await sync();
-  expect("and the other way about", aot().includes("Acme |140  |1") && csv().includes("Acme,140,1"), { aot: aot(), csv: csv() });
-
-  // a value set back to an earlier one is just the file saved last: no older
-  // copy to detect, no notice, nothing remembered to judge it by
-  writeCsv("Order,price,qty\nAcme,140,1\nBolt,56,2\n");
-  await sync();
-  writeCsv("Order,price,qty\nAcme,140,1\nBolt,55,2\n");
-  quiet();
-  await sync();
-  expect("a CSV edit changed back folds in", aot().includes("Bolt |55   |2") && csv().includes("Bolt,55,2") && !notices().length, { aot: aot(), notices: notices() });
-  writeAot("Order|price|qty", "Acme |140  |1", "Bolt |58   |2");
-  await sync();
-  writeCsv("Order,price,qty\nAcme,140,1\nBolt,55,2\n");
-  quiet();
-  await sync();
-  expect("a CSV setting a cell back to before the .aot's change wins too, since it was saved later",
-    aot().includes("Bolt |55   |2") && !notices().length, { aot: aot(), notices: notices() });
-
-  // an emptied cell empties, and the watcher hearing the save does the same
-  writeCsv("Order,price,qty\nAcme,140,\nBolt,55,2\n");
-  await vscode.workspace._csvChanged({ fsPath: csvPath });
-  expect("a cell the CSV emptied is emptied", aot() === "Order|price|qty\nAcme |140  |\nBolt |55   |2", aot());
-
-  // the watcher's event is no trump: a CSV event carrying an older time loses
-  const copied = "Order,price,qty\nAcme,1,\nBolt,1,2\n";
-  fs.writeFileSync(csvPath, copied);
-  fs.utimesSync(csvPath, clock - 1000, clock - 1000); // a copy that kept its old time
-  writeAot("Order|price|qty", "Acme |140  |", "Bolt |55   |2");
-  await vscode.workspace._csvChanged({ fsPath: csvPath });
-  expect("a CSV older than the .aot is overwritten, whatever event brought it",
-    aot().includes("Acme |140  |") && csv().includes("Acme,140,"), { aot: aot(), csv: csv() });
-
-  // a row the CSV no longer lists goes from the .aot, with nothing asked
-  writeCsv("Order,price,qty\nAcme,140,\n");
-  quiet();
-  await sync();
-  expect("a row the CSV no longer lists is deleted from the .aot, and nothing is asked",
-    !aot().includes("Bolt") && aot().includes("Acme") && !vscode.window._warnings.length && csv() === "Order,price,qty\nAcme,140,\n",
-    { aot: aot(), csv: csv(), warnings: vscode.window._warnings });
-  // but a row whose sub-row the CSV still lists has to stay, and that is said
-  writeAot("Order|parent (order)|price|qty", "Acme |              |140  |", "Kid  |Acme          |1    |");
-  await sync();
-  writeCsv("Order,parent,price,qty\nKid,Acme,1,\n");
-  vscode.window._info.length = 0;
-  await sync();
-  expect("a row whose sub-row the CSV still lists stays, and that is said",
-    aot().includes("Acme |") && aot().includes("Kid  |") && vscode.window._info.some((m) => /kept 'Acme'/.test(m)),
-    { aot: aot(), info: vscode.window._info });
-  writeAot("Order|price|qty", "Acme |140  |");
-  await sync();
-
-  // a new row in the CSV saved last arrives
-  writeCsv("Order,price,qty\nAcme,140,\nBolt,55,2\n");
-  await sync();
-  expect("a new row in the CSV arrives", aot().includes("Bolt |55"), aot());
-
-  // Unsaved edits are no save. A CSV saved after them overrides them: the table
-  // in the buffer ends up saying what the CSV says, cells and rows alike, the
-  // buffer stays unsaved for what it holds elsewhere, and the disk is untouched.
-  writeAot("Note", "    - Plain", "", "Order|price|qty", "Acme |140  |1", "Bolt |55   |2", "Cog  |7    |3");
-  await sync();
-  const typed = ["Note", "    - Plain", "    - Typed", "", "Order|price|qty", "Acme |140  |9", "Bolt |55   |2", "Cog  |8    |3", "New  |1    |1"];
-  let saves = 0;
-  const open = {
-    lines: typed.slice(), languageId: "aot", fileName: aotPath, eol: vscode.EndOfLine.LF, isDirty: true,
-    get lineCount() { return this.lines.length; },
-    getText() { return this.lines.join("\n"); },
-    lineAt(i) { return { range: new vscode.Range(i, 0, i, this.lines[i].length), text: this.lines[i] }; },
-    save: async () => { saves++; return true; },
-  };
-  open.uri = { fsPath: aotPath, toString: () => "file:///" + aotPath, __doc: open };
-  vscode.workspace.textDocuments.push(open);
-  const onDisk = aot();
-  const withoutTyped = csv();
-  // the mirror's own text, heard again: nothing new, so nothing is overridden.
-  // This is what stops every save's write, always the later file, from wiping
-  // what was typed since — and a startup from wiping restored unsaved edits
-  await vscode.workspace._csvChanged({ fsPath: csvPath });
-  await sync();
-  expect("a CSV saying what the saved .aot says overrides nothing, however late it was saved",
-    open.getText() === typed.join("\n") && csv() === withoutTyped, { text: open.getText(), csv: csv() });
-  writeCsv("Order,price,qty\nAcme,140,1\nBolt,60,2\nCog,70,3\n");
-  quiet();
-  await vscode.workspace._csvChanged({ fsPath: csvPath });
-  expect("a CSV saved after unsaved edits edits the buffer, leaves it unsaved, and leaves the disk alone",
-    saves === 0 && aot() === onDisk, { saves, aot: aot() });
-  expect("it overrides them all: a cell it left alone, a cell it changed, and a row typed and not saved",
-    open.getText().includes("Acme |140  |1") && open.getText().includes("Bolt |60") && open.getText().includes("Cog  |70") && !open.getText().includes("New"),
-    open.getText());
-  expect("what the buffer holds outside the table stays, and nothing is said",
-    open.getText().includes("    - Typed") && !vscode.window._warnings.length, { text: open.getText(), warnings: vscode.window._warnings });
-  expect("the CSV is left as it was saved until the buffer is", csv() === "Order,price,qty\nAcme,140,1\nBolt,60,2\nCog,70,3\n", csv());
-  const heardOnce = open.getText();
-  await vscode.workspace._csvChanged({ fsPath: csvPath });
-  expect("heard twice, the same CSV changes nothing more", open.getText() === heardOnce, open.getText());
-  // saved at last: the .aot is the file saved last
-  fs.writeFileSync(aotPath, open.getText());
-  stamp(aotPath);
-  vscode.workspace._save(makeDoc(aotPath, aot()));
-  expect("the buffer saved writes the CSV", /Acme,140,1/.test(csv()) && /Bolt,60,2/.test(csv()) && /Cog,70,3/.test(csv()), csv());
-  // a .aot saved after the CSV, with unsaved edits on top: nothing to write yet
-  writeCsv(csv().replace("Acme,140,1", "Acme,141,1"));
-  writeAot(...aot().split("\n"));
-  const waiting = csv();
-  open.lines = aot().split("\n");
-  await sync();
-  expect("with the .aot saved last but a buffer still unsaved, nothing moves until it is saved",
-    csv() === waiting && open.getText() === aot(), { csv: csv(), text: open.getText() });
-  vscode.workspace.textDocuments.splice(vscode.workspace.textDocuments.indexOf(open), 1);
-  await sync();
-
-  // a .aot saved by another program while the editor runs: no save event, and
-  // the file watcher is what hears it
-  writeAot("Order|price|qty", "Acme |150  |9", "Bolt |60   |2", "Cog  |70   |3");
-  await vscode.workspace._aotChanged({ fsPath: aotPath });
-  await settle();
-  expect("a .aot saved by another program overrides the CSV at once", csv().includes("Acme,150,9"), csv());
-  const unchanged = fs.statSync(csvPath).mtimeMs;
-  await vscode.workspace._aotChanged({ fsPath: aotPath });
-  await settle();
-  expect("and hearing it again writes nothing", fs.statSync(csvPath).mtimeMs === unchanged, csv());
-
-  // one Concept written in two files: the CSV holds both files' rows, and a
-  // row's edit lands in the file that lists it
-  const peerPath = path.join(root, "Shop2.aot");
-  fs.writeFileSync(peerPath, ["Order|price|qty", "Dot  |7    |3"].join("\n"));
-  stamp(peerPath);
-  vscode.workspace._save(makeDoc(peerPath, fs.readFileSync(peerPath, "utf8")));
-  const union = csv();
-  writeCsv(union.replace("Dot,7,3", "Dot,8,3"));
-  await sync();
-  expect("a Concept two files spell mirrors both, and each row's edit goes to its own file",
-    /Acme,150,9/.test(union) && /Dot,7,3/.test(union) && fs.readFileSync(peerPath, "utf8").includes("Dot  |8    |3") && !aot().includes("Dot"),
-    { union, peer: fs.readFileSync(peerPath, "utf8"), aot: aot() });
-  writeAot("Order|price|qty", "Acme |151  |9", "Bolt |60   |2", "Cog  |70   |3");
-  await sync();
-  expect("saved after the CSV, either file overrides it, the other file's rows still in the union",
-    /Acme,151,9/.test(csv()) && /Dot,8,3/.test(csv()), csv());
-  fs.unlinkSync(peerPath);
-  await sync();
-
-  // manual mode: nothing syncs until Sync CSVs Now, where the save times decide
-  configStore.tableCsvSyncMode = "manual";
-  writeAot("Order|price|qty", "Acme |152  |9", "Bolt |60   |2", "Cog  |70   |3");
-  vscode.workspace._save(makeDoc(aotPath, aot()));
-  const unsynced = csv();
-  writeCsv(csv().replace("Bolt,60,2", "Bolt,61,2"));
-  await vscode.workspace._csvChanged({ fsPath: csvPath });
-  const notFolded = !aot().includes("Bolt |61");
-  await sync();
-  delete configStore.tableCsvSyncMode;
-  expect("in manual mode nothing syncs until Sync CSVs Now, and then the file saved last overrides the other",
-    /Acme,151,9/.test(unsynced) && notFolded && aot().includes("Bolt |61") && !aot().includes("Acme |152"),
-    { unsynced, notFolded, aot: aot() });
-
-  // nothing was ever remembered about this repository: a first meeting decides
-  // exactly as any other, which is what makes a moved folder or a new profile safe
-  const fresh = fs.mkdtempSync(path.join(os.tmpdir(), "aot-lastsaved-fresh-"));
-  fs.mkdirSync(path.join(fresh, ".git"));
-  fs.mkdirSync(path.join(fresh, "aot.files"));
-  const freshAot = path.join(fresh, "Shop.aot"), freshCsv = path.join(fresh, "aot.files", "Order.csv");
-  fs.writeFileSync(freshAot, ["Order|price|qty", "Acme |100  |9", "Bolt |50   |2"].join("\n"));
-  fs.writeFileSync(freshCsv, "Order,price,qty\nAcme,1,1\nBolt,1,2\n");
-  stamp(freshCsv);
-  stamp(freshAot);
-  await plainCommands.get("aot.importCsvFiles")(fresh);
-  expect("an older CSV never beats a newer .aot, with nothing known of either",
-    fs.readFileSync(freshAot, "utf8").includes("Acme |100  |9") && fs.readFileSync(freshCsv, "utf8").includes("Acme,100,9"),
-    { aot: fs.readFileSync(freshAot, "utf8"), csv: fs.readFileSync(freshCsv, "utf8") });
-  fs.writeFileSync(freshCsv, "Order,price,qty\nAcme,200,\nBolt,50,2\n");
-  stamp(freshCsv);
-  await plainCommands.get("aot.importCsvFiles")(fresh);
-  expect("and a newer CSV overrides the .aot the same way, an emptied cell included",
-    fs.readFileSync(freshAot, "utf8").includes("Acme |200  |"), fs.readFileSync(freshAot, "utf8"));
-
-  vscode.workspace.workspaceFolders = undefined;
-  fs.rmSync(root, { recursive: true, force: true });
-  fs.rmSync(fresh, { recursive: true, force: true });
-  for (const r of results) console.log(r);
-});
-
-// 6d2) hovering a Concept links its CSV, once it has one: on the Concept's own
-// name, in a table or on a line, and on anything linking to it. The link is a
-// plain file link, so the hover stays untrusted around the file's own text.
-{
-  const os = require("os");
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "aot-csvlink-"));
-  fs.mkdirSync(path.join(root, ".git"));
-  const dir = path.join(root, "aot.files");
-  fs.mkdirSync(dir);
-  fs.writeFileSync(path.join(dir, "Stock Item.csv"), "Stock Item,count\nBolt,5\n");
-  fs.writeFileSync(path.join(dir, "Lonely.csv"), "Lonely\n");
-  const text = ["Stock Item|count", "Bolt      |5", "", "Lonely", "", "Alone", "", "Bin", "    stock item", "    - Top", "        stock item: Bolt"].join("\n");
-  const doc = makeDoc(path.join(root, "Shop.aot"), text);
-  const at = (line, ch) => hoverProvider.provideHover(doc, new vscode.Position(line, ch));
-  const LINK = /\[Open Stock Item\.csv\]\(file:\/\/\/.*aot\.files\/Stock Item\.csv\)/;
-  const inTable = at(0, 2), onAttribute = at(8, 6), lone = at(3, 2), onExample = at(1, 1), bare = at(5, 2);
-  console.log(inTable && LINK.test(inTable.contents.value)
-    ? "PASS (csv link: hovering a table's Concept links its CSV)"
-    : "UNEXPECTED csv link on the Concept " + JSON.stringify(inTable && inTable.contents.value));
-  console.log(onAttribute && LINK.test(onAttribute.contents.value)
-    ? "PASS (csv link: hovering a link to the Concept links its CSV too)"
-    : "UNEXPECTED csv link on a crosslink " + JSON.stringify(onAttribute && onAttribute.contents.value));
-  console.log(lone && /\[Open Lonely\.csv\]/.test(lone.contents.value)
-    ? "PASS (csv link: a line-form Concept with nothing else to say still gets a hover, for its CSV)"
-    : "UNEXPECTED csv link alone " + JSON.stringify(lone && lone.contents.value));
-  console.log(bare === null && !(onExample && /\[Open /.test(onExample.contents.value))
-    ? "PASS (csv link: none for a Concept with no CSV, and none on an Example)"
-    : "UNEXPECTED csv link where none belongs " + JSON.stringify({ bare: bare && bare.contents.value, example: onExample && onExample.contents.value }));
-  console.log(inTable && inTable.contents.isTrusted !== true
-    ? "PASS (csv link: the hover stays untrusted, so a value can never become a command link)"
-    : "UNEXPECTED trusted hover");
-  fs.rmSync(root, { recursive: true, force: true });
-}
 
 // 6d) value completion: an attribute typed by a Concept offers that
-// Concept's Examples, and nothing that is no Example: a value only an archived
-// CSV still holds is none.
+// Concept's Examples, and nothing that is no Example.
 (async () => {
   const os = require("os");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "aot-values-"));
   vscode.workspace.workspaceFolders = [{ uri: { fsPath: root } }];
-  fs.mkdirSync(path.join(root, "aot.files"));
-  // an archive: Plato was a Person once, and no Concept claims this CSV now
-  fs.writeFileSync(path.join(root, "aot.files", "_Person.csv"), "name,nationality\nSocrates,RSA\nPlato,Greek\n");
   const aotPath = path.join(root, "World.aot");
   const text = ["Person", "    - Socrates", "Measurement", "    person: "].join("\n");
   fs.writeFileSync(aotPath, text);
@@ -1992,7 +1300,7 @@ late(2600, async () => {
   const labels = (items || []).map((i) => i.label);
   const live = items.find((i) => i.label === "Socrates");
   console.log(labels.join(",") === "Socrates" && /Example of Person/.test(live.detail)
-    ? "PASS (value completion: the Concept's Examples, and not what an archived CSV remembers)"
+    ? "PASS (value completion: the Concept's Examples, and nothing else)"
     : "UNEXPECTED value completion " + JSON.stringify((items || []).map((i) => [i.label, i.detail])));
 
   // the Concept's default comes first, an Example or not
@@ -2493,17 +1801,22 @@ async function cellKeys() {
   const sel = (s) => `${s.anchor.line}:${s.anchor.character}-${s.active.line}:${s.active.character}`;
   try {
     // a click on a value selects it whole, the caret after its last character;
-    // a second click in it leaves the caret where it fell; a header cell is a caret
+    // a second click in it leaves the caret where it fell; the header's cells,
+    // an attribute's and the Concept's, are selected as a value is
     click(1, 7);
     const whole = sel(editor.selection) === "1:5-1:8";
     const ready = context("aot.cellSelected") === true;
     click(1, 7);
     const caret = sel(editor.selection) === "1:7-1:7" && context("aot.cellSelected") === false;
     click(0, 7);
-    const header = sel(editor.selection) === "0:7-0:7";
-    console.log(whole && ready && caret && header
-      ? "PASS (cells: a click selects a value whole — Ready — a second click leaves a caret, and a header cell is only a caret)"
-      : "UNEXPECTED click " + JSON.stringify({ whole, ready, caret, header, sel: sel(editor.selection) }));
+    const header = sel(editor.selection) === "0:5-0:10" && context("aot.cellSelected") === true;
+    click(0, 7);
+    const headerCaret = sel(editor.selection) === "0:7-0:7";
+    click(0, 2);
+    const concept = sel(editor.selection) === "0:0-0:4" && context("aot.cellSelected") === true;
+    console.log(whole && ready && caret && header && headerCaret && concept
+      ? "PASS (cells: a click selects a cell whole — Ready — a value's, an attribute's and the Concept's alike, and a second click leaves a caret)"
+      : "UNEXPECTED click " + JSON.stringify({ whole, ready, caret, header, headerCaret, concept, sel: sel(editor.selection) }));
 
     // Ctrl+Shift+↓ from a header cell selects the column's values, and
     // Shift+→ takes in the next column too
@@ -3062,10 +2375,11 @@ async function typingAligns() {
 }
 
 // The spreadsheet's own keys (1.16): the plain arrows travel the cells; F2
-// edits the highlighted one and Escape puts it back; a rectangle of cells is
-// one selection and a highlight, which Delete empties and Ctrl+Enter fills; a
-// copy pasted back brings its formulas, and one cell pasted over a rectangle
-// fills it; a row Tab adds to an indented table starts at the table's indent.
+// edits the highlighted one, and Escape hands the table to the editor's own
+// keys until the cursor leaves it; a rectangle of cells is one selection and a
+// highlight, which Delete empties and Ctrl+Enter fills; a copy pasted back
+// brings its formulas, and one cell pasted over a rectangle fills it; a row Tab
+// adds to an indented table starts at the table's indent.
 async function excelKeys() {
   const tableLib = require("../src/table");
   const lines = [
@@ -3114,7 +2428,7 @@ async function excelKeys() {
     await run("aot.table.cellUp");
     const up = sel() === "2:15-2:16";
     await run("aot.table.cellUp");
-    const onHeader = sel() === "1:15-1:15"; // a header cell is a caret
+    const onHeader = sel() === "1:15-1:18"; // a header cell is selected as a value is
     pin();
     const calls = vscode.commands._calls.length;
     registeredCommands.get("aot.table.cellUp")(editor);
@@ -3126,19 +2440,42 @@ async function excelKeys() {
       ? "PASS (cells: the arrows travel the cells and land on each selected, Home goes to the row's name, and off the table's top the key is the editor's own)"
       : "UNEXPECTED arrows " + JSON.stringify({ down, right, up, onHeader, leaves, home, sel: sel() }));
 
-    // F2 on a highlighted cell: a caret after its last character. Escape puts
-    // back what the cell said, highlighted again
+    // F2 on a highlighted cell: a caret after its last character
     const ready = put(3, 9, 11); // Bolt's price, Ready
     await run("aot.table.editCell");
-    const caret = sel() === "3:11-3:11";
-    const editing = moved()["aot.cellEditing"] === true && ready["aot.cellSelected"] === true;
+    const caret = sel() === "3:11-3:11" && ready["aot.cellSelected"] === true && moved()["aot.cellSelected"] === false;
+    console.log(caret
+      ? "PASS (cells: F2 edits the highlighted cell with the caret after its last character)"
+      : "UNEXPECTED F2 " + JSON.stringify({ caret, sel: sel() }));
+
+    // Escape: what was typed stays, and the table keys are off — every key the
+    // editor's own — while the cursor stays in the table: a click is only a click
     lines[3] = "    Bolt|45   |5  |"; // typed over
+    put(3, 9, 11); // highlighted, as typing over one leaves it
     await run("aot.table.escape");
-    const restored = lines[3] === "    Bolt|40   |5  |" && sel() === "3:9-3:11";
-    const done = moved()["aot.cellEditing"] === false;
-    console.log(caret && editing && restored && done
-      ? "PASS (cells: F2 edits the highlighted cell with the caret after its last character, and Escape puts back what it said)"
-      : "UNEXPECTED F2 " + JSON.stringify({ caret, editing, restored, done, line: lines[3], sel: sel() }));
+    const kept = lines[3] === "    Bolt|45   |5  |" && sel() === "3:11-3:11";
+    const plain = moved();
+    const off = plain["aot.plainTable"] === true && plain["aot.inTable"] === false && plain["aot.inGrid"] === false
+      && plain["aot.cellSelected"] === false && plain["aot.inIndent"] === false;
+    pin();
+    editor.selection = new vscode.Selection(4, 10, 4, 10);
+    vscode.window._selectionChanged({ textEditor: editor, selections: editor.selections, kind: vscode.TextEditorSelectionChangeKind.Mouse });
+    const clickOnly = sel() === "4:10-4:10" && moved()["aot.plainTable"] === true;
+    // a row typed into is not drawn again
+    const typedRow = "    Kite|7   |1  |";
+    lines[4] = typedRow;
+    vscode.workspace._changed({ document: doc, contentChanges: [{ text: "", range: new vscode.Range(4, 10, 4, 11) }] });
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    const notDrawn = lines[4] === typedRow;
+    lines[4] = "    Kite|70   |1  |";
+    // and out of the table the table keys are back, the next time it is visited too
+    const left = put(0, 2)["aot.plainTable"] === false;
+    const back = put(3, 9, 11);
+    const again = back["aot.inTable"] === true && back["aot.cellSelected"] === true && back["aot.plainTable"] === false;
+    console.log(kept && off && clickOnly && notDrawn && left && again
+      ? "PASS (cells: Escape keeps what was typed and makes the table plain text — no table key, a click only a click, a row not drawn again — until the cursor leaves it)"
+      : "UNEXPECTED Escape " + JSON.stringify({ kept, off, plain, clickOnly, notDrawn, left, again, lines, sel: sel() }));
 
     // a rectangle is one selection and a highlight, a run a row
     put(3, 9, 11);
@@ -3483,7 +2820,7 @@ async function cellsPasted() {
   const T = ["Order|country|price", "Acme |France |$1,200", "Bolt |Peru   |$300"];
   const flush = T.join("/"), under = T.map((l) => "    " + l).join("/");
   try {
-    want("the provider hears HTML, which a spreadsheet's cells have, and never a paste of text alone", cellsProvider && cellsProvider.metadata.pasteMimeTypes.join(), "text/html");
+    want("the provider hears HTML, which a spreadsheet's cells have, and text alone, for a copy made here", cellsProvider && cellsProvider.metadata.pasteMimeTypes.join(), "text/html,text/plain");
     want("and only in a .aot", cellsProvider && cellsProvider.selector.language, "aot");
     want("in an empty file", await paste(["▮"], transfer(ORDERS)), flush);
     want("on an empty line", await paste(["Shop", "", "▮", "", "Trip"], transfer(ORDERS)), `Shop//${flush}//Trip`);
@@ -3536,9 +2873,124 @@ async function cellsPasted() {
   }
 }
 
+// A table copied whole (Ctrl+A, then Ctrl+C or Ctrl+X): tab-separated values for
+// a spreadsheet — the header's columns by their names, each value without its
+// formula, no divider and no `...` line — and, pasted back here, the lines as
+// they were written; over a table's cells, those cells with their formulas.
+async function tableCopied() {
+  const bad = [];
+  const want = (what, got, expected) => { if (got !== expected) bad.push({ what, got, expected }); };
+  const report = (passed, failed) => { console.log(bad.length ? `UNEXPECTED ${failed} ` + JSON.stringify(bad.splice(0)) : `PASS (${passed})`); };
+  const before = vscode.window.activeTextEditor;
+  const FIXTURE = [
+    "Shop",
+    "    Deal|price (CHF) >=0|qty|net|status: open",
+    "    Acme|100            |2  |200|",
+    "    ... the big one",
+    "    ----+---------------+---+---+------------",
+    "    Bolt|40             |5  |200|shut",
+    "    Kite|7              |1  |7 =@price*@qty|",
+    "    max qty: 9",
+  ];
+  let nth = 0;
+  const open = (lines) => {
+    const doc = liveDoc(`c:\\repo\\Copied${nth++}.aot`, lines);
+    const editor = {
+      document: doc, selections: [new vscode.Selection(0, 0, 0, 0)],
+      get selection() { return this.selections[0]; },
+      set selection(s) { this.selections = [s]; },
+      edit: editInPlace(lines), revealRange: () => {}, setDecorations: () => {},
+    };
+    return { doc, editor, lines };
+  };
+  const run = async (e, id) => {
+    vscode.window.activeTextEditor = e.editor;
+    const r = await registeredCommands.get(id)(e.editor);
+    vscode.window._selectionChanged({ textEditor: e.editor, selections: e.editor.selections, kind: vscode.TextEditorSelectionChangeKind.Command });
+    return r;
+  };
+  const item = (s) => ({ asFile: () => undefined, asString: async () => s });
+  const clipboard = () => new Map([["text/plain", item(vscode.env.clipboard._text)]]);
+  const sheet = () => vscode.env.clipboard._text.split(/\r?\n/).join("|");
+  // a paste at a caret, as VS Code applies the provider's edit
+  const paste = async (e, line, ch) => {
+    vscode.window.activeTextEditor = e.editor;
+    const at = new vscode.Range(line, ch, line, ch);
+    const edits = await cellsProvider.provideDocumentPasteEdits(e.doc, [at], clipboard(), { triggerKind: 0 }, { isCancellationRequested: false });
+    if (!edits || !edits.length) return "VS Code's own paste";
+    const [edit] = edits;
+    await editInPlace(e.lines)((b) => {
+      if (edit.insertText) b.replace(at, edit.insertText);
+      for (const op of edit.additionalEdit ? edit.additionalEdit.ops : []) b.replace(op.range, op.text);
+    });
+    return e.lines.join("/");
+  };
+  const SHEET = ["Deal\tprice (CHF)\tqty\tnet\tstatus", "Acme\t100\t2\t200\t", "Bolt\t40\t5\t200\tshut", "Kite\t7\t1\t7\t"].join("|");
+  try {
+    // Ctrl+A on a highlighted cell is the table, and Ctrl+C its cells
+    const a = open(FIXTURE.slice());
+    a.editor.selection = new vscode.Selection(5, 9, 5, 11); // Bolt's price, Ready
+    await run(a, "aot.table.selectAll");
+    const s = a.editor.selection;
+    want("Ctrl+A selects the table", `${s.start.line}:${s.start.character}-${s.end.line}:${s.end.character}`, `1:0-6:${FIXTURE[6].length}`);
+    vscode.env.clipboard._text = "";
+    await run(a, "aot.table.copyRange");
+    want("Ctrl+C puts its cells on the clipboard, for a spreadsheet", sheet(), SHEET);
+    want("and the file is as it was", a.lines.join("/"), FIXTURE.join("/"));
+    // pasted back here: the lines as they were written, on lines of their own,
+    // a blank line keeping them apart from a table below
+    const b = open(["Zoo", "", "Trip|cost", "Bus |10"]);
+    want("pasted here, the lines as written", await paste(b, 1, 0), ["Zoo", ...FIXTURE.slice(1, 7), "", "Trip|cost", "Bus |10"].join("/"));
+    want("on an indented empty line, still as written", await paste(open(["Zoo", "    ", "x"]), 1, 4), ["Zoo", ...FIXTURE.slice(1, 7), "x"].join("/"));
+    want("behind text, on lines of their own", await paste(open(["Shop", "    size: 3"]), 1, 11), ["Shop", "    size: 3", ...FIXTURE.slice(1, 7)].join("/"));
+    report("copy: Ctrl+A then Ctrl+C copies a table as a spreadsheet's cells — the columns by name, the values without formulas — and pastes back here as written, on lines of its own", "table copied");
+
+    // Ctrl+X cuts it: the lines go, and a paste puts them back where they were
+    const c = open(FIXTURE.slice());
+    c.editor.selection = new vscode.Selection(5, 9, 5, 11);
+    await run(c, "aot.table.selectAll");
+    await run(c, "aot.table.cutRange");
+    want("Ctrl+X takes the table out", c.lines.join("/"), ["Shop", "", "    max qty: 9"].join("/"));
+    want("and its cells are on the clipboard", sheet(), SHEET);
+    want("pasted where it stood, it is back as it was", await paste(c, 1, 0), FIXTURE.join("/"));
+    report("cut: Ctrl+A then Ctrl+X cuts the table, and a paste puts it back as it was", "table cut");
+
+    // rows picked by their line numbers: those rows' cells; pasted over another
+    // table's cells, those cells, the formula carried without its value
+    const d = open(FIXTURE.slice());
+    d.editor.selection = new vscode.Selection(5, 0, 7, 0);
+    await run(d, "aot.table.copyRange");
+    want("whole rows: their cells", sheet(), "Bolt\t40\t5\t200\tshut|Kite\t7\t1\t7\t");
+    const e = open(["Pet|a|b|c|d", "Rex|1|2|3|4"]);
+    await paste(e, 1, 0);
+    const row = (i) => { const out = (e.lines[i] || "").split("|").map((x) => x.trim()); while (out.length < 5) out.push(""); return out.join(","); };
+    want("over a table's cells, its cells", row(1), "Bolt,40,5,200,shut");
+    want("and a formula without the value it had", row(2), "Kite,7,1,=@price*@qty,");
+    // text no copy here made is the editor's own paste, as ever
+    vscode.env.clipboard._text = "Order\tPrice\r\nAcme\t1\r\n";
+    want("text from elsewhere", await paste(open(["", "x"]), 0, 0), "VS Code's own paste");
+    report("copy: whole rows copy as their cells and paste over a table's cells with their formulas; text from elsewhere is the editor's own paste", "rows copied");
+
+    // in a table Esc made plain text, a paste is text: the lines as written
+    const g = open(FIXTURE.slice());
+    g.editor.selection = new vscode.Selection(5, 0, 6, FIXTURE[6].length);
+    await run(g, "aot.table.copyRange");
+    const f = open(["Pet|a", "Rex|1", "Tom|2"]);
+    f.editor.selection = new vscode.Selection(2, 3, 2, 3);
+    await run(f, "aot.table.escape");
+    const raw = FIXTURE.slice(5, 7).join("\n");
+    want("in a plain-text table, the lines as written", await paste(f, 2, 3), ("Pet|a\nRex|1\nTom" + raw + "|2").split("\n").join("/"));
+    report("paste: in a table Esc made plain text, a copy made here pastes as the lines it was", "plain-text paste");
+  } catch (e) {
+    console.log("UNEXPECTED table copy threw " + (e && e.stack));
+  } finally {
+    vscode.window.activeTextEditor = before;
+  }
+}
+
 // A file or a picture pasted (1.16): saved in aot.files as the edit is applied, its
 // path written where the caret is, nothing there written over; and what that folder
-// holds for a value stays out of the CSV mirror's way and out of the model.
+// holds for a value stays out of the model.
 async function filesPasted() {
   const os = require("os");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aot-paste-"));
@@ -3684,18 +3136,18 @@ async function filesPasted() {
     want("a file that went away in between", `${JSON.stringify(failed.insertText)} ${/could not save the paste in aot\.files/.test(vscode.window._errors.slice(errs)[0] || "")}`, '"" true');
     report("paste: text wins over the picture that comes with it, a folder and a web address are the editor's own, and what cannot be saved is not linked", "paste left alone");
 
-    // --- the folder's other business: the CSV mirror, and the model
+    // --- a CSV is a file like any other, and a model pasted is no part of this one
     const model = ["Otter|age", "Ollie|3", "    source: ▮"];
     fs.writeFileSync(path.join(root, "Zoo.aot"), model.join("\n").replace("▮", ""));
-    want("a CSV named as a Concept's mirror is numbered", await paste(model, transfer(onDisk(file(outside, "Otter.csv", "a,b\n1,2\n")))), "Otter|age/Ollie|3/    source: aot.files/Otter (2).csv");
-    want("so the mirror's own name is left to it", `${held("Otter.csv")} ${held("Otter (2).csv")}`, "null a,b\n1,2\n");
+    want("a CSV keeps its name, a Concept's too", await paste(model, transfer(onDisk(file(outside, "Otter.csv", "a,b\n1,2\n")))), "Otter|age/Ollie|3/    source: aot.files/Otter.csv");
+    want("and holds what was pasted", held("Otter.csv"), "a,b\n1,2\n");
     want("a CSV with spaces in its name", await paste(model, transfer(onDisk(file(outside, "Q3 data.csv", "c,d\n3,4\n")))), "Otter|age/Ollie|3/    source: aot.files/Q3 data.csv");
-    const cites = ["Otter|age", "Ollie|3", "    source: aot.files/Q3 data.csv", "    other: aot.files/Otter (2).csv"].join("\n");
+    const cites = ["Otter|age", "Ollie|3", "    source: aot.files/Q3 data.csv", "    other: aot.files/Otter.csv"].join("\n");
     fs.writeFileSync(path.join(root, "Zoo.aot"), cites);
     file(store, "stray data.csv", "e,f\n5,6\n");
     vscode.workspace.workspaceFolders = [{ uri: { fsPath: root } }];
     vscode.workspace._save(makeDoc(path.join(root, "Zoo.aot"), cites));
-    want("is kept by the value that cites it, and one nothing cites is archived", `${!!held("Q3 data.csv")} ${!!held("Otter (2).csv")} ${!!held("stray data.csv")} ${!!held("_stray data.csv")}`, "true true false true");
+    want("a save writes and archives nothing there", `${held("Otter.csv")} ${!!held("Q3 data.csv")} ${!!held("stray data.csv")} ${!!held("_stray data.csv")}`, "a,b\n1,2\n true true false");
     const copy = file(store, "Copy.aot", "Burrow\n    - Atlantis\n");
     vscode.workspace._aotCreated({ fsPath: copy });
     file(root, "Real.aot", "Burrow\n    - Riverbank\n");
@@ -3704,7 +3156,7 @@ async function filesPasted() {
     const offered = (valueCompletionProvider.provideCompletionItems(trip, new vscode.Position(1, 12)) || []).map((i) => i.label).join(",");
     want("a model kept there is no part of this one", offered, "Riverbank");
     vscode.workspace._aotDeleted({ fsPath: path.join(root, "Real.aot") });
-    report("paste: a CSV never takes a mirror's name, one with spaces is kept by the value that cites it, and a model pasted stays out of the index", "paste beside the mirror");
+    report("paste: a CSV is a file like any other, kept by its own name, and a model pasted stays out of the index", "paste of a CSV and a model");
 
     // --- over a range of cells, with no text on the clipboard
     const lines = ["Otter|age|photo", "Ollie|3  |a", "Pup  |1  |b"];
@@ -4554,15 +4006,31 @@ async function hoistAndReconcile() {
     delete configStore.parkedValueMarks;
   }
 
-  // and back: the same key restores every derivation and removes the store
-  await registeredCommands.get("aot.toggleFormulaPark")(editor);
+  // and back: the same key restores every derivation and removes the store; an
+  // entry whose row is gone names nothing, and goes with it, nothing asked
+  const parkModule = require("../src/park");
+  fs.writeFileSync(store, parkModule.serialise([...parkModule.parse(stored), { address: "@Invoice@vat@INV-404", formula: "=@price*0.3" }]));
+  const warnedBefore = vscode.window._warnings.length;
+  // other blocks run meanwhile, and say things of their own
+  const said = [];
+  const setStatus = vscode.window.setStatusBarMessage;
+  vscode.window.setStatusBarMessage = (m, ...rest) => { said.push(m); return setStatus(m, ...rest); };
+  try {
+    await registeredCommands.get("aot.toggleFormulaPark")(editor);
+  } finally {
+    vscode.window.setStatusBarMessage = setStatus;
+  }
   const backLines = text.split("\n");
-  console.log(/=@price\*0\.2/.test(backLines[3]) && backLines[6] === "        vat: 10 =@price*0.2"
+  console.log(/=@price\*0\.2/.test(backLines[3]) && backLines[6] === "        vat: 10 =@price*0.2" && !/0\.3/.test(text)
     ? "PASS (park: the same key puts every derivation back where it came from)"
     : "UNEXPECTED unparked " + JSON.stringify(backLines));
   console.log(!fs.existsSync(store)
     ? "PASS (park: the store is the state — it is gone once the formulas are home)"
     : "UNEXPECTED store still there");
+  console.log(said.some((m) => /^AOT: deleted 1 parked formula that no longer names anything in the file \(@Invoice@vat@INV-404\)$/.test(m))
+    && !vscode.window._warnings.slice(warnedBefore).some((w) => /parked|formulas/.test(w))
+    ? "PASS (park: a parked formula that names nothing any more is deleted with the store, and nothing asks)"
+    : "UNEXPECTED stale parked entry " + JSON.stringify({ said, warnings: vscode.window._warnings.slice(warnedBefore) }));
   console.log(redraw().length === 0
     ? "PASS (park: the marks go with the store — a formula in the data needs no mark)"
     : "UNEXPECTED marks after unparking");
@@ -4807,7 +4275,7 @@ async function hoistAndReconcile() {
 // 8f) a name typed over: the uses it leaves behind — here and in another
 // file — are offered for updating once the cursor leaves the name, in one
 // notice and on the lightbulb; F2 reaches the other file too; undo never
-// starts one. Late, after the CSV block (lateBlocks): it answers the shared
+// starts one. Late (lateBlocks): it answers the shared
 // warning mock and stands in for applyEdit while it runs.
 late(3200, async () => {
   const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "aot-typed-"));
@@ -6067,16 +5535,15 @@ setTimeout(async () => {
     g.set(g.text().replace("\n    via: =rev_of(2) + len(@n) + math.floor(1)", ""));
     fs.rmSync(booksSide);
 
-    // a save, a CSV arriving and a store arriving calculate only what is out of
-    // date, and here nothing is
+    // a save and a store arriving calculate only what is out of date, and here
+    // nothing is
     const quiet = ran();
     await vscode.workspace._willSave({ document: f.doc, waitUntil: (p) => p });
     vscode.workspace._save(f.doc);
-    if (vscode.workspace._csvChanged) await vscode.workspace._csvChanged({ fsPath: path.join(root, "aot.files", "Sales.csv") });
     if (vscode.workspace._parkChanged) vscode.workspace._parkChanged({ fsPath: path.join(root, "aot.files", "Ledger.formulas") });
     await new Promise((r) => setTimeout(r, 120));
     console.log(ran() === quiet
-      ? "PASS (python: a save, a CSV arriving and a store arriving run nothing when nothing is out of date)"
+      ? "PASS (python: a save and a store arriving run nothing when nothing is out of date)"
       : "UNEXPECTED Python ran from a save or a watcher " + JSON.stringify(requests.slice(-4)));
     // the park key: Python first, fresh, then the derivations leave
     const evalsAtPark = requests.filter((r) => r.op === "eval").length;
@@ -6923,98 +6390,6 @@ setTimeout(async () => {
         vscode.workspace._close(own.doc);
       }
 
-      // a CSV edit arriving: the .aot takes it, calculates, and goes back to disk
-      // with what it computed
-      {
-        const p = path.join(root, "Mirror.aot");
-        fs.writeFileSync(p, ["Stock|qty|twice =@qty*2", "A    |1  |", "B    |2  |", ""].join("\n"));
-        const doc = await vscode.workspace.openTextDocument(p);
-        vscode.workspace.textDocuments = [f.doc, doc];
-        vscode.window.visibleTextEditors = [];
-        vscode.workspace._open(doc);
-        await ext._test.runPython(doc, { mode: "now" });
-        const firstWrote = doc.lines.slice(0, 3).join("\n");
-        await doc.save();
-        await settle();
-        const csv = path.join(root, "aot.files", "Stock.csv");
-        const mirrored = fs.existsSync(csv) ? fs.readFileSync(csv, "utf8") : "";
-        await new Promise((r) => setTimeout(r, 30));
-        fs.writeFileSync(csv, "Stock,qty,twice\nA,10,2\nB,2,4\n");
-        await vscode.workspace._csvChanged({ fsPath: csv });
-        await settle();
-        const disk = fs.readFileSync(p, "utf8").split(/\r?\n/);
-        console.log(firstWrote === ["Stock|qty|twice =@qty*2", "A    |1  |2", "B    |2  |4"].join("\n") && mirrored === "Stock,qty,twice\nA,1,2\nB,2,4\n"
-          && /^A +\|10 *\|20 *$/.test(disk[1]) && /^B +\|2 *\|4 *$/.test(disk[2])
-          ? "PASS (calculation: a CSV edit arriving calculates its .aot, and what it computed is saved)"
-          : "UNEXPECTED csv arriving " + JSON.stringify({ firstWrote, mirrored, disk, doc: doc.lines, findings: pyFindings(doc).map((d) => d.message) }));
-        // the CSV follows, with every digit
-        console.log(fs.readFileSync(csv, "utf8") === "Stock,qty,twice\nA,10,20\nB,2,4\n"
-          ? "PASS (calculation: the CSV takes what was calculated from it)"
-          : "UNEXPECTED csv after calculation " + JSON.stringify(fs.readFileSync(csv, "utf8")));
-        vscode.workspace._close(doc);
-
-        // two CSVs of one file arriving together: both are heard, and each table calculates
-        const p2 = path.join(root, "Mirror2.aot");
-        fs.writeFileSync(p2, ["Coal|ton|twice =@ton*2", "A   |1  |", "", "Wood|ton|twice =@ton*2", "B   |3  |", ""].join("\n"));
-        const doc2 = await vscode.workspace.openTextDocument(p2);
-        vscode.workspace.textDocuments = [f.doc, doc2];
-        vscode.workspace._open(doc2);
-        await ext._test.runPython(doc2, { mode: "now" });
-        await doc2.save();
-        await settle();
-        await new Promise((r) => setTimeout(r, 30));
-        const coal = path.join(root, "aot.files", "Coal.csv");
-        const wood = path.join(root, "aot.files", "Wood.csv");
-        fs.writeFileSync(coal, "Coal,ton,twice\nA,10,2\n");
-        fs.writeFileSync(wood, "Wood,ton,twice\nB,30,6\n");
-        await Promise.all([vscode.workspace._csvChanged({ fsPath: coal }), vscode.workspace._csvChanged({ fsPath: wood })]);
-        await settle();
-        const both = fs.readFileSync(p2, "utf8").split(/\r?\n/);
-        console.log(/^A +\|10 *\|20 *$/.test(both[1]) && /^B +\|30 *\|60 *$/.test(both[4])
-          && fs.readFileSync(coal, "utf8") === "Coal,ton,twice\nA,10,20\n" && fs.readFileSync(wood, "utf8") === "Wood,ton,twice\nB,30,60\n"
-          ? "PASS (calculation: two CSVs arriving together are both heard, each table calculates, and each CSV takes the results)"
-          : "UNEXPECTED two csvs arriving " + JSON.stringify({ both, coal: fs.readFileSync(coal, "utf8"), wood: fs.readFileSync(wood, "utf8") }));
-        // a spreadsheet re-saving long numbers shorter has edited nothing
-        {
-          const pl = path.join(root, "Long.aot");
-          fs.writeFileSync(pl, ["Ratio|v", "A    |0.3333333333333333", "B    |5", ""].join("\n"));
-          const docLong = await vscode.workspace.openTextDocument(pl);
-          vscode.workspace.textDocuments = [f.doc, doc2, docLong];
-          vscode.workspace._open(docLong);
-          await docLong.save();
-          await settle();
-          await new Promise((r) => setTimeout(r, 30));
-          const ratio = path.join(root, "aot.files", "Ratio.csv");
-          fs.writeFileSync(ratio, "Ratio,v\nA,0.333333333333333\nB,5\n");
-          await vscode.workspace._csvChanged({ fsPath: ratio });
-          await settle();
-          console.log(fs.readFileSync(pl, "utf8").split(/\r?\n/)[1] === "A    |0.3333333333333333" && fs.readFileSync(ratio, "utf8") === "Ratio,v\nA,0.333333333333333\nB,5\n"
-            ? "PASS (csv mirror: a CSV re-saved at 15 digits is no edit: the .aot keeps every digit, and the file is left as it is)"
-            : "UNEXPECTED 15 digits " + JSON.stringify({ aot: fs.readFileSync(pl, "utf8"), csv: fs.readFileSync(ratio, "utf8") }));
-          // and a real edit beside it still arrives
-          await new Promise((r) => setTimeout(r, 30));
-          fs.writeFileSync(ratio, "Ratio,v\nA,0.333333333333333\nB,6\n");
-          await vscode.workspace._csvChanged({ fsPath: ratio });
-          await settle();
-          const longLines = fs.readFileSync(pl, "utf8").split(/\r?\n/);
-          console.log(longLines[1] === "A    |0.3333333333333333" && /^B +\|6 *$/.test(longLines[2])
-            ? "PASS (csv mirror: an edit beside a shortened number arrives, and the long number keeps every digit)"
-            : "UNEXPECTED edit beside 15 digits " + JSON.stringify(longLines));
-          vscode.workspace._close(docLong);
-          vscode.workspace.textDocuments = [f.doc, doc2];
-        }
-        // ...and an edit made after all that is still an edit
-        await new Promise((r) => setTimeout(r, 30));
-        fs.writeFileSync(coal, "Coal,ton,twice\nA,5,20\n");
-        await vscode.workspace._csvChanged({ fsPath: coal });
-        await settle();
-        const later = fs.readFileSync(p2, "utf8").split(/\r?\n/);
-        console.log(/^A +\|5 *\|10 *$/.test(later[1]) && fs.readFileSync(coal, "utf8") === "Coal,ton,twice\nA,5,10\n"
-          ? "PASS (calculation: a CSV edited after a calculation is still an edit)"
-          : "UNEXPECTED later csv edit " + JSON.stringify({ later, coal: fs.readFileSync(coal, "utf8") }));
-        vscode.workspace._close(doc2);
-      }
-
       // a file holding work its writer has not saved is calculated, and not saved
       {
         const d = live(path.join(root, "Dirty.aot"), ["Dirty", "    a: 2", "    b: =@a*2"]);
@@ -7024,7 +6399,7 @@ setTimeout(async () => {
         d.doc.save = async () => { saved++; return true; };
         d.doc.isDirty = true;
         d.set(d.text().replace("a: 2", "a: 3"));
-        await ext._test.runPython(d.editor, { mode: "auto", reasons: new Set(["csv"]) });
+        await ext._test.runPython(d.editor, { mode: "auto", reasons: new Set(["save"]) });
         console.log(d.lines()[2] === "    b: 6 =@a*2" && saved === 0
           ? "PASS (calculation: a file with unsaved work is calculated and left unsaved)"
           : "UNEXPECTED dirty " + JSON.stringify({ saved, lines: d.lines() }));
@@ -7087,10 +6462,10 @@ setTimeout(async () => {
         fs.writeFileSync(sn.doc.fileName, sn.text());
         vscode.workspace._save(sn.doc);
         await settle();
-        const ratioCsv = path.join(root, "aot.files", "Ratio.csv");
-        console.log(fs.existsSync(ratioCsv) && /^A,0\.3333333333333333,0\.3333333333333333$/m.test(fs.readFileSync(ratioCsv, "utf8"))
-          ? "PASS (short numbers: the CSV gets every digit)"
-          : "UNEXPECTED csv digits " + JSON.stringify(fs.existsSync(ratioCsv) && fs.readFileSync(ratioCsv, "utf8")));
+        const saved = fs.readFileSync(sn.doc.fileName, "utf8");
+        console.log(saved.includes("0.3333333333333333 =third()") && saved.includes("|0.3333333333333333")
+          ? "PASS (short numbers: the saved file keeps every digit)"
+          : "UNEXPECTED saved digits " + JSON.stringify(saved));
         vscode.workspace._close(sn.doc);
       }
 
@@ -7105,6 +6480,7 @@ setTimeout(async () => {
     await inlineAndCells();
     await filesPasted();
     await cellsPasted();
+    await tableCopied();
     await typingAligns();
     await deletedFilesLeave();
     await valueDropdown();

@@ -183,7 +183,7 @@ function typeDefault(node, concepts) {
 
 // The same, for a node alone: the file's Concepts found from its root once
 // and kept, for the walks that hold a node but no index — a formula's
-// context, a Concept's scope, the CSV mirror. A type written in another
+// context, a Concept's scope. A type written in another
 // file is not followed here: a default holds in the file that states it.
 const conceptsByRoot = new WeakMap();
 function fileConcepts(node) {
@@ -498,11 +498,13 @@ function unlistedValues(text, root, nodes, external) {
   const { concepts } = index(root, nodes);
   const byName = individualsIndex(nodes);
   // the repo's definitions fill in for names this file does not define, so a
-  // value is only ever called unlisted against the whole model
+  // value is only ever called unlisted against the whole model. An Example
+  // name this file also uses keeps the other files' candidates too, after its
+  // own: `- CapeGate` as a step here does not hide the Shop row CapeGate there
   if (external) {
     for (const [key, ent] of external.concepts) if (!concepts.has(key)) concepts.set(key, ent.node);
     for (const [key, list] of external.individuals) {
-      if (!byName.has(key)) byName.set(key, list.map((e) => e.node));
+      byName.set(key, (byName.get(key) || []).concat(list.map((e) => e.node)));
     }
   }
   const out = [];
@@ -595,18 +597,18 @@ function resolve(text, root, nodes, external) {
   // scope rather than the document's first.
   const individualsByName = individualsIndex(nodes);
 
-  // fold in the other files' definitions for names this one doesn't define,
-  // remembering each external node's file so its link can point there
+  // fold in the other files' definitions, remembering each external node's
+  // file so its link can point there. Concepts this file defines win; an
+  // Example name this file also uses keeps the other files' candidates after
+  // its own, since the one in the attribute's scope may live elsewhere
   const fileOf = new Map();
   if (external) {
     for (const [key, ent] of external.concepts) {
       if (!concepts.has(key)) { concepts.set(key, ent.node); fileOf.set(ent.node, ent.file); }
     }
     for (const [key, list] of external.individuals) {
-      if (!individualsByName.has(key)) {
-        individualsByName.set(key, list.map((e) => e.node));
-        for (const e of list) fileOf.set(e.node, e.file);
-      }
+      individualsByName.set(key, (individualsByName.get(key) || []).concat(list.map((e) => e.node)));
+      for (const e of list) fileOf.set(e.node, e.file);
     }
   }
 

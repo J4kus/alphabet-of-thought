@@ -12,7 +12,7 @@ Knowledge work keeps producing the same artefacts — goal trees, domain models,
 - **Arguments become checkable.** This is the Leibniz point: once "Socrates is an example of Human" is encoded as the divisibility of two integers, an is-example-of claim is a computation the linter confirms or refutes against what the file says. `V = 0` means the file contains no structural contradictions.
 - **Two readers build the same mental model.** A `.aot` file is a shared definition a team can extend. Nobody maintains a private version in their head.
 - **Disagreements become locatable.** When a dispute arises, it is about a specific line — a wrong parent, a missing differentia — not about a vibe in a paragraph.
-- **The numbers come along.** A value can carry a formula, and every table in a model is mirrored to an ordinary CSV file, so the same knowledge is at once a checked model and a table Excel can open.
+- **The numbers come along.** A value can carry a formula, and a table copies into Excel and back, so the same knowledge is at once a checked model and a spreadsheet's table.
 
 Compared with the alternatives: prose hides structure, diagrams don't scale or diff, and formal ontology languages (OWL, UML) demand tooling and training that most teams never adopt. Alphabet of Thought starts from four kinds of line and an indent rule, and you can version it in git. [The language](language.md#coming-from-owl-rdf-or-a-data-catalogue) maps one onto the other.
 
@@ -235,6 +235,6 @@ The grid's saving is real but modest, and it **grows with size**: the header nam
 
 **Three places the tokens land:**
 
-- **Input** — the numbers above. For bulk data there is a cheaper form you already have: the [CSV mirror](tables.md#the-csv-mirror) writes every table to `aot.files/<Concept>.csv` unaligned, and that same 100-Example grid is **1,892 tokens as CSV against 2,330 as an aligned table** — the column padding is 19% of the table's cost. Hand a model the tree for structure and the CSV for rows.
+- **Input** — the numbers above. For bulk data a grid without its padding is cheaper: that same 100-Example grid is **1,892 tokens as CSV against 2,330 as an aligned table** — the column padding is 19% of the table's cost. Hand a model the tree for structure and the rows unaligned.
 - **Processing** — the one that actually dominates, and the one Alphabet of Thought changes in kind rather than degree. Ten questions over the 100-Example record cost prose 10 × 3,007 = **30,070 tokens**, because every question re-reads the text. In Alphabet of Thought the questions a model is *for* — is-a, genus, dependencies, contradictions — are arithmetic over the tree, so `verify.js --ask X Y` answers by dividing two integers at **zero** tokens, and reports exactly what the file says. This is the real economy: not that the file is smaller, but that the questions never reach the model.
 - **Output** — one change to the 100-Example record is **21 tokens in Alphabet of Thought (one row) against 30 in prose (one sentence)**, ~30% less. The deeper saving is that Alphabet of Thought's unit of change is a line: a fact edited mid-paragraph takes the whole paragraph with it, and a line-sized diff is one git reviews and an agent can loop on.

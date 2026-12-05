@@ -4,8 +4,6 @@
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
-| `aot.tableCsvSync` | `true` | Mirror every Concept with Examples to one union `aot.files/<Concept>.csv` (one folder at the repository root), kept in step both ways: [the file saved last overrides the other](tables.md#the-csv-mirror); an orphaned CSV is archived `_<name>.csv`, never deleted. |
-| `aot.tableCsvSyncMode` | `auto` | When the mirror syncs: `auto` on every `.aot` save, every CSV edit and when the editor starts; `manual` only on **AOT: Sync CSVs Now** (`Ctrl+K Y`). The rule is the same either way. |
 | `aot.spellingHints` | `true` | Check spelling and number in English: hint words no English dialect knows, on their span and on hover, never in the Problems panel, and warn when a Concept's name looks plural. A lowercase word passes if its Capitalised form is known (`december` / `December`). Each suggestion is a **Replace with 'X'** Quick Fix, and a lone suggestion is preferred, so `Ctrl+.` `Enter` applies it in one stroke. **`Ctrl+.` anywhere in a `.aot` offers Turn off (or on) spelling checks**, for writing in another language. Off also stops the plural warning, the same kind of English-only guess. |
 | `aot.acceptedWords` | `[]` | Your own vocabulary, case-insensitive — fed by the Quick Fix on a spelling hint or a plural warning. |
 | `aot.exampleHints` | `true` | Hint a value that names no Example of the Concept typing its attribute, with a Quick Fix that lists it. See [Values against their Concept](language.md#values-against-their-concept). |
@@ -18,7 +16,7 @@
 | `aot.parkedValueMarks` | `true` | Tint every value whose derivation is [parked](formulas.md#parking-the-derivations), so a computed number is never mistaken for a typed one; hover names the derivation and offers the key back. |
 | `aot.python.enabled` | `false` | Calculate the [formulas](formulas.md) a file carries. The first formula offers to turn this on. A user setting only, and never in an untrusted workspace. |
 | `aot.calculation` | `automatic` | When formulas calculate: `automatic` as a spreadsheet does ([Running](formulas.md#running)), or `manual`, only on `F9` and `Ctrl+Alt+F9`, for a file whose formulas write files or call services. |
-| `aot.shortNumbers` | `true` | Show a computed number's first useful digits: `0.3` for `0.30000000000000004`, `0.3̅` for `0.3333333333333333`, `0.363...` for `0.363466035246486`. The file and the CSV keep every digit, and the cell a cursor stands in shows them. See [How a number shows](formulas.md#how-a-number-shows). |
+| `aot.shortNumbers` | `true` | Show a computed number's first useful digits: `0.3` for `0.30000000000000004`, `0.3̅` for `0.3333333333333333`, `0.363...` for `0.363466035246486`. The file keeps every digit, and the cell a cursor stands in shows them. See [How a number shows](formulas.md#how-a-number-shows). |
 | `aot.python.manager` | `auto` | Which Python runs: `auto` (the path below if set, else the [uv environment](formulas.md#the-environment-uv) set up here, else `python3` or `python` on PATH), `uv`, or `python`. User setting only. |
 | `aot.python.path` | `""` | The interpreter, as an absolute path. Empty uses the uv environment or `python` on PATH, never one in the folder the run starts in. User setting only. |
 | `aot.uv.path` | `""` | uv, for **AOT: Set Up Python Environment**. Empty finds `uv` on PATH. User setting only. |

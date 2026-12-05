@@ -82,78 +82,67 @@
     
 
     
-    Game (Strategic Situation)
+    Game (Strategic Situation): Market Entry
+
+        last moment: before the orders for the season close
+        horizon: the reply of the incumbent
+        payoff measure: profit over five years, in millions
+        terminal nodes: 6 =len(@Market Entry Node)-@Market Entry Node["parent"].nunique()
+        solved by: Perfect Bayesian Equilibrium
         Game Tree (Extensive Form Game)
-            game
-            game node
-            payoff
+            Drawn Mark             |written here as
+            Filled Dot             |an Example with an information set
+            Hollow Dot             |an Example whose next Examples carry a chance
+            Labelled Line          |one level of indent, and the action or chance of the Example it leads to
+            Dashed Line            |the same information set on each of them
+            Number List on Line End|a row of payoffs
+
+            Payoff changer
+                ...
+                payoff
+                Rule follower
+                    description: its reaction is part of the payoffs
+                Scattered Crowd
+                    description: while no member's choice counts alone: its response is part of the payoffs
+            Nature (Chance)
+                description: Chance event        
+                
+            Information Set      |player   |has seen                      |strategy
+            Blind Entrant        |Entrant  |nothing                       |Enter Blind =max([@Market Entry Payoff@Enter Blind, @Market Entry Payoff@Stay Out Blind], key=lambda row: row["entrant gets"])["name"]
+            Incumbent Facing High|Incumbent|entry, and that demand is high|Share High =max([@Market Entry Payoff@Fight High, @Market Entry Payoff@Share High], key=lambda row: row["incumbent gets"])["name"]
+            Incumbent Facing Low |Incumbent|entry, and that demand is low |Fight Low =max([@Market Entry Payoff@Fight Low, @Market Entry Payoff@Share Low], key=lambda row: row["incumbent gets"])["name"]
+                named after: its player, and what that player has seen
+                drawn mark: Dashed Line
+                stands for: nodes that one player cannot tell apart
+            Action
+                Player Action
+                Outcome of Chance
+                    label includes: percentage
+                drawn mark: Labelled Line
         Normal Form Game
-            
-        focal player
-        focal choice
-        last moment
-        horizon
-        payoff measure
-        - Market Entry
-            focal player: Entrant
-            focal choice: enter, or stay out
-            last moment: before the orders for the season close
-            horizon: the reply of the incumbent
-            payoff measure: profit over five years, in millions
-            terminal nodes: 6 =len(@Market Entry Node)-@Market Entry Node["parent"].nunique()
-            solved by: Perfect Bayesian Equilibrium
-
-  
     
-    Player
-        - Free Chooser
-            is interest group: no
-                ...members want the same and know the same
-            description: what it chooses changes what another player gets
-            - Entrant  
-                description: profit in a market it is not in
-            - Incumbent
-                description: profit in the market it has
-            
-    Rule follower
-        description: its reaction is part of the payoffs
-    Scattered Crowd
-        description: while no member's choice counts alone: its response is part of the payoffs
-    Nature
-        description: Chance event
     
+    Player (Free Chooser)
+        game
+        is interest group: no
+            ...members want the same and know the same
+        description: what it chooses changes what another player gets
+        - Entrant  
+            description: profit in a market it is not in
+        - Incumbent
+            description: profit in the market it has
+        focal player: Entrant
 
-    Information Set      |player   |has seen                      |strategy
-    Blind Entrant        |Entrant  |nothing                       |Enter Blind =max([@Market Entry Payoff@Enter Blind, @Market Entry Payoff@Stay Out Blind], key=lambda row: row["entrant gets"])["name"]
-    Incumbent Facing High|Incumbent|entry, and that demand is high|Share High =max([@Market Entry Payoff@Fight High, @Market Entry Payoff@Share High], key=lambda row: row["incumbent gets"])["name"]
-    Incumbent Facing Low |Incumbent|entry, and that demand is low |Fight Low =max([@Market Entry Payoff@Fight Low, @Market Entry Payoff@Share Low], key=lambda row: row["incumbent gets"])["name"]
-        named after: its player, and what that player has seen
-    
-    Drawn Mark   |stands for                              |written here as
-    Filled Dot   |a node where a player chooses           |an Example with an information set
-    Hollow Dot   |a node where Nature chooses             |an Example whose next Examples carry a chance
-    Labelled Line|an action, or an outcome of chance      |one level of indent, and the action or chance of the Example it leads to
-    Dashed Line  |nodes that one player cannot tell apart |the same information set on each of them
-    Line End     |nothing is left to choose               |an Example with none under it
-    Number List  |what each player gets at a terminal node|a row of payoffs
-
-    Action
-        Player Action
-        Outcome of Chance
-        drawn mark: Labelled Line
-        
     Game Node (Choice)
-        chance >0 <=1
         information set
+        chance >0 <=1
         named after: what has just happened
-        ... a kind of its own for every other game
         Nature Choose
             drawn mark: Hollow Dot
         Player Choose
             drawn mark: Filled Dot
-        Terminal
-            drawn mark: Line End
-            payoff
+        ... a kind of its own for every other game
+        focal choice: enter, or stay out
         - Market Entry Start
             - High Demand
                 chance: 60%
@@ -180,7 +169,8 @@
                     - Share Low
                         action: share
 
-   
+
+
     Payoff                                                                                                                           |entrant gets|incumbent gets|rule follower|scattered crowd
     Out Of High                                                                                                                      |0           |100           |             |
     Fight High                                                                                                                       |-20         |40            |             |
@@ -205,8 +195,8 @@
         belief in low: 40% =1-@belief in high
         won in high: 50 =@Incumbent Facing High@entrant gets-@Out Of High@entrant gets
         lost in low: 40 =@Out Of Low@entrant gets-@Incumbent Facing Low@entrant gets
-        drawn mark: Number List
-    
+        drawn mark: Number List on Line End
+        stands for: Nothing left to choose + what each player gets at a terminal node
 - Function
     Create Game Tree
         output game tree

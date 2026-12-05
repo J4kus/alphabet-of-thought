@@ -66,7 +66,7 @@ Before its first run, the last Concept was the line `Sales =by_month(@raw)`. The
 | `@price@Acme` / `@Acme@price` | The named sibling Example's value, in either order — or, from a value on an Example, one of the sub-Examples beneath it | The value |
 | `@Order@price@Acme` | Another Concept's cell: the Concept first, then a column and an Example in either order. It may live in any `.aot` in the workspace; the current file's own names win a shared name | The value |
 | `@Measurement@alias` | A Concept's **own** value, the default its Examples inherit: an attribute the Concept, or a kind above it, states on a line of its own, whether or not it has rows | The value, or what its formula computed |
-| `@Order` | A Concept, with its Examples written as rows or as `- ` lines — **sub-Examples included**, depth-first, and **the rows of the kinds beneath it** | A **DataFrame** (a list of dicts without pandas); a column of dates is a datetime column. Where the Examples nest, a `parent` column names the row each one sits under, exactly as the [CSV mirror](tables.md#the-csv-mirror) writes it. Where rows come from kinds beneath, a `kind` column names each one's, so `@Deal@net.sum()` is every deal's and `@Deal.groupby("kind")` splits them |
+| `@Order` | A Concept, with its Examples written as rows or as `- ` lines — **sub-Examples included**, depth-first, and **the rows of the kinds beneath it** | A **DataFrame** (a list of dicts without pandas); a column of dates is a datetime column. Where the Examples nest, a `parent` column names the row each one sits under, as a table's `parent (thing)` column does. Where rows come from kinds beneath, a `kind` column names each one's, so `@Deal@net.sum()` is every deal's and `@Deal.groupby("kind")` splits them |
 | `@Order@price` | A Concept's column: an attribute its rows carry, or a default its table's header states. One the Concept states on a line of its own is its value, above; `@Order["price"]` is still the column | A **Series** |
 | `@Acme` | A sibling Example, or a sub-Example of the value's own Example | A `dict` of its values |
 | `@raw`, `@Sales` | Another derivation | Its **live result**: the DataFrame itself, not its summary. It runs first when it is stale |
@@ -107,7 +107,7 @@ A unit multiplies and divides with anything, and the unit of the result needs no
 | `$100,000 - 30%` | The same error, which is the point: `0.3` is no amount of money |
 | `$5 + €5`, `3 kg + 2 km` | An error: they don't convert |
 
-**A column takes its unit through its normal alias**, `distance (km)`, because an alias types an attribute by the Concept it names. The cells stay plain numbers, so the CSV mirror still sums in Excel, with `distance (km)` as its heading:
+**A column takes its unit through its normal alias**, `distance (km)`, because an alias types an attribute by the Concept it names. The cells stay plain numbers, so the table copied into Excel still sums there, with `distance (km)` as its heading:
 
 ```aot
 Trip|distance (km)|time (h)|speed (km/h) =@distance/@time
@@ -121,7 +121,7 @@ B   |75 mi        |1       |120.7008
   - *Consequence:* a name ending in a word a unit Concept answers to is in that unit. With `Inch (in)` in the repository, `is present in: no` is typed by Inch; its value is no number, so nothing reads it in inches, but `seen in: 5` would be 5 in.
 - **On a line, a result lands in the unit its attribute names**, `length mm` or `length (mm)`, whatever unit its value was last written in: `length mm: 1 m =@length` becomes `1,000 mm`. A line writes every result with its unit, so the one it shows is no choice. Where the attribute names none, it lands in the unit the value is written in: `far: 5 m` shows `120 km` as `120,000 m`, and a value holding only a unit a Concept writes chooses it before the first calculation: `far: mi =@distance`.
 - **In a table, a result lands in its cell's unit.** A cell holds a plain number in its column's unit, so a unit written in one is a choice: a cell that says `150 mi` under `twice (km)` stays in miles. A result of the wrong kind is an error, and a plain number takes the unit the cell names.
-- **On a line, a result is written in its unit, by the unit's format**: `length mm: 1,000 mm =@length` and `length (mm): 1,000 mm =@length` alike, and `price (CHF): CHF 1,200` where `Franc (CHF)` says `format: CHF #`. A table's cell holds the number alone in its column's unit, so the CSV mirror still sums in Excel.
+- **On a line, a result is written in its unit, by the unit's format**: `length mm: 1,000 mm =@length` and `length (mm): 1,000 mm =@length` alike, and `price (CHF): CHF 1,200` where `Franc (CHF)` says `format: CHF #`. A table's cell holds the number alone in its column's unit, so the table copied into Excel still sums there.
 - **A number written straight in a column's rule is in its unit**: `distance (km) <=500`, `discount (%) <=35`. Anywhere else, write it: `distance <=500 km`.
 - **An alias names a unit only when a Concept is one.** `age (integer)` is typed by the Concept `Integer`, which is no unit, so `age: 5` stays a plain 5. An alias that names nothing is only another name.
 
@@ -318,7 +318,7 @@ The file name is the value's `@` address, reduced to safe characters. It is neve
 
 ## How a number shows
 
-**The file keeps every digit, and the screen shows the short form.** The CSV holds the same digits, so a spreadsheet can sum it, and a CSV a spreadsheet re-saved at 15 digits counts as the same number. Only computed numbers are shortened: `=` cells, defined columns, rows a formula wrote and parked values. A number you typed is never touched.
+**The file keeps every digit, and the screen shows the short form.** A table copied for Excel holds the same digits, so a spreadsheet can sum it. Only computed numbers are shortened: `=` cells, defined columns, rows a formula wrote and parked values. A number you typed is never touched.
 
 The rule, in this order:
 
@@ -352,7 +352,6 @@ A sign or a currency stays in front of the short form, a unit behind it, and bra
 | Leave the cell (`Enter`, `Tab`, an arrow, a click) | It calculates |
 | Paste lines, fill down, delete a row, undo, any edit that is not typing on one line | It calculates straight away |
 | Save, switch editor, or switch to another program | It calculates |
-| A CSV edit arrives | That `.aot` calculates, and is saved if it held no unsaved work |
 | Open a file | What is out of date calculates, and nothing starts if nothing is |
 | `F9` (**AOT: Calculate Now**) | Everything out of date, whatever reads nothing in the file, and anything that failed |
 | `Ctrl+Alt+F9` (**AOT: Recalculate Everything**) | A new session, then every formula |
@@ -466,7 +465,7 @@ aot.files/Ledger.formulas
     @Invoice@vat@INV-2: =@price*0.2
 ```
 
-**The parked file still stands on its own.** Every value is present, so it still says exactly what it said. The derivations are done with, since their results are already written in the data. The **constraints are not**: a bound computes nothing that could stand in its place, so taking it out of the file would silently switch it off. So **a parked constraint is still checked**. The editor reads the constraints back out of the store, and each run holds every value to them exactly as when they stood on the declaration: `price: -5` still warns, now as a breach of the *parked* bound. A parked `==` definition still defines. `verify.js` runs no Python, so it checks neither; [`check.js`](cli.md#the-calculating-check) checks a parked bound. Nothing in the CSV mirror or the cross-file reconcile knows the store exists.
+**The parked file still stands on its own.** Every value is present, so it still says exactly what it said. The derivations are done with, since their results are already written in the data. The **constraints are not**: a bound computes nothing that could stand in its place, so taking it out of the file would silently switch it off. So **a parked constraint is still checked**. The editor reads the constraints back out of the store, and each run holds every value to them exactly as when they stood on the declaration: `price: -5` still warns, now as a breach of the *parked* bound. A parked `==` definition still defines. `verify.js` runs no Python, so it checks neither; [`check.js`](cli.md#the-calculating-check) checks a parked bound. Nothing in the cross-file reconcile knows the store exists.
 
 **Each derivation is addressed with the `@` path the language already uses.** `@Invoice@vat@INV-1` is the `vat` of the Example `INV-1` of the Concept `Invoice`. [A table and a `- ` list are one idea in two spellings](tables.md#tables-are-pure-shorthand), so that one address finds the Example whichever way it is written.
 
@@ -486,7 +485,7 @@ More about parking:
 
 - **Constraints park with the derivations.** `age >=18`, `status =("draft", "sent")` and `vat =@price*0.2` leave their declarations: a header cell narrows to its column's bare name, and a bare attribute line to its term. Each is filed under the declaration's own address, `@Person@age: >=18`. A stored entry shows which it is by how it opens: a derivation with one `=`, a constraint with its operator. The attribute's name is tinted like a parked value, and its hover names the constraint and says it is still checked.
 - **A cell holding only a derivation parks too**, and leaves its computed value behind. That is what step 1 is for.
-- **Nothing is ever invented back.** Rename or delete a row while its derivation is parked and that address no longer names anything. It is reported and **kept in the store** rather than guessed at, and the store stays until it resolves.
+- **Nothing is ever invented back.** Rename or delete a row while its derivation is parked and that address no longer names anything. When the derivations come home, it is **deleted with the store** rather than guessed at, and nothing asks: the status bar says how many went, and which.
 - **The store's existence is the state.** A file is parked when it has one, and putting the derivations back deletes it. Commit it beside the `.aot`, since it is the only copy of the derivations while they are out. **It may hold Python**, so review a change to it as you would code.
 - **An address that no longer names anything is not marked**, for the same reason it is never invented back. The mark is drawn by the resolution that puts the derivations home, so what the editor tints is exactly what unparking would rewrite.
 
@@ -509,7 +508,7 @@ More about parking:
 | Trace precedents and dependents | Hover, Ctrl+click, Shift+F12 |
 | Spreadsheet Compare | `git diff` |
 
-- **Excel:** keep it for the deliverable. Your tables stay CSV, and there's no `.xlsx` export.
+- **Excel:** keep it for the deliverable. Your tables copy into Excel and back, and there's no `.xlsx` export.
 - **Notebooks:** explore in a notebook, and keep the model you defend here. Results stay visible as data, and calculation order is automatic.
 - **dbt:** dbt tests your tables, and this checks your thinking about them. `unique`, `accepted_values`, `relationships` and `expression_is_true` all have equivalents. `not_null` doesn't: a blank a formula reads fails that formula, and a blank nothing reads passes.
 - **Pivots and charts** are written as formulas, not built with a GUI.

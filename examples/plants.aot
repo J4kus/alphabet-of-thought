@@ -1,0 +1,20 @@
+- motivation
+    
+
+- graph
+    Plant       |afrikaans          |engels    |nota            |groei   |lengte
+    Wilde Perske|Kiggelaria Afrikana|Wild Peach|gate as 'n hedge|1 m/jaar|5-10m
+
+    Layout
+        - Stoeptuin
+            datum: Dec 2026
+        - Klimraamtuin
+    
+    Plant in Layout|plant       |layout   |telling
+    WP             |Wilde Perske|Stoeptuin|2
+    A              |            |         |
+        
+
+- function
+    Plant die plant
+        

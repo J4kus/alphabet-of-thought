@@ -24,8 +24,7 @@
 | [`src/synonyms.js`](../src/synonyms.js) | Two names for one idea (warning rule 14): the synonym vocabulary, the stem rule, and the dismissal key |
 | [`src/park.js`](../src/park.js) | Taking the `=` derivations out of the data and putting them back: the `@` addresses, the round trip, and the `.formulas` store |
 | [`src/crosslinks.js`](../src/crosslinks.js) | Underlines, hover, references, and go-to-definition for crosslinks |
-| [`src/table.js`](../src/table.js) | The table editor, the parent column and dividers, reading a cell's value and its derivation or bound apart, and the CSV mirror's grids |
-| [`src/csvsync.js`](../src/csvsync.js) | [The CSV mirror](tables.md#the-csv-mirror)'s one rule: what a `.aot` takes from a CSV saved after it (cells, erasures, new rows, the rows to ask about), and a Concept's union across files |
+| [`src/table.js`](../src/table.js) | The table editor, the parent column and dividers, reading a cell's value and its derivation or bound apart, and a table as a grid |
 | [`src/derive.js`](../src/derive.js) | Derivations on line-form values, the constraint that holds each value, the Example edits and the table/line flip |
 | [`src/pyshape.js`](../src/pyshape.js) | Whether text reads as a Python expression, without running it — what tells a constraint's bound from prose (`speed > none noted`) |
 | [`src/recalc.js`](../src/recalc.js) | [When a file calculates](formulas.md#running): a typed cell waiting for its cursor to leave, one pass at a time, and the smallest edits that land a result without moving a cursor |

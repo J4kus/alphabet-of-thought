@@ -84,8 +84,24 @@ In free text, VS Code's own indent leaves a cursor in the leading spaces at its 
 One rule, where there were four that disagreed: a header stating a default needed a capital or a number, the table keys read `2nd phase: x` as a value where the language read a Concept, a column took any first character, and a script with no capitals went by the line's shape. The price:
 
 - No attribute can be named in Japanese, Arabic or Hebrew alone.
-- A formula or a CSV that brings a column called `2026` writes an error into the file.
+- A formula or a paste that brings a column called `2026` writes an error into the file.
 - Columns named after numbers are two errors now, this one and [rule 28](checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify), and renaming them to `year 2026` quiets both, though the tidy table has one column of years.
+
+## Copy and paste, not a CSV mirror
+
+The mirror kept every table twice, in its `.aot` and as `aot.files/<Concept>.csv`, and whichever was saved last overrode the other. The rule was simple to state and hard to live with: a stale CSV saved by mistake, or one a fresh clone wrote last, overwrote cells and deleted rows with nothing asked, and every Concept wrote a file into the repository whether anyone opened it or not. A copy and a paste does what the mirror was for, and touches only what you point at.
+
+- **A copy made here pastes back as written only from memory.** VS Code lets an extension put text on the clipboard and nothing else, so the clipboard holds the values Excel wants, and the lines as written stay in the editor beside it, for the last copy made in that window. Pasted in another window, or after a restart, the same copy is tab-separated values.
+- **Plain text pasted into a `.aot` waits for the extension** while such a copy is held, since only the extension can tell its own copy from any other. Before, only a paste with HTML beside it did.
+- **A table copied here pastes into a document or a chat as tab-separated text**, not as the pipes you see. `Esc` first, and `Ctrl+C` is VS Code's own, which copies the text as written.
+- **Excel gets no formulas.** A formula here is Python, and Excel's are not, so each cell gives its value, as Excel's own *Paste Values* would.
+- **The CSVs a repository already has stay**, and nothing says they are no longer read.
+
+## Esc, and the header's cells
+
+- **Plain text is held to the table's lines**, moved with each edit above them and grown or shrunk by each edit in them. An edit across the table's first line ends it, and the table keys are back.
+- **`Esc` no longer puts a cell back.** Excel's `Esc` cancels an edit; here it hands the table to the editor, and `Ctrl+Z` is how a cell goes back.
+- **A highlighted header cell is typed over**, so a stray key replaces a column's name, as it replaces a value. That was why header cells stayed carets. `Ctrl+Z` takes it back, and a name typed over still offers to update the uses it leaves behind, so nothing is renamed elsewhere unasked.
 
 ## Not done
 

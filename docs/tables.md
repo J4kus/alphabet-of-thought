@@ -51,11 +51,11 @@ Kite March Order|Japan  |JPY     |$780
   - A name no row of the table carries, a row naming itself, and a circle of parents are errors.
   - The column is structure, not an attribute: no value, no Gödel prime, no default.
   - Its cells link to the rows they name, so Ctrl+click, hover and rename follow them.
-  - It is the column the [CSV mirror](#the-csv-mirror) has always written the tree in, so the table, its spreadsheet and a DataFrame of it are one shape.
+  - It is the column a spreadsheet keeps a tree in too, so the table, its copy in Excel and a DataFrame of it are one shape.
   - A row's cells are its own: a child inherits none of its parent's.
   - A row's indent means nothing: this column is the only way a table nests. An indented row is only a row, and Format Document draws it flush.
-- **A `...` line inside a table is a note, not a row.** It is kept where it stands and drawn as written by every sort, fold, flip and move, and it reaches neither the model nor the CSV. `Ctrl+/` on a row writes one.
-- **A `...` column says which rows are unfinished.** A header cell `...` is structure, as `parent (thing)` is: no attribute, no value. A row with anything in that cell has a `...` under it, and the cell holds what that line would: `...`, or `... terms still open`, so `Bolt|200|... terms still open` says what `- Bolt` with `... terms still open` under it says. A note typed without the dots reads the same. [The flip](#flipping-between-a-table-and-free-text) writes one as the other. The column stays out of the CSV, as a `...` line does, and an edit coming back from the CSV leaves it as it is.
+- **A `...` line inside a table is a note, not a row.** It is kept where it stands and drawn as written by every sort, fold, flip and move, and it reaches neither the model nor a copy for Excel. `Ctrl+/` on a row writes one.
+- **A `...` column says which rows are unfinished.** A header cell `...` is structure, as `parent (thing)` is: no attribute, no value. A row with anything in that cell has a `...` under it, and the cell holds what that line would: `...`, or `... terms still open`, so `Bolt|200|... terms still open` says what `- Bolt` with `... terms still open` under it says. A note typed without the dots reads the same. [The flip](#flipping-between-a-table-and-free-text) writes one as the other.
 
   ```aot
   Order|price|...
@@ -64,7 +64,7 @@ Kite March Order|Japan  |JPY     |$780
   ```
 - **A row's name may hold a colon.** Inside a table, a line at the rows' indent with a pipe is a row, whatever colons it holds: `10:30 Standup|Room 4` and `re: invoice 12|sent` are both rows. Outside a table, a lowercase first word followed by a colon (`note: a|b`) still reads as a value holding a pipe, and so does such a line one level under a table, which is the Concept's.
 - **A divider groups rows.** Dashes between the pipes, `-----+---`, group a table's rows as a blank line groups an outline's lines; [the flip](#flipping-between-a-table-and-free-text) turns one into the other. A divider is drawn to its columns' widths with a `+` where a pipe would stand, so it never reads as a row of dashes, and holds no cells. A one-column table's divider ends in `+`. The older `-----|---` still reads as a divider, and any redraw writes it with `+`. Every key steps over a divider, and a sort stays within the group the cursor is in. [Folding](#folding-and-filtering) closes a group to its divider.
-- **One pipe is what makes a row.** A blank line, any line carrying no `|`, or a row *shallower* than the header ends the table. Outside a table, a lowercase or `- ` line whose first pipe comes *after* a colon is a `name: value` line with a pipe in its value — `rule: a | b`, `- Ann: x|y` — and never a row. Only inside a table **cell**, where a pipe divides, is a literal pipe written `¦`, the broken bar the CSV mirror already bends it to. **Two standalone tables in a row need a blank line between them**, or the second's header reads as more data rows of the first.
+- **One pipe is what makes a row.** A blank line, any line carrying no `|`, or a row *shallower* than the header ends the table. Outside a table, a lowercase or `- ` line whose first pipe comes *after* a colon is a `name: value` line with a pipe in its value — `rule: a | b`, `- Ann: x|y` — and never a row. Only inside a table **cell**, where a pipe divides, is a literal pipe written `¦`, the broken bar a paste from a spreadsheet bends one to. **Two standalone tables in a row need a blank line between them**, or the second's header reads as more data rows of the first.
 - **No tab in a cell.** A tab in a name or a value is an error: it shows as blank space, so two cells that look alike are not, and it splits the cell in two when pasted into a spreadsheet. The lightbulb replaces it with a space, and on tab-separated lines pasted outside a table it offers **Create Table** too. A tab inside a formula is the formula's own, and stays.
 - **Format Document** (`Shift+Alt+F`) re-aligns every table as org's `TAB` does: each column padded to its widest cell. Columns carry **no gutter spaces** around the pipes — a file's width is precious — but stay vertically aligned. A row ends at its last written cell, since padding past it is only trailing whitespace: a row that stops short keeps the dividers of the empty cells it stops before, and a row whose *name* cell is empty — one still being filled — opens with the spaces of that cell, so the columns below still line up. A table with no attributes has no divider to draw, so its rows close with the pipe instead (`Org Structure|` over `Department A |`), and that pipe reads back as the empty last cell it looks like — which is why re-drawing it changes nothing.
 - **One row is one line, and a cell is never broken to fit.** A column is as wide as its widest cell, however long that is. *(Between 1.8 and 1.12 a header cell could carry a width cookie — `description <24>` — capping its column and wrapping longer values onto continuation rows. It is gone: a cookie bought a narrow table at the price of the plainest rule the language has, and `<24>` is now nothing but part of a column's name.)*
@@ -98,14 +98,15 @@ The keys a spreadsheet hand reaches for without looking work here too, inside a 
 | `Ctrl+`arrow | Jump to the **edge of the data**: from a filled cell, to the last filled cell before a gap; from an empty one, to the next filled cell; with nothing that way, to the table's edge. Moves the cursor only — nothing is re-aligned. `Ctrl+←`/`→` jump only from a [highlighted cell](#selecting-cells-as-in-a-spreadsheet); with a caret in the text they step a word, as they do in Excel while you edit a cell |
 | `Ctrl+Shift+`arrow | **Select the cells** from here to the edge of the data, each one whole. Started on the header or a name, it selects the values below or beside it. With a caret in the text, `Ctrl+Shift+←`/`→` select a word |
 | `Shift+`arrow | Grow or shrink the selected cells by one row or column |
-| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | With cells selected, copy or cut their values as tab-separated text, which Excel pastes as cells; formulas stay behind, as Excel would read the values in their place. Text with tabs or several lines pastes **across the cells** from the cursor, adding rows as it needs but never columns. What arrives is data, as from a CSV: a leading `=` stays text, and a pipe becomes `¦`. Anything else pastes as usual |
+| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | With cells selected, copy or cut their values as tab-separated text, which Excel pastes as cells; formulas stay behind, as Excel would read the values in their place. With the whole table selected (`Ctrl+A`), or whole rows, the same, and `Ctrl+X` cuts the lines out: see [Copying to and from Excel](#copying-to-and-from-excel). Text with tabs or several lines pastes **across the cells** from the cursor, adding rows as it needs but never columns. What arrives is data: a leading `=` stays text, and a pipe becomes `¦`. A copy made here pastes as what was copied. Anything else pastes as usual |
 | `Ctrl+Shift+=` (`Ctrl++`) / `Ctrl+-` | **Insert or delete cells**, as in Excel. Whole rows selected: that many rows, inserted above. Whole columns: that many columns, inserted to the left. Otherwise a list asks: shift cells down or right (up or left, deleting), the entire row or the entire column. The numeric keypad's `+` and `-` do the same |
 | `Ctrl+Alt+S` | **Sort** the cursor's group of rows by its column: see [Sorting](#sorting) |
 | `Alt+=` | **AutoSum**: write a total of the cursor's column under the table, as a formula: see [Adding up a column](#adding-up-a-column) |
 | `Ctrl+Shift+L` | **Filter** the table to the rows holding the cursor's value: see [Folding and filtering](#folding-and-filtering) |
 | `Ctrl+Home` / `Ctrl+End` | The table's first cell (the Concept's name) / its last (the last row's last column); pressed again from there, the top or bottom of the file. With `Shift`, selecting |
-| `Home` | While you edit a cell, its first character. In a formula that is its `=`; pressed again, the first character of the value in front. On a [highlighted cell](#selecting-cells-as-in-a-spreadsheet), the row's first cell |
-| `Ctrl+A` | While you edit a cell, highlight the cell; pressed again, the table; again, the whole file. From a highlighted or an empty cell, the table at once |
+| `Home` | While you edit a cell, its first character. In a formula that is its `=`; pressed again, the first character of the value in front. On a [highlighted cell](#selecting-cells-as-in-a-spreadsheet), the row's first cell. After `Esc`, the line's start |
+| `Ctrl+A` | While you edit a cell, highlight the cell; pressed again, the table; again, the whole file. From a highlighted or an empty cell, the table at once. `Ctrl+C` or `Ctrl+X` then copies or cuts the table, for Excel |
+| `Esc` | **The table as plain text**, until the cursor leaves it: every key here is VS Code's own, so `Home` goes to the line's start and `Tab` puts in spaces or indents the selected lines. A click is only a click, and a row is not redrawn as you type. What you typed stays |
 | `Ctrl+D` | **Fill down**: the cell above into the cursor's cell — or, with rows selected, the first selected row into the rest, across every selected column |
 | `Ctrl+R` | **Fill right**: the cell to the left into the cursor's cell — or, with cells selected, the first selected column into the rest of each row |
 | `Ctrl+'` | Copy the **derivation** from the cell above, without a value until the file calculates |
@@ -171,9 +172,10 @@ Excel has two modes for a cell: **Ready**, where the cell is selected and the ar
 
 - **The whole cell highlighted is Ready**, and so is a caret in an empty cell. The arrow keys move between cells, `Ctrl+`arrow jumps to the edge of the data, `Shift+`arrow grows the selection by a cell, `Home` goes to the row's first cell, and typing replaces the cell. The caret stands after the cell's last character, as it does in Excel.
 - **A caret in the text is Edit.** `←` and `→` move in the text, `Home` goes to the cell's first character, `Ctrl+A` highlights the cell, `Ctrl+←`/`→` step a word and `Ctrl+Shift+←`/`→` select one. `↑` and `↓` still change row, and land on a highlighted cell.
-- **`F2` goes from Ready to Edit**: the highlight becomes a caret at the end of the value. `Esc` while editing puts the cell back as it was, highlighted. With a caret already in the text, `F2` is still rename.
+- **`F2` goes from Ready to Edit**: the highlight becomes a caret at the end of the value. With a caret already in the text, `F2` is still rename.
+- **`Esc` makes the table plain text**: every key is VS Code's own until the cursor leaves the table, so `Home` goes to the line's start, `Tab` puts in spaces or indents the selected lines, a click is only a click, and a row is not redrawn as you type. What you typed stays; `Ctrl+Z` takes it back. Leave the table and come back, and the table keys are back. `Esc` also takes off a copy's dashed border.
 
-**A click in a table highlights.** Clicking a value or an Example's name highlights it whole, so the next keystroke replaces it. Clicking the same cell again gives a caret where you clicked. A drag or a double-click selects as it always does. Header cells and `...` lines stay plain carets, since they are not values. In free text a click is only a click.
+**A click in a table highlights.** Clicking a cell highlights it whole, so the next keystroke replaces it: a value, an Example's name, and in the header the Concept's name and each attribute's, whatever a header cell holds. Clicking the same cell again gives a caret where you clicked. A drag or a double-click selects as it always does. A `...` line stays a plain caret. In free text a click is only a click.
 
 - **A cell with a formula highlights only the formula**, `=@price*0.2` in `20 =@price*0.2`, since the value in front of it is the formula's to write. Typing replaces the formula and leaves that value, so typing `=@price*0.25` writes a new formula. `Delete` clears the formula, and the value stays as a typed one.
 - **A formula you can't see in the cell** shows in the status bar, as Excel's formula bar does. A column defined on the header (`vat =@price*0.2`) calculates every cell under it, so the cell holds only its value: the status bar says `Order ▸ Acme ▸ vat  =@price*0.2`, and clicking it goes to the header. A [parked](formulas.md#parking-the-derivations) formula is shown the same way, with no line to go to.
@@ -181,7 +183,7 @@ Excel has two modes for a cell: **Ready**, where the cell is selected and the ar
 
 **A range is one selection.** `Ctrl+Shift+`arrow and `Shift+`arrow select a rectangle of cells, shown as a highlight with the active cell selected inside it, as in Excel. Typing goes into the active cell alone; `Ctrl+Enter` fills the whole range with what the active cell holds, and `Delete` empties every cell of it. A range is one selection however many cells it covers, so a column of fifty thousand rows selects at once.
 
-**Copy and paste carry cells.** `Ctrl+C` and `Ctrl+X` on a range, or on a drag across cells, copy the cells: as tab-separated values for Excel, and as written, formulas included, for a paste back into a table. A dashed border marks what was copied until the next edit or `Esc`. One cell pasted into a range fills it, and a block pasted into a range it fits a whole number of times is tiled across it. A formula pasted from your own copy is carried as a fill carries it.
+**Copy and paste carry cells.** `Ctrl+C` and `Ctrl+X` on a range, or on a drag across cells, copy the cells: as tab-separated values for Excel, and as written, formulas included, for a paste back into a table. The whole table, or whole rows, copy the same way: see [Copying to and from Excel](#copying-to-and-from-excel). A dashed border marks what was copied until the next edit or `Esc`. One cell pasted into a range fills it, and a block pasted into a range it fits a whole number of times is tiled across it. A formula pasted from your own copy is carried as a fill carries it.
 
 **The table stays aligned as you type.** Each character redraws the row, in the same undo step, so the dividers never drift and `Tab` has nothing left to tidy. The cursor stays behind what you typed: the first character stands at the cell's left and the next to its right, whether you type over a highlighted cell, in an empty one, or a whole row by hand. A formula's result landing in another row doesn't move it either. A table of more than 2,000 rows re-pads only the row being typed, and widens a column when the cell is left. `aot.alignWhileTyping` turns it off, for an input method it gets in the way of.
 
@@ -270,68 +272,27 @@ A long table can be made short without changing a row of it.
 - **It is a view.** Hidden rows are folds, so no row changes, and every formula still reads every row. The line excuses nothing: unlike a `...` you write among the rows, it does not say rows are missing, so the checks that read all of a Concept's rows still do. Selections, the status bar's sum and a column's profile leave hidden rows out.
 - **An edit leaves the filter as it is**, as in Excel: a row you change stays in view until you filter again.
 
-## The CSV mirror
+## Copying to and from Excel
 
-Every Concept with Examples lives twice: as the notation in the `.aot` — a table, `- ` lines, or both — and as **one union CSV named after the Concept** in **one `aot.files` folder at the repository root**, shared by every `.aot` in the repo. The CSV is per **Concept**, not per table (unified in 1.6): its rows are every Example in the Concept's scope — table rows and `- ` Examples together, and a table filed under an `- Example` mirrors into the **first Concept up the tree** — and its columns are the **union of every attribute** any of them carries. A row silent on a column answers the inherited default, else stays blank, so Examples carrying different attributes all fit one file. A Concept written in several files mirrors **their union**, and each row's edit goes back to the file that lists it.
+A table goes to Excel and comes back by copy and paste. Nothing is written beside your `.aot` for it.
 
-**The file saved last overrides the other** (`src/csvsync.js`). That is the whole rule, and it holds even where the other file was edited too. The two files' save times decide, so nothing is merged, and it works the same in a moved folder and on a new profile.
+- **`Ctrl+A` then `Ctrl+C` copies a table** as tab-separated cells, which Excel pastes cell for cell. From a highlighted cell `Ctrl+A` selects the table at once; from a caret in a cell, the first press highlights the cell and the second the table.
+- **The header names each column as its attribute is named**: `price (CHF)` for `price (CHF) >=0`, `status` for `status: open`. A bound, a default or a definition is no part of a column's name.
+- **A cell gives its value, without its formula**, as a spreadsheet reads a calculated cell. A divider and a `...` line hold no cells, and stay behind. A line break in a cell (`↵`) goes as a space.
+- **`Ctrl+X` cuts the table**: its cells go to the clipboard, and its lines leave the file.
+- **Whole rows**, selected by their line numbers, copy and cut the same way, without the header. Rows a [filter](#folding-and-filtering) hides go too, since their lines are selected.
+- **Pasted back into a `.aot`, a copy made here is what you copied.** Anywhere but a table it is the lines as written, formulas, dividers, `...` lines and indent included, on lines of their own: text in front of the cursor stays above them and text behind goes on below, and a blank line keeps them apart from a table above or below. Over a table's cells it fills the cells from the cursor's, each formula carried without the value it had. Only the last copy made in this window is known as yours. Anything else pastes as text, or over a table's cells as data.
+- **To copy a table's text as it is written**, press `Esc` first: in a table [made plain text](#selecting-cells-as-in-a-spreadsheet), `Ctrl+C` is VS Code's own.
+- **Cells copied from Excel** paste as a table, or into a table's cells: see [Cells you paste](#cells-you-paste).
 
-**On a fresh clone, look at what changed.** Git writes files in no particular order. A CSV that says the same as its `.aot` changes nothing, but a committed CSV that differs can be the later of the two, and it overrides the `.aot` when the folder opens. Git shows that as a change, and restoring the `.aot` makes it the newest again.
+## The aot.files folder
 
-| Saved last | What happens |
-|---|---|
-| the `.aot` | the CSV is rewritten from it, whatever the CSV said |
-| the CSV | the `.aot` takes every cell where the two differ, and loses every row the CSV no longer lists |
+A repository keeps one `aot.files` folder beside its `.aot` files, for the [`.formulas` stores](formulas.md#parking-the-derivations), the files values cite, the pictures and files you paste, and the Gödel registry.
 
-So:
-- **An edit in the other file is overwritten**, in any cell, and no notice says so. In a `.aot` open in the editor, `Ctrl+Z` brings it back. Otherwise only git can.
-- **Only the time counts.** A CSV saved last wins even where it says an older value. A CSV whose time is older than the `.aot`'s loses, even one just copied into the folder, since a copy can keep its old time.
-- An **emptied** cell empties, and a **new row** arrives.
-- A row the CSV no longer lists is **deleted from the `.aot`** with nothing asked, along with everything written under it. The one exception is a row whose sub-row the CSV still lists: it stays, and a notice says so.
-- **A CSV cut short, or replaced by another file, is still the file saved last.** The rows it does not list are deleted. `Ctrl+Z` brings them back if the `.aot` is open; otherwise only git can.
-- A column comes from the `.aot` alone. One the CSV adds is not read.
-
-Every sync point applies the same rule:
-- **Saving the `.aot`** writes one CSV per Concept with Examples in its scope — a table, `- ` lines, or both (an assumed lone header still being typed is left alone) — over whatever the CSV says. Cells holding commas, quotes, or newlines are quoted per RFC 4180.
-- **A `.aot` saved by another program, or a pull,** does the same as soon as the file watcher hears it.
-- **Saving a CSV** — in Excel, a script, anything — folds it back **by Example name, wherever each lives**: a table row updates cell by cell within its table's own columns (redrawn aligned, dividers where they stood), a line-form Example updates attribute by attribute, and a fresh name lands in the Concept's own shape — a row of its table when it has one, else a `- ` block (under its parent's `- ` line, when its `parent` cell names one). A value the Example already reads from a default is not written down as its own. Columns arrive when a table is created, never from the mirror. A value carrying a **formula** is left to its formula.
-- **Unsaved text is no save, so a CSV saved last overrides it too.** The table in the open `.aot` ends up saying what the CSV says, cells and rows alike, your unsaved edits to it included. `Ctrl+Z` brings them back. Anything else unsaved in that file stays, and the file is left for you to save. Saving it makes the `.aot` the file saved last, and the CSV is written.
-- **Until you save that `.aot`, the CSV is still the file saved last.** **AOT: Sync CSVs Now** or a window reload applies it again, and anything typed in that table since goes; `Ctrl+Z` brings it back. Save the `.aot` to end this.
-- **A CSV with nothing new overrides nothing.** A CSV saying what the saved `.aot` says has no word of its own, however late it was saved. The mirror writes the CSV after every `.aot` save, so this is what keeps it from wiping what you type next.
-- **The mirror's own writes are nobody's save.** A CSV folding in saves its `.aot`, and a calculation saves what it computed. Neither counts against another CSV you edited, so two CSVs edited with the editor closed both arrive. And a CSV still saying exactly what the mirror wrote overrides nothing.
-- **When the editor starts**, the folder is caught up by the same rule, so an edit made with VS Code closed, to either file, is not missed. The extension starts with any folder holding a `.aot`, so a CSV edit is heard whether or not a `.aot` is open. A folder already in step costs nothing.
-- **AOT: Sync CSVs Now** (`Ctrl+K Y`) applies the rule by hand, to every CSV. With `aot.tableCsvSyncMode` set to `manual`, it is the only sync there is.
-
-- **A nested scope carries its shape in a `parent` column.** Every reader of a CSV trims its cells, so an indent would not survive the trip out to a spreadsheet and back. Where a Concept's Examples nest, the mirror writes one extra column — `parent`, naming the row each row sits under, empty for a top-level one — which a spreadsheet cannot damage. It is the column a [table](#tables) nests through too, `parent (thing)`, so merging it back writes the row's parent cell, and re-parenting a row in Excel re-files it. A **flat** scope nests nothing and gains no column; a Concept that already states its own `parent` attribute keeps that one column, since it is the same fact under the same name.
-- **A line break in a cell stays one cell.** `Alt+Enter` in Excel reads `↵` in the `.aot` (`Line 1↵Line 2`) and goes back as a real line break, so nothing is lost and no Example is invented.
-- **A name stays a row, whatever a spreadsheet holds.** A new row's name that would read as a formula or a Map has its opening bent: `=x()` arrives as `＝x()`, and a leading `...` as `…`. So a CSV carries no code in through a name.
-- **A Concept's name need not be a file name.** A file name cannot hold `\ / : * ? " < > |`, so `Input/Output` writes `Input-Output.csv`, and an edit to that file finds its Concept. Where two Concepts would write one file (`Input/Output` and `Input-Output`), neither is mirrored, and a warning says to rename one.
-- **A Concept a file stops speaking for** has its CSV rewritten from the files that still do, straight away, so the rows you removed stay removed rather than moving to the other file. Deleting a `.aot` does the same.
-- **A folder can have any name.** A model at `reports/out/Q3.aot` is found like any other. Only `node_modules`, `.git` and `aot.files` are not searched.
-- **Hover a Concept to open its CSV.** Hovering its name, or anything that links to it, offers **Open Order.csv**, once the CSV exists.
-- **Saving also tidies**: a CSV whose Concept no file *anywhere in the repo* still speaks for is not deleted — it is archived with a `_` prefix (`_Order.csv`) and skipped by the fold-back watcher.
 - **One folder, one repository.** The root is the nearest `.git` above the `.aot` — so a subfolder opened on its own, a repository opened as several workspace folders, and a file opened with no folder at all all write to the same place, and a repository nested in another (a submodule) keeps its own. A file in no repository falls back to the workspace root.
-- **Only `.csv` files are the mirror's business.** `aot.files` is the repo's one side-folder, so it also holds the [`.formulas` stores](formulas.md#parking-the-derivations) and any file a value cites by path. The mirror writes, archives, and folds back `*.csv` and nothing else.
-- **What Excel writes is read as what it means.** A **byte-order mark** in front of the first cell (Excel's *CSV UTF-8*) is dropped rather than carried into the cell that names the Concept, and a **semicolon-delimited** file — all Excel writes where the comma is the decimal mark — is read as cells. The mirror itself always writes plain commas and LF. Excel holds a **lock** on the workbook it has open, so a save that cannot write the CSV says so and leaves it alone instead of failing silently (a workbook then saved over it is the file saved last, and overrides the `.aot`); and because Excel saves by renaming a temp file over the target, a fold-back that catches the file mid-swap retries rather than dropping the edit.
-- Both directions write only when the content genuinely differs, so the two mirrors never chase each other. Line endings and a byte-order mark are not a difference: a CSV that came back from Excel or git with CRLF is the same data, and is left alone. A CSV you have open with **unsaved edits** is never overwritten — you get a warning to save or revert it first. A pipe typed into a CSV cell is bent to a broken bar (`¦`), since it cannot survive inside a pipe grid. Two files with a same-named Concept share one CSV — the repo-wide duplicate-Concept warning makes that visible; two same-named Examples at different levels of one Concept's scope merge by name on the fold, first one wins.
+- **A folder can have any name.** A model at `reports/out/Q3.aot` is found like any other. Only `node_modules`, `.git` and `aot.files` are not searched.
 
-**A Concept written purely line-form mirrors exactly as a table does.** A table and a `- ` list are one idea in two spellings, so the Concept below writes `Integer.csv` on its first save with nothing placed there beforehand — and a Concept listing **bare names** writes its one-column CSV just as a table of names would.
-
-Save the Concept below and it keeps `aot.files/Integer.csv` up to date; edit that CSV and the rows fold back — merged by name, so an Example already there is updated attribute by attribute and one that is not is appended whole:
-
-```
-aot.files/Integer.csv          Integer
-    Integer,is prime               - 1
-    1,Yes                              is prime: Yes
-    35,No                          - 35
-    7,Yes      <- added                is prime: No
-                                   - 7            <- folded in
-                                       is prime: Yes
-```
-
-A CSV arriving is data, and data is no reason to restructure a tree you wrote deliberately: the Concept keeps the form it is written in. A value carrying a **formula** is left to its formula. A blank cell empties a value only when it held one the last time the two agreed; otherwise it says nothing, since a CSV cannot tell "empty" from "unsaid".
-
-**A file you cite can be brought in.** Put the cursor on any file-path value pointing outside `aot.files` and the lightbulb offers **Copy '<name>' into aot.files**: the file is copied in and the value rewritten to `aot.files/<name>`, so the model travels with its evidence instead of pointing into somebody's Desktop. A file already there with the same bytes is simply relinked; one that differs asks before replacing, and offers to keep both. A CSV that any value points at counts as claimed, spaces in its name and all, so the tidy-up never archives the very file a link names.
+**A file you cite can be brought in.** Put the cursor on any file-path value pointing outside `aot.files` and the lightbulb offers **Copy '<name>' into aot.files**: the file is copied in and the value rewritten to `aot.files/<name>`, so the model travels with its evidence instead of pointing into somebody's Desktop. A file already there with the same bytes is simply relinked; one that differs asks before replacing, and offers to keep both.
 
 **A file you paste is saved, and linked.** Paste a file copied in your file manager or in VS Code's Explorer, or a picture with no file behind it (a screenshot, a browser's *Copy Image*): it is saved in `aot.files`, and its path is written where the cursor is.
 
@@ -349,13 +310,11 @@ document: ▮                   a.pdf and b.pdf   document: aot.files/a.pdf
 ```
 
 - **A file keeps its name.** A picture that has none is named after the place it is pasted, as a formula's picture is: Concept, attribute, Example. A `|`, or an `=` after a space, is written `-`.
-- **Nothing in `aot.files` is written over.** The same file again is linked to the copy already there, another of its name becomes `Acme Q3 (2).pdf`, and a CSV never takes the name of a Concept's mirror. A file already in `aot.files` is only linked.
+- **Nothing in `aot.files` is written over.** The same file again is linked to the copy already there, and another of its name becomes `Acme Q3 (2).pdf`. A file already in `aot.files` is only linked.
 - **Several files** take a line each, or in a table a row each from the cursor's cell down.
 - **Text wins.** Cells copied from Excel are [a table](#cells-you-paste) and text copied from a document is text, whatever picture comes with them. A folder pastes as VS Code pastes it.
 - **`Ctrl+Z` takes the link back** and leaves the file.
 - It needs VS Code 1.97 or later, and a file that has been saved or a folder that is open.
-
-The mirror means the same knowledge is at once a checked model and an ordinary spreadsheet any tool can read. Turn it off with the `aot.tableCsvSync` setting.
 
 ## Tables are pure shorthand
 
@@ -385,7 +344,7 @@ Person                                  Person   |first name|age
         age: 20 =10+10
 ```
 
-- **No Example and no value is ever lost**, and a derivation moves exactly as typed — `20 =@price*@tax rate` travels whole. An attribute's `(alias)` and its constraints ride on the header cell going out and on the declaration line coming back; a bound never lands on a value line, because it governs the attribute rather than each value of it. A `|` arriving from a CSV bends to a broken bar, since the divider cannot live inside a cell.
+- **No Example and no value is ever lost**, and a derivation moves exactly as typed — `20 =@price*@tax rate` travels whole. An attribute's `(alias)` and its constraints ride on the header cell going out and on the declaration line coming back; a bound never lands on a value line, because it governs the attribute rather than each value of it. A `|` in a value bends to a broken bar in a cell, since the divider cannot live inside one.
 - **One thing does move: an attribute a single Example only *declares*.** A bare `nickname` under `- Socrates` states an attribute without giving it a value, and a table has exactly one place for an attribute name — the header — so it becomes a column of the Concept with Socrates's cell empty. The declaration widens from the one Example to all of them; the empty cell still asserts nothing. It is the one reading a grid cannot express, and it is why the flip tells you what it did rather than doing it silently.
 - **What is presentation of a grid comes off with it** — a column is padded to its widest cell, and in free text there is no column to pad.
 - **The flip computes nothing.** Every value stays exactly as it was written, and each derivation travels whole beside it; the next calculation runs them where they have landed.

@@ -609,6 +609,52 @@ a	drawn mark	4463
 a	is interest group	4481
 a	rule follower	4483
 a	scattered crowd	4493
+a	terminal	4507
+a	label includes	4513
+a	nature	4517
+a	also known as	4519
+a	guess	4523
+a	is first vantage	4547
+a	maximum time frame	4549
+a	method	4561
+a	minimum time frame	4567
+a	modal time frame	4583
+a	motivation	4591
+a	parent plan do study act cycle	4597
+a	plan do study act cycle	4603
+a	plan do study act cycle hierarchy	4621
+a	rival guess	4637
+a	sample size	4639
+a	scale	4643
+a	afrikaans	4649
+a	datum	4651
+a	engels	4657
+a	groei	4663
+a	layout	4673
+a	lengte	4679
+a	nota	4691
+a	plant	4703
+a	telling	4721
+a	cause of death	4723
+a	is morbid	4729
+a	is mortal	4733
+a	age group	4751
+a	antecedent cause	4759
+a	case fatality rate	4783
+a	contributing cause	4787
+a	health condition	4789
+a	immediate cause	4793
+a	is communicable	4799
+a	manner	4801
+a	origin	4813
+a	pregnancy status	4817
+a	sex	4831
+a	underlying cause	4861
+a	code range	4871
+a	icd block	4877
+a	icd category	4889
+a	icd chapter	4903
+a	is valid underlying cause	4909
 v	active	2	No
 v	actual	2	9
 v	actual	3	average
@@ -1787,6 +1833,7 @@ v	target	56	above 0
 v	target	57	above what seeing costs
 v	target	58	below the chance expected
 v	target	59	two people told the same story draw the same tree
+v	target	60	bacon, mills, newton, popper, darwin, deming
 v	tax rate	2	0.2
 v	team	2	Back-end
 v	team	3	Content
@@ -1805,6 +1852,2132 @@ v	timeout duration	2	unproductive to continue
 v	timing	2	Asynchronous
 v	title	2	Gadget
 v	title	3	Widget
+v	title	4	Abdominal and pelvic pain
+v	title	5	Abnormal blood-pressure reading, without diagnosis
+v	title	6	Abnormal findings in cerebrospinal fluid
+v	title	7	Abnormal findings in specimens from digestive organs and abdominal cavity
+v	title	8	Abnormal findings in specimens from female genital organs
+v	title	9	Abnormal findings in specimens from male genital organs
+v	title	10	Abnormal findings in specimens from other organs, systems, and tissues
+v	title	11	Abnormal findings in specimens from respiratory organs and thorax
+v	title	12	Abnormal findings on antenatal screening of mother
+v	title	13	Abnormal findings on diagnostic imaging and in function studies, without diagnosis
+v	title	14	Abnormal findings on diagnostic imaging of breast
+v	title	15	Abnormal findings on diagnostic imaging of central nervous system
+v	title	16	Abnormal findings on diagnostic imaging of lung
+v	title	17	Abnormal findings on diagnostic imaging of other body structures
+v	title	18	Abnormal findings on examination of blood, without diagnosis
+v	title	19	Abnormal findings on examination of other body fluids, substances and tissues, without diagnosis
+v	title	20	Abnormal findings on examination of urine, without diagnosis
+v	title	21	Abnormal involuntary movements
+v	title	22	Abnormal results of function studies
+v	title	23	Abnormal serum enzyme levels
+v	title	24	Abnormalities of breathing
+v	title	25	Abnormalities of gait and mobility
+v	title	26	Abnormalities of heart beat
+v	title	27	Abnormality of forces of labor
+v	title	28	Abnormality of red blood cells
+v	title	29	Abnormality of white blood cells, not elsewhere classified
+v	title	30	Abscess of anal and rectal regions
+v	title	31	Abscess of lung and mediastinum
+v	title	32	Absent, scanty, and rare menstruation
+v	title	33	Abuse of non-dependence-producing substances
+v	title	34	Acanthosis nigricans
+v	title	35	Accident onboard watercraft without accident to watercraft, not causing drowning and submersion
+v	title	36	Accident to nonpowered aircraft causing injury to occupant
+v	title	37	Accident to powered aircraft causing injury to occupant
+v	title	38	Accident to watercraft causing drowning and submersion
+v	title	39	Accident to watercraft causing other injury
+v	title	40	Accidental drowning and submersion
+v	title	41	Accidental exposure to other and unspecified factors
+v	title	42	Accidental poisoning by and exposure to alcohol
+v	title	43	Accidental poisoning by and exposure to antiepileptic, sedative-hypnotic, antiparkinsonism, and psychotropic drugs, not elsewhere classified
+v	title	44	Accidental poisoning by and exposure to narcotics and psychodysleptics [hallucinogens], not elsewhere classified
+v	title	45	Accidental poisoning by and exposure to nonopioid analgesics, antipyretics, and antirheumatics
+v	title	46	Accidental poisoning by and exposure to noxious substances
+v	title	47	Accidental poisoning by and exposure to organic solvents and halogenated hydrocarbons and their vapors
+v	title	48	Accidental poisoning by and exposure to other and unspecified chemicals and noxious substances
+v	title	49	Accidental poisoning by and exposure to other and unspecified drugs, medicaments, and biological substances
+v	title	50	Accidental poisoning by and exposure to other drugs acting on the autonomic nervous system
+v	title	51	Accidental poisoning by and exposure to other gases and vapors
+v	title	52	Accidental poisoning by and exposure to pesticides
+v	title	53	Accidental suffocation and strangulation in bed
+v	title	54	Acne
+v	title	55	Acquired deformities of fingers and toes
+v	title	56	Acquired hemolytic anemia
+v	title	57	Acquired pure red cell aplasia [erythroblastopenia]
+v	title	58	Actinomycosis
+v	title	59	Acute and subacute endocarditis
+v	title	60	Acute and transient psychotic disorders
+v	title	61	Acute appendicitis
+v	title	62	Acute bronchiolitis
+v	title	63	Acute bronchitis
+v	title	64	Acute hepatitis A
+v	title	65	Acute hepatitis B
+v	title	66	Acute laryngitis and tracheitis
+v	title	67	Acute lymphadenitis
+v	title	68	Acute myocardial infarction
+v	title	69	Acute myocarditis
+v	title	70	Acute nasopharyngitis [common cold]
+v	title	71	Acute nephritic syndrome
+v	title	72	Acute obstructive laryngitis [croup] and epiglottitis
+v	title	73	Acute pancreatitis
+v	title	74	Acute pericarditis
+v	title	75	Acute pharyngitis
+v	title	76	Acute poliomyelitis
+v	title	77	Acute posthemorrhagic anemia
+v	title	78	Acute renal failure
+v	title	79	Acute rheumatic fever
+v	title	80	Acute sinusitis
+v	title	81	Acute tonsillitis
+v	title	82	Acute tubulo-interstitial nephritis
+v	title	83	Acute upper respiratory infections
+v	title	84	Acute upper respiratory infections of multiple and unspecified sites
+v	title	85	Adrenogenital disorders
+v	title	86	Adult osteomalacia
+v	title	87	Adult respiratory distress syndrome
+v	title	88	Adverse effects in therapeutic use, agents primarily acting on smooth and skeletal muscles and the respiratory system
+v	title	89	Adverse effects in therapeutic use, agents primarily affecting blood constituents
+v	title	90	Adverse effects in therapeutic use, agents primarily affecting the cardiovascular system
+v	title	91	Adverse effects in therapeutic use, agents primarily affecting the gastrointestinal system
+v	title	92	Adverse effects in therapeutic use, agents primarily affecting water balance and mineral and uric acid metabolism
+v	title	93	Adverse effects in therapeutic use, analgesics, antipyretics, and anti-inflammatory drugs
+v	title	94	Adverse effects in therapeutic use, anesthetics and therapeutic gases
+v	title	95	Adverse effects in therapeutic use, antiepileptics and antiparkinsonism drugs
+v	title	96	Adverse effects in therapeutic use, bacterial vaccines
+v	title	97	Adverse effects in therapeutic use, central nervous system stimulants, not elsewhere classified
+v	title	98	Adverse effects in therapeutic use, drugs primarily affecting the autonomic nervous system
+v	title	99	Adverse effects in therapeutic use, hormones and their synthetic substitutes and antagonists, not elsewhere classified
+v	title	100	Adverse effects in therapeutic use, other and unspecified drugs and medicaments
+v	title	101	Adverse effects in therapeutic use, other and unspecified vaccines and biological substances
+v	title	102	Adverse effects in therapeutic use, other systemic anti-infectives and antiparasitics
+v	title	103	Adverse effects in therapeutic use, primarily systemic agents
+v	title	104	Adverse effects in therapeutic use, psychotropic drugs, not elsewhere classified
+v	title	105	Adverse effects in therapeutic use, sedatives, hypnotics, and antianxiety drugs
+v	title	106	Adverse effects in therapeutic use, systemic antibiotics
+v	title	107	Adverse effects in therapeutic use, topical agents primarily affecting skin and mucous membrane and ophthalmological, otorhinolaryngological, and dental drugs
+v	title	108	Adverse effects, not elsewhere classified
+v	title	109	African trypanosomiasis
+v	title	110	Agranulocytosis
+v	title	111	Air and space transport accidents
+v	title	112	Airway disease due to specific organic dust
+v	title	113	Alcoholic liver disease
+v	title	114	Allergic contact dermatitis
+v	title	115	Alopecia areata
+v	title	116	Alzheimer's disease
+v	title	117	Amebiasis
+v	title	118	Amyloidosis
+v	title	119	Androgenic alopecia
+v	title	120	Anemia due to enzyme disorders
+v	title	121	Anencephaly and similar malformations
+v	title	122	Anesthesiology devices associated with adverse incidents
+v	title	123	Angina pectoris
+v	title	124	Animal-rider or occupant of animal-drawn vehicle injured in transport accident
+v	title	125	Ankylosing spondylitis
+v	title	126	Anogenital herpesviral [herpes simplex] infection
+v	title	127	Anophthalmos, microphthalmos, and macrophthalmos
+v	title	128	Antepartum hemorrhage, not elsewhere classified
+v	title	129	Anthrax
+v	title	130	Anuria and oliguria
+v	title	131	Aortic aneurysm and dissection
+v	title	132	Aplastic and other anemias
+v	title	133	Apocrine sweat disorders
+v	title	134	Arenaviral hemorrhagic fever
+v	title	135	Arterial embolism and thrombosis
+v	title	136	Arthropathies
+v	title	137	Arthropod-borne viral fevers and viral hemorrhagic fevers
+v	title	138	Arthrosis
+v	title	139	Arthrosis of first carpometacarpal joint
+v	title	140	Ascariasis
+v	title	141	Ascites
+v	title	142	Ascorbic acid deficiency
+v	title	143	Aspergillosis
+v	title	144	Asphyxiation
+v	title	145	Assault (homicide)
+v	title	146	Assault (homicide) by blunt object
+v	title	147	Assault (homicide) by bodily force
+v	title	148	Assault (homicide) by corrosive substance
+v	title	149	Assault (homicide) by crashing of motor vehicle
+v	title	150	Assault (homicide) by drowning and submersion
+v	title	151	Assault (homicide) by drugs, medicaments, and biological substances
+v	title	152	Assault (homicide) by explosive material
+v	title	153	Assault (homicide) by gases and vapors
+v	title	154	Assault (homicide) by handgun discharge
+v	title	155	Assault (homicide) by hanging, strangulation, and suffocation
+v	title	156	Assault (homicide) by other and unspecified firearm discharge
+v	title	157	Assault (homicide) by other specified chemicals and noxious substances
+v	title	158	Assault (homicide) by other specified means
+v	title	159	Assault (homicide) by pesticides
+v	title	160	Assault (homicide) by pushing from high place
+v	title	161	Assault (homicide) by pushing or placing victim before moving object
+v	title	162	Assault (homicide) by rifle, shotgun, and larger firearm discharge
+v	title	163	Assault (homicide) by sharp object
+v	title	164	Assault (homicide) by smoke, fire, and flames
+v	title	165	Assault (homicide) by steam, hot vapors, and hot objects
+v	title	166	Assault (homicide) by unspecified chemical or noxious substance
+v	title	167	Assault (homicide) by unspecified means
+v	title	168	Asthma
+v	title	169	Atherosclerosis
+v	title	170	Atopic dermatitis
+v	title	171	Atrial fibrillation and flutter
+v	title	172	Atrioventricular and left bundle-branch block
+v	title	173	Atrophic disorders of the skin
+v	title	174	Atypical virus infections of central nervous system
+v	title	175	Bacterial infection of unspecified site
+v	title	176	Bacterial meningitis, not elsewhere classified
+v	title	177	Bacterial pneumonia, not elsewhere classified
+v	title	178	Bacterial sepsis of newborn
+v	title	179	Balanced rearrangements and structural markers, not elsewhere classified
+v	title	180	Bartonellosis
+v	title	181	Behavioral and emotional disorders with onset usually occurring in childhood and adolescence
+v	title	182	Behavioral syndromes associated with physiological disturbances and physical factors
+v	title	183	Benign lipomatous neoplasm
+v	title	184	Benign mammary dysplasia
+v	title	185	Benign neoplasm of bone and articular cartilage
+v	title	186	Benign neoplasm of brain and other parts of central nervous system
+v	title	187	Benign neoplasm of breast
+v	title	188	Benign neoplasm of colon, rectum, anus, and anal canal
+v	title	189	Benign neoplasm of eye and adnexa
+v	title	190	Benign neoplasm of major salivary glands
+v	title	191	Benign neoplasm of male genital organs
+v	title	192	Benign neoplasm of meninges
+v	title	193	Benign neoplasm of mesothelial tissue
+v	title	194	Benign neoplasm of middle ear and respiratory system
+v	title	195	Benign neoplasm of mouth and pharynx
+v	title	196	Benign neoplasm of other and ill-defined parts of digestive system
+v	title	197	Benign neoplasm of other and unspecified endocrine glands
+v	title	198	Benign neoplasm of other and unspecified female genital organs
+v	title	199	Benign neoplasm of other and unspecified intrathoracic organs
+v	title	200	Benign neoplasm of other and unspecified sites
+v	title	201	Benign neoplasm of ovary
+v	title	202	Benign neoplasm of soft tissue of retroperitoneum and peritoneum
+v	title	203	Benign neoplasm of thyroid gland
+v	title	204	Benign neoplasm of urinary organs
+v	title	205	Benign neoplasms
+v	title	206	Biomechanical lesions, not elsewhere classified
+v	title	207	Bipolar affective disorder
+v	title	208	Birth asphyxia
+v	title	209	Birth injury to peripheral nervous system
+v	title	210	Birth injury to scalp
+v	title	211	Birth injury to skeleton
+v	title	212	Birth trauma
+v	title	213	Bitten by rat
+v	title	214	Bitten or crushed by other reptiles
+v	title	215	Bitten or struck by crocodile or alligator
+v	title	216	Bitten or struck by dog
+v	title	217	Bitten or struck by other mammals
+v	title	218	Bitten or stung by nonvenomous insect and other nonvenomous arthropods
+v	title	219	Blastomycosis
+v	title	220	Blindness and low vision
+v	title	221	Bronchiectasis
+v	title	222	Bronchitis, not specified as acute or chronic
+v	title	223	Brucellosis
+v	title	224	Bullous disorders
+v	title	225	Burn and corrosion confined to eye and adnexa
+v	title	226	Burn and corrosion of ankle and foot
+v	title	227	Burn and corrosion of head and neck
+v	title	228	Burn and corrosion of hip and lower limb except ankle and foot
+v	title	229	Burn and corrosion of other internal organs
+v	title	230	Burn and corrosion of respiratory tract
+v	title	231	Burn and corrosion of shoulder and upper limb except wrist and hand
+v	title	232	Burn and corrosion of trunk
+v	title	233	Burn and corrosion of wrist and hand
+v	title	234	Burn and corrosion, body region unspecified
+v	title	235	Burns and corrosions
+v	title	236	Burns and corrosions confined to eye and internal organs
+v	title	237	Burns and corrosions of external body surface, specified by site
+v	title	238	Burns and corrosions of multiple and unspecified body regions
+v	title	239	Burns classified according to extent of body surface involved
+v	title	240	Bus occupant injured in collision with car, pickup truck, or van
+v	title	241	Bus occupant injured in collision with fixed or stationary object
+v	title	242	Bus occupant injured in collision with heavy transport vehicle or bus
+v	title	243	Bus occupant injured in collision with other nonmotor vehicle
+v	title	244	Bus occupant injured in collision with pedal cycle
+v	title	245	Bus occupant injured in collision with pedestrian or animal
+v	title	246	Bus occupant injured in collision with railway train or railway vehicle
+v	title	247	Bus occupant injured in collision with two- or three-wheeled motor vehicle
+v	title	248	Bus occupant injured in noncollision transport accident
+v	title	249	Bus occupant injured in other and unspecified transport accidents
+v	title	250	Bus occupant injured in transport accident
+v	title	251	Cachexia
+v	title	252	Calcification and ossification of muscle
+v	title	253	Calculus of kidney and ureter
+v	title	254	Calculus of lower urinary tract
+v	title	255	Candidiasis
+v	title	256	Car occupant injured in collision with car, pickup truck, or van
+v	title	257	Car occupant injured in collision with fixed or stationary object
+v	title	258	Car occupant injured in collision with heavy transport vehicle or bus
+v	title	259	Car occupant injured in collision with other nonmotor vehicle
+v	title	260	Car occupant injured in collision with pedal cycle
+v	title	261	Car occupant injured in collision with pedestrian or animal
+v	title	262	Car occupant injured in collision with railway train or railway vehicle
+v	title	263	Car occupant injured in collision with two- or three-wheeled motor vehicle
+v	title	264	Car occupant injured in noncollision transport accident
+v	title	265	Car occupant injured in other and unspecified transport accidents
+v	title	266	Car occupant injured in transport accident
+v	title	267	Carcinoma in situ of breast
+v	title	268	Carcinoma in situ of cervix uteri
+v	title	269	Carcinoma in situ of middle ear and respiratory system
+v	title	270	Carcinoma in situ of oral cavity, esophagus, and stomach
+v	title	271	Carcinoma in situ of other and unspecified digestive organs
+v	title	272	Carcinoma in situ of other and unspecified genital organs
+v	title	273	Carcinoma in situ of other and unspecified sites
+v	title	274	Carcinoma in situ of skin
+v	title	275	Cardiac arrest
+v	title	276	Cardiac murmurs and other cardiac sounds
+v	title	277	Cardiomyopathy
+v	title	278	Cardiovascular devices associated with adverse incidents
+v	title	279	Cardiovascular disorders originating in the perinatal period
+v	title	280	Caught, crushed, jammed, or pinched in or between objects
+v	title	281	Cellulitis
+v	title	282	Cerebral infarction
+v	title	283	Cerebral palsy and other paralytic syndromes
+v	title	284	Cerebrovascular diseases
+v	title	285	Certain conditions originating in the perinatal period
+v	title	286	Certain diseases involving lymphoreticular tissue and reticulohistiocytic system
+v	title	287	Certain disorders involving the immune mechanism
+v	title	288	Certain early complications of trauma
+v	title	289	Certain early complications of trauma, not elsewhere classified
+v	title	290	Certain infectious and parasitic diseases
+v	title	291	Certain zoonotic bacterial diseases
+v	title	292	Cervical disc disorders
+v	title	293	Chagas' disease
+v	title	294	Chancroid
+v	title	295	Chlamydia psittaci infection
+v	title	296	Chlamydial lymphogranuloma (venereum)
+v	title	297	Cholecystitis
+v	title	298	Cholelithiasis
+v	title	299	Cholera
+v	title	300	Cholesteatoma of middle ear
+v	title	301	Chondropathies
+v	title	302	Chorioretinal inflammation
+v	title	303	Chromomycosis and pheomycotic abscess
+v	title	304	Chromosomal abnormalities, not elsewhere classified
+v	title	305	Chronic diseases of tonsils and adenoids
+v	title	306	Chronic hepatitis, not elsewhere classified
+v	title	307	Chronic ischemic heart disease
+v	title	308	Chronic laryngitis and laryngotracheitis
+v	title	309	Chronic lower respiratory diseases
+v	title	310	Chronic nephritic syndrome
+v	title	311	Chronic renal failure
+v	title	312	Chronic respiratory disease originating in the perinatal period
+v	title	313	Chronic rheumatic heart diseases
+v	title	314	Chronic rhinitis, nasopharyngitis, and pharyngitis
+v	title	315	Chronic sinusitis
+v	title	316	Chronic tubulo-interstitial nephritis
+v	title	317	Chronic viral hepatitis
+v	title	318	Cicatricial alopecia [scarring hair loss]
+v	title	319	Cleft lip
+v	title	320	Cleft lip and cleft palate
+v	title	321	Cleft palate
+v	title	322	Cleft palate with cleft lip
+v	title	323	Coagulation defects, purpura and other hemorrhagic conditions
+v	title	324	Coalworker pneumoconiosis
+v	title	325	Coccidioidomycosis
+v	title	326	Codes for special purposes
+v	title	327	Combined immunodeficiencies
+v	title	328	Common variable immunodeficiency
+v	title	329	Complications and ill-defined descriptions of heart disease
+v	title	330	Complications associated with artificial fertilization
+v	title	331	Complications following abortion and ectopic and molar pregnancy
+v	title	332	Complications following infusion, transfusion, and therapeutic injection
+v	title	333	Complications of anesthesia during labor and delivery
+v	title	334	Complications of anesthesia during pregnancy
+v	title	335	Complications of anesthesia during the puerperium
+v	title	336	Complications of cardiac and vascular prosthetic devices, implants, and grafts
+v	title	337	Complications of genitourinary prosthetic devices, implants, and grafts
+v	title	338	Complications of internal orthopedic prosthetic devices, implants, and grafts
+v	title	339	Complications of labor and delivery
+v	title	340	Complications of medical and surgical care
+v	title	341	Complications of other internal prosthetic devices, implants, and grafts
+v	title	342	Complications of procedures, not elsewhere classified
+v	title	343	Complications of surgical and medical care, not elsewhere classified
+v	title	344	Complications of the puerperium, not elsewhere classified
+v	title	345	Complications peculiar to reattachment and amputation
+v	title	346	Complications predominantly related to the puerperium
+v	title	347	Complications specific to multiple gestation
+v	title	348	Conditions involving the integument and temperature regulation of newborn
+v	title	349	Conduct disorders
+v	title	350	Conductive and sensorineural hearing loss
+v	title	351	Confined to or trapped in a low-oxygen environment
+v	title	352	Congenital absence, atresia, and stenosis of large intestine
+v	title	353	Congenital absence, atresia, and stenosis of small intestine
+v	title	354	Congenital deformities of feet
+v	title	355	Congenital deformities of hip
+v	title	356	Congenital hydrocephalus
+v	title	357	Congenital ichthyosis
+v	title	358	Congenital iodine-deficiency syndrome
+v	title	359	Congenital lens malformations
+v	title	360	Congenital malformation syndromes due to known exogenous causes, not elsewhere classified
+v	title	361	Congenital malformations and deformations of the musculoskeletal system
+v	title	362	Congenital malformations of anterior segment of eye
+v	title	363	Congenital malformations of aortic and mitral valves
+v	title	364	Congenital malformations of breast
+v	title	365	Congenital malformations of cardiac chambers and connections
+v	title	366	Congenital malformations of cardiac septa
+v	title	367	Congenital malformations of ear causing impairment of hearing
+v	title	368	Congenital malformations of esophagus
+v	title	369	Congenital malformations of eye, ear, face and neck
+v	title	370	Congenital malformations of eyelid, lacrimal apparatus, and orbit
+v	title	371	Congenital malformations of gallbladder, bile ducts, and liver
+v	title	372	Congenital malformations of genital organs
+v	title	373	Congenital malformations of great arteries
+v	title	374	Congenital malformations of great veins
+v	title	375	Congenital malformations of larynx
+v	title	376	Congenital malformations of lung
+v	title	377	Congenital malformations of musculoskeletal system, not elsewhere classified
+v	title	378	Congenital malformations of nose
+v	title	379	Congenital malformations of ovaries, fallopian tubes, and broad ligaments
+v	title	380	Congenital malformations of posterior segment of eye
+v	title	381	Congenital malformations of pulmonary and tricuspid valves
+v	title	382	Congenital malformations of spine and bony thorax
+v	title	383	Congenital malformations of the circulatory system
+v	title	384	Congenital malformations of the nervous system
+v	title	385	Congenital malformations of the respiratory system
+v	title	386	Congenital malformations of the urinary system
+v	title	387	Congenital malformations of trachea and bronchus
+v	title	388	Congenital malformations of uterus and cervix
+v	title	389	Congenital malformations, deformations and chromosomal abnormalities
+v	title	390	Congenital musculoskeletal deformities of head, face, spine, and chest
+v	title	391	Congenital obstructive defects of renal pelvis and congenital malformations of ureter
+v	title	392	Congenital pneumonia
+v	title	393	Congenital syphilis
+v	title	394	Congenital viral diseases
+v	title	395	Conjunctivitis
+v	title	396	Contact with agricultural machinery
+v	title	397	Contact with blunt object, undetermined intent
+v	title	398	Contact with centipedes and venomous millipedes (tropical)
+v	title	399	Contact with explosive material, undetermined intent
+v	title	400	Contact with heat and hot substances
+v	title	401	Contact with hornets, wasps, and bees
+v	title	402	Contact with hot air and gases
+v	title	403	Contact with hot drinks, food, fats, and cooking oils
+v	title	404	Contact with hot engines, machinery, and tools
+v	title	405	Contact with hot heating appliances, radiators, and pipes
+v	title	406	Contact with hot household appliances
+v	title	407	Contact with hot tap water
+v	title	408	Contact with hypodermic needle
+v	title	409	Contact with knife, sword, or dagger
+v	title	410	Contact with lifting and transmission devices, not elsewhere classified
+v	title	411	Contact with marine animal
+v	title	412	Contact with nonpowered hand tool
+v	title	413	Contact with other and unspecified heat and hot substances
+v	title	414	Contact with other and unspecified machinery
+v	title	415	Contact with other hot fluids
+v	title	416	Contact with other hot metals
+v	title	417	Contact with other powered hand tools and household machinery
+v	title	418	Contact with other specified venomous animals
+v	title	419	Contact with other specified venomous arthropods
+v	title	420	Contact with other specified venomous plants
+v	title	421	Contact with plant thorns, spines, and sharp leaves
+v	title	422	Contact with powered lawn mower
+v	title	423	Contact with scorpions
+v	title	424	Contact with sharp glass
+v	title	425	Contact with sharp object, undetermined intent
+v	title	426	Contact with steam and hot vapors
+v	title	427	Contact with steam, hot vapors, and hot objects, undetermined intent
+v	title	428	Contact with unspecified venomous animal or plant
+v	title	429	Contact with venomous animals and plants
+v	title	430	Contact with venomous marine animals and plants
+v	title	431	Contact with venomous snakes and lizards
+v	title	432	Contact with venomous spiders
+v	title	433	Contaminated medical or biological substances
+v	title	434	Convulsions of newborn
+v	title	435	Convulsions, not elsewhere classified
+v	title	436	Corneal scars and opacities
+v	title	437	Corns and callousities
+v	title	438	Corrosions classified according to extent of body surface involved
+v	title	439	Cough
+v	title	440	Coxarthrosis [arthrosis of hip]
+v	title	441	Crashing of motor vehicle, undetermined intent
+v	title	442	Crohn's disease [regional enteritis]
+v	title	443	Crushed, pushed, or stepped on by crowd or human stampede
+v	title	444	Crushing injuries involving multiple body regions
+v	title	445	Crushing injury and traumatic amputation of part of abdomen, lower back, and pelvis
+v	title	446	Crushing injury of ankle and foot
+v	title	447	Crushing injury of forearm
+v	title	448	Crushing injury of head
+v	title	449	Crushing injury of hip and thigh
+v	title	450	Crushing injury of lower leg
+v	title	451	Crushing injury of neck
+v	title	452	Crushing injury of shoulder and upper arm
+v	title	453	Crushing injury of thorax and traumatic amputation of part of thorax
+v	title	454	Crushing injury of wrist and hand
+v	title	455	Cryptococcosis
+v	title	456	Cushing's syndrome
+v	title	457	Cutaneous abscess, furuncle, and carbuncle
+v	title	458	Cystic fibrosis
+v	title	459	Cystic kidney disease
+v	title	460	Cysticercosis
+v	title	461	Cystitis
+v	title	462	Cysts of oral region, not elsewhere classified
+v	title	463	Cytomegaloviral disease
+v	title	464	Death from any obstetric cause occurring more than 42 days but less than 1 year after delivery
+v	title	465	Death from sequelae of obstetric causes
+v	title	466	Decubitus ulcer
+v	title	467	Deficiency of other B group vitamins
+v	title	468	Deficiency of other nutrient elements
+v	title	469	Deforming dorsopathies
+v	title	470	Delirium, not induced by alcohol and other psychoactive substances
+v	title	471	Demyelinating diseases of the central nervous system
+v	title	472	Dengue fever [classical dengue]
+v	title	473	Dengue hemorrhagic fever
+v	title	474	Dental caries
+v	title	475	Dentofacial anomalies [including malocclusion]
+v	title	476	Depressive episode
+v	title	477	Dermatitis and eczema
+v	title	478	Dermatitis due to substances taken internally
+v	title	479	Dermatophytosis
+v	title	480	Dermatopolymyositis
+v	title	481	Diabetes mellitus
+v	title	482	Diabetes mellitus in pregnancy
+v	title	483	Diaper [napkin] dermatitis
+v	title	484	Diaphragmatic hernia
+v	title	485	Diarrhea and gastroenteritis of infectious origin
+v	title	486	Dietary calcium deficiency
+v	title	487	Dietary selenium deficiency
+v	title	488	Dietary zinc deficiency
+v	title	489	Diffuse non-Hodgkin's lymphoma
+v	title	490	Digestive system disorders of newborn
+v	title	491	Diorders of gallbladder, biliary tract and pancreas
+v	title	492	Diphtheria
+v	title	493	Diphyllobothriasis and sparganosis
+v	title	494	Discharge from other and unspecified firearms
+v	title	495	Discharge of firework
+v	title	496	Diseases of Bartholin's gland
+v	title	497	Diseases of appendix
+v	title	498	Diseases of arteries, arterioles and capillaries
+v	title	499	Diseases of capillaries
+v	title	500	Diseases of esophagus, stomach and duodenum
+v	title	501	Diseases of external ear
+v	title	502	Diseases of inner ear
+v	title	503	Diseases of liver
+v	title	504	Diseases of male genital organs
+v	title	505	Diseases of middle ear and mastoid
+v	title	506	Diseases of myoneural junction and muscle
+v	title	507	Diseases of oral cavity, salivary glands and jaws
+v	title	508	Diseases of peritoneum
+v	title	509	Diseases of pulp and periapical tissues
+v	title	510	Diseases of salivary glands
+v	title	511	Diseases of spleen
+v	title	512	Diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism
+v	title	513	Diseases of the circulatory system
+v	title	514	Diseases of the digestive system
+v	title	515	Diseases of the ear and mastoid process
+v	title	516	Diseases of the eye and adnexa
+v	title	517	Diseases of the genitourinary system
+v	title	518	Diseases of the musculoskeletal system and connective tissue
+v	title	519	Diseases of the nervous system
+v	title	520	Diseases of the respiratory system
+v	title	521	Diseases of the skin and subcutaneous tissue
+v	title	522	Diseases of thymus
+v	title	523	Diseases of tongue
+v	title	524	Diseases of veins, lymphatic vessels and lymph nodes, not elsewhere classified
+v	title	525	Diseases of vocal cords and larynx, not elsewhere classified
+v	title	526	Dislocation, sprain, and strain of joint and ligaments of hip
+v	title	527	Dislocation, sprain, and strain of joints and ligaments at ankle and foot level
+v	title	528	Dislocation, sprain, and strain of joints and ligaments at neck level
+v	title	529	Dislocation, sprain, and strain of joints and ligaments at wrist and hand level
+v	title	530	Dislocation, sprain, and strain of joints and ligaments of elbow
+v	title	531	Dislocation, sprain, and strain of joints and ligaments of head
+v	title	532	Dislocation, sprain, and strain of joints and ligaments of knee
+v	title	533	Dislocation, sprain, and strain of joints and ligaments of lumbar spine and pelvis
+v	title	534	Dislocation, sprain, and strain of joints and ligaments of shoulder girdle
+v	title	535	Dislocation, sprain, and strain of joints and ligaments of thorax
+v	title	536	Dislocations, sprains, and strains involving multiple body regions
+v	title	537	Disorders of adult personality and behavior
+v	title	538	Disorders of aromatic amino-acid metabolism
+v	title	539	Disorders of autonomic nervous system
+v	title	540	Disorders of bone density and structure
+v	title	541	Disorders of branched-chain amino-acid metabolism and fatty-acid metabolism
+v	title	542	Disorders of breast
+v	title	543	Disorders of choroid and retina
+v	title	544	Disorders of conjunctiva
+v	title	545	Disorders of continuity of bone
+v	title	546	Disorders of eyelid, lacrimal system and orbit
+v	title	547	Disorders of globe
+v	title	548	Disorders of glycoprotein metabolism
+v	title	549	Disorders of glycosaminoglycan metabolism
+v	title	550	Disorders of lacrimal system
+v	title	551	Disorders of lens
+v	title	552	Disorders of lipoprotein metabolism and other lipidemias
+v	title	553	Disorders of mineral metabolism
+v	title	554	Disorders of muscle tone of newborn
+v	title	555	Disorders of muscles
+v	title	556	Disorders of ocular muscles, binocular movement, accommodation and refraction
+v	title	557	Disorders of optic nerve and visual pathways
+v	title	558	Disorders of orbit
+v	title	559	Disorders of other cranial nerves
+v	title	560	Disorders of other endocrine glands
+v	title	561	Disorders of patella
+v	title	562	Disorders of porphyrin and bilirubin metabolism
+v	title	563	Disorders of psychological development
+v	title	564	Disorders of puberty, not elsewhere classified
+v	title	565	Disorders of purine and pyrimidine metabolism
+v	title	566	Disorders of refraction and accommodation
+v	title	567	Disorders of sclera
+v	title	568	Disorders of sclera, cornea, iris and ciliary body
+v	title	569	Disorders of sexual preference
+v	title	570	Disorders of skin appendages
+v	title	571	Disorders of social functioning with onset specific to childhood and adolescence
+v	title	572	Disorders of sphingolipid metabolism and other lipid storage disorders
+v	title	573	Disorders of synovium and tendon
+v	title	574	Disorders of thyroid gland
+v	title	575	Disorders of tooth development and eruption
+v	title	576	Disorders of trigeminal nerve
+v	title	577	Disorders of vestibular function
+v	title	578	Disorders of vitreous body
+v	title	579	Disorders of vitreous body and globe
+v	title	580	Disorders related to length of gestation and fetal growth
+v	title	581	Disorders related to long gestation and high birthweight
+v	title	582	Disorders related to short gestation and low birthweight, not elsewhere classified
+v	title	583	Disorders resulting from impaired renal tubular function
+v	title	584	Disseminated intravascular coagulation [defibrination syndrome]
+v	title	585	Disseminated intravascular coagulation of newborn
+v	title	586	Dissociative [conversion] disorders
+v	title	587	Disturbances of skin sensation
+v	title	588	Disturbances of smell and taste
+v	title	589	Diverticular disease of intestine
+v	title	590	Diving or jumping into water causing injury other than drowning or submersion
+v	title	591	Dizziness and giddiness
+v	title	592	Dorsalgia
+v	title	593	Dorsopathies
+v	title	594	Down's syndrome
+v	title	595	Dracunculiasis
+v	title	596	Drowning and submersion following fall into bathtub
+v	title	597	Drowning and submersion following fall into natural water
+v	title	598	Drowning and submersion following fall into swimming pool
+v	title	599	Drowning and submersion while in bathtub
+v	title	600	Drowning and submersion while in natural water
+v	title	601	Drowning and submersion while in swimming pool
+v	title	602	Drowning and submersion, undetermined intent
+v	title	603	Drug- and heavy-metal-induced tubulo-interstitial and tubular conditions
+v	title	604	Drugs, medicaments and biological substances causing adverse effects in therapeutic use
+v	title	605	Duodenal ulcer
+v	title	606	Dyslexia and other symbolic dysfunctions, not elsewhere classified
+v	title	607	Dyspepsia
+v	title	608	Dysphagia
+v	title	609	Dysplasia of cervix uteri
+v	title	610	Dystonia
+v	title	611	Early syphilis
+v	title	612	Eating disorders
+v	title	613	Eccrine sweat disorders
+v	title	614	Echinococcosis
+v	title	615	Eclampsia
+v	title	616	Ectopic pregnancy
+v	title	617	Edema, not elsewhere classified
+v	title	618	Edema, proteinuria and hypertensive disorders in pregnancy, childbirth and the puerperium
+v	title	619	Edwards' syndrome and Patau's syndrome
+v	title	620	Effects of air pressure and water pressure
+v	title	621	Effects of foreign body entering through natural orifice
+v	title	622	Effects of heat and light
+v	title	623	Effects of other deprivation
+v	title	624	Effects of other external causes
+v	title	625	Elevated blood glucose level
+v	title	626	Elevated erythrocyte sedimentation rate and abnormality of plasma viscosity
+v	title	627	Embedded and impacted teeth
+v	title	628	Emergency use of U07
+v	title	629	Emotional disorders with onset specific to childhood
+v	title	630	Emphysema
+v	title	631	Encephalitis, myelitis, and encephalomyelitis
+v	title	632	Encephalocele
+v	title	633	Endocarditis, valve unspecified
+v	title	634	Endocrine, nutritional and metabolic diseases
+v	title	635	Endometriosis
+v	title	636	Enduring personality changes, not attributable to brain damage and disease
+v	title	637	Enlarged lymph nodes
+v	title	638	Enterobiasis
+v	title	639	Enthesopathies of lower limb, excluding foot
+v	title	640	Epidermolysis bullosa
+v	title	641	Epilepsy
+v	title	642	Episodic and paroxysmal disorders
+v	title	643	Erosion and ectropion of cervix uteri
+v	title	644	Erysipelas
+v	title	645	Erysipeloid
+v	title	646	Erythema multiforme
+v	title	647	Erythema nodosum
+v	title	648	Esophageal varices
+v	title	649	Esophagitis
+v	title	650	Essential (primary) hypertension
+v	title	651	Eustachian salpingitis and obstruction
+v	title	652	Event of undetermined intent
+v	title	653	Excessive vomiting in pregnancy
+v	title	654	Excessive, frequent, and irregular menstruation
+v	title	655	Exfoliative dermatitis
+v	title	656	Explosion and rupture of boiler
+v	title	657	Explosion and rupture of gas cylinder
+v	title	658	Explosion and rupture of other specified pressurized devices
+v	title	659	Explosion and rupture of pressurized tire, pipe, or hose
+v	title	660	Explosion of other materials
+v	title	661	Exposure to animate mechanical forces
+v	title	662	Exposure to controlled fire in building or structure
+v	title	663	Exposure to controlled fire, not in building or structure
+v	title	664	Exposure to electric current, radiation and extreme ambient air temperature and pressure
+v	title	665	Exposure to electric transmission lines
+v	title	666	Exposure to excessive cold of man-made origin
+v	title	667	Exposure to excessive heat of man-made origin
+v	title	668	Exposure to excessive natural cold
+v	title	669	Exposure to excessive natural heat
+v	title	670	Exposure to forces of nature
+v	title	671	Exposure to high and low air pressure and changes in air pressure
+v	title	672	Exposure to high pressure jet
+v	title	673	Exposure to ignition of highly flammable material
+v	title	674	Exposure to ignition or melting of nightwear
+v	title	675	Exposure to ignition or melting of other clothing and apparel
+v	title	676	Exposure to inanimate mechanical forces
+v	title	677	Exposure to ionizing radiation
+v	title	678	Exposure to man-made visible and ultraviolet light
+v	title	679	Exposure to noise
+v	title	680	Exposure to other and unspecified animate mechanical forces
+v	title	681	Exposure to other and unspecified forces of nature
+v	title	682	Exposure to other and unspecified inanimate mechanical forces
+v	title	683	Exposure to other and unspecified man-made environmental factors
+v	title	684	Exposure to other nonionizing radiation
+v	title	685	Exposure to other specified electric current
+v	title	686	Exposure to other specified factors
+v	title	687	Exposure to other specified smoke, fire, and flames
+v	title	688	Exposure to smoke, fire and flames
+v	title	689	Exposure to smoke, fire, and flames, undetermined intent
+v	title	690	Exposure to sunlight
+v	title	691	Exposure to uncontrolled fire in building or structure
+v	title	692	Exposure to uncontrolled fire, not in building or structure
+v	title	693	Exposure to unspecified electric current
+v	title	694	Exposure to unspecified factor
+v	title	695	Exposure to unspecified smoke, fire, and flames
+v	title	696	Exposure to unspecified type of radiation
+v	title	697	Exposure to vibration
+v	title	698	External causes of mortality
+v	title	699	Extrapyramidal and movement disorders
+v	title	700	Facial nerve disorders
+v	title	701	Failed attempted abortion
+v	title	702	Failed induction of labor
+v	title	703	Failure and rejection of transplanted organs and tissues
+v	title	704	Failure in dosage during surgical and medical care
+v	title	705	Failure of sterile precautions during surgical and medical care
+v	title	706	Fall from cliff
+v	title	707	Fall from tree
+v	title	708	Fall from, out of, or through building or structure
+v	title	709	Fall involving bed
+v	title	710	Fall involving chair
+v	title	711	Fall involving ice skates, skis, roller skates, or skateboards
+v	title	712	Fall involving other furniture
+v	title	713	Fall involving playground equipment
+v	title	714	Fall involving wheelchair
+v	title	715	Fall on and from ladder
+v	title	716	Fall on and from scaffolding
+v	title	717	Fall on and from stairs and steps
+v	title	718	Fall on same level from slipping, tripping, and stumbling
+v	title	719	Fall on same level involving ice and snow
+v	title	720	Fall while being carried or supported by other persons
+v	title	721	Falling, jumping, or pushed from a high place, undetermined intent
+v	title	722	Falling, lying, or running before or into moving object, undetermined intent
+v	title	723	Falls
+v	title	724	False labor
+v	title	725	Fecal incontinence
+v	title	726	Feeding problems of newborn
+v	title	727	Female genital prolapse
+v	title	728	Female infertility
+v	title	729	Femoral hernia
+v	title	730	Fetal blood loss
+v	title	731	Fever of unknown origin
+v	title	732	Fibroblastic disorders
+v	title	733	Fibrosis and cirrhosis of liver
+v	title	734	Filariasis
+v	title	735	Findings of drugs and other substances, not normally found in blood
+v	title	736	Fissure and fistula of anal and rectal regions
+v	title	737	Fistulae involving female genital tract
+v	title	738	Flatulence and related conditions
+v	title	739	Folate deficiency anemia
+v	title	740	Follicular [nodular] non-Hodgkin's lymphoma
+v	title	741	Follicular cysts of skin and subcutaneous tissue
+v	title	742	Foreign body entering into or through eye or natural orifice
+v	title	743	Foreign body in alimentary tract
+v	title	744	Foreign body in ear
+v	title	745	Foreign body in genitourinary tract
+v	title	746	Foreign body in respiratory tract
+v	title	747	Foreign body on external eye
+v	title	748	Foreign body or object entering through skin
+v	title	749	Foreign object accidentally left in body during surgical and medical care
+v	title	750	Fracture at wrist and hand level
+v	title	751	Fracture of femur
+v	title	752	Fracture of foot except ankle
+v	title	753	Fracture of forearm
+v	title	754	Fracture of lower leg, including ankle
+v	title	755	Fracture of lower limb, level unspecified
+v	title	756	Fracture of lumbar spine and pelvis
+v	title	757	Fracture of neck
+v	title	758	Fracture of rib(s), sternum, and thoracic spine
+v	title	759	Fracture of shoulder and upper arm
+v	title	760	Fracture of skull and facial bones
+v	title	761	Fracture of spine, level unspecified
+v	title	762	Fracture of upper limb, level unspecified
+v	title	763	Fractures involving multiple body regions
+v	title	764	Frostbite
+v	title	765	Frostbite involving multiple body regions and unspecified frostbite
+v	title	766	Frostbite with tissue necrosis
+v	title	767	Functional disorders of polymorphonuclear neutrophils
+v	title	768	Gangrene, not elsewhere classified
+v	title	769	Gastric ulcer
+v	title	770	Gastritis and duodenitis
+v	title	771	Gastroenterology and urology devices associated with adverse incidents
+v	title	772	Gastroesophageal reflux disease
+v	title	773	Gastrojejunal ulcer
+v	title	774	Gender identity disorders
+v	title	775	General hospital and personal-use devices associated with adverse incidents
+v	title	776	General symptoms and signs
+v	title	777	General- and plastic-surgery devices associated with adverse incidents
+v	title	778	Gestational [pregnancy-induced] edema and proteinuria without hypertension
+v	title	779	Gestational [pregnancy-induced] hypertension with significant proteinuria
+v	title	780	Gestational [pregnancy-induced] hypertension without significant proteinuria
+v	title	781	Gingivitis and periodontal diseases
+v	title	782	Glanders and melioidosis
+v	title	783	Glaucoma
+v	title	784	Glomerular diseases
+v	title	785	Glycosuria
+v	title	786	Gonarthrosis [arthrosis of knee]
+v	title	787	Gonococcal infection
+v	title	788	Gout
+v	title	789	Granuloma inguinale
+v	title	790	Granulomatous disorders of skin and subcutaneous tissue
+v	title	791	Habit and impulse disorders
+v	title	792	Habitual aborter
+v	title	793	Hair color and hair shaft abnormalities
+v	title	794	Handgun discharge
+v	title	795	Handgun discharge, undetermined intent
+v	title	796	Hanging, strangulation, and suffocation, undetermined intent
+v	title	797	Headache
+v	title	798	Heart failure
+v	title	799	Heartburn
+v	title	800	Helminthiases
+v	title	801	Hemangioma and lymphangioma, any site
+v	title	802	Hemiplegia
+v	title	803	Hemolytic anemias
+v	title	804	Hemolytic disease of fetus and newborn
+v	title	805	Hemorrhage from respiratory passages
+v	title	806	Hemorrhage in early pregnancy
+v	title	807	Hemorrhage, not elsewhere classified
+v	title	808	Hemorrhagic and hematological disorders of fetus and newborn
+v	title	809	Hemorrhagic disease of newborn
+v	title	810	Hemorrhoids
+v	title	811	Hepatic failure, not elsewhere classified
+v	title	812	Hepatomegaly and splenomegaly, not elsewhere classified
+v	title	813	Hereditary and idiopathic neuropathy
+v	title	814	Hereditary ataxia
+v	title	815	Hereditary factor IX deficiency
+v	title	816	Hereditary factor VIII deficiency
+v	title	817	Hereditary nephropathy, not elsewhere classified
+v	title	818	Hernia
+v	title	819	Herpesviral [herpes simplex] infections
+v	title	820	Histoplasmosis
+v	title	821	Hit, struck, kicked, twisted, bitten, or scratched by another person
+v	title	822	Hodgkin's disease
+v	title	823	Hookworm diseases
+v	title	824	Hordeolum and chalazion
+v	title	825	Human immunodeficiency virus [HIV] disease
+v	title	826	Human immunodeficiency virus [HIV] disease with infectious and parasitic diseases
+v	title	827	Human immunodeficiency virus [HIV] disease with malignant neoplasms
+v	title	828	Human immunodeficiency virus [HIV] disease with other conditions
+v	title	829	Human immunodeficiency virus [HIV] disease with other specified diseases
+v	title	830	Huntington disease
+v	title	831	Hydatidiform mole
+v	title	832	Hydrocele and spermatocele
+v	title	833	Hydrocephalus
+v	title	834	Hydrops fetalis due to hemolytic disease
+v	title	835	Hyperaldosteronism
+v	title	836	Hyperfunction of pituitary gland
+v	title	837	Hyperhidrosis
+v	title	838	Hyperkinetic disorders
+v	title	839	Hyperparathyroidism and other disorders of parathyroid gland
+v	title	840	Hyperplasia of prostate
+v	title	841	Hypersensitivity pneumonitis due to organic dust
+v	title	842	Hypertensive diseases
+v	title	843	Hypertensive heart and renal disease
+v	title	844	Hypertensive heart disease
+v	title	845	Hypertensive renal disease
+v	title	846	Hypertrichosis
+v	title	847	Hypertrophic disorders of the skin
+v	title	848	Hypertrophy of breast
+v	title	849	Hypofunction and other disorders of the pituitary gland
+v	title	850	Hypoparathyroidism
+v	title	851	Hypospadias
+v	title	852	Hypotension
+v	title	853	Hypothermia
+v	title	854	Hypothermia of newborn
+v	title	855	Ill-defined and unknown causes of mortality
+v	title	856	Immunodeficiency associated with other major defects
+v	title	857	Immunodeficiency with predominantly antibody defects
+v	title	858	Impetigo
+v	title	859	In situ neoplasms
+v	title	860	Indeterminate sex and pseudohermaphroditism
+v	title	861	Induced delusional disorder
+v	title	862	Infantile cerebral palsy
+v	title	863	Infection due to other mycobacteria
+v	title	864	Infections of breast associated with childbirth
+v	title	865	Infections of genitourinary tract in pregnancy
+v	title	866	Infections of the skin and subcutaneous tissue
+v	title	867	Infections specific to the perinatal period
+v	title	868	Infections with a predominantly sexual mode of transmission
+v	title	869	Infectious arthropathies
+v	title	870	Infectious mononucleosis
+v	title	871	Inflammatory disease of cervix uteri
+v	title	872	Inflammatory disease of uterus, except cervix
+v	title	873	Inflammatory diseases of female pelvic organs
+v	title	874	Inflammatory diseases of prostate
+v	title	875	Inflammatory diseases of the central nervous system
+v	title	876	Inflammatory disorders of breast
+v	title	877	Inflammatory disorders of male genital organs, not elsewhere classified
+v	title	878	Inflammatory polyarthropathies
+v	title	879	Inflammatory polyneuropathy
+v	title	880	Influenza and pneumonia
+v	title	881	Influenza due to identified influenza virus
+v	title	882	Influenza due to identified zoonotic or pandemic influenza virus
+v	title	883	Influenza, virus not identified
+v	title	884	Inguinal hernia
+v	title	885	Inhalation and ingestion of food causing obstruction of respiratory tract
+v	title	886	Inhalation and ingestion of other objects causing obstruction of respiratory tract
+v	title	887	Inhalation of gastric contents
+v	title	888	Injuries involving multiple body regions
+v	title	889	Injuries to the abdomen, lower back, lumbar spine and pelvis
+v	title	890	Injuries to the ankle and foot
+v	title	891	Injuries to the elbow and forearm
+v	title	892	Injuries to the head
+v	title	893	Injuries to the hip and thigh
+v	title	894	Injuries to the knee and lower leg
+v	title	895	Injuries to the neck
+v	title	896	Injuries to the shoulder and upper arm
+v	title	897	Injuries to the thorax
+v	title	898	Injuries to the wrist and hand
+v	title	899	Injuries to unspecified part of trunk, limb or body region
+v	title	900	Injury of blood vessels at abdomen, lower back, and pelvis level
+v	title	901	Injury of blood vessels at ankle and foot level
+v	title	902	Injury of blood vessels at forearm level
+v	title	903	Injury of blood vessels at hip and thigh level
+v	title	904	Injury of blood vessels at lower leg level
+v	title	905	Injury of blood vessels at neck level
+v	title	906	Injury of blood vessels at shoulder and upper arm level
+v	title	907	Injury of blood vessels at wrist and hand level
+v	title	908	Injury of blood vessels of thorax
+v	title	909	Injury of cranial nerves
+v	title	910	Injury of eye and orbit
+v	title	911	Injury of heart
+v	title	912	Injury of intra-abdominal organs
+v	title	913	Injury of muscle and tendon at ankle and foot level
+v	title	914	Injury of muscle and tendon at forearm level
+v	title	915	Injury of muscle and tendon at hip and thigh level
+v	title	916	Injury of muscle and tendon at lower leg level
+v	title	917	Injury of muscle and tendon at neck level
+v	title	918	Injury of muscle and tendon at shoulder and upper arm level
+v	title	919	Injury of muscle and tendon at wrist and hand level
+v	title	920	Injury of nerves and lumbar spinal cord at abdomen, lower back, and pelvis level
+v	title	921	Injury of nerves and spinal cord at neck level
+v	title	922	Injury of nerves and spinal cord at thorax level
+v	title	923	Injury of nerves at ankle and foot level
+v	title	924	Injury of nerves at forearm level
+v	title	925	Injury of nerves at hip and thigh level
+v	title	926	Injury of nerves at lower leg level
+v	title	927	Injury of nerves at shoulder and upper arm level
+v	title	928	Injury of nerves at wrist and hand level
+v	title	929	Injury of other and unspecified intrathoracic organs
+v	title	930	Injury of pelvic organs
+v	title	931	Injury of unspecified body region
+v	title	932	Injury, poisoning and certain other consequences of external causes
+v	title	933	Insulin-dependent diabetes mellitus
+v	title	934	Intentional self-harm
+v	title	935	Intentional self-harm (suicide) by blunt object
+v	title	936	Intentional self-harm (suicide) by crashing of motor vehicle
+v	title	937	Intentional self-harm (suicide) by drowning and submersion
+v	title	938	Intentional self-harm (suicide) by explosive material
+v	title	939	Intentional self-harm (suicide) by handgun discharge
+v	title	940	Intentional self-harm (suicide) by hanging, strangulation, and suffocation
+v	title	941	Intentional self-harm (suicide) by jumping from a high place
+v	title	942	Intentional self-harm (suicide) by jumping or lying before moving object
+v	title	943	Intentional self-harm (suicide) by other and unspecified firearm discharge
+v	title	944	Intentional self-harm (suicide) by other specified means
+v	title	945	Intentional self-harm (suicide) by rifle, shotgun, and larger firearm discharge
+v	title	946	Intentional self-harm (suicide) by sharp object
+v	title	947	Intentional self-harm (suicide) by smoke, fire, and flames
+v	title	948	Intentional self-harm (suicide) by steam, hot vapors, and hot objects
+v	title	949	Intentional self-harm (suicide) by unspecified means
+v	title	950	Intentional self-poisoning (suicide) by and exposure to alcohol
+v	title	951	Intentional self-poisoning (suicide) by and exposure to antiepileptic, sedative-hypnotic, antiparkinsonism, and psychotropic drugs, not elsewhere classified
+v	title	952	Intentional self-poisoning (suicide) by and exposure to narcotics and psychodysleptics [hallucinogens], not elsewhere classified
+v	title	953	Intentional self-poisoning (suicide) by and exposure to nonopioid analgesics, antipyretics, and antirheumatics
+v	title	954	Intentional self-poisoning (suicide) by and exposure to organic solvents and halogenated hydrocarbons and their vapors
+v	title	955	Intentional self-poisoning (suicide) by and exposure to other and unspecified chemicals and noxious substances
+v	title	956	Intentional self-poisoning (suicide) by and exposure to other and unspecified drugs, medicaments, and biological substances
+v	title	957	Intentional self-poisoning (suicide) by and exposure to other drugs acting on the autonomic nervous system
+v	title	958	Intentional self-poisoning (suicide) by and exposure to other gases and vapors
+v	title	959	Intentional self-poisoning (suicide) by and exposure to pesticides
+v	title	960	Internal derangement of knee
+v	title	961	Interstitial emphysema and related conditions originating in the perinatal period
+v	title	962	Intestinal infectious diseases
+v	title	963	Intestinal malabsorption
+v	title	964	Intracerebral hemorrhage
+v	title	965	Intracranial and intraspinal abscess and granuloma
+v	title	966	Intracranial and intraspinal phlebitis and thrombophlebitis
+v	title	967	Intracranial injury
+v	title	968	Intracranial laceration and hemorrhage due to birth injury
+v	title	969	Intracranial nontraumatic hemorrhage of fetus and newborn
+v	title	970	Intrauterine hypoxia
+v	title	971	Iodine-deficiency-related thyroid disorders and allied conditions
+v	title	972	Iridocyclitis
+v	title	973	Iron deficiency anemia
+v	title	974	Irritable bowel syndrome
+v	title	975	Irritant contact dermatitis
+v	title	976	Ischemic heart diseases
+v	title	977	Isolated proteinuria
+v	title	978	Isolated proteinuria with specified morphological lesion
+v	title	979	Juvenile arthritis
+v	title	980	Juvenile osteochondrosis of hip and pelvis
+v	title	981	Kaposi's sarcoma
+v	title	982	Keratitis
+v	title	983	Kernicterus
+v	title	984	Kwashiorkor
+v	title	985	Kyphosis and lordosis
+v	title	986	Labor and delivery complicated by fetal stress [distress]
+v	title	987	Labor and delivery complicated by intrapartum hemorrhage, not elsewhere classified
+v	title	988	Labor and delivery complicated by umbilical cord complications
+v	title	989	Laboratory evidence of human immunodeficiency virus [HIV]
+v	title	990	Lack of expected normal physiological development
+v	title	991	Lack of food
+v	title	992	Lack of water
+v	title	993	Lactose intolerance
+v	title	994	Late syphilis
+v	title	995	Legal intervention
+v	title	996	Legal intervention and operations of war
+v	title	997	Leiomyoma of uterus
+v	title	998	Leishmaniasis
+v	title	999	Leprosy [Hansen's disease]
+v	title	1000	Leptospirosis
+v	title	1001	Leukemia of unspecified cell type
+v	title	1002	Lichen planus
+v	title	1003	Lichen simplex chronicus and prurigo
+v	title	1004	Listeriosis
+v	title	1005	Localized adiposity
+v	title	1006	Localized swelling, mass, and lump of skin and subcutaneous tissue
+v	title	1007	Long labor
+v	title	1008	Lung diseases due to external agents
+v	title	1009	Lupus erythematosus
+v	title	1010	Lymphoid leukemia
+v	title	1011	Malaise and fatigue
+v	title	1012	Male infertility
+v	title	1013	Malignant immunoproliferative diseases
+v	title	1014	Malignant melanoma of skin
+v	title	1015	Malignant neoplasm of accessory sinuses
+v	title	1016	Malignant neoplasm of adrenal gland
+v	title	1017	Malignant neoplasm of anus and anal canal
+v	title	1018	Malignant neoplasm of base of tongue
+v	title	1019	Malignant neoplasm of bladder
+v	title	1020	Malignant neoplasm of bone and articular cartilage of limbs
+v	title	1021	Malignant neoplasm of bone and articular cartilage of other and unspecified sites
+v	title	1022	Malignant neoplasm of brain
+v	title	1023	Malignant neoplasm of breast
+v	title	1024	Malignant neoplasm of bronchus and lung
+v	title	1025	Malignant neoplasm of cervix uteri
+v	title	1026	Malignant neoplasm of colon
+v	title	1027	Malignant neoplasm of corpus uteri
+v	title	1028	Malignant neoplasm of esophagus
+v	title	1029	Malignant neoplasm of eye and adnexa
+v	title	1030	Malignant neoplasm of floor of mouth
+v	title	1031	Malignant neoplasm of gallbladder
+v	title	1032	Malignant neoplasm of gum
+v	title	1033	Malignant neoplasm of heart, mediastinum, and pleura
+v	title	1034	Malignant neoplasm of hypopharynx
+v	title	1035	Malignant neoplasm of kidney, except renal pelvis
+v	title	1036	Malignant neoplasm of larynx
+v	title	1037	Malignant neoplasm of lip
+v	title	1038	Malignant neoplasm of liver and intrahepatic bile ducts
+v	title	1039	Malignant neoplasm of meninges
+v	title	1040	Malignant neoplasm of nasal cavity and middle ear
+v	title	1041	Malignant neoplasm of nasopharynx
+v	title	1042	Malignant neoplasm of oropharynx
+v	title	1043	Malignant neoplasm of other and ill-defined digestive organs
+v	title	1044	Malignant neoplasm of other and ill-defined sites
+v	title	1045	Malignant neoplasm of other and ill-defined sites in the lip, oral cavity, and pharynx
+v	title	1046	Malignant neoplasm of other and ill-defined sites in the respiratory system and intrathoracic organs
+v	title	1047	Malignant neoplasm of other and unspecified female genital organs
+v	title	1048	Malignant neoplasm of other and unspecified major salivary glands
+v	title	1049	Malignant neoplasm of other and unspecified male genital organs
+v	title	1050	Malignant neoplasm of other and unspecified parts of biliary tract
+v	title	1051	Malignant neoplasm of other and unspecified parts of mouth
+v	title	1052	Malignant neoplasm of other and unspecified parts of tongue
+v	title	1053	Malignant neoplasm of other and unspecified urinary organs
+v	title	1054	Malignant neoplasm of other connective and soft tissue
+v	title	1055	Malignant neoplasm of other endocrine glands and related structures
+v	title	1056	Malignant neoplasm of ovary
+v	title	1057	Malignant neoplasm of palate
+v	title	1058	Malignant neoplasm of pancreas
+v	title	1059	Malignant neoplasm of parotid gland
+v	title	1060	Malignant neoplasm of penis
+v	title	1061	Malignant neoplasm of peripheral nerves and autonomic nervous system
+v	title	1062	Malignant neoplasm of placenta
+v	title	1063	Malignant neoplasm of prostate
+v	title	1064	Malignant neoplasm of pyriform sinus
+v	title	1065	Malignant neoplasm of rectosigmoid junction
+v	title	1066	Malignant neoplasm of rectum
+v	title	1067	Malignant neoplasm of renal pelvis
+v	title	1068	Malignant neoplasm of retroperitoneum and peritoneum
+v	title	1069	Malignant neoplasm of small intestine
+v	title	1070	Malignant neoplasm of spinal cord, cranial nerves, and other parts of central nervous system
+v	title	1071	Malignant neoplasm of stomach
+v	title	1072	Malignant neoplasm of testis
+v	title	1073	Malignant neoplasm of thymus
+v	title	1074	Malignant neoplasm of thyroid gland
+v	title	1075	Malignant neoplasm of tonsil
+v	title	1076	Malignant neoplasm of trachea
+v	title	1077	Malignant neoplasm of ureter
+v	title	1078	Malignant neoplasm of uterus, part unspecified
+v	title	1079	Malignant neoplasm of vagina
+v	title	1080	Malignant neoplasm of vulva
+v	title	1081	Malignant neoplasm without specification of site
+v	title	1082	Malignant neoplasms
+v	title	1083	Malignant neoplasms of bone and articular cartilage
+v	title	1084	Malignant neoplasms of digestive organs
+v	title	1085	Malignant neoplasms of eye, brain and other parts of central nervous system
+v	title	1086	Malignant neoplasms of female genital organs
+v	title	1087	Malignant neoplasms of ill-defined, secondary and unspecified sites
+v	title	1088	Malignant neoplasms of independent (primary) multiple sites
+v	title	1089	Malignant neoplasms of lip, oral cavity and pharynx
+v	title	1090	Malignant neoplasms of lyphoid, hematopoietic and related tissue
+v	title	1091	Malignant neoplasms of male genital organs
+v	title	1092	Malignant neoplasms of mesothelial and soft tissue
+v	title	1093	Malignant neoplasms of respiratory and intrathoracic organs
+v	title	1094	Malignant neoplasms of thyroid and other endocrine glands
+v	title	1095	Malignant neoplasms of urinary tract
+v	title	1096	Malnutrition
+v	title	1097	Malnutrition in pregnancy
+v	title	1098	Malnutrition-related diabetes mellitus
+v	title	1099	Maltreatment syndrome
+v	title	1100	Manic episode
+v	title	1101	Marasmic kwashiorkor
+v	title	1102	Mastoiditis and related conditions
+v	title	1103	Maternal care for known or suspected abnormality of pelvic organs
+v	title	1104	Maternal care for known or suspected disproportion
+v	title	1105	Maternal care for known or suspected fetal abnormality and damage
+v	title	1106	Maternal care for known or suspected malpresentation of fetus
+v	title	1107	Maternal care for other conditions predominantly related to pregnancy
+v	title	1108	Maternal care for other known or suspected fetal problems
+v	title	1109	Maternal care related to the fetus and amniotic cavity and possible delivery problems
+v	title	1110	Maternal infectious and parasitic diseases classifiable elsewhere but complicating pregnancy, childbirth, and the puerperium
+v	title	1111	Measles
+v	title	1112	Medical abortion
+v	title	1113	Medical devices associated with adverse incidents in diagnostic and therapeutic use
+v	title	1114	Melanocytic nevi
+v	title	1115	Melanoma and other malignant neoplasms of skin
+v	title	1116	Melanoma in situ
+v	title	1117	Meningitis due to other and unspecified causes
+v	title	1118	Meningococcal infection
+v	title	1119	Menopausal and other perimenopausal disorders
+v	title	1120	Mental and behavioral disorders
+v	title	1121	Mental and behavioral disorders associated with the puerperium, not elsewhere classified
+v	title	1122	Mental and behavioral disorders due to multiple drug use and use of other psychoactive substances
+v	title	1123	Mental and behavioral disorders due to psychoactive substance use
+v	title	1124	Mental and behavioral disorders due to use of alcohol
+v	title	1125	Mental and behavioral disorders due to use of cannabinoids
+v	title	1126	Mental and behavioral disorders due to use of cocaine
+v	title	1127	Mental and behavioral disorders due to use of hallucinogens
+v	title	1128	Mental and behavioral disorders due to use of opioids
+v	title	1129	Mental and behavioral disorders due to use of other stimulants, including caffeine
+v	title	1130	Mental and behavioral disorders due to use of sedatives or hypnotics
+v	title	1131	Mental and behavioral disorders due to use of tobacco
+v	title	1132	Mental and behavioral disorders due to use of volatile solvents
+v	title	1133	Mental disorder, not otherwise specified
+v	title	1134	Mental retardation
+v	title	1135	Mesothelioma
+v	title	1136	Metabolic disorders
+v	title	1137	Methemoglobinemia
+v	title	1138	Microcephaly
+v	title	1139	Migraine
+v	title	1140	Mild mental retardation
+v	title	1141	Miliary tuberculosis
+v	title	1142	Misadventures to patients during surgical and medical care
+v	title	1143	Mixed and other personality disorders
+v	title	1144	Mixed disorders of conduct and emotions
+v	title	1145	Mixed specific developmental disorders
+v	title	1146	Moderate mental retardation
+v	title	1147	Monkeypox
+v	title	1148	Monocytic leukemia
+v	title	1149	Mononeuropathies of lower limb
+v	title	1150	Mononeuropathies of upper limb
+v	title	1151	Monosomies and deletions from the autosomes, not elsewhere classified
+v	title	1152	Mood [affective] disorders
+v	title	1153	Mosquito-borne viral encephalitis
+v	title	1154	Motor- or nonmotor-vehicle accident, type of vehicle unspecified
+v	title	1155	Motorcycle rider injured in collision with car, pickup truck, or van
+v	title	1156	Motorcycle rider injured in collision with fixed or stationary object
+v	title	1157	Motorcycle rider injured in collision with heavy transport vehicle or bus
+v	title	1158	Motorcycle rider injured in collision with other nonmotor vehicle
+v	title	1159	Motorcycle rider injured in collision with pedal cycle
+v	title	1160	Motorcycle rider injured in collision with pedestrian or animal
+v	title	1161	Motorcycle rider injured in collision with railway train or railway vehicle
+v	title	1162	Motorcycle rider injured in collision with two- or three-wheeled motor vehicle
+v	title	1163	Motorcycle rider injured in noncollision transport accident
+v	title	1164	Motorcycle rider injured in other and unspecified transport accidents
+v	title	1165	Motorcycle rider injured in transport accident
+v	title	1166	Multiple gestation
+v	title	1167	Multiple myeloma and malignant plasma cell neoplasms
+v	title	1168	Multiple sclerosis
+v	title	1169	Multiple valve diseases
+v	title	1170	Mumps
+v	title	1171	Myasthenia gravis and other myoneural disorders
+v	title	1172	Mycetoma
+v	title	1173	Mycoses
+v	title	1174	Myelodysplastic syndromes
+v	title	1175	Myeloid leukemia
+v	title	1176	Myiasis
+v	title	1177	Myositis
+v	title	1178	Nail disorders
+v	title	1179	Nasal polyp
+v	title	1180	Nausea and vomiting
+v	title	1181	Necrotizing enterocolitis of newborn
+v	title	1182	Neglect and abandonment
+v	title	1183	Neonatal aspiration syndromes
+v	title	1184	Neonatal jaundice due to other excessive hemolysis
+v	title	1185	Neonatal jaundice from other and unspecified causes
+v	title	1186	Neoplasm of uncertain or unknown behavior of brain and central nervous system
+v	title	1187	Neoplasm of uncertain or unknown behavior of endocrine glands
+v	title	1188	Neoplasm of uncertain or unknown behavior of female genital organs
+v	title	1189	Neoplasm of uncertain or unknown behavior of male genital organs
+v	title	1190	Neoplasm of uncertain or unknown behavior of meninges
+v	title	1191	Neoplasm of uncertain or unknown behavior of middle ear and respiratory and intrathoracic organs
+v	title	1192	Neoplasm of uncertain or unknown behavior of oral cavity and digestive organs
+v	title	1193	Neoplasm of uncertain or unknown behavior of other and unspecified sites
+v	title	1194	Neoplasm of uncertain or unknown behavior of urinary organs
+v	title	1195	Neoplasms
+v	title	1196	Neoplasms of uncertain or unknown behavior
+v	title	1197	Nephrotic syndrome
+v	title	1198	Nerve root and plexus disorders
+v	title	1199	Nerve, nerve root and plexus disorders
+v	title	1200	Neurological devices associated with adverse incidents
+v	title	1201	Neuromuscular dysfunction of bladder, not elsewhere classified
+v	title	1202	Neurotic, stress-related and somatoform disorders
+v	title	1203	Newborn affected by complications of placenta, cord, and membranes
+v	title	1204	Newborn affected by maternal complications of pregnancy
+v	title	1205	Newborn affected by maternal conditions that may be unrelated to present pregnancy
+v	title	1206	Newborn affected by maternal factors and by complications of pregnancy, labor and delivery
+v	title	1207	Newborn affected by noxious influences transmitted via placenta or breast milk
+v	title	1208	Newborn affected by other complications of labor and delivery
+v	title	1209	Niacin deficiency [pellagra]
+v	title	1210	Nocardiosis
+v	title	1211	Non-insulin-dependent diabetes mellitus
+v	title	1212	Nonadministration of surgical and medical care
+v	title	1213	Nondiabetic hypoglycemic coma
+v	title	1214	Noninfective enteritis and colitis
+v	title	1215	Noninflammatory disorders of female genital tract
+v	title	1216	Noninflammatory disorders of ovary, fallopian tube, and broad ligament
+v	title	1217	Nonorganic sleep disorders
+v	title	1218	Nonrheumatic aortic valve disorders
+v	title	1219	Nonrheumatic mitral valve disorders
+v	title	1220	Nonrheumatic tricuspid valve disorders
+v	title	1221	Nonspecific lymphadenitis
+v	title	1222	Nonsuppurative otitis media
+v	title	1223	Nontraffic accident of specified type but victim's mode of transport unknown
+v	title	1224	Nonvenereal syphilis
+v	title	1225	Nutritional anemias
+v	title	1226	Nutritional marasmus
+v	title	1227	Nystagmus and other irregular eye movements
+v	title	1228	Obesity
+v	title	1229	Obesity and other hyperalimentation
+v	title	1230	Obsessive-compulsive disorder
+v	title	1231	Obstetric and gynecological devices associated with adverse incidents
+v	title	1232	Obstetric death of unspecified cause
+v	title	1233	Obstetric embolism
+v	title	1234	Obstetrical tetanus
+v	title	1235	Obstructed labor due to malposition and malpresentation of fetus
+v	title	1236	Obstructed labor due to maternal pelvic abnormality
+v	title	1237	Obstructive and reflux uropathy
+v	title	1238	Occupant of heavy transport vehicle injured in collision with car, pickup truck, or van
+v	title	1239	Occupant of heavy transport vehicle injured in collision with fixed or stationary object
+v	title	1240	Occupant of heavy transport vehicle injured in collision with heavy transport vehicle or bus
+v	title	1241	Occupant of heavy transport vehicle injured in collision with other nonmotor vehicle
+v	title	1242	Occupant of heavy transport vehicle injured in collision with pedal cycle
+v	title	1243	Occupant of heavy transport vehicle injured in collision with pedestrian or animal
+v	title	1244	Occupant of heavy transport vehicle injured in collision with railway train or railway vehicle
+v	title	1245	Occupant of heavy transport vehicle injured in collision with two- or three-wheeled motor vehicle
+v	title	1246	Occupant of heavy transport vehicle injured in noncollision transport accident
+v	title	1247	Occupant of heavy transport vehicle injured in other and unspecified transport accidents
+v	title	1248	Occupant of heavy transport vehicle injured in transport accident
+v	title	1249	Occupant of pick-up truck or van injured in transport accident
+v	title	1250	Occupant of pickup truck or van injured in collision with car, pickup truck, or van
+v	title	1251	Occupant of pickup truck or van injured in collision with fixed or stationary object
+v	title	1252	Occupant of pickup truck or van injured in collision with heavy transport vehicle or bus
+v	title	1253	Occupant of pickup truck or van injured in collision with other nonmotor vehicle
+v	title	1254	Occupant of pickup truck or van injured in collision with pedal cycle
+v	title	1255	Occupant of pickup truck or van injured in collision with pedestrian or animal
+v	title	1256	Occupant of pickup truck or van injured in collision with railway train or railway vehicle
+v	title	1257	Occupant of pickup truck or van injured in collision with two- or three-wheeled motor vehicle
+v	title	1258	Occupant of pickup truck or van injured in noncollision transport accident
+v	title	1259	Occupant of pickup truck or van injured in other and unspecified transport accidents
+v	title	1260	Occupant of railway train or railway vehicle injured in transport accident
+v	title	1261	Occupant of special all-terrain or other motor vehicle designed primarily for off-road use, injured in transport accident
+v	title	1262	Occupant of special construction vehicle injured in transport accident
+v	title	1263	Occupant of special vehicle mainly used in agriculture injured in transport accident
+v	title	1264	Occupant of special vehicle mainly used on industrial premises injured in transport accident
+v	title	1265	Occupant of streetcar injured in transport accident
+v	title	1266	Occupant of three-wheeled motor vehicle injured in collision with car, pickup truck, or van
+v	title	1267	Occupant of three-wheeled motor vehicle injured in collision with fixed or stationary object
+v	title	1268	Occupant of three-wheeled motor vehicle injured in collision with heavy transport vehicle or bus
+v	title	1269	Occupant of three-wheeled motor vehicle injured in collision with pedal cycle
+v	title	1270	Occupant of three-wheeled motor vehicle injured in collision with pedestrian or animal
+v	title	1271	Occupant of three-wheeled motor vehicle injured in collision with railway train or railway vehicle
+v	title	1272	Occupant of three-wheeled motor vehicle injured in collision with two- or three-wheeled motor vehicle
+v	title	1273	Occupant of three-wheeled motor vehicle injured in collison with other nonmotor vehicle
+v	title	1274	Occupant of three-wheeled motor vehicle injured in noncollision transport accident
+v	title	1275	Occupant of three-wheeled motor vehicle injured in other and unspecified transport accidents
+v	title	1276	Occupant of three-wheeled motor vehicle injured in transport accident
+v	title	1277	Omphalitis of newborn with or without mild hemorrhage
+v	title	1278	Onchocerciasis
+v	title	1279	Open wound of abdomen, lower back, and pelvis
+v	title	1280	Open wound of ankle and foot
+v	title	1281	Open wound of elbow and forearm
+v	title	1282	Open wound of head
+v	title	1283	Open wound of hip and thigh
+v	title	1284	Open wound of lower leg
+v	title	1285	Open wound of neck
+v	title	1286	Open wound of shoulder and upper arm
+v	title	1287	Open wound of thorax
+v	title	1288	Open wound of wrist and hand
+v	title	1289	Open wounds involving multiple body regions
+v	title	1290	Operations of war
+v	title	1291	Ophthalmic devices associated with adverse incidents
+v	title	1292	Optic neuritis
+v	title	1293	Orchitis and epididymitis
+v	title	1294	Organic amnesic syndrome, not induced by alcohol and other psychoactive substances
+v	title	1295	Organic, including symptomatic, mental disoders
+v	title	1296	Orthopedic devices associated with adverse incidents
+v	title	1297	Osteochondrodysplasia with defects of growth of tubular bones and spine
+v	title	1298	Osteomyelitis
+v	title	1299	Osteonecrosis
+v	title	1300	Osteopathies and chondropathies
+v	title	1301	Osteoporosis with pathological fracture
+v	title	1302	Osteoporosis without pathological fracture
+v	title	1303	Otalgia and effusion of ear
+v	title	1304	Other abdominal hernia
+v	title	1305	Other abnormal findings in urine
+v	title	1306	Other abnormal findings of blood chemistry
+v	title	1307	Other abnormal immunological findings in serum
+v	title	1308	Other abnormal products of conception
+v	title	1309	Other abnormal uterine and vaginal bleeding
+v	title	1310	Other abnormalities of plasma proteins
+v	title	1311	Other abortion
+v	title	1312	Other acantholytic disorders
+v	title	1313	Other accidental hanging and strangulation
+v	title	1314	Other accidental threats to breathing
+v	title	1315	Other acquired deformities of limbs
+v	title	1316	Other acquired deformities of musculoskeletal system and connective tissue
+v	title	1317	Other acute disseminated demyelination
+v	title	1318	Other acute ischemic heart diseases
+v	title	1319	Other acute lower respiratory infections
+v	title	1320	Other acute skin changes due to ultraviolet radiation
+v	title	1321	Other acute viral hepatitis
+v	title	1322	Other and unspecified disorders of circulatory system
+v	title	1323	Other and unspecified disorders of the circulatory system
+v	title	1324	Other and unspecified effects of external causes
+v	title	1325	Other and unspecified firearm discharge, undetermined intent
+v	title	1326	Other and unspecified infectious diseases
+v	title	1327	Other and unspecified injuries of abdomen, lower back, and pelvis
+v	title	1328	Other and unspecified injuries of ankle and foot
+v	title	1329	Other and unspecified injuries of forearm
+v	title	1330	Other and unspecified injuries of head
+v	title	1331	Other and unspecified injuries of hip and thigh
+v	title	1332	Other and unspecified injuries of lower leg
+v	title	1333	Other and unspecified injuries of neck
+v	title	1334	Other and unspecified injuries of shoulder and upper arm
+v	title	1335	Other and unspecified injuries of thorax
+v	title	1336	Other and unspecified injuries of wrist and hand
+v	title	1337	Other and unspecified malignant neoplasms of lymphoid, hematopoietic, and related tissue
+v	title	1338	Other and unspecified medical devices associated with adverse incidents
+v	title	1339	Other and unspecified syphilis
+v	title	1340	Other and unspecified transport accidents
+v	title	1341	Other and unspecified types of non-Hodgkin's lymphoma
+v	title	1342	Other and unspecified water transport accidents
+v	title	1343	Other anemias
+v	title	1344	Other aneurysm
+v	title	1345	Other anxiety disorders
+v	title	1346	Other aplastic anemias
+v	title	1347	Other appendicitis
+v	title	1348	Other arthritis
+v	title	1349	Other arthropod-borne viral fevers, not elsewhere classified
+v	title	1350	Other arthrosis
+v	title	1351	Other bacterial diseases
+v	title	1352	Other bacterial diseases, not elsewhere classified
+v	title	1353	Other bacterial foodborne intoxications, not elsewhere classified
+v	title	1354	Other bacterial intestinal infections
+v	title	1355	Other behavioral and emotional disorders with onset usually occurring in childhood and adolescence
+v	title	1356	Other benign neoplasms of connective and other soft tissue
+v	title	1357	Other benign neoplasms of skin
+v	title	1358	Other benign neoplasms of uterus
+v	title	1359	Other birth injuries
+v	title	1360	Other birth injuries to central nervous system
+v	title	1361	Other bullous disorders
+v	title	1362	Other bursopathies
+v	title	1363	Other cardiac arrhythmias
+v	title	1364	Other cataract
+v	title	1365	Other cerebrovascular diseases
+v	title	1366	Other cestode infections
+v	title	1367	Other chromosome abnormalities, not elsewhere classified
+v	title	1368	Other chronic obstructive pulmonary disease
+v	title	1369	Other coagulation defects
+v	title	1370	Other complications of labor and delivery, not elsewhere classified
+v	title	1371	Other complications of surgical and medical care, not elsewhere classified
+v	title	1372	Other conditions of integument specific to newborn
+v	title	1373	Other conditions originating in the perinatal period
+v	title	1374	Other conduction disorders
+v	title	1375	Other congenital infectious and parasitic diseases
+v	title	1376	Other congenital malformations
+v	title	1377	Other congenital malformations of brain
+v	title	1378	Other congenital malformations of circulatory system
+v	title	1379	Other congenital malformations of digestive system
+v	title	1380	Other congenital malformations of ear
+v	title	1381	Other congenital malformations of eye
+v	title	1382	Other congenital malformations of face and neck
+v	title	1383	Other congenital malformations of female genitalia
+v	title	1384	Other congenital malformations of heart
+v	title	1385	Other congenital malformations of integument
+v	title	1386	Other congenital malformations of intestine
+v	title	1387	Other congenital malformations of kidney
+v	title	1388	Other congenital malformations of limb(s)
+v	title	1389	Other congenital malformations of male genital organs
+v	title	1390	Other congenital malformations of nervous system
+v	title	1391	Other congenital malformations of peripheral vascular system
+v	title	1392	Other congenital malformations of respiratory system
+v	title	1393	Other congenital malformations of skin
+v	title	1394	Other congenital malformations of skull and face bones
+v	title	1395	Other congenital malformations of spinal cord
+v	title	1396	Other congenital malformations of the digestive system
+v	title	1397	Other congenital malformations of tongue, mouth and pharynx
+v	title	1398	Other congenital malformations of upper alimentary tract
+v	title	1399	Other congenital malformations of urinary system
+v	title	1400	Other congenital malformations, not elsewhere classified
+v	title	1401	Other congenital musculoskeletal deformities
+v	title	1402	Other crystal arthropathies
+v	title	1403	Other deforming dorsopathies
+v	title	1404	Other degenerative diseases of basal ganglia
+v	title	1405	Other degenerative diseases of nervous system, not elsewhere classified
+v	title	1406	Other degenerative diseases of the nervous system
+v	title	1407	Other demyelinating diseases of central nervous system
+v	title	1408	Other dermatitis
+v	title	1409	Other diseases caused by chlamydiae
+v	title	1410	Other diseases of anus and rectum
+v	title	1411	Other diseases of appendix
+v	title	1412	Other diseases of biliary tract
+v	title	1413	Other diseases of blood and blood-forming organs
+v	title	1414	Other diseases of digestive system
+v	title	1415	Other diseases of esophagus
+v	title	1416	Other diseases of gallbladder
+v	title	1417	Other diseases of hard tissues of teeth
+v	title	1418	Other diseases of inner ear
+v	title	1419	Other diseases of intestine
+v	title	1420	Other diseases of intestines
+v	title	1421	Other diseases of jaws
+v	title	1422	Other diseases of lip and oral mucosa
+v	title	1423	Other diseases of liver
+v	title	1424	Other diseases of pancreas
+v	title	1425	Other diseases of pericardium
+v	title	1426	Other diseases of pleura
+v	title	1427	Other diseases of pulmonary vessels
+v	title	1428	Other diseases of spinal cord
+v	title	1429	Other diseases of stomach and duodenum
+v	title	1430	Other diseases of the digestive system
+v	title	1431	Other diseases of the respiratory system
+v	title	1432	Other diseases of upper respiratory tract
+v	title	1433	Other diseases of urinary system
+v	title	1434	Other disorders involving the immune mechanism, not elsewhere classified
+v	title	1435	Other disorders of Eustachian tube
+v	title	1436	Other disorders of adrenal gland
+v	title	1437	Other disorders of adult personality and behavior
+v	title	1438	Other disorders of amino-acid metabolism
+v	title	1439	Other disorders of amniotic fluid and membranes
+v	title	1440	Other disorders of arteries and arterioles
+v	title	1441	Other disorders of binocular movement
+v	title	1442	Other disorders of bladder
+v	title	1443	Other disorders of bone
+v	title	1444	Other disorders of bone density and structure
+v	title	1445	Other disorders of brain
+v	title	1446	Other disorders of breast
+v	title	1447	Other disorders of breast and lactation associated with childbirth
+v	title	1448	Other disorders of carbohydrate metabolism
+v	title	1449	Other disorders of cartilage
+v	title	1450	Other disorders of central nervous system
+v	title	1451	Other disorders of choroid
+v	title	1452	Other disorders of conjunctiva
+v	title	1453	Other disorders of cornea
+v	title	1454	Other disorders of ear
+v	title	1455	Other disorders of ear, not elsewhere classified
+v	title	1456	Other disorders of external ear
+v	title	1457	Other disorders of eye and adnexa
+v	title	1458	Other disorders of eyelid
+v	title	1459	Other disorders of fluid, electrolyte, and acid-base balance
+v	title	1460	Other disorders of gingiva and edentulous alveolar ridge
+v	title	1461	Other disorders of glucose regulation and pancreatic internal secretion
+v	title	1462	Other disorders of iris and ciliary body
+v	title	1463	Other disorders of kidney and ureter
+v	title	1464	Other disorders of kidney and ureter, not elsewhere classified
+v	title	1465	Other disorders of lens
+v	title	1466	Other disorders of male genital organs
+v	title	1467	Other disorders of middle ear and mastoid
+v	title	1468	Other disorders of muscle
+v	title	1469	Other disorders of nervous system, not elsewhere classified
+v	title	1470	Other disorders of nose and nasal sinuses
+v	title	1471	Other disorders of optic [second] nerve and visual pathways
+v	title	1472	Other disorders of pancreatic internal secretion
+v	title	1473	Other disorders of penis
+v	title	1474	Other disorders of peripheral nervous system
+v	title	1475	Other disorders of peritoneum
+v	title	1476	Other disorders of pigmentation
+v	title	1477	Other disorders of prostate
+v	title	1478	Other disorders of psychological development
+v	title	1479	Other disorders of skin and subcutaneous tissue related to radiation
+v	title	1480	Other disorders of skin and subcutaneous tissue, not elsewhere classified
+v	title	1481	Other disorders of synovium and tendon
+v	title	1482	Other disorders of the genitourinary system
+v	title	1483	Other disorders of the musculoskeletal system and connective tissue
+v	title	1484	Other disorders of the nervous system
+v	title	1485	Other disorders of the skin and subcutaneous tissue
+v	title	1486	Other disorders of the teeth and supporting structures
+v	title	1487	Other disorders of thyroid
+v	title	1488	Other disorders of tympanic membrane
+v	title	1489	Other disorders of urethra
+v	title	1490	Other disorders of urinary system
+v	title	1491	Other disorders of veins
+v	title	1492	Other disorders of white blood cells
+v	title	1493	Other disorders originating in the perinatal period
+v	title	1494	Other disturbances of cerebral status of newborn
+v	title	1495	Other disturbances of temperature regulation of newborn
+v	title	1496	Other dorsopathies
+v	title	1497	Other dorsopathies, not elsewhere classified
+v	title	1498	Other effects of reduced temperature
+v	title	1499	Other endocrine disorders
+v	title	1500	Other enthesopathies
+v	title	1501	Other epidermal thickening
+v	title	1502	Other erythematous conditions
+v	title	1503	Other external causes of accidental injury
+v	title	1504	Other extrapyramidal and movement disorders
+v	title	1505	Other fall from one level to another
+v	title	1506	Other fall on same level
+v	title	1507	Other fall on same level due to collision with, or pushing by, another person
+v	title	1508	Other female pelvic inflammatory diseases
+v	title	1509	Other fluke infections
+v	title	1510	Other follicular disorders
+v	title	1511	Other forms of heart disease
+v	title	1512	Other functional intestinal disorders
+v	title	1513	Other general symptoms and signs
+v	title	1514	Other headache syndromes
+v	title	1515	Other hearing loss
+v	title	1516	Other helminthiases
+v	title	1517	Other hereditary hemolytic anemias
+v	title	1518	Other hyperalimentation
+v	title	1519	Other hypothyroidism
+v	title	1520	Other ill-defined and unspecified causes of mortality
+v	title	1521	Other immunodeficiencies
+v	title	1522	Other infections specific to the perinatal period
+v	title	1523	Other infectious diseases
+v	title	1524	Other infestations
+v	title	1525	Other inflammation of eyelid
+v	title	1526	Other inflammation of vagina and vulva
+v	title	1527	Other inflammatory liver diseases
+v	title	1528	Other inflammatory spondylopathies
+v	title	1529	Other injuries involving multiple body regions, not elsewhere classified
+v	title	1530	Other injuries of lower limb, level unspecified
+v	title	1531	Other injuries of spine and trunk, level unspecified
+v	title	1532	Other injuries of upper limb, level unspecified
+v	title	1533	Other interstitial pulmonary diseases
+v	title	1534	Other intervertebral disc disorders
+v	title	1535	Other intestinal helminthiases, not elsewhere classified
+v	title	1536	Other intestinal obstruction of newborn
+v	title	1537	Other joint disorders
+v	title	1538	Other joint disorders, not elsewhere classified
+v	title	1539	Other juvenile osteochondrosis
+v	title	1540	Other lack of coordination
+v	title	1541	Other land transport accidents
+v	title	1542	Other leukemias of specified cell type
+v	title	1543	Other local infections of skin and subcutaneous tissue
+v	title	1544	Other localized connective tissue disorders
+v	title	1545	Other malignant neoplasms of skin
+v	title	1546	Other maltreatment syndromes
+v	title	1547	Other maternal diseases classifiable elsewhere but complicating pregnancy, childbirth, and the puerperium
+v	title	1548	Other maternal disorders predominantly related to pregnancy
+v	title	1549	Other medical procedures as the cause of abnormal reaction of the patient, or of later complication, without mention of misadventure at the time of the procedure
+v	title	1550	Other mental disorders due to brain damage and dysfunction and to physical disease
+v	title	1551	Other mental retardation
+v	title	1552	Other metabolic disorders
+v	title	1553	Other misadventures during surgical and medical care
+v	title	1554	Other mononeuropathies
+v	title	1555	Other mood [affective] disorders
+v	title	1556	Other mosquito-borne viral fevers
+v	title	1557	Other mycoses, not elsewhere classified
+v	title	1558	Other myopathies
+v	title	1559	Other necrotizing vasculopathies
+v	title	1560	Other neonatal hemorrhages
+v	title	1561	Other neoplasms of uncertain or unknown behavior of lymphoid, hematopoietic, and related tissue
+v	title	1562	Other neurotic disorders
+v	title	1563	Other noninfective disorders of lymphatic vessels and lymph nodes
+v	title	1564	Other noninfective gastroenteritis and colitis
+v	title	1565	Other noninflammatory disorders of cervix uteri
+v	title	1566	Other noninflammatory disorders of uterus, except cervix
+v	title	1567	Other noninflammatory disorders of vagina
+v	title	1568	Other noninflammatory disorders of vulva and perineum
+v	title	1569	Other nonorganic psychotic disorders
+v	title	1570	Other nonscarring hair loss
+v	title	1571	Other nontoxic goiter
+v	title	1572	Other nontraumatic intracranial hemorrhage
+v	title	1573	Other nutritional anemias
+v	title	1574	Other nutritional deficiencies
+v	title	1575	Other obstetric conditions, not elsewhere classified
+v	title	1576	Other obstetric trauma
+v	title	1577	Other obstructed labor
+v	title	1578	Other osteochondrodysplasias
+v	title	1579	Other osteochondropathies
+v	title	1580	Other osteopathies
+v	title	1581	Other papulosquamous disorders
+v	title	1582	Other paralytic syndromes
+v	title	1583	Other parasitologically confirmed malaria
+v	title	1584	Other perinatal digestive system disorders
+v	title	1585	Other perinatal hematological disorders
+v	title	1586	Other peripheral vascular diseases
+v	title	1587	Other pleural conditions
+v	title	1588	Other polyneuropathies
+v	title	1589	Other predominantly sexually transmitted diseases, not elsewhere classified
+v	title	1590	Other protozoal diseases, not elsewhere classified
+v	title	1591	Other protozoal intestinal diseases
+v	title	1592	Other puerperal infections
+v	title	1593	Other pulmonary heart diseases
+v	title	1594	Other renal tubulo-interstitial diseases
+v	title	1595	Other respiratory conditions originating in the perinatal period
+v	title	1596	Other respiratory diseases principally affecting the interstitium
+v	title	1597	Other respiratory disorders
+v	title	1598	Other retinal disorders
+v	title	1599	Other rheumatic heart diseases
+v	title	1600	Other rheumatoid arthritis
+v	title	1601	Other rickettsioses
+v	title	1602	Other salmonella infections
+v	title	1603	Other septicemia
+v	title	1604	Other sex chromosome abnormalities, female phenotype, not elsewhere classified
+v	title	1605	Other sex chromosome abnormalities, male phenotype, not elsewhere classified
+v	title	1606	Other sexually transmitted chlamydial diseases
+v	title	1607	Other skin changes
+v	title	1608	Other soft tissue disorders
+v	title	1609	Other soft tissue disorders, not elsewhere classified
+v	title	1610	Other specific arthropathies
+v	title	1611	Other specific joint derangements
+v	title	1612	Other specified air transport accidents
+v	title	1613	Other specified congenital malformation syndromes affecting multiple systems
+v	title	1614	Other specified diabetes mellitus
+v	title	1615	Other specified drowning and submersion
+v	title	1616	Other specified events, undetermined intent
+v	title	1617	Other specified threats to breathing
+v	title	1618	Other specified transport accidents
+v	title	1619	Other spirochetal diseases
+v	title	1620	Other spirochetal infections
+v	title	1621	Other spondylopathies
+v	title	1622	Other strabismus
+v	title	1623	Other sudden death, cause unknown
+v	title	1624	Other superficial mycoses
+v	title	1625	Other symptoms and signs involving cognitive functions and awareness
+v	title	1626	Other symptoms and signs involving general sensations and perceptions
+v	title	1627	Other symptoms and signs involving the circulatory and respiratory systems
+v	title	1628	Other symptoms and signs involving the digestive system and abdomen
+v	title	1629	Other symptoms and signs involving the nervous and musculoskeletal systems
+v	title	1630	Other symptoms and signs involving the urinary system
+v	title	1631	Other systemic involvement of connective tissue
+v	title	1632	Other tetanus
+v	title	1633	Other transitory neonatal electrolyte and metabolic disturbances
+v	title	1634	Other transitory neonatal endocrine disorders
+v	title	1635	Other trisomies and partial trisomies of autosomes, not elsewhere classified
+v	title	1636	Other venous embolism and thrombosis
+v	title	1637	Other viral diseases
+v	title	1638	Other viral diseases, not elsewhere classified
+v	title	1639	Other viral encephalitis, not elsewhere classified
+v	title	1640	Other viral hemorrhagic fevers, not elsewhere classified
+v	title	1641	Other viral infections characterized by skin and mucous membrane lesions, not elsewhere classified
+v	title	1642	Other viral infections of the central nervous system, not elsewhere classified
+v	title	1643	Other vitamin deficiencies
+v	title	1644	Other zoonotic bacterial diseases, not elsewhere classified
+v	title	1645	Otitis externa
+v	title	1646	Otorhinolaryngological devices associated with adverse incidents
+v	title	1647	Otosclerosis
+v	title	1648	Ovarian dysfunction
+v	title	1649	Overexertion and strenuous or repetitive movements
+v	title	1650	Overexertion, travel and privation
+v	title	1651	Paget's disease of bone [osteitis deformans]
+v	title	1652	Pain and other conditions associated with female genital organs and menstrual cycle
+v	title	1653	Pain associated with micturition
+v	title	1654	Pain in throat and chest
+v	title	1655	Pain, not elsewhere classified
+v	title	1656	Papulosquamous disorders
+v	title	1657	Paracoccidioidomycosis
+v	title	1658	Paralytic ileus and intestinal obstruction without hernia
+v	title	1659	Paralytic strabismus
+v	title	1660	Paraplegia and tetraplegia
+v	title	1661	Parapsoriasis
+v	title	1662	Parkinson disease
+v	title	1663	Paroxysmal tachycardia
+v	title	1664	Pedal cyclist injured in collision with car, pickup truck, or van
+v	title	1665	Pedal cyclist injured in collision with fixed or stationary object
+v	title	1666	Pedal cyclist injured in collision with heavy transport vehicle or bus
+v	title	1667	Pedal cyclist injured in collision with other nonmotor vehicle
+v	title	1668	Pedal cyclist injured in collision with other pedal cycle
+v	title	1669	Pedal cyclist injured in collision with pedestrian or animal
+v	title	1670	Pedal cyclist injured in collision with railway train or railway vehicle
+v	title	1671	Pedal cyclist injured in collision with two- or three-wheeled motor vehicle
+v	title	1672	Pedal cyclist injured in noncollision transport accident
+v	title	1673	Pedal cyclist injured in other and unspecified transport accidents
+v	title	1674	Pedal cyclist injured in transport accident
+v	title	1675	Pedestrian injured in collision with car, pickup truck, or van
+v	title	1676	Pedestrian injured in collision with heavy transport vehicle or bus
+v	title	1677	Pedestrian injured in collision with other nonmotor vehicle
+v	title	1678	Pedestrian injured in collision with pedal cycle
+v	title	1679	Pedestrian injured in collision with railway train or railway vehicle
+v	title	1680	Pedestrian injured in collision with two- or three-wheeled motor vehicle
+v	title	1681	Pedestrian injured in other and unspecified transport accidents
+v	title	1682	Pedestrian injured in transport accident
+v	title	1683	Pediculosis and phthiriasis
+v	title	1684	Pediculosis, acariasis and other infestations
+v	title	1685	Pemphigoid
+v	title	1686	Pemphigus
+v	title	1687	Peptic ulcer, site unspecified
+v	title	1688	Perforation of tympanic membrane
+v	title	1689	Perineal laceration during delivery
+v	title	1690	Peripheral and cutaneous T-cell lymphomas
+v	title	1691	Peritonitis
+v	title	1692	Peritonsillar abscess
+v	title	1693	Persistent delusional disorders
+v	title	1694	Persistent mood [affective] disorders
+v	title	1695	Personality and behavioral disorders due to brain disease, damage, and dysfunction
+v	title	1696	Pervasive developmental disorders
+v	title	1697	Phakomatoses, not elsewhere classified
+v	title	1698	Phlebitis and thrombophlebitis
+v	title	1699	Phobic anxiety disorders
+v	title	1700	Physical medicine devices associated with adverse incidents
+v	title	1701	Pilonidal cyst
+v	title	1702	Pinta [carate]
+v	title	1703	Pityriasis rosea
+v	title	1704	Placenta previa
+v	title	1705	Placental disorders
+v	title	1706	Plague
+v	title	1707	Plasmodium falciparum malaria
+v	title	1708	Plasmodium malariae malaria
+v	title	1709	Plasmodium vivax malaria
+v	title	1710	Pleural effusion, not elsewhere classified
+v	title	1711	Pleural plaque
+v	title	1712	Pneumoconiosis associated with tuberculosis
+v	title	1713	Pneumoconiosis due to asbestos and other mineral fibers
+v	title	1714	Pneumoconiosis due to dust containing silica
+v	title	1715	Pneumoconiosis due to other inorganic dusts
+v	title	1716	Pneumocystosis
+v	title	1717	Pneumonia due to Hemophilus influenzae
+v	title	1718	Pneumonia due to Streptococcus pneumoniae
+v	title	1719	Pneumonia due to other infectious organisms, not elsewhere classified
+v	title	1720	Pneumonia, organism unspecified
+v	title	1721	Pneumonitis due to solids and liquids
+v	title	1722	Pneumothorax
+v	title	1723	Poisoning by agents primarily acting on smooth and skeletal muscles and the respiratory system
+v	title	1724	Poisoning by agents primarily affecting the cardiovascular system
+v	title	1725	Poisoning by agents primarily affecting the gastrointestinal system
+v	title	1726	Poisoning by and exposure to alcohol, undetermined intent
+v	title	1727	Poisoning by and exposure to antiepileptic, sedative-hypnotic, antiparkinsonism, and psychotropic drugs, not elsewhere classified, undetermined intent
+v	title	1728	Poisoning by and exposure to narcotics and psychodysleptics [hallucinogens], not elsewhere classified, undetermined intent
+v	title	1729	Poisoning by and exposure to nonopioid analgesics, antipyretics, and antirheumatics, undetermined intent
+v	title	1730	Poisoning by and exposure to organic solvents and halogenated hydrocarbons and their vapors, undetermined intent
+v	title	1731	Poisoning by and exposure to other and unspecified chemicals and noxious substances, undetermined intent
+v	title	1732	Poisoning by and exposure to other and unspecified drugs, medicaments, and biological substances, undetermined intent
+v	title	1733	Poisoning by and exposure to other drugs acting on the autonomic nervous system, undetermined intent
+v	title	1734	Poisoning by and exposure to other gases and vapors, undetermined intent
+v	title	1735	Poisoning by and exposure to pesticides, undetermined intent
+v	title	1736	Poisoning by anesthetics and therapeutic gases
+v	title	1737	Poisoning by antiepileptic, sedative-hypnotic, and antiparkinsonism drugs
+v	title	1738	Poisoning by diuretics and other and unspecified drugs, medicaments, and biological substances
+v	title	1739	Poisoning by drugs primarily affecting the autonomic nervous system
+v	title	1740	Poisoning by drugs, medicaments and biological substances
+v	title	1741	Poisoning by hormones and their synthetic substitutes and antagonists, not elsewhere classified
+v	title	1742	Poisoning by narcotics and psychodysleptics [hallucinogens]
+v	title	1743	Poisoning by nonopioid analgesics, antipyretics, and antirheumatics
+v	title	1744	Poisoning by other systemic anti-infectives and antiparasitics
+v	title	1745	Poisoning by primarily systemic and hematological agents, not elsewhere classified
+v	title	1746	Poisoning by psychotropic drugs, not elsewhere classified
+v	title	1747	Poisoning by systemic antibiotics
+v	title	1748	Poisoning by topical agents primarily affecting skin and mucous membrane and by ophthalmological, otorhinolaryngological, and dental drugs
+v	title	1749	Polyarteritis nodosa and related conditions
+v	title	1750	Polyarthrosis
+v	title	1751	Polycythemia vera
+v	title	1752	Polydactyly
+v	title	1753	Polyglandular dysfunction
+v	title	1754	Polyhydramnios
+v	title	1755	Polyneuropathies and other disorders of the peripheral nervous system
+v	title	1756	Polyp of female genital tract
+v	title	1757	Polyuria
+v	title	1758	Portal vein thrombosis
+v	title	1759	Post COVID-19 condition
+v	title	1760	Postpartum hemorrhage
+v	title	1761	Postpolio syndrome
+v	title	1762	Postprocedural disorders of circulatory system, not elsewhere classified
+v	title	1763	Postprocedural disorders of digestive system, not elsewhere classified
+v	title	1764	Postprocedural disorders of ear and mastoid process, not elsewhere classified
+v	title	1765	Postprocedural disorders of eye and adnexa, not elsewhere classified
+v	title	1766	Postprocedural disorders of genitourinary system, not elsewhere classified
+v	title	1767	Postprocedural disorders of nervous system, not elsewhere classified
+v	title	1768	Postprocedural endocrine and metabolic disorders, not elsewhere classified
+v	title	1769	Postprocedural musculoskeletal disorders, not elsewhere classified
+v	title	1770	Postprocedural respiratory disorders, not elsewhere classified
+v	title	1771	Pre-existing hypertension complicating pregnancy, childbirth and the puerperium
+v	title	1772	Preexisting hypertensive disorder with superimposed proteinuria
+v	title	1773	Pregnancy with abortive outcome
+v	title	1774	Pregnancy, childbirth and the puerperium
+v	title	1775	Premature rupture of membranes
+v	title	1776	Premature separation of placenta [abruptio placentae]
+v	title	1777	Preterm delivery
+v	title	1778	Primary disorders of muscles
+v	title	1779	Profound mental retardation
+v	title	1780	Prolonged pregnancy
+v	title	1781	Prolonged stay in weightless environment
+v	title	1782	Protein-energy malnutrition of moderate and mild degree
+v	title	1783	Protozoal diseases
+v	title	1784	Provisional assignment of new diseases of uncertain etiology or emergency use
+v	title	1785	Pruritus
+v	title	1786	Psoriasis
+v	title	1787	Psychological and behavioral disorders associated with sexual development and orientation
+v	title	1788	Psychological and behavioral factors associated with disorders or diseases classified elsewhere
+v	title	1789	Puerperal sepsis
+v	title	1790	Pulmonary edema
+v	title	1791	Pulmonary embolism
+v	title	1792	Pulmonary eosinophilia, not elsewhere classified
+v	title	1793	Pulmonary heart disease and diseases of pulmonary circulation
+v	title	1794	Pulmonary hemorrhage originating in the perinatal period
+v	title	1795	Pulmonary valve disorders
+v	title	1796	Purpura and other hemorrhagic conditions
+v	title	1797	Pyoderma gangrenosum
+v	title	1798	Pyogenic arthritis
+v	title	1799	Pyothorax
+v	title	1800	Q fever
+v	title	1801	Rabies
+v	title	1802	Radiation-related disorders of the skin and subcutaneous tissue
+v	title	1803	Radiodermatitis
+v	title	1804	Radiological devices associated with adverse incidents
+v	title	1805	Rapidly progressive nephritic syndrome
+v	title	1806	Rash and other nonspecific skin eruption
+v	title	1807	Rat-bite fevers
+v	title	1808	Reaction to severe stress, and adjustment disorders
+v	title	1809	Reactions and intoxications due to drugs administered to newborn
+v	title	1810	Reactive arthropathies
+v	title	1811	Recurrent and persistent hematuria
+v	title	1812	Recurrent depressive disorder
+v	title	1813	Reduction defects of lower limb
+v	title	1814	Reduction defects of unspecified limb
+v	title	1815	Reduction defects of upper limb
+v	title	1816	Redundant prepuce, phimosis, and paraphimosis
+v	title	1817	Relapsing fevers
+v	title	1818	Renal agenesis and other reduction defects of kidney
+v	title	1819	Renal failure
+v	title	1820	Renal tubulo-interstitial diseases
+v	title	1821	Respiratory and cardiovascular disorders specific to the perinatal period
+v	title	1822	Respiratory conditions due to inhalation of chemicals, gases, fumes, and vapors
+v	title	1823	Respiratory conditions due to other external agents
+v	title	1824	Respiratory distress of newborn
+v	title	1825	Respiratory failure, not elsewhere classified
+v	title	1826	Respiratory tuberculosis, not confirmed bacteriologically or histologically
+v	title	1827	Retained placenta and membranes, without hemorrhage
+v	title	1828	Retarded development following protein-energy malnutrition
+v	title	1829	Retention of urine
+v	title	1830	Retinal detachments and breaks
+v	title	1831	Retinal vascular occlusions
+v	title	1832	Rheumatic aortic valve diseases
+v	title	1833	Rheumatic chorea
+v	title	1834	Rheumatic fever with heart involvement
+v	title	1835	Rheumatic fever without mention of heart involvement
+v	title	1836	Rheumatic mitral valve diseases
+v	title	1837	Rheumatic tricuspid valve diseases
+v	title	1838	Rickettsioses
+v	title	1839	Rifle, shotgun, and larger firearm discharge
+v	title	1840	Rifle, shotgun, and larger firearm discharge, undetermined intent
+v	title	1841	Rosacea
+v	title	1842	Rubella [German measles]
+v	title	1843	Salpingitis and oophoritis
+v	title	1844	Sarcoidosis
+v	title	1845	Scabies
+v	title	1846	Scarlet fever
+v	title	1847	Schistosomiasis [bilharziasis]
+v	title	1848	Schizoaffective disorders
+v	title	1849	Schizophrenia
+v	title	1850	Schizophrenia, schizotypal and delusional disorders
+v	title	1851	Schizotypal disorder
+v	title	1852	Scoliosis
+v	title	1853	Seborrheic dermatitis
+v	title	1854	Seborrheic keratosis
+v	title	1855	Secondary and unspecified malignant neoplasm of lymph nodes
+v	title	1856	Secondary hypertension
+v	title	1857	Secondary malignant neoplasm of other sites
+v	title	1858	Secondary malignant neoplasm of respiratory and digestive organs
+v	title	1859	Secondary parkinsonism
+v	title	1860	Senile cataract
+v	title	1861	Senility
+v	title	1862	Sequelae of burns, corrosions, and frostbite
+v	title	1863	Sequelae of cerebrovascular disease
+v	title	1864	Sequelae of external causes of mortality
+v	title	1865	Sequelae of hyperalimentation
+v	title	1866	Sequelae of infectious and parasitic diseases
+v	title	1867	Sequelae of inflammatory diseases of central nervous system
+v	title	1868	Sequelae of injuries involving multiple and unspecified body regions
+v	title	1869	Sequelae of injuries of head
+v	title	1870	Sequelae of injuries of lower limb
+v	title	1871	Sequelae of injuries of neck and trunk
+v	title	1872	Sequelae of injuries of upper limb
+v	title	1873	Sequelae of injuries, of poisoning and of other consequences of external causes
+v	title	1874	Sequelae of intentional self harm, assault, and events of undetermined intent
+v	title	1875	Sequelae of leprosy
+v	title	1876	Sequelae of malnutrition and other nutritional deficiencies
+v	title	1877	Sequelae of other accidents
+v	title	1878	Sequelae of other and unspecified effects of external causes
+v	title	1879	Sequelae of other and unspecified infectious and parasitic diseases
+v	title	1880	Sequelae of other external causes
+v	title	1881	Sequelae of poisoning by drugs, medicaments, and biological substances
+v	title	1882	Sequelae of poliomyelitis
+v	title	1883	Sequelae of toxic effects of substances chiefly nonmedicinal as to source
+v	title	1884	Sequelae of transport accidents
+v	title	1885	Sequelae of tuberculosis
+v	title	1886	Sequelae with surgical and medical care as external cause
+v	title	1887	Seropositive rheumatoid arthritis
+v	title	1888	Severe acute respiratory syndrome [SARS]
+v	title	1889	Severe mental retardation
+v	title	1890	Sexual assault (homicide) by bodily force
+v	title	1891	Sexual dysfunction, not caused by organic disorder or disease
+v	title	1892	Shigellosis
+v	title	1893	Shock, not elsewhere classified
+v	title	1894	Shoulder lesions
+v	title	1895	Sickle-cell disorders
+v	title	1896	Simple and mucopurulent chronic bronchitis
+v	title	1897	Skin changes due to chronic exposure to nonionizing radiation
+v	title	1898	Sleep disorders
+v	title	1899	Slow fetal growth and fetal malnutrition
+v	title	1900	Small kidney of unknown cause
+v	title	1901	Smallpox
+v	title	1902	Soft tissue disorders
+v	title	1903	Soft tissue disorders related to use, overuse, and pressure
+v	title	1904	Somatoform disorders
+v	title	1905	Somnolence, stupor, and coma
+v	title	1906	Specific developmental disorder of motor function
+v	title	1907	Specific developmental disorders of scholastic skills
+v	title	1908	Specific developmental disorders of speech and language
+v	title	1909	Specific personality disorders
+v	title	1910	Speech disturbances, not elsewhere classified
+v	title	1911	Spina bifida
+v	title	1912	Spinal muscular atrophy and related syndromes
+v	title	1913	Spinal osteochondrosis
+v	title	1914	Spondylopathies
+v	title	1915	Spondylosis
+v	title	1916	Spontaneous abortion
+v	title	1917	Spontaneous rupture of synovium and tendon
+v	title	1918	Sporotrichosis
+v	title	1919	Spotted fever [tick-borne rickettsioses]
+v	title	1920	Staphylococcal scalded skin syndrome
+v	title	1921	Status asthmaticus
+v	title	1922	Status epilepticus
+v	title	1923	Stomatitis and related lesions
+v	title	1924	Streptococcal septicemia
+v	title	1925	Striking against or bumped into by another person
+v	title	1926	Striking against or struck by other objects
+v	title	1927	Striking against or struck by sports equipment
+v	title	1928	Stroke, not specified as hemorrhage or infarction
+v	title	1929	Strongyloidiasis
+v	title	1930	Struck by thrown, projected, or falling object
+v	title	1931	Subarachnoid hemorrhage
+v	title	1932	Subclinical iodine-deficiency hypothyroidism
+v	title	1933	Subsequent myocardial infarction
+v	title	1934	Sudden infant death syndrome
+v	title	1935	Sunburn
+v	title	1936	Superficial frostbite
+v	title	1937	Superficial injuries involving multiple body regions
+v	title	1938	Superficial injury of abdomen, lower back, and pelvis
+v	title	1939	Superficial injury of ankle and foot
+v	title	1940	Superficial injury of forearm
+v	title	1941	Superficial injury of head
+v	title	1942	Superficial injury of hip and thigh
+v	title	1943	Superficial injury of lower leg
+v	title	1944	Superficial injury of neck
+v	title	1945	Superficial injury of shoulder and upper arm
+v	title	1946	Superficial injury of thorax
+v	title	1947	Superficial injury of wrist and hand
+v	title	1948	Suppurative and necrotic conditions of lower respiratory tract
+v	title	1949	Suppurative and unspecified otitis media
+v	title	1950	Surgical and other medical procedures as the cause of abnormal reaction of the patient, or of later complication, without mention of misadventure at the time of the procedure
+v	title	1951	Surgical operation and other surgical procedures as the cause of abnormal reaction of the patient, or of later complication, without mention of misadventure at the time of the procedure
+v	title	1952	Symptoms and signs concerning food and fluid intake
+v	title	1953	Symptoms and signs involving appearance and behavior
+v	title	1954	Symptoms and signs involving cognition, perception, emotional state and behavior
+v	title	1955	Symptoms and signs involving emotional state
+v	title	1956	Symptoms and signs involving speech and voice
+v	title	1957	Symptoms and signs involving the circulatory and respiratory systems
+v	title	1958	Symptoms and signs involving the digestive system and abdomen
+v	title	1959	Symptoms and signs involving the nervous and musculoskeletal systems
+v	title	1960	Symptoms and signs involving the skin and subcutaneous tissue
+v	title	1961	Symptoms and signs involving the urinary system
+v	title	1962	Symptoms, signs and abnormal clinical and laboratory findings, not elsewhere classified
+v	title	1963	Syncope and collapse
+v	title	1964	Syndactyly
+v	title	1965	Synovitis and tenosynovitis
+v	title	1966	Systemic atrophies primarily affecting the central nervous system
+v	title	1967	Systemic connective tissue disorders
+v	title	1968	Systemic lupus erythematosus
+v	title	1969	Systemic sclerosis
+v	title	1970	Teniasis
+v	title	1971	Testicular dysfunction
+v	title	1972	Tetanus neonatorum
+v	title	1973	Thalassemia
+v	title	1974	Thiamin deficiency
+v	title	1975	Threat to breathing due to cave-in, falling earth, and other substances
+v	title	1976	Thyroiditis
+v	title	1977	Thyrotoxicosis [hyperthyroidism]
+v	title	1978	Tic disorders
+v	title	1979	Tick-borne viral encephalitis
+v	title	1980	Torsion of testis
+v	title	1981	Toxic effect of aflatoxin and other mycotoxin food contaminants
+v	title	1982	Toxic effect of alcohol
+v	title	1983	Toxic effect of carbon monoxide
+v	title	1984	Toxic effect of contact with venomous animals
+v	title	1985	Toxic effect of corrosive substances
+v	title	1986	Toxic effect of halogen derivatives of aliphatic and aromatic hydrocarbons
+v	title	1987	Toxic effect of metals
+v	title	1988	Toxic effect of noxious substances eaten as seafood
+v	title	1989	Toxic effect of organic solvents
+v	title	1990	Toxic effect of other and unspecified substances
+v	title	1991	Toxic effect of other gases, fumes, and vapors
+v	title	1992	Toxic effect of other inorganic substances
+v	title	1993	Toxic effect of other noxious substances eaten as food
+v	title	1994	Toxic effect of pesticides
+v	title	1995	Toxic effect of soaps and detergents
+v	title	1996	Toxic effects of substances chiefly nonmedicinal as to source
+v	title	1997	Toxic encephalopathy
+v	title	1998	Toxic liver disease
+v	title	1999	Toxoplasmosis
+v	title	2000	Trachoma
+v	title	2001	Traffic accident of specified type but victim's mode of transport unknown
+v	title	2002	Transepidermal elimination disorders
+v	title	2003	Transient cerebral ischemic attacks and related syndromes
+v	title	2004	Transitory disorders of carbohydrate metabolism specific to newborn
+v	title	2005	Transitory endocrine and metabolic disorders specific to newborn
+v	title	2006	Transitory neonatal disorders of calcium and magnesium metabolism
+v	title	2007	Traumatic amputation at neck level
+v	title	2008	Traumatic amputation of ankle and foot
+v	title	2009	Traumatic amputation of forearm
+v	title	2010	Traumatic amputation of hip and thigh
+v	title	2011	Traumatic amputation of lower leg
+v	title	2012	Traumatic amputation of part of head
+v	title	2013	Traumatic amputation of shoulder and upper arm
+v	title	2014	Traumatic amputation of wrist and hand
+v	title	2015	Traumatic amputations involving multiple body regions
+v	title	2016	Travel and motion
+v	title	2017	Trichinellosis
+v	title	2018	Trichomoniasis
+v	title	2019	Trichuriasis
+v	title	2020	Tuberculosis
+v	title	2021	Tuberculosis of nervous system
+v	title	2022	Tuberculosis of other organs
+v	title	2023	Tubulo-interstitial nephritis, not specified as acute or chronic
+v	title	2024	Tularemia
+v	title	2025	Turner's syndrome
+v	title	2026	Typhoid and paratyphoid fevers
+v	title	2027	Typhus fever
+v	title	2028	Ulcer of lower limb, not elsewhere classified
+v	title	2029	Ulcerative colitis
+v	title	2030	Umbilical hemorrhage of newborn
+v	title	2031	Umbilical hernia
+v	title	2032	Unattended death
+v	title	2033	Undescended testicle
+v	title	2034	Unintentional cut, puncture, perforation, or hemorrhage during surgical and medical care
+v	title	2035	Unspecified abdominal hernia
+v	title	2036	Unspecified abortion
+v	title	2037	Unspecified acute lower respiratory infection
+v	title	2038	Unspecified appendicitis
+v	title	2039	Unspecified arthropod-borne viral fever
+v	title	2040	Unspecified behavioral syndromes associated with physiological disturbances and physical factors
+v	title	2041	Unspecified chronic bronchitis
+v	title	2042	Unspecified contact dermatitis
+v	title	2043	Unspecified contracted kidney
+v	title	2044	Unspecified dementia
+v	title	2045	Unspecified diabetes mellitus
+v	title	2046	Unspecified disorder of adult personality and behavior
+v	title	2047	Unspecified disorder of psychological development
+v	title	2048	Unspecified drowning and submersion
+v	title	2049	Unspecified effects of radiation
+v	title	2050	Unspecified event, undetermined intent
+v	title	2051	Unspecified fall
+v	title	2052	Unspecified hematuria
+v	title	2053	Unspecified human immunodeficiency virus [HIV] disease
+v	title	2054	Unspecified intestinal parasitism
+v	title	2055	Unspecified jaundice
+v	title	2056	Unspecified lump in breast
+v	title	2057	Unspecified malaria
+v	title	2058	Unspecified maternal hypertension
+v	title	2059	Unspecified mental retardation
+v	title	2060	Unspecified misadventure during surgical and medical care
+v	title	2061	Unspecified mood [affective] disorder
+v	title	2062	Unspecified multiple injuries
+v	title	2063	Unspecified mycosis
+v	title	2064	Unspecified nephritic syndrome
+v	title	2065	Unspecified nonorganic psychosis
+v	title	2066	Unspecified organic or symptomatic mental disorder
+v	title	2067	Unspecified parasitic disease
+v	title	2068	Unspecified pneumoconiosis
+v	title	2069	Unspecified privation
+v	title	2070	Unspecified protein-energy malnutrition
+v	title	2071	Unspecified protozoal disease
+v	title	2072	Unspecified renal colic
+v	title	2073	Unspecified renal failure
+v	title	2074	Unspecified severe protein-energy malnutrition
+v	title	2075	Unspecified sexually transmitted disease
+v	title	2076	Unspecified threat to breathing
+v	title	2077	Unspecified transport accident
+v	title	2078	Unspecified urinary incontinence
+v	title	2079	Unspecified viral encephalitis
+v	title	2080	Unspecified viral hemorrhagic fever
+v	title	2081	Unspecified viral hepatitis
+v	title	2082	Unspecified viral infection characterized by skin and mucous membrane lesions
+v	title	2083	Unspecified viral infection of central nervous system
+v	title	2084	Urethral discharge
+v	title	2085	Urethral stricture
+v	title	2086	Urethritis and urethral syndrome
+v	title	2087	Urolithiasis
+v	title	2088	Urticaria
+v	title	2089	Urticaria and erythema
+v	title	2090	Varicella [chickenpox]
+v	title	2091	Varicose veins of lower extremities
+v	title	2092	Varicose veins of other sites
+v	title	2093	Vascular dementia
+v	title	2094	Vascular disorders of intestine
+v	title	2095	Vasculitis limited to the skin, not elsewhere classified
+v	title	2096	Vasomotor and allergic rhinitis
+v	title	2097	Venous complications in pregnancy
+v	title	2098	Venous complications in the puerperium
+v	title	2099	Ventral hernia
+v	title	2100	Victim of avalanche, landslide, and other earth movements
+v	title	2101	Victim of cataclysmic storm
+v	title	2102	Victim of earthquake
+v	title	2103	Victim of flood
+v	title	2104	Victim of lightning
+v	title	2105	Victim of volcanic eruption
+v	title	2106	Viral and other specified intestinal infections
+v	title	2107	Viral conjunctivitis
+v	title	2108	Viral hepatitis
+v	title	2109	Viral infection of unspecified site
+v	title	2110	Viral infections characterized by skin and mucous membrane lesions
+v	title	2111	Viral infections of the central nervous system
+v	title	2112	Viral meningitis
+v	title	2113	Viral pneumonia, not elsewhere classified
+v	title	2114	Viral warts
+v	title	2115	Visual distrubances and blindness
+v	title	2116	Visual disturbances
+v	title	2117	Vitamin A deficiency
+v	title	2118	Vitamin B12 deficiency anemia
+v	title	2119	Vitamin D deficiency
+v	title	2120	Vitiligo
+v	title	2121	Voice disturbances
+v	title	2122	Volume depletion
+v	title	2123	Water transport accidents
+v	title	2124	Water-transport-related drowning and submersion without accident to watercraft
+v	title	2125	Whooping cough
+v	title	2126	Yaws
+v	title	2127	Yellow fever
+v	title	2128	Zoster [herpes zoster]
+v	title	2129	Zygomycosis
 v	total	2	
 v	total	3	20
 v	total	4	25
@@ -4225,6 +6398,7 @@ v	fits a tree where	3	every information set holds one node
 v	fits a tree where	4	every set of several nodes lies inside a subgame, solved whole and replaced by its value
 v	focal choice	2	enter, or stay out
 v	focal player	2	Entrant
+v	game	2	Market Entry
 v	gives a branch to	2	a low, a middle and a high amount, each standing for those around it
 v	gives a branch to	3	an action nobody expects, since the reply waiting for it is why nobody takes it
 v	gives a branch to	4	each thing the player can do there, so that exactly one is chosen
@@ -4278,6 +6452,7 @@ v	lost in low	2	40
 v	named after	2	its player, and what that player has seen
 v	named after	3	what has just happened
 v	numbers to judge	2	12
+v	output game	2	Market Entry
 v	payoff measure	2	profit over five years, in millions
 v	player	2	Entrant
 v	player	3	Incumbent
@@ -4299,6 +6474,7 @@ v	stands for	5	an action, or an outcome of chance
 v	stands for	6	nodes that one player cannot tell apart
 v	stands for	7	what each player gets at a terminal node
 v	stands for	8	nothing is left to choose
+v	stands for	9	Nothing left to choose + what each player gets at a terminal node
 v	starts after	2	a choice turns on what somebody else will do
 v	starts after	3	the backward pass
 v	starts after game modeller	2	form check
@@ -4346,4 +6522,412 @@ v	drawn mark	3	Hollow Dot
 v	drawn mark	4	Labelled Line
 v	drawn mark	5	Line End
 v	drawn mark	6	Number List
+v	drawn mark	7	Dashed Line
+v	drawn mark	8	Number List on Line End
 v	is interest group	2	no
+v	label includes	2	percentage
+v	also known as	2	PDSA
+v	maximum time frame	2	1 day
+v	maximum time frame	3	1 year
+v	maximum time frame	4	2 weeks
+v	maximum time frame	5	lifetime
+v	minimum time frame	2	1 days
+v	minimum time frame	3	1 minute
+v	minimum time frame	4	1 quarter
+v	minimum time frame	5	1 year
+v	modal time frame	2	1 hour
+v	modal time frame	3	1 month
+v	modal time frame	4	1 week
+v	modal time frame	5	3 years
+v	afrikaans	2	Kiggelaria Afrikana
+v	datum	2	Dec 2026
+v	engels	2	Wild Peach
+v	groei	2	1 m/jaar
+v	layout	2	Stoeptuin
+v	lengte	2	5-10m
+v	nota	2	gate as 'n hedge
+v	plant	2	Wilde Perske
+v	telling	2	2
+v	age group	2	15 to 49 Years
+v	age group	3	50 to 69 Years
+v	age group	4	70 Years Plus
+v	age group	5	Infant
+v	age group	6	Neonatal
+v	age group	7	Under 5 Years
+v	age group	8	Unknown Age
+v	antecedent cause	2	Paralysis
+v	case fatality rate	2	100%
+v	case fatality rate	3	30%
+v	contributing cause	2	Diabetes Mellitus
+v	health condition	2	Burn
+v	health condition	3	Convulsion
+v	health condition	4	Drowning
+v	health condition	5	Fever
+v	health condition	6	Gout
+v	health condition	7	Measles
+v	health condition	8	Oedema
+v	health condition	9	Paralysis
+v	health condition	10	Plague
+v	health condition	11	Rabies
+v	health condition	12	Senility
+v	health condition	13	Smallpox
+v	health condition	14	Stroke
+v	health condition	15	Sudden Death
+v	health condition	16	Suffocation
+v	health condition	17	Syphilis
+v	health condition	18	Tuberculosis
+v	health condition	19	Unknown Cause
+v	health condition	20	Unspecified Cancer
+v	health condition	21	Unspecified Injury
+v	health condition	22	Urolithiasis
+v	immediate cause	2	Drowning
+v	immediate cause	3	Pneumonia
+v	immediate cause	4	Postpartum Haemorrhage
+v	immediate cause	5	Suffocation
+v	immediate cause	6	Unknown Cause
+v	is communicable	2	No
+v	is communicable	3	Yes
+v	manner	2	Accident
+v	manner	3	Assault
+v	manner	4	Intentional Self Harm
+v	manner	5	Legal Intervention
+v	manner	6	Natural
+v	manner	7	Pending Investigation
+v	manner	8	Undetermined
+v	manner	9	Unknown Manner
+v	origin	2	unknown
+v	pregnancy status	2	Not Pregnant
+v	pregnancy status	3	Up to 42 Days After Pregnancy
+v	sex	2	Female
+v	sex	3	Male
+v	underlying cause	2	Drowning
+v	underlying cause	3	Postpartum Haemorrhage
+v	underlying cause	4	Stroke
+v	underlying cause	5	Suffocation
+v	underlying cause	6	Unknown Cause
+v	code range	2	A00-B99
+v	code range	3	C00-D48
+v	code range	4	D50-D89
+v	code range	5	E00-E90
+v	code range	6	F01-F99
+v	code range	7	G00-G98
+v	code range	8	H00-H59
+v	code range	9	H60-H95
+v	code range	10	I00-I99
+v	code range	11	J00-J98
+v	code range	12	K00-K92
+v	code range	13	L00-L98
+v	code range	14	M00-M99
+v	code range	15	N00-N99
+v	code range	16	O00-O99
+v	code range	17	P00-P96
+v	code range	18	Q00-Q99
+v	code range	19	R00-R99
+v	code range	20	S00-T98
+v	code range	21	U00-U85
+v	code range	22	V01-Y89
+v	icd block	2	A00-A09
+v	icd block	3	A16-A19
+v	icd block	4	A20-A28
+v	icd block	5	A30-A49
+v	icd block	6	A50-A64
+v	icd block	7	A65-A69
+v	icd block	8	A70-A74
+v	icd block	9	A75-A79
+v	icd block	10	A80-A89
+v	icd block	11	A90-A99
+v	icd block	12	B00-B09
+v	icd block	13	B15-B19
+v	icd block	14	B20-B24
+v	icd block	15	B25-B34
+v	icd block	16	B35-B49
+v	icd block	17	B50-B64
+v	icd block	18	B65-B83
+v	icd block	19	B85-B89
+v	icd block	20	B90-B94
+v	icd block	21	B99
+v	icd block	22	C00-C14
+v	icd block	23	C15-C26
+v	icd block	24	C30-C39
+v	icd block	25	C37-D48
+v	icd block	26	C40-C41
+v	icd block	27	C43-C44
+v	icd block	28	C45-C49
+v	icd block	29	C50
+v	icd block	30	C51-C58
+v	icd block	31	C60-C63
+v	icd block	32	C64-C68
+v	icd block	33	C69-C72
+v	icd block	34	C73-C75
+v	icd block	35	C76-C80
+v	icd block	36	C81-C96
+v	icd block	37	C97
+v	icd block	38	D00-D09
+v	icd block	39	D10-D36
+v	icd block	40	D50-D53
+v	icd block	41	D55-D59
+v	icd block	42	D60-D64
+v	icd block	43	D65-D69
+v	icd block	44	D70-D76
+v	icd block	45	D80-D89
+v	icd block	46	E00-E07
+v	icd block	47	E10-E14
+v	icd block	48	E15-E16
+v	icd block	49	E20-E34
+v	icd block	50	E40-E46
+v	icd block	51	E50-E64
+v	icd block	52	E65-E68
+v	icd block	53	E70-E89
+v	icd block	54	F01-F09
+v	icd block	55	F10-F19
+v	icd block	56	F20-F29
+v	icd block	57	F30-F39
+v	icd block	58	F40-F48
+v	icd block	59	F50-F59
+v	icd block	60	F60-F69
+v	icd block	61	F70-F79
+v	icd block	62	F80-F89
+v	icd block	63	F90-F98
+v	icd block	64	F99
+v	icd block	65	G00-G09
+v	icd block	66	G10-G14
+v	icd block	67	G20-G25
+v	icd block	68	G30-G31
+v	icd block	69	G35-G37
+v	icd block	70	G40-G47
+v	icd block	71	G50-G58
+v	icd block	72	G60-G64
+v	icd block	73	G70-G72
+v	icd block	74	G80-G83
+v	icd block	75	G90-G98
+v	icd block	76	H00-H05
+v	icd block	77	H10-H11
+v	icd block	78	H15-H21
+v	icd block	79	H25-H27
+v	icd block	80	H30-H35
+v	icd block	81	H40
+v	icd block	82	H43-H44
+v	icd block	83	H46-H47
+v	icd block	84	H49-H52
+v	icd block	85	H53-H54
+v	icd block	86	H55-H59
+v	icd block	87	H60-H61
+v	icd block	88	H65-H74
+v	icd block	89	H80-H83
+v	icd block	90	H90-H95
+v	icd block	91	I00-I02
+v	icd block	92	I05-I09
+v	icd block	93	I10-I15
+v	icd block	94	I20-I25
+v	icd block	95	I26-I28
+v	icd block	96	I30-I51
+v	icd block	97	I60-I69
+v	icd block	98	I70-I78
+v	icd block	99	I80-I89
+v	icd block	100	I95-I99
+v	icd block	101	J00-J06
+v	icd block	102	J09-J18
+v	icd block	103	J20-J22
+v	icd block	104	J30-J39
+v	icd block	105	J40-J47
+v	icd block	106	J60-J70
+v	icd block	107	J80-J84
+v	icd block	108	J85-J86
+v	icd block	109	J90-J94
+v	icd block	110	J95-J98
+v	icd block	111	K00-K14
+v	icd block	112	K20-K31
+v	icd block	113	K35-K38
+v	icd block	114	K40-K46
+v	icd block	115	K50-K52
+v	icd block	116	K55-K63
+v	icd block	117	K65-K66
+v	icd block	118	K70-K76
+v	icd block	119	K80-K86
+v	icd block	120	K90-K92
+v	icd block	121	L00-L08
+v	icd block	122	L10-L13
+v	icd block	123	L20-L30
+v	icd block	124	L40-L44
+v	icd block	125	L50-L53
+v	icd block	126	L55-L59
+v	icd block	127	L60-L75
+v	icd block	128	L80-L98
+v	icd block	129	M00-M02
+v	icd block	130	M05-M13
+v	icd block	131	M15-M19
+v	icd block	132	M20-M25
+v	icd block	133	M30-M35
+v	icd block	134	M40-M43
+v	icd block	135	M45-M48
+v	icd block	136	M50-M54
+v	icd block	137	M60-M62
+v	icd block	138	M65-M67
+v	icd block	139	M70-M79
+v	icd block	140	M80-M85
+v	icd block	141	M86-M89
+v	icd block	142	M91-M94
+v	icd block	143	M95-M99
+v	icd block	144	N00-N07
+v	icd block	145	N10-N15
+v	icd block	146	N17-N19
+v	icd block	147	N20-N23
+v	icd block	148	N25-N28
+v	icd block	149	N30-N39
+v	icd block	150	N40-N50
+v	icd block	151	N60-N64
+v	icd block	152	N70-N76
+v	icd block	153	N80-N98
+v	icd block	154	N99
+v	icd block	155	O00-O08
+v	icd block	156	O10-O16
+v	icd block	157	O20-O29
+v	icd block	158	O30-O48
+v	icd block	159	O60-O75
+v	icd block	160	O85-O92
+v	icd block	161	O95-O99
+v	icd block	162	P00-P04
+v	icd block	163	P05-P08
+v	icd block	164	P10-P15
+v	icd block	165	P20-P29
+v	icd block	166	P35-P39
+v	icd block	167	P50-P61
+v	icd block	168	P70-P74
+v	icd block	169	P76-P78
+v	icd block	170	P80-P83
+v	icd block	171	P90-P96
+v	icd block	172	Q00-Q07
+v	icd block	173	Q10-Q18
+v	icd block	174	Q20-Q28
+v	icd block	175	Q30-Q34
+v	icd block	176	Q35-Q37
+v	icd block	177	Q38-Q45
+v	icd block	178	Q50-Q56
+v	icd block	179	Q60-Q64
+v	icd block	180	Q65-Q79
+v	icd block	181	Q80-Q89
+v	icd block	182	Q90-Q99
+v	icd block	183	R00-R09
+v	icd block	184	R10-R19
+v	icd block	185	R20-R23
+v	icd block	186	R25-R29
+v	icd block	187	R30-R39
+v	icd block	188	R40-R46
+v	icd block	189	R47-R49
+v	icd block	190	R50-R68
+v	icd block	191	R70-R79
+v	icd block	192	R80-R82
+v	icd block	193	R83-R89
+v	icd block	194	R90-R94
+v	icd block	195	R95-R99
+v	icd block	196	S00-S09
+v	icd block	197	S10-S19
+v	icd block	198	S20-S29
+v	icd block	199	S30-S39
+v	icd block	200	S40-S49
+v	icd block	201	S50-S59
+v	icd block	202	S60-S69
+v	icd block	203	S70-S79
+v	icd block	204	S80-S89
+v	icd block	205	S90-S99
+v	icd block	206	T00-T07
+v	icd block	207	T08-T14
+v	icd block	208	T15-T19
+v	icd block	209	T20-T25
+v	icd block	210	T26-T28
+v	icd block	211	T30-T32
+v	icd block	212	T33-T35
+v	icd block	213	T36-T50
+v	icd block	214	T51-T65
+v	icd block	215	T66-T78
+v	icd block	216	T79
+v	icd block	217	T80-T88
+v	icd block	218	T90-T98
+v	icd block	219	U00-U49
+v	icd block	220	V01-V09
+v	icd block	221	V10-V19
+v	icd block	222	V20-V29
+v	icd block	223	V30-V39
+v	icd block	224	V40-V49
+v	icd block	225	V50-V59
+v	icd block	226	V60-V69
+v	icd block	227	V70-V79
+v	icd block	228	V80-V89
+v	icd block	229	V90-V94
+v	icd block	230	V95-V97
+v	icd block	231	V98-V99
+v	icd block	232	W00-W19
+v	icd block	233	W20-W49
+v	icd block	234	W50-W64
+v	icd block	235	W65-W74
+v	icd block	236	W75-W84
+v	icd block	237	W85-W99
+v	icd block	238	X00-X09
+v	icd block	239	X10-X19
+v	icd block	240	X20-X29
+v	icd block	241	X30-X39
+v	icd block	242	X40-X49
+v	icd block	243	X50-X57
+v	icd block	244	X58-X59
+v	icd block	245	X60-X84
+v	icd block	246	X85-Y09
+v	icd block	247	Y10-Y34
+v	icd block	248	Y35-Y36
+v	icd block	249	Y40-Y59
+v	icd block	250	Y60-Y69
+v	icd block	251	Y70-Y82
+v	icd block	252	Y83-Y84
+v	icd block	253	Y85-Y89
+v	icd category	2	A00
+v	icd category	3	A16
+v	icd category	4	A20
+v	icd category	5	A50
+v	icd category	6	A82
+v	icd category	7	B03
+v	icd category	8	B05
+v	icd category	9	B20
+v	icd category	10	B50
+v	icd category	11	C33
+v	icd category	12	C80
+v	icd category	13	E10
+v	icd category	14	E40
+v	icd category	15	G83
+v	icd category	16	I20
+v	icd category	17	I60
+v	icd category	18	J12
+v	icd category	19	J40
+v	icd category	20	M10
+v	icd category	21	N20
+v	icd category	22	O72
+v	icd category	23	O85
+v	icd category	24	P07
+v	icd category	25	P36
+v	icd category	26	R50
+v	icd category	27	R54
+v	icd category	28	R56
+v	icd category	29	R60
+v	icd category	30	R96
+v	icd category	31	R99
+v	icd chapter	2	Chapter I
+v	icd chapter	3	Chapter II
+v	icd chapter	4	Chapter III
+v	icd chapter	5	Chapter IV
+v	icd chapter	6	Chapter IX
+v	icd chapter	7	Chapter V
+v	icd chapter	8	Chapter VI
+v	icd chapter	9	Chapter VII
+v	icd chapter	10	Chapter VIII
+v	icd chapter	11	Chapter X
+v	icd chapter	12	Chapter XI
+v	icd chapter	13	Chapter XII
+v	icd chapter	14	Chapter XIII
+v	icd chapter	15	Chapter XIV
+v	icd chapter	16	Chapter XIX
+v	icd chapter	17	Chapter XV
+v	icd chapter	18	Chapter XVI
+v	icd chapter	19	Chapter XVII
+v	icd chapter	20	Chapter XVIII
+v	icd chapter	21	Chapter XX
+v	icd chapter	22	Chapter XXII
+v	is valid underlying cause	2	No
+v	is valid underlying cause	3	Yes

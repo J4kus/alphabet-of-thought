@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-A `.aot` with Python in it is **a program**, and it runs with your permissions. It can read your files, reach the network, and write what it finds into the document, where a commit and the CSV mirror carry it on. Python cannot be sandboxed inside its own process, so this is a **marked trust boundary**, not a sandbox. The boundary is drawn in layers:
+A `.aot` with Python in it is **a program**, and it runs with your permissions. It can read your files, reach the network, and write what it finds into the document, where a commit carries it on. Python cannot be sandboxed inside its own process, so this is a **marked trust boundary**, not a sandbox. The boundary is drawn in layers:
 
 **A formula runs on its own, each time what it reads changes.** That is what makes a file calculate like a spreadsheet, and it is why this boundary matters: a formula that writes a file or calls a service does so again each time. Give a file like that `aot.calculation: manual`, and read formulas you did not write before you enable them.
 
@@ -14,7 +14,7 @@ A `.aot` with Python in it is **a program**, and it runs with your permissions. 
 **What is asked about first**
 - **The Python a `.aot` carries is asked about piece by piece.** Each derivation and each constraint's bound is known by a hash of its text.
   - One written in this editor is yours and runs without asking, saved or not.
-  - One that arrived from outside waits, and nothing stops for it: the values stay as they are, the status bar says `Formulas paused`, and one notice asks. That covers code on disk that never ran here (a pull, a clone, another tool), and code the editor brought in itself: a store coming home, a CSV folded back, a peer file reconciled.
+  - One that arrived from outside waits, and nothing stops for it: the values stay as they are, the status bar says `Formulas paused`, and one notice asks. That covers code on disk that never ran here (a pull, a clone, another tool), and code the editor brought in itself: a store coming home, a peer file reconciled.
   - The notice names the lines and the code: **Enable** calculates them, and **Show Them** lists them all. `F9` asks again.
 - **Every Python file is asked about by its path the first time a calculation reaches it.** That includes the sidecar, a module a derivation names, and a module those import, because a file's top-level code runs the moment it loads.
   - The answer is kept per file, by a SHA-256 hash of its content.
@@ -35,7 +35,7 @@ A `.aot` with Python in it is **a program**, and it runs with your permissions. 
 Python's own refusals are its audit hooks. They stop the calls that make them, not code written to get round them (ctypes, an extension module), so they guard against the ordinary payload and the honest mistake. Only the operating system's limits hold against anything.
 
 **What a result may write**
-- **Data never becomes code.** A value Python writes has any `=` that would open a derivation doubled (`==`, which a reader sees as the one `=` it is). A column or row name that would read as a bound or a derivation has its operators made full-width. A CSV folded back is escaped the same way. So a downloaded table holding `x =os.system(…)`, or a column named `n >=evil()`, stays text.
+- **Data never becomes code.** A value Python writes has any `=` that would open a derivation doubled (`==`, which a reader sees as the one `=` it is). A column or row name that would read as a bound or a derivation has its operators made full-width. Cells pasted from a spreadsheet are data the same way. So a downloaded table holding `x =os.system(…)`, or a column named `n >=evil()`, stays text.
 - **A result that looks like a credential is not written.** That covers a private key, and AWS, GitHub, Slack, Anthropic, OpenAI-style or Google keys and tokens. What is written into the file is committed and pushed, so such a result is refused with a message saying why.
 
 **What it does not do**

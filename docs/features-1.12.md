@@ -21,7 +21,7 @@ The batch has two halves. The first makes the Python half reach what the languag
 
 ### What changed
 
-A Concept's rows are every Example in its scope, sub-Examples included, depth-first — the rows the [CSV mirror](tables.md#the-csv-mirror) writes. Where they nest, the frame carries the tree in a `parent` column, as the mirror does. A value on an Example reaches the Examples under it by name, after its siblings (a sibling keeps a shared name).
+A Concept's rows are every Example in its scope, sub-Examples included, depth-first — the rows the [CSV mirror](features-1.13.md#the-file-saved-last-overrides-the-other) wrote. Where they nest, the frame carries the tree in a `parent` column, as the mirror does. A value on an Example reaches the Examples under it by name, after its siblings (a sibling keeps a shared name).
 
 ### Try it
 

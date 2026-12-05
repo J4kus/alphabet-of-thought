@@ -9,7 +9,7 @@
 //   typing in a cell            waits, for as long as a cursor stands in it
 //   leaving the cell            calculates
 //   anything that is no typing  calculates straight away: a paste, a fill, a
-//                               deleted row, an undo, a CSV arriving, a save
+//                               deleted row, an undo, a save
 //
 // A new commit while a pass is running marks that pass cancelled, which it
 // notices between batches; a new pass then plans again from what the file says.

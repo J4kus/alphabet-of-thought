@@ -10,7 +10,8 @@
 // What "the whole of a cell" is depends on the cell. An Example's name is its
 // name. A value is its value — but when the cell carries a formula, the formula
 // is the part a hand changes, so the formula alone is the cell's span and the
-// value in front of it is left as it is. In a table a cell is the text between
+// value in front of it is left as it is. A header's cell, the Concept's or a
+// column's, is all of its text. In a table a cell is the text between
 // its dividers; in free text the Example's `- name` line is the name cell and an
 // `attribute: value` line under it the value cell (src/lineform.js), so the same
 // keys mean the same things in both.
@@ -33,15 +34,20 @@ const lineform = require("./lineform");
 
 // A table row's cell `col` on its line: { start, end, kind } — kind "name" (the
 // first column), "value", "formula" (the formula alone, the value in front of
-// it left out) or "empty" (an empty span at the cell's start, where typing
-// lands). null when the row stops short of the column.
+// it left out), "header" (a header's cell, whole) or "empty" (an empty span at
+// the cell's start, where typing lands). null when the row stops short of the
+// column.
 //
 // `indent` is how far the row's table is indented. An empty name cell is padded
 // to its column, so its leading spaces are the cell and not an indent: the
 // caret goes where the table's names start. Left at the line's own start, the
 // name typed there stood shallower than its header, and read as a table of its
 // own.
-function rowCellSpan(text, col, indent) {
+//
+// `header` says the row is its table's header, whose cells name the Concept and
+// its columns: a header's cell is all of its text, a definition or a bound
+// written on it included, since what it holds is the column's name.
+function rowCellSpan(text, col, indent, header) {
   const t = String(text || "");
   const ds = table.dividers(t);
   if (col < 0 || col > ds.length) return null;
@@ -55,6 +61,7 @@ function rowCellSpan(text, col, indent) {
   }
   const start = segStart + (seg.length - seg.trimStart().length);
   const end = start + body.length;
+  if (header) return { start, end, kind: "header" };
   if (col === 0) return { start, end, kind: "name" };
   const split = table.splitCell(body);
   if (split.eq !== -1) return { start: start + split.eq, end, kind: "formula" };
@@ -144,7 +151,7 @@ function tableGrid(lines, block, skip) {
     span: (r, c) => {
       if (r < 0 || r >= idx.length) return null;
       const line = block.start + idx[r];
-      const s = rowCellSpan(lines[line], c, (block.indent || "").length);
+      const s = rowCellSpan(lines[line], c, (block.indent || "").length, r === 0);
       return s && { line, ...s };
     },
     // where a run of cells stands on its row, dividers and padding and all:

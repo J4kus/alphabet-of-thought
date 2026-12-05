@@ -61,7 +61,7 @@
     }
   },
   "scripts": {
-    "test": "node out/test-linter.js && node out/test-table.js && node out/test-cells.js && node out/test-livealign.js && node out/test-filepaste.js && node out/test-cellpaste.js && node out/test-tidy.js && node out/test-filters.js && node out/test-totals.js && node out/test-extension.js && node out/test-armstrong.js && node out/test-fca.js && node out/test-godel.js && node out/test-derive.js && node out/test-repo.js && node out/test-urls.js && node out/test-hold.js && node out/test-synonyms.js && node out/test-park.js && node out/test-lineform.js && node out/test-python.js && node out/test-uv.js && node out/test-merge.js && node out/test-csvsync.js && node out/test-messages.js && node out/test-recalc.js && node out/test-units.js && node out/test-mistakes.js && node out/test-check.js && node out/test-readme.js"
+    "test": "node out/test-linter.js && node out/test-table.js && node out/test-cells.js && node out/test-livealign.js && node out/test-filepaste.js && node out/test-cellpaste.js && node out/test-tidy.js && node out/test-filters.js && node out/test-totals.js && node out/test-extension.js && node out/test-armstrong.js && node out/test-fca.js && node out/test-godel.js && node out/test-derive.js && node out/test-repo.js && node out/test-urls.js && node out/test-hold.js && node out/test-synonyms.js && node out/test-park.js && node out/test-lineform.js && node out/test-python.js && node out/test-uv.js && node out/test-merge.js && node out/test-messages.js && node out/test-recalc.js && node out/test-units.js && node out/test-mistakes.js && node out/test-check.js && node out/test-readme.js"
   },
   "contributes": {
     "configurationDefaults": {
@@ -100,24 +100,6 @@
     "configuration": {
       "title": "alphabet of thought",
       "properties": {
-        "aot.tableCsvSync": {
-          "type": "boolean",
-          "default": true,
-          "description": "Mirror every Concept with Examples to a CSV named after it in a single 'aot.files' folder at the repository root (shared by every .aot in the repo), and keep the two in step both ways: the file saved last overrides the other, even where the other was edited too. A CSV saved last also overrides unsaved edits to the same table: an emptied cell empties, and a row it no longer lists is deleted. A CSV whose Concept no file speaks for any more is archived with a '_' prefix, never deleted."
-        },
-        "aot.tableCsvSyncMode": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "manual"
-          ],
-          "enumDescriptions": [
-            "Sync on every .aot save, every CSV edit, and when the editor starts.",
-            "Sync only on AOT: Sync CSVs Now (Ctrl+K Y)."
-          ],
-          "default": "auto",
-          "description": "When the CSV mirror syncs. Either way the rule is the same, the file saved last overrides the other; manual only chooses the moment."
-        },
         "aot.alignWhileTyping": {
           "type": "boolean",
           "default": true,
@@ -634,11 +616,6 @@
         "enablement": "editorLangId == aot"
       },
       {
-        "command": "aot.importCsvFiles",
-        "title": "Sync CSVs Now",
-        "category": "AOT"
-      },
-      {
         "command": "aot.toggleSpelling",
         "title": "Turn Spelling Checks On or Off",
         "category": "AOT"
@@ -759,7 +736,7 @@
       },
       {
         "command": "aot.table.escape",
-        "title": "Put the Cell Back as It Was",
+        "title": "Edit This Table as Plain Text",
         "category": "AOT Table",
         "enablement": "editorLangId == aot"
       },
@@ -802,22 +779,22 @@
       {
         "command": "editor.action.indentLines",
         "key": "tab",
-        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !aot.plainTable && !aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
       },
       {
         "command": "editor.action.outdentLines",
         "key": "shift+tab",
-        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !aot.plainTable && !aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
       },
       {
         "command": "aot.indentLine",
         "key": "tab",
-        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !aot.plainTable && aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
       },
       {
         "command": "aot.outdentLine",
         "key": "shift+tab",
-        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
+        "when": "editorTextFocus && !editorReadonly && editorLangId == aot && !aot.inTable && !aot.plainTable && aot.inIndent && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !inlineEditIsVisible && !editorTabMovesFocus"
       },
       {
         "command": "aot.table.nextRow",
@@ -1017,7 +994,7 @@
       {
         "command": "aot.table.escape",
         "key": "escape",
-        "when": "editorTextFocus && editorLangId == aot && (aot.cellEditing || aot.copyMarks) && !suggestWidgetVisible && !findWidgetVisible && !inSnippetMode && !parameterHintsVisible && !inlineSuggestionVisible && !renameInputVisible && !editorHasMultipleSelections && !referenceSearchVisible && !markersNavigationVisible"
+        "when": "editorTextFocus && editorLangId == aot && (aot.inTable || aot.copyMarks) && !suggestWidgetVisible && !findWidgetVisible && !inSnippetMode && !parameterHintsVisible && !inlineSuggestionVisible && !renameInputVisible && !editorHasMultipleSelections && !referenceSearchVisible && !markersNavigationVisible"
       },
       {
         "command": "aot.table.clearRange",
@@ -1143,11 +1120,6 @@
         "command": "aot.toggleTableForm",
         "key": "ctrl+k t",
         "when": "editorTextFocus && !editorReadonly && editorLangId == aot"
-      },
-      {
-        "command": "aot.importCsvFiles",
-        "key": "ctrl+k y",
-        "when": "editorLangId == aot || resourceExtname == .csv"
       }
     ],
     "menus": {

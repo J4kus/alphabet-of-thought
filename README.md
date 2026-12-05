@@ -39,7 +39,7 @@ There are four kinds of line. A capitalised line is a **Concept**, a kind of thi
 - **A relation is a name.** `customer` is named after `Customer`, so its values are that Concept's Examples.
 - **A rule says what a value may be.** `segment` is one of two words, and a discount stays under its limit.
 - **An assumption is set once.** Each kind of contract has its own `max discount`, and every row under it reads it. A row can override it, and `verify.js --overrides` lists every row that does.
-- **It stays open.** It's text that git can diff and merge, and every table is mirrored to a CSV that Excel opens.
+- **It stays open.** It's text that git can diff and merge, and a table copies into Excel and back.
 
 ## An agent edits it
 
@@ -102,7 +102,7 @@ A claim in chat can't be checked. A claim in the file can.
 2. Click **Enable** when it offers to calculate. The status bar says `0 problems`.
 3. Change the discount of `Kite 2026` to `18%` and leave the cell. `net` updates.
 4. Add Wren's row from the diff above and leave the cell. `$99,999` becomes `$35,000` and says so, `30%` gets a warning, and the status bar counts them. `Wren` gets a hint, and its lightbulb lists Wren as a customer.
-5. Saving writes each table to `aot.files/` as a CSV. Open one in Excel, change a cell and save, and the change comes back.
+5. Click a cell, press `Ctrl+A` and `Ctrl+C`, and paste into Excel: the table arrives cell for cell. Cells copied in Excel paste back as a table.
 
 To run the same check in a terminal (an npm package isn't out yet):
 
@@ -150,19 +150,19 @@ It isn't a standards format. It doesn't read or write RDF or OWL, it has no IRIs
 - **How big can it get?** In a test run, `check.js` calculated a 50,000-row table with a formula column in 8.5 seconds.
 - **Does our knowledge leave the machine?** There's no telemetry. Hovering a URL makes one request (`aot.urlMetadata` turns that off). A formula runs with your permissions, so it can do what your Python can, and your LLM is your own choice.
 - **Is it safe to open someone's file?** Formulas are off until you enable them, and code from elsewhere asks first. A file with formulas is a program: read [Trust](docs/trust.md).
-- **What if this project dies?** You keep text, CSV and an MIT license.
-- **What's the catch?** The file saved last wins. A CSV saved after its `.aot` overwrites cells and deletes rows it no longer lists, with nothing asked. Keep the folder in git.
+- **What if this project dies?** You keep plain text and an MIT license.
+- **What's the catch?** Excel gets the values, not the formulas, and an edit made there comes back only when you paste it back.
 
 ## Working as a team
 
-A model is reviewed as a diff, line by line. In CI, `node verify.js` runs no code, so it's safe on a pull request nobody has read, and `node check.js` runs the code in the files, so it's for trusted branches. Colleagues in Excel edit the CSV, and saving brings the change back into the model. More in [Working in a team](docs/team.md).
+A model is reviewed as a diff, line by line. In CI, `node verify.js` runs no code, so it's safe on a pull request nobody has read, and `node check.js` runs the code in the files, so it's for trusted branches. A colleague in Excel gets a table by copy and paste, and their cells paste back as a table. More in [Working in a team](docs/team.md).
 
 ## Everything else
 
 | Read | For |
 |---|---|
 | [The language](docs/language.md) | The notation in sixty seconds, the four kinds of line, inheritance, Concepts across files, crosslinks, starting a model, coming from OWL, style rules |
-| [Tables](docs/tables.md) | Pipe tables, the table editor and its keys, sums, sorting and filters, the CSV mirror, flipping between a table and free text |
+| [Tables](docs/tables.md) | Pipe tables, the table editor and its keys, sums, sorting and filters, copying to and from Excel, flipping between a table and free text |
 | [Formulas](docs/formulas.md) | Where a formula goes, `@` references, numbers and units, rules, your own Python, when a file calculates, libraries, parking formulas, coming from Excel |
 | [Trust](docs/trust.md) | What may run, what's asked first, what a formula is held to, what it may write |
 | [The checks](docs/checks.md) | Every rule, errors and warnings, two names for one idea, Gödel numbering, dependency inference |
