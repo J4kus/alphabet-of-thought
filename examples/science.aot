@@ -3,6 +3,8 @@
         role: financial controller
         - cohesive scientific method understanding
             target: bacon, mills, newton, popper, darwin, deming
+- factor
+    Scientist
 
 - graph
     Motivation
@@ -45,103 +47,6 @@
     Condition
         Target Condition
         Actual Condition
-    Measurement
-        parent measurement: None
-        name
-        target
-        actual
-        measurement operation used
-            - Observation
-                - Count
-                - ...
-                characteristic (trait)
-                class
-                stereotype
-            - Rank
-                grade interval minimum
-                grade interval maximum
-                is minimum ranking open: false
-                is maximum ranking open: false
-                number of grades
-            - Re-scaled Measurement
-                - Fahrenheit to Celsius
-                - ...
-                multiplier: 1
-                offset scaling magnitude: 0
-                exponent (power): 1
-            - Formula
-                - Arithmetic
-                    - Addition (Sum)
-                    - Subtraction
-                    - Multiplication (Product)
-                    - Division
-                        - Ratio
-                        - ...
-                    - ...
-                - Statistical
-                    - Maximum
-                    - Minimum
-                    - Average
-                        - Mean
-                        - Mode
-                        - Median
-                    - Standard Deviation
-                    
-                    - ...
-                    sample size
-            - Refinement
-                - Residue
-                - ...
-        data type
-            - Numeric
-                - Count
-                    - Lines Of Code
-                    - ...
-                - Amps
-                - Meter
-                - Candela
-                - Kilogram
-                - Kelvin
-                - Duration
-                - Frequency
-                - Cyclomatic Complexity
-            - Text (characters)
-            - Audio
-            - Video
-            - Image
-            - Ignore
-            is integer: No
-            numeric base: 10
-            is signed: true
-            offset scaling magnitude: 0
-            relative zero point: 0
-            multiplier measurement
-            minimum number of elements: 1
-            maximum number of elements (length): 1
-                - 1
-                - container
-                    - 2
-                    - ...
-                - stream
-                    end of stream
-            validation rule
-                - Valid Value Enumeration
-                - ...
-            minimum bit count: 0
-            maximum bit count: infinite
-            is constant value: No
-        parent measurement influence
-            - Red
-            - Amber
-            - Green
-            - None
-        instrument
-        author
-        method
-        start time
-        updated time
-        updating author
-
     Artifact
         result
         - Sketch
@@ -169,6 +74,7 @@
                 - Statistical Test
                 - ...
         Do Smallest Experiment (Build Implementation)
+            
             Execute Possible Guess Mechanism
             Create Artifact
             Collect Result
