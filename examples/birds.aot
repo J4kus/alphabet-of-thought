@@ -1,0 +1,1127 @@
+- graph
+    Aves (Bird)
+        means: birds
+        from: Latin avis, a bird
+        afrikaans
+        lifer
+        bill
+        feet
+        legs
+        wings
+        tail
+        neck
+        eyes
+        plumage
+        voice
+        food
+        young
+        nest
+        active
+        lives
+        range
+        eggs: hard-shelled calcified amniotic eggs
+        Neognathae (new jaws)
+            Galloanserae
+                means: fowl and geese
+                from: Latin gallus, a cock, and anser, a goose
+                young: precocial, chicks find their own food from hatching
+                Galliforme
+                    latin translation: gallus means rooster and forme means form
+                    engilsh: Landfowl
+                    feet: strong, for walking and scratching
+                    bill: short, stout and slightly down-curved
+                    Numididae (Guineafowl)
+                        plumage: dark grey spotted with white, the head bare
+                        - Helmeted Guineafowl
+                            afrikaans: Gewone Tarentaal
+                            lifer: 45
+                    Phasianidae (Pheasant)
+                        legs: males often spurred
+                        - Red-necked Spurfowl
+                            afrikaans: Rooikeelfisant
+                            lifer: 115
+                        - Cape Spurfowl
+                            afrikaans: Kaapse Fisant
+                            lifer: 144
+                Anseriformes
+                    english: Waterfowl
+                    feet: front toes webbed
+                    bill: broad and flat, edged with fine plates for straining
+                    - Egyptian Goose
+                        afrikaans: Kolgans
+                        lifer: 43
+                    - Yellow-billed Duck
+                        afrikaans: Geelbekeend
+                        lifer: 81
+                    - Spur-winged Goose
+                        afrikaans: Wildemakou
+                        lifer: 101
+                    - Southern Pochard
+                        afrikaans: Bruineend
+                        lifer: 102
+                    - Red-billed Teal
+                        afrikaans: Rooibekeend
+                        lifer: 106
+                    - Cape Shoveler
+                        afrikaans: Kaapse Slopeend
+                        lifer: 113
+                    - White-faced Whistling Duck
+                        afrikaans: Nonnetjie-eend
+                        lifer: 140
+                    - Cape Teal
+                        afrikaans: Teeleend
+                        lifer: 160
+                    - African Black Duck
+                        afrikaans: Swarteend
+                        lifer: 203
+            Neoavian (Neoaves)
+                Strisorean (Strisores)
+                    feet: small and weak, little used for walking
+                    Caprimulgiform (Caprimulgiformes)
+                        active: at dusk and by night
+                        - Rufous-cheeked Nightjar
+                            afrikaans: Rooiwangnaguil
+                            lifer: 205
+                        - Fiery-necked Nightjar
+                            afrikaans: Afrikaanse Naguil
+                            lifer: 206
+                    Apodiform (Apodiformes)
+                        active: by day
+                        wings: long, with short arm bones and a long hand
+                        - White-rumped Swift
+                            afrikaans: Witkruiswindswael
+                            lifer: 53
+                        - African Palm Swift
+                            afrikaans: Palmwindswael
+                            lifer: 120
+                        - Little Swift
+                            afrikaans: Kleinwindswael
+                            lifer: 201
+                Otidimorph (Otidimorphae)
+                    Bustard (Otidiformes)
+                        feet: three short toes, no hind toe
+                        lives: open grassland and semi-desert
+                        - Denham's Bustard
+                            afrikaans: Veldpou
+                            lifer: 89
+                    Turaco (Musophagiformes)
+                        feet: outer toe turns forward or back
+                        food: mainly fruit
+                        - Knysna Turaco
+                            afrikaans: Knysnaloerie
+                            lifer: 16
+                    Cuckoo (Cuculiformes)
+                        feet: two toes forward, two back
+                        nest: many lay their eggs in other birds' nests
+                        - Red-chested Cuckoo
+                            afrikaans: Piet-my-vrou
+                            lifer: 24
+                        - African Emerald Cuckoo
+                            afrikaans: Mooimeisie
+                            lifer: 31
+                        - Klaas's Cuckoo
+                            afrikaans: Meitjie
+                            lifer: 92
+                        - Black Cuckoo
+                            afrikaans: Swartkoekoek
+                            lifer: 125
+                        - Burchell's Coucal
+                            afrikaans: Gewone Vleiloerie
+                            lifer: 156
+                        - Diederik Cuckoo
+                            afrikaans: Diederikkie
+                            lifer: 161
+                Pigeon (Columbiformes)
+                    young: fed on crop milk
+                    bill: short, with a soft swollen base
+                    food: seeds and fruit
+                    - Lemon Dove
+                        afrikaans: Kaneelduifie
+                        lifer: 8
+                    - Ring-necked Dove
+                        afrikaans: Gewone Tortelduif
+                        lifer: 15
+                    - Red-eyed Dove
+                        afrikaans: Grootringduif
+                        lifer: 29
+                    - African Olive Pigeon
+                        afrikaans: Geelbekbosduif
+                        lifer: 35
+                    - Speckled Pigeon
+                        afrikaans: Kransduif
+                        lifer: 67
+                    - Tambourine Dove
+                        afrikaans: Witborsduifie
+                        lifer: 88
+                    - Laughing Dove
+                        afrikaans: Rooiborsduifie
+                        lifer: 119
+                    - Namaqua Dove
+                        afrikaans: Namakwaduifie
+                        lifer: 178
+                Gruiform (Gruiformes)
+                    young: precocial, chicks fed by the parents at first
+                    Sarothruridae (Flufftail)
+                        tail: short
+                        lives: dense grass, marsh or forest floor
+                        - Buff-spotted Flufftail
+                            afrikaans: Gevlekte Vleikuiken
+                            lifer: 9
+                        - Red-chested Flufftail
+                            afrikaans: Rooiborsvleikuiken
+                            lifer: 136
+                    Rallidae (Rail)
+                        tail: short, often flicked
+                        lives: marshes, reedbeds and open water
+                        - Black Crake
+                            afrikaans: Swartriethaan
+                            lifer: 75
+                        - Common Moorhen
+                            afrikaans: Grootwaterhoender
+                            lifer: 79
+                        - African Swamphen
+                            afrikaans: Grootkoningriethaan
+                            lifer: 80
+                        - Red-knobbed Coot
+                            afrikaans: Bleshoender
+                            lifer: 96
+                    Gruidae (Crane)
+                        neck: long, held straight out in flight
+                        voice: loud trumpeting calls
+                        - Blue Crane
+                            afrikaans: Bloukraanvoël
+                            lifer: 141
+                Grebe (Podicipediformes)
+                    feet: lobed toes set far back on the body
+                    nest: a floating heap of water plants
+                    - Little Grebe
+                        afrikaans: Kleindobbertjie
+                        lifer: 97
+                    - Great Crested Grebe
+                        afrikaans: Kuifkopdobbertjie
+                        lifer: 103
+                    - Black-necked Grebe
+                        afrikaans: Swartnekdobbertjie
+                        lifer: 112
+                Shorebird (Charadriiformes)
+                    nest: mostly on the ground
+                    Burhinidae (Thick-knee)
+                        active: mainly at dusk and by night
+                        eyes: large and yellow
+                        - Spotted Thick-knee
+                            afrikaans: Gewone Dikkop
+                            lifer: 1
+                        - Water Thick-knee
+                            afrikaans: Waterdikkop
+                            lifer: 165
+                    Haematopodidae (Oystercatcher)
+                        bill: long, red and chisel-tipped
+                        food: shellfish and worms
+                        - African Oystercatcher
+                            afrikaans: Swarttobie
+                            lifer: 146
+                    Recurvirostridae (Avocet)
+                        legs: very long and slender
+                        bill: long and thin
+                        - Black-winged Stilt
+                            afrikaans: Rooipootelsie
+                            lifer: 100
+                        - Pied Avocet
+                            afrikaans: Bontelsie
+                            lifer: 166
+                    Charadriidae (Plover)
+                        bill: short, with a swollen tip
+                        food: small animals found by sight in short runs and stops
+                        - Blacksmith Lapwing
+                            afrikaans: Bontkiewiet
+                            lifer: 87
+                        - Three-banded Plover
+                            afrikaans: Driebandstrandkiewiet
+                            lifer: 116
+                        - Crowned Lapwing
+                            afrikaans: Kroonkiewiet
+                            lifer: 128
+                        - Black-winged Lapwing
+                            afrikaans: Grootswartvlerkkiewiet
+                            lifer: 138
+                        - White-fronted Plover
+                            afrikaans: Vaalstrandkiewiet
+                            lifer: 147
+                        - Common Ringed Plover
+                            afrikaans: Ringnekstrandkiewiet
+                            lifer: 155
+                    Scolopacidae (Sandpiper)
+                        bill: slender, sensitive at the tip
+                        food: small animals found by probing
+                        - Eurasian Whimbrel
+                            afrikaans: Kleinwulp
+                            lifer: 152
+                        - Bar-tailed Godwit
+                            afrikaans: Bandstertgriet
+                            lifer: 153
+                        - Common Greenshank
+                            afrikaans: Groenpootruiter
+                            lifer: 154
+                        - Little Stint
+                            afrikaans: Kleinstrandloper
+                            lifer: 162
+                        - Ruff
+                            afrikaans: Kemphaan
+                            lifer: 163
+                        - Wood Sandpiper
+                            afrikaans: Bosruiter
+                            lifer: 164
+                    Laridae (Gull)
+                        feet: front toes webbed
+                        wings: long and pointed
+                        young: semi-precocial, fed at the nest
+                        - Grey-headed Gull
+                            afrikaans: Gryskopmeeu
+                            lifer: 108
+                        - Common Tern
+                            afrikaans: Gewone Sterretjie
+                            lifer: 111
+                        - Kelp Gull
+                            afrikaans: Swartrugmeeu
+                            lifer: 145
+                        - Greater Crested Tern
+                            afrikaans: Geelbeksterretjie
+                            lifer: 148
+                        - Sandwich Tern
+                            afrikaans: Grootsterretjie
+                            lifer: 150
+                Core Waterbird (Aequornithes)
+                    food: animal prey
+                    young: fed by the parents
+                    Stork (Ciconiiformes)
+                        bill: long, stout and pointed
+                        voice: nearly silent, clatters the bill
+                        - White Stork
+                            afrikaans: Witooievaar
+                            lifer: 167
+                    Suliform (Suliformes)
+                        feet: all four toes webbed
+                        food: fish
+                        Anhingidae (Darter)
+                            neck: long and thin, kinked for spearing fish
+                            bill: straight and dagger-like
+                            - African Darter
+                                afrikaans: Slanghalsvoël
+                                lifer: 68
+                        Phalacrocoracidae (Cormorant)
+                            bill: hooked at the tip
+                            - Reed Cormorant
+                                afrikaans: Rietduiker
+                                lifer: 56
+                            - White-breasted Cormorant
+                                afrikaans: Witborsduiker
+                                lifer: 76
+                            - Cape Cormorant
+                                afrikaans: Trekduiker
+                                lifer: 149
+                    Pelecaniform (Pelecaniformes)
+                        nest: a platform of sticks or reeds in most
+                        Threskiornithidae (Ibis)
+                            bill: long and down-curved, or flat and spoon-shaped
+                            - Hadada Ibis
+                                afrikaans: Hadeda
+                                lifer: 21
+                            - African Sacred Ibis
+                                afrikaans: Skoorsteenveër
+                                lifer: 49
+                            - African Spoonbill
+                                afrikaans: Lepelaar
+                                lifer: 109
+                            - Glossy Ibis
+                                afrikaans: Glansibis
+                                lifer: 193
+                        Ardeidae (Heron)
+                            neck: drawn into an S in flight
+                            bill: straight and dagger-like in most
+                            - Western Cattle Egret
+                                afrikaans: Veereier
+                                lifer: 65
+                            - Black-headed Heron
+                                afrikaans: Swartkopreier
+                                lifer: 77
+                            - Black-crowned Night Heron
+                                afrikaans: Gewone Nagreier
+                                lifer: 82
+                            - Grey Heron
+                                afrikaans: Bloureier
+                                lifer: 83
+                            - Little Bittern
+                                afrikaans: Kleinrietreier
+                                lifer: 98
+                            - Squacco Heron
+                                afrikaans: Ralreier
+                                lifer: 104
+                            - Purple Heron
+                                afrikaans: Rooireier
+                                lifer: 118
+                            - Little Egret
+                                afrikaans: Kleinwitreier
+                                lifer: 151
+                Core Landbird (Telluraves)
+                    young: stay in the nest, fed by the parents
+                    Afroavian (Afroaves)
+                        Accipitriform (Accipitriformes)
+                            bill: hooked, for tearing flesh
+                            active: by day
+                            - African Fish Eagle
+                                afrikaans: Visarend
+                                lifer: 36
+                            - Black-winged Kite
+                                afrikaans: Blouvalk
+                                lifer: 66
+                            - Jackal Buzzard
+                                afrikaans: Rooiborsjakkalsvoël
+                                lifer: 94
+                            - African Marsh Harrier
+                                afrikaans: Afrikaanse Vleivalk
+                                lifer: 105
+                            - Long-crested Eagle
+                                afrikaans: Langkuifarend
+                                lifer: 122
+                            - European Honey Buzzard
+                                afrikaans: Wespedief
+                                lifer: 132
+                            - Forest Buzzard
+                                afrikaans: Bosjakkalsvoël
+                                lifer: 133
+                            - Common Buzzard
+                                afrikaans: Bruinjakkalsvoël
+                                lifer: 139
+                            - Yellow-billed Kite
+                                afrikaans: Geelbekwou
+                                lifer: 172
+                            - Booted Eagle
+                                afrikaans: Dwergarend
+                                lifer: 176
+                            - Pale Chanting Goshawk
+                                afrikaans: Bleeksingvalk
+                                lifer: 179
+                        Owl (Strigiformes)
+                            active: mostly by night
+                            eyes: large and facing forward
+                            feet: outer toe turns forward or back
+                            - African Wood Owl
+                                afrikaans: Bosuil
+                                lifer: 7
+                            - Spotted Eagle-Owl
+                                afrikaans: Gevlekte Ooruil
+                                lifer: 204
+                        Mousebird (Coliiformes)
+                            feet: all four toes can point forward
+                            tail: long and stiff
+                            - Speckled Mousebird
+                                afrikaans: Gevlekte Muisvoël
+                                lifer: 62
+                            - Red-faced Mousebird
+                                afrikaans: Rooiwangmuisvoël
+                                lifer: 99
+                            - White-backed Mousebird
+                                afrikaans: Witkruismuisvoël
+                                lifer: 181
+                        Trogon (Trogoniformes)
+                            feet: inner two toes turned back
+                            plumage: bright belly, red or yellow
+                            - Narina Trogon
+                                afrikaans: Bosloerie
+                                lifer: 33
+                        Bucerotiform (Bucerotiformes)
+                            nest: in a tree hole or crevice
+                            Upupidae (Hoopoe)
+                                plumage: cinnamon, with barred black-and-white wings and a fan crest
+                                bill: long, thin and slightly down-curved
+                                - African Hoopoe
+                                    afrikaans: Hoephoep
+                                    lifer: 41
+                            Phoeniculidae (Woodhoopoe)
+                                plumage: glossy black with a green, blue or purple sheen
+                                tail: long and graduated
+                                - Green Wood Hoopoe
+                                    afrikaans: Rooibekkakelaar
+                                    lifer: 129
+                        Coraciiform (Coraciiformes)
+                            feet: front toes joined at the base
+                            nest: in a hole or burrow
+                            - Malachite Kingfisher
+                                afrikaans: Kuifkopvisvanger
+                                lifer: 85
+                            - Pied Kingfisher
+                                afrikaans: Bontvisvanger
+                                lifer: 114
+                            - Brown-hooded Kingfisher
+                                afrikaans: Bruinkopvisvanger
+                                lifer: 127
+                        Piciform (Piciformes)
+                            feet: two toes forward, two back
+                            young: hatch naked, with hard heel pads
+                            Lybiidae (African Barbet)
+                                bill: stout, with bristles at the base
+                                food: fruit and insects
+                                - Acacia Pied Barbet
+                                    afrikaans: Bonthoutkapper
+                                    lifer: 200
+                            Indicatoridae (Honeyguide)
+                                nest: lays its eggs in other birds' nests
+                                food: beeswax, bee larvae and insects
+                                - Lesser Honeyguide
+                                    afrikaans: Kleinheuningwyser
+                                    lifer: 135
+                                - Scaly-throated Honeyguide
+                                    afrikaans: Gevlekte Heuningwyser
+                                    lifer: 137
+                                - Greater Honeyguide
+                                    afrikaans: Grootheuningwyser
+                                    lifer: 158
+                            Picidae (Woodpecker)
+                                bill: straight and pointed, chisel-tipped in most
+                                food: insects from wood and bark, reached with a very long tongue
+                                - Olive Woodpecker
+                                    afrikaans: Gryskopspeg
+                                    lifer: 40
+                                - Knysna Woodpecker
+                                    afrikaans: Knysnaspeg
+                                    lifer: 95
+                                - Cardinal Woodpecker
+                                    afrikaans: Kardinaalspeg
+                                    lifer: 190
+                    Australavian (Australaves)
+                        Falcon (Falconiformes)
+                            bill: hooked, notched in falcons and kestrels
+                            active: by day
+                            - Rock Kestrel
+                                afrikaans: Kransvalk
+                                lifer: 173
+                            - Lanner Falcon
+                                afrikaans: Edelvalk
+                                lifer: 199
+                        Perching Bird (Passeriformes)
+                            feet: three toes forward, one back, locking onto a perch
+                            young: hatch naked and helpless
+                            Corvoid (Corvides)
+                                Platysteiridae (Batis)
+                                    plumage: black, grey and white, often with chestnut
+                                    - Cape Batis
+                                        afrikaans: Kaapse Bosbontrokkie
+                                        lifer: 11
+                                    - Pririt Batis
+                                        afrikaans: Priritbosbontrokkie
+                                        lifer: 191
+                                Malaconotidae (Bushshrike)
+                                    bill: strong, with a hooked tip
+                                    voice: loud, often in duets
+                                    - Southern Boubou
+                                        afrikaans: Suidelike Waterfiskaal
+                                        lifer: 17
+                                    - Black-backed Puffback
+                                        afrikaans: Sneeubal
+                                        lifer: 26
+                                    - Olive Bushshrike
+                                        afrikaans: Olyfboslaksman
+                                        lifer: 34
+                                    - Bokmakierie
+                                        afrikaans: Bokmakierie
+                                        lifer: 157
+                                    - Southern Tchagra
+                                        afrikaans: Grysborstjagra
+                                        lifer: 159
+                                Campephagidae (Cuckooshrike)
+                                    food: insects, especially hairy caterpillars
+                                    - Grey Cuckooshrike
+                                        afrikaans: Bloukatakoeroe
+                                        lifer: 30
+                                    - Black Cuckooshrike
+                                        afrikaans: Swartkatakoeroe
+                                        lifer: 54
+                                Oriolidae (Oriole)
+                                    voice: liquid, fluty whistles
+                                    lives: the tree canopy
+                                    - Black-headed Oriole
+                                        afrikaans: Swartkopwielewaal
+                                        lifer: 22
+                                Dicruridae (Drongo)
+                                    plumage: black or dark grey
+                                    tail: long, usually forked
+                                    - Fork-tailed Drongo
+                                        afrikaans: Mikstertbyvanger
+                                        lifer: 2
+                                Monarchidae (Monarch)
+                                    nest: a neat cup bound with spider web
+                                    food: insects caught in flight or from leaves
+                                    - African Paradise Flycatcher
+                                        afrikaans: Paradysvlieëvanger
+                                        lifer: 25
+                                    - Blue-mantled Crested Flycatcher
+                                        afrikaans: Bloukuifvlieëvanger
+                                        lifer: 124
+                                Laniidae (Shrike)
+                                    bill: hooked, with a tooth-like notch
+                                    food: insects and small animals, often impaled on thorns
+                                    - Southern Fiscal
+                                        afrikaans: Fiskaallaksman
+                                        lifer: 38
+                                Corvidae (Crow)
+                                    bill: stout, with bristles over the nostrils
+                                    food: almost anything
+                                    - Cape Crow
+                                        afrikaans: Swartkraai
+                                        lifer: 44
+                                    - Pied Crow
+                                        afrikaans: Witborskraai
+                                        lifer: 47
+                                    - White-necked Raven
+                                        afrikaans: Withalskraai
+                                        lifer: 180
+                            Remizidae (Penduline Tit)
+                                nest: a felted pouch of plant down
+                                - Cape Penduline Tit
+                                    afrikaans: Kaapse Kapokvoël
+                                    lifer: 198
+                            Sylvioidea
+                                Alaudidae (Lark)
+                                    lives: on the ground in open country
+                                    voice: song often given in a display flight
+                                    - Red-capped Lark
+                                        afrikaans: Rooikoplewerik
+                                        lifer: 50
+                                    - Large-billed Lark
+                                        afrikaans: Dikbeklewerik
+                                        lifer: 169
+                                    - Karoo Lark
+                                        afrikaans: Karoolewerik
+                                        lifer: 197
+                                Macrosphenidae (African Warbler)
+                                    range: Africa only
+                                    - Victorin's Warbler
+                                        afrikaans: Rooiborsruigtesanger
+                                        lifer: 23
+                                    - Cape Grassbird
+                                        afrikaans: Grasvoël
+                                        lifer: 175
+                                    - Long-billed Crombec
+                                        afrikaans: Bosveldstompstert
+                                        lifer: 194
+                                Cisticolidae (Cisticola)
+                                    tail: often cocked or flicked
+                                    - Bar-throated Apalis
+                                        afrikaans: Bandkeelkleinjantjie
+                                        lifer: 12
+                                    - Neddicky
+                                        afrikaans: Neddikkie
+                                        lifer: 13
+                                    - Karoo Prinia
+                                        afrikaans: Karoolangstertjie
+                                        lifer: 14
+                                    - Zitting Cisticola
+                                        afrikaans: Landeryklopkloppie
+                                        lifer: 64
+                                    - Levaillant's Cisticola
+                                        afrikaans: Vleitinktinkie
+                                        lifer: 71
+                                    - Rufous-eared Warbler
+                                        afrikaans: Rooioorlangstertjie
+                                        lifer: 183
+                                    - Namaqua Warbler
+                                        afrikaans: Namakwalangstertjie
+                                        lifer: 189
+                                    - Desert Cisticola
+                                        afrikaans: Woestynklopkloppie
+                                        lifer: 195
+                                    - Grey-backed Cisticola
+                                        afrikaans: Grysrugtinktinkie
+                                        lifer: 196
+                                Acrocephalidae (Reed Warbler)
+                                    lives: reedbeds and rank vegetation
+                                    plumage: plain brown or olive above, pale below
+                                    - Lesser Swamp Warbler
+                                        afrikaans: Kaapse Rietsanger
+                                        lifer: 84
+                                    - Common Reed Warbler
+                                        afrikaans: Kleinrietsanger
+                                        lifer: 117
+                                Locustellidae (Grassbird)
+                                    lives: low in dense cover, skulking
+                                    tail: broad and graduated
+                                    - Knysna Warbler
+                                        afrikaans: Knysnaruigtesanger
+                                        lifer: 4
+                                    - Little Rush Warbler
+                                        afrikaans: Kaapse Vleisanger
+                                        lifer: 86
+                                Hirundinidae (Swallow)
+                                    food: insects caught in flight
+                                    wings: long and pointed
+                                    - Barn Swallow
+                                        afrikaans: Europese Swael
+                                        lifer: 52
+                                    - Black Saw-wing
+                                        afrikaans: Swartsaagvlerkswael
+                                        lifer: 55
+                                    - Lesser Striped Swallow
+                                        afrikaans: Kleinstreepswael
+                                        lifer: 57
+                                    - Greater Striped Swallow
+                                        afrikaans: Grootstreepswael
+                                        lifer: 74
+                                    - White-throated Swallow
+                                        afrikaans: Witkeelswael
+                                        lifer: 78
+                                    - Pearl-breasted Swallow
+                                        afrikaans: Pêrelborsswael
+                                        lifer: 185
+                                    - Brown-throated Martin
+                                        afrikaans: Afrikaanse Oewerswael
+                                        lifer: 192
+                                Pycnonotidae (Bulbul)
+                                    food: mostly fruit, also insects
+                                    voice: chattering and bubbling
+                                    - Terrestrial Brownbul
+                                        afrikaans: Boskrapper
+                                        lifer: 18
+                                    - Sombre Greenbul
+                                        afrikaans: Gewone Willie
+                                        lifer: 20
+                                    - Cape Bulbul
+                                        afrikaans: Kaapse Tiptol
+                                        lifer: 61
+                                Phylloscopidae (Leaf Warbler)
+                                    plumage: green above, yellowish or white below
+                                    food: insects gleaned from leaves
+                                    - Yellow-throated Woodland Warbler
+                                        afrikaans: Geelkeelsanger
+                                        lifer: 28
+                                Sylviidae (Typical Warbler)
+                                    plumage: mostly grey and brown
+                                    - Chestnut-vented Warbler
+                                        afrikaans: Bosveldtjeriktik
+                                        lifer: 186
+                                Zosteropidae (White-eye)
+                                    eyes: ringed with white feathers
+                                    plumage: green above, yellow or grey below
+                                    - Cape White-eye
+                                        afrikaans: Kaapse Glasogie
+                                        lifer: 5
+                            Muscicapoidea
+                                Sturnidae (Starling)
+                                    plumage: often glossy and iridescent
+                                    legs: strong, walks rather than hops
+                                    - Black-bellied Starling
+                                        afrikaans: Swartpensglansspreeu
+                                        lifer: 46
+                                    - Common Starling
+                                        afrikaans: Europese Spreeu
+                                        lifer: 70
+                                    - Red-winged Starling
+                                        afrikaans: Rooivlerkspreeu
+                                        lifer: 121
+                                    - Pied Starling
+                                        afrikaans: Witgatspreeu
+                                        lifer: 168
+                                Turdidae (Thrush)
+                                    food: earthworms, insects and fruit, much of it from the ground
+                                    voice: rich, fluty song
+                                    - Karoo Thrush
+                                        afrikaans: Geelbeklyster
+                                        lifer: 202
+                                Muscicapidae (Old World Flycatcher)
+                                    food: insects, often dropped on from a perch
+                                    plumage: juveniles spotted
+                                    - African Dusky Flycatcher
+                                        afrikaans: Donkervlieëvanger
+                                        lifer: 3
+                                    - Chorister Robin-Chat
+                                        afrikaans: Lawaaimakerjanfrederik
+                                        lifer: 6
+                                    - Cape Robin-Chat
+                                        afrikaans: Gewone Janfrederik
+                                        lifer: 19
+                                    - White-starred Robin
+                                        afrikaans: Witkoljanfrederik
+                                        lifer: 27
+                                    - Fiscal Flycatcher
+                                        afrikaans: Fiskaalvlieëvanger
+                                        lifer: 60
+                                    - African Stonechat
+                                        afrikaans: Gewone Bontrokkie
+                                        lifer: 72
+                                    - Capped Wheatear
+                                        afrikaans: Hoëveldskaapwagter
+                                        lifer: 170
+                                    - Karoo Scrub Robin
+                                        afrikaans: Slangverklikker
+                                        lifer: 177
+                                    - Karoo Chat
+                                        afrikaans: Karoospekvreter
+                                        lifer: 184
+                            Passeroidea
+                                Promeropidae (Sugarbird)
+                                    food: protea nectar and insects
+                                    range: southern Africa only
+                                    - Cape Sugarbird
+                                        afrikaans: Kaapse Suikervoël
+                                        lifer: 134
+                                Nectariniidae (Sunbird)
+                                    bill: long, slender and down-curved
+                                    plumage: males mostly with a metallic sheen
+                                    - Greater Double-collared Sunbird
+                                        afrikaans: Groot-rooibandsuikerbekkie
+                                        lifer: 10
+                                    - Collared Sunbird
+                                        afrikaans: Kortbeksuikerbekkie
+                                        lifer: 32
+                                    - Amethyst Sunbird
+                                        afrikaans: Swartsuikerbekkie
+                                        lifer: 59
+                                    - Grey Sunbird
+                                        afrikaans: Gryssuikerbekkie
+                                        lifer: 93
+                                    - Southern Double-collared Sunbird
+                                        afrikaans: Klein-rooibandsuikerbekkie
+                                        lifer: 123
+                                    - Malachite Sunbird
+                                        afrikaans: Jangroentjie
+                                        lifer: 130
+                                    - Orange-breasted Sunbird
+                                        afrikaans: Oranjeborssuikerbekkie
+                                        lifer: 174
+                                Passeridae (Old World Sparrow)
+                                    bill: short and conical
+                                    nest: an untidy dome of grass
+                                    - House Sparrow
+                                        afrikaans: Huismossie
+                                        lifer: 131
+                                    - Cape Sparrow
+                                        afrikaans: Gewone Mossie
+                                        lifer: 142
+                                    - Southern Grey-headed Sparrow
+                                        afrikaans: Gryskopmossie
+                                        lifer: 143
+                                Ploceidae (Weaver)
+                                    nest: woven from grass in most, often hanging
+                                    bill: stout and conical
+                                    - Cape Weaver
+                                        afrikaans: Kaapse Wewer
+                                        lifer: 58
+                                    - Southern Red Bishop
+                                        afrikaans: Rooivink
+                                        lifer: 63
+                                    - Yellow Bishop
+                                        afrikaans: Kaapse Flap
+                                        lifer: 73
+                                    - Red-billed Quelea
+                                        afrikaans: Rooibekkwelea
+                                        lifer: 187
+                                    - Southern Masked Weaver
+                                        afrikaans: Swartkeelgeelvink
+                                        lifer: 188
+                                Estrildidae (Waxbill)
+                                    bill: small and conical, often red as wax
+                                    nest: a domed ball with a side entrance
+                                    - Common Waxbill
+                                        afrikaans: Rooibeksysie
+                                        lifer: 39
+                                    - Swee Waxbill
+                                        afrikaans: Suidelike Swie
+                                        lifer: 48
+                                Viduidae (Whydah)
+                                    nest: lays its eggs in other birds' nests, mostly waxbills'
+                                    - Pin-tailed Whydah
+                                        afrikaans: Koningrooibekkie
+                                        lifer: 42
+                                Motacillidae (Wagtail)
+                                    lives: walks on open ground
+                                    tail: often wagged or pumped
+                                    - Cape Wagtail
+                                        afrikaans: Gewone Kwikkie
+                                        lifer: 51
+                                    - African Pipit
+                                        afrikaans: Gewone Koester
+                                        lifer: 91
+                                    - Cape Longclaw
+                                        afrikaans: Oranjekeelkalkoentjie
+                                        lifer: 107
+                                    - Plain-backed Pipit
+                                        afrikaans: Donkerkoester
+                                        lifer: 126
+                                Fringillidae (Finch)
+                                    bill: stout and conical, for cracking seeds
+                                    food: mainly seeds
+                                    - Cape Canary
+                                        afrikaans: Kaapse Kanarie
+                                        lifer: 37
+                                    - Brimstone Canary
+                                        afrikaans: Dikbekkanarie
+                                        lifer: 69
+                                    - Forest Canary
+                                        afrikaans: Gestreepte Kanarie
+                                        lifer: 90
+                                    - Streaky-headed Seedeater
+                                        afrikaans: Streepkopkanarie
+                                        lifer: 110
+                                    - Yellow Canary
+                                        afrikaans: Geelkanarie
+                                        lifer: 171
+                                    - White-throated Canary
+                                        afrikaans: Witkeelkanarie
+                                        lifer: 182
+        Palaeognathae (old jaw)
+    Scientific Name
+        means
+        from
+        - Aves
+            
+        - Galliformes
+            means: chicken-shaped
+            from: Latin gallus, a cock, and forma, shape
+        - Numididae
+            means: the Numidian birds
+            from: the genus Numida, Latin for a Numidian, someone from Numidia in North Africa
+        - Phasianidae
+            means: the birds of the Phasis
+            from: the genus Phasianus, from Greek phasianos, of the Phasis, a river in Colchis on the Black Sea where pheasants were said to come from
+        - Anseriformes
+            means: goose-shaped
+            from: Latin anser, a goose, and forma, shape
+        - Neoaves
+            means: new birds
+            from: Greek neos, new, and Latin aves, birds
+        - Strisores
+            means: uncertain, the group is called nightbirds in English
+            from: coined by Jean Cabanis in 1847
+        - Caprimulgiformes
+            means: goat-milker-shaped
+            from: the genus Caprimulgus, from Latin capra, a nanny goat, and mulgere, to milk, after the old belief that nightjars milked goats at night
+        - Apodiformes
+            means: footless-shaped
+            from: Greek apous, footless, as swifts were once thought to have no feet
+        - Otidimorphae
+            means: bustard forms
+            from: Greek otis, a bustard, and morphe, form
+        - Otidiformes
+            means: bustard-shaped
+            from: the genus Otis, Greek for a bustard
+        - Musophagiformes
+            means: banana-eater-shaped
+            from: the genus Musophaga, from Latin musa, a banana, and Greek phagos, eating
+        - Cuculiformes
+            means: cuckoo-shaped
+            from: Latin cuculus, a cuckoo, an echo of its call
+        - Columbiformes
+            means: dove-shaped
+            from: Latin columba, a dove
+        - Gruiformes
+            means: crane-shaped
+            from: Latin grus, a crane
+        - Sarothruridae
+            means: the broom-tails
+            from: the genus Sarothrura, from Greek sarotron, a broom, and oura, a tail
+        - Rallidae
+            means: the rails
+            from: the genus Rallus, an old Latin name for the water rail, whose origin is uncertain
+        - Gruidae
+            means: the cranes
+            from: Latin grus, a crane
+        - Podicipediformes
+            means: rump-foot-shaped
+            from: the genus Podiceps, from Latin podex, the rump, and pes, a foot, for legs set far back
+        - Charadriiformes
+            means: plover-shaped
+            from: the genus Charadrius, from Greek kharadrios, an unidentified plain bird of the night, from kharadra, a ravine
+        - Burhinidae
+            means: the ox-noses
+            from: the genus Burhinus, from Greek bous, an ox, and rhis, a nose or bill
+        - Haematopodidae
+            means: the blood-feet
+            from: the genus Haematopus, from Greek haima, blood, and pous, a foot, for the red legs
+        - Recurvirostridae
+            means: the bent-back bills
+            from: the genus Recurvirostra, from Latin recurvus, bent back, and rostrum, a bill
+        - Charadriidae
+            means: the plovers
+            from: the genus Charadrius, from Greek kharadrios, a bird of the ravines
+        - Scolopacidae
+            means: the woodcocks
+            from: the genus Scolopax, Greek for a woodcock
+        - Laridae
+            means: the gulls
+            from: the genus Larus, from Greek laros, a gull or other large seabird
+        - Aequornithes
+            means: birds of the open water
+            from: Latin aequor, an expanse of water, and Greek ornithes, birds
+        - Ciconiiformes
+            means: stork-shaped
+            from: Latin ciconia, a stork
+        - Suliformes
+            means: gannet-shaped
+            from: the genus Sula, from sula, the Old Norse and Icelandic word for a gannet
+        - Anhingidae
+            means: the anhingas
+            from: the genus Anhinga, from a word in the Tupi language of Brazil, often translated devil bird or snake bird
+        - Phalacrocoracidae
+            means: the bald ravens
+            from: the genus Phalacrocorax, from Greek phalakros, bald, and korax, a raven
+        - Pelecaniformes
+            means: pelican-shaped
+            from: Greek pelekan, a pelican
+        - Threskiornithidae
+            means: the sacred birds
+            from: the genus Threskiornis, from Greek threskos, religious, and ornis, a bird, after the ibis revered in ancient Egypt
+        - Ardeidae
+            means: the herons
+            from: Latin ardea, a heron
+        - Telluraves
+            means: land birds
+            from: Latin tellus, the earth, and aves, birds
+        - Afroaves
+            means: African birds
+            from: Latin Afer, African, and aves, birds
+        - Accipitriformes
+            means: hawk-shaped
+            from: Latin accipiter, a hawk
+        - Strigiformes
+            means: owl-shaped
+            from: Latin strix, an owl
+        - Coliiformes
+            means: shaped like Colius, the mousebirds
+            from: the genus Colius, from Greek kolios, an ancient bird name whose bird is not known
+        - Trogoniformes
+            means: gnawer-shaped
+            from: the genus Trogon, from Greek trogon, gnawing, as trogons gnaw their nest holes in trees
+        - Bucerotiformes
+            means: ox-horn-shaped
+            from: the genus Buceros, from Greek bous, an ox, and keras, a horn, for the hornbills' bill
+        - Upupidae
+            means: the hoopoes
+            from: Latin upupa, a hoopoe, an echo of its call
+        - Phoeniculidae
+            means: the little phoenixes
+            from: the genus Phoeniculus, a diminutive of Greek phoinix, the phoenix, a word that also means crimson
+        - Coraciiformes
+            means: roller-shaped
+            from: the genus Coracias, from Greek korakias, a raven-like bird, from korax, a raven
+        - Piciformes
+            means: woodpecker-shaped
+            from: Latin picus, a woodpecker
+        - Lybiidae
+            means: the libuos birds
+            from: the genus Lybius, from Greek libuos, a bird Aristotle mentions that has never been identified
+        - Indicatoridae
+            means: the guides
+            from: the genus Indicator, Latin for one who points out, as honeyguides lead people to bees' nests
+        - Picidae
+            means: the woodpeckers
+            from: Latin picus, a woodpecker
+        - Australaves
+            means: southern birds
+            from: Latin australis, southern, and aves, birds, for the group's origins in the Southern Hemisphere
+        - Falconiformes
+            means: falcon-shaped
+            from: Late Latin falco, a falcon, perhaps from falx, a sickle
+        - Passeriformes
+            means: sparrow-shaped
+            from: Latin passer, a sparrow
+        - Corvides
+            means: the crows and their kin
+            from: Latin corvus, a raven
+        - Platysteiridae
+            means: the broad keels
+            from: the genus Platysteira, from Greek platus, broad, and steira, a ship's keel
+        - Malaconotidae
+            means: the soft backs
+            from: the genus Malaconotus, from Greek malakos, soft, and notos, the back
+        - Campephagidae
+            means: the caterpillar-eaters
+            from: the genus Campephaga, from Greek kampe, a caterpillar, and phagos, eating
+        - Oriolidae
+            means: the orioles
+            from: the genus Oriolus, from Old French oriol, probably an echo of the call, though some trace it to Latin aureolus, golden
+        - Dicruridae
+            means: the fork-tails
+            from: the genus Dicrurus, from Greek dikros, forked, and oura, a tail
+        - Monarchidae
+            means: the monarchs
+            from: the genus Monarcha, from Greek monarkhes, a sole ruler
+        - Laniidae
+            means: the butchers
+            from: the genus Lanius, Latin for a butcher
+        - Corvidae
+            means: the crows
+            from: Latin corvus, a raven
+        - Remizidae
+            means: the remizes
+            from: the genus Remiz, the Polish word for the Eurasian penduline tit
+        - Sylvioidea
+            means: the birds like Sylvia, the woodland birds
+            from: the genus Sylvia, from Latin silva, a wood, and the ending -oidea, like
+        - Alaudidae
+            means: the larks
+            from: Latin alauda, a lark, a word of Gaulish origin
+        - Macrosphenidae
+            means: the long wedges
+            from: the genus Macrosphenus, from Greek makros, long, and sphen, a wedge
+        - Cisticolidae
+            means: the rock-rose dwellers
+            from: the genus Cisticola, from Greek kistos, rock-rose, and Latin colere, to dwell
+        - Acrocephalidae
+            means: the high heads
+            from: the genus Acrocephalus, from Greek akros, highest, and kephale, a head
+        - Locustellidae
+            means: the little grasshoppers
+            from: the genus Locustella, from Latin locusta, a grasshopper, for the insect-like song
+        - Hirundinidae
+            means: the swallows
+            from: Latin hirundo, a swallow
+        - Pycnonotidae
+            means: the thick backs
+            from: the genus Pycnonotus, from Greek puknos, thick, and notos, the back
+        - Phylloscopidae
+            means: the leaf seekers
+            from: the genus Phylloscopus, from Greek phullon, a leaf, and skopos, a seeker
+        - Sylviidae
+            means: the woodland birds
+            from: the genus Sylvia, from Latin silva, a wood
+        - Zosteropidae
+            means: the girdle eyes
+            from: the genus Zosterops, from Greek zoster, a girdle, and ops, an eye, for the white eye-ring
+        - Muscicapoidea
+            means: the birds like Muscicapa, the flycatchers
+            from: the genus Muscicapa, from Latin musca, a fly, and capere, to catch, and the ending -oidea, like
+        - Sturnidae
+            means: the starlings
+            from: Latin sturnus, a starling
+        - Turdidae
+            means: the thrushes
+            from: Latin turdus, a thrush
+        - Muscicapidae
+            means: the flycatchers
+            from: the genus Muscicapa, from Latin musca, a fly, and capere, to catch
+        - Passeroidea
+            means: the birds like Passer, the sparrows
+            from: Latin passer, a sparrow, and the ending -oidea, like
+        - Promeropidae
+            means: the near bee-eaters
+            from: the genus Promerops, from Greek pro, close to, and Merops, the bee-eater genus
+        - Nectariniidae
+            means: the nectar birds
+            from: the genus Nectarinia, from Greek nektar, nectar
+        - Passeridae
+            means: the sparrows
+            from: Latin passer, a sparrow
+        - Ploceidae
+            means: the braiders
+            from: the genus Ploceus, from Greek plokeus, one who braids
+        - Estrildidae
+            means: the astrilds
+            from: the genus Estrilda, from astrild, the species name Linnaeus gave the Common Waxbill
+        - Viduidae
+            means: the widows
+            from: the genus Vidua, Latin for a widow, and the English whydah is the same word, bent towards Whydah, a town in Benin
+        - Motacillidae
+            means: the wagtails
+            from: the genus Motacilla, from Latin motare, to keep moving, whose ending was later misread as tail
+        - Fringillidae
+            means: the finches
+            from: Latin fringilla, a finch
