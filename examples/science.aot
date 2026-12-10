@@ -7,9 +7,8 @@
     Scientist
 
 - graph
-    Motivation
+
     Guess (Mechanism)
-        motivation
         is first vantage
         rival guess
     
@@ -36,14 +35,17 @@
         also known as: Shewhart Cycle
         parent plan do study act cycle
         plan do study act cycle hierarchy
-    Idol
-        - vagueness
+    Mind Idol
+        - bias (tribe)
+            - emotional
+            - cognitive
+            
+        - vagueness (marketplace)
             - overload
             - variation
             - non-value-add
-        - bias
-        - incentive
-        - doctrine
+        - incentive (cave)
+        - doctrine (theater)
     Condition
         Target Condition
         Actual Condition
@@ -53,18 +55,16 @@
         - Photo
         label
         scale
-
-
-
         
 - function
     Identify Parent Plan Do Study Act Cycle
-    Specify Numbers to Prioritise Rival Guess
+    Prioritise Rival Guess
         Identify Schema
         Scan Sensory Space
         Define Not Present In Rationale
         Identify Idol
         Define Present In
+        Specify Priority Number
     Execute Plan Do Study Act Cycle
         Plan Precision Guess (Unit Of Work)
             Define Condition

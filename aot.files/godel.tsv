@@ -655,7 +655,29 @@ a	icd block	4877
 a	icd category	4889
 a	icd chapter	4903
 a	is valid underlying cause	4909
+a	bill	4919
+a	eyes	4931
+a	feet	4933
+a	food	4937
+a	from	4943
+a	lifer	4951
+a	lives	4957
+a	neck	4967
+a	nest	4969
+a	plumage	4973
+a	range	4987
+a	voice	4993
+a	wings	4999
+a	young	5003
+a	engilsh	5009
+a	latin translation	5011
+a	english	5021
+a	eggs	5023
 v	active	2	No
+v	active	3	at dusk and by night
+v	active	4	by day
+v	active	5	mainly at dusk and by night
+v	active	6	mostly by night
 v	actual	2	9
 v	actual	3	average
 v	actual	4	better decision next time
@@ -1534,6 +1556,9 @@ v	left	3	b
 v	left	4	CHF 4.5
 v	legs	2	2
 v	legs	3	4
+v	legs	4	males often spurred
+v	legs	5	strong, walks rather than hops
+v	legs	6	very long and slender
 v	length	2	3
 v	length	3	2
 v	length	4	6
@@ -1775,6 +1800,13 @@ v	tag	2	green
 v	tag	3	red
 v	tail	2	long
 v	tail	3	short
+v	tail	4	broad and graduated
+v	tail	5	long and graduated
+v	tail	6	long and stiff
+v	tail	7	long, usually forked
+v	tail	8	often cocked or flicked
+v	tail	9	often wagged or pumped
+v	tail	10	short, often flicked
 v	target	2	10
 v	target	3	5
 v	target	4	best action any feasible mind could pick
@@ -5422,6 +5454,94 @@ v	means	16	an empty cell asserts nothing
 v	means	17	each later row as an Example named by its first cell, each further cell its value for the column
 v	means	18	outside a table, a lowercase or dashed line whose first pipe stands after a colon as a value holding a pipe, never a row
 v	means	19	the first row: its first cell names the Concept, the rest declare its attributes
+v	means	20	African birds
+v	means	21	banana-eater-shaped
+v	means	22	birds
+v	means	23	birds of the open water
+v	means	24	bustard forms
+v	means	25	bustard-shaped
+v	means	26	chicken-shaped
+v	means	27	crane-shaped
+v	means	28	cuckoo-shaped
+v	means	29	dove-shaped
+v	means	30	falcon-shaped
+v	means	31	footless-shaped
+v	means	32	fowl and geese
+v	means	33	gannet-shaped
+v	means	34	gnawer-shaped
+v	means	35	goat-milker-shaped
+v	means	36	goose-shaped
+v	means	37	hawk-shaped
+v	means	38	land birds
+v	means	39	new birds
+v	means	40	owl-shaped
+v	means	41	ox-horn-shaped
+v	means	42	pelican-shaped
+v	means	43	plover-shaped
+v	means	44	roller-shaped
+v	means	45	rump-foot-shaped
+v	means	46	shaped like Colius, the mousebirds
+v	means	47	southern birds
+v	means	48	sparrow-shaped
+v	means	49	stork-shaped
+v	means	50	the Numidian birds
+v	means	51	the anhingas
+v	means	52	the astrilds
+v	means	53	the bald ravens
+v	means	54	the bent-back bills
+v	means	55	the birds like Muscicapa, the flycatchers
+v	means	56	the birds like Passer, the sparrows
+v	means	57	the birds like Sylvia, the woodland birds
+v	means	58	the birds of the Phasis
+v	means	59	the blood-feet
+v	means	60	the braiders
+v	means	61	the broad keels
+v	means	62	the broom-tails
+v	means	63	the butchers
+v	means	64	the caterpillar-eaters
+v	means	65	the cranes
+v	means	66	the crows
+v	means	67	the crows and their kin
+v	means	68	the finches
+v	means	69	the flycatchers
+v	means	70	the fork-tails
+v	means	71	the girdle eyes
+v	means	72	the guides
+v	means	73	the gulls
+v	means	74	the herons
+v	means	75	the high heads
+v	means	76	the hoopoes
+v	means	77	the larks
+v	means	78	the leaf seekers
+v	means	79	the libuos birds
+v	means	80	the little grasshoppers
+v	means	81	the little phoenixes
+v	means	82	the long wedges
+v	means	83	the monarchs
+v	means	84	the near bee-eaters
+v	means	85	the nectar birds
+v	means	86	the orioles
+v	means	87	the ox-noses
+v	means	88	the plovers
+v	means	89	the rails
+v	means	90	the remizes
+v	means	91	the rock-rose dwellers
+v	means	92	the sacred birds
+v	means	93	the soft backs
+v	means	94	the sparrows
+v	means	95	the starlings
+v	means	96	the swallows
+v	means	97	the thick backs
+v	means	98	the thrushes
+v	means	99	the wagtails
+v	means	100	the widows
+v	means	101	the woodcocks
+v	means	102	the woodland birds
+v	means	103	the woodpeckers
+v	means	104	uncertain, the group is called nightbirds in English
+v	means	105	woodpecker-shaped
+v	means	106	new jaws
+v	means	107	old jaws
 v	measurement count	2	24
 v	merged as	2	`*.aot merge=aot` and `aot.files/godel.tsv merge=union` in `.gitattributes`, and the driver `node "<extension>/verify.js" --merge %O %A %B %P` in the local git config, with Node on PATH
 v	merged as	3	a conflict marked on Cat's block
@@ -6540,6 +6660,212 @@ v	modal time frame	3	1 month
 v	modal time frame	4	1 week
 v	modal time frame	5	3 years
 v	afrikaans	2	Kiggelaria Afrikana
+v	afrikaans	3	Afrikaanse Naguil
+v	afrikaans	4	Afrikaanse Oewerswael
+v	afrikaans	5	Afrikaanse Vleivalk
+v	afrikaans	6	Bandkeelkleinjantjie
+v	afrikaans	7	Bandstertgriet
+v	afrikaans	8	Bleeksingvalk
+v	afrikaans	9	Bleshoender
+v	afrikaans	10	Bloukatakoeroe
+v	afrikaans	11	Bloukraanvoël
+v	afrikaans	12	Bloukuifvlieëvanger
+v	afrikaans	13	Bloureier
+v	afrikaans	14	Blouvalk
+v	afrikaans	15	Bokmakierie
+v	afrikaans	16	Bontelsie
+v	afrikaans	17	Bonthoutkapper
+v	afrikaans	18	Bontkiewiet
+v	afrikaans	19	Bontvisvanger
+v	afrikaans	20	Bosjakkalsvoël
+v	afrikaans	21	Boskrapper
+v	afrikaans	22	Bosloerie
+v	afrikaans	23	Bosruiter
+v	afrikaans	24	Bosuil
+v	afrikaans	25	Bosveldstompstert
+v	afrikaans	26	Bosveldtjeriktik
+v	afrikaans	27	Bruineend
+v	afrikaans	28	Bruinjakkalsvoël
+v	afrikaans	29	Bruinkopvisvanger
+v	afrikaans	30	Diederikkie
+v	afrikaans	31	Dikbekkanarie
+v	afrikaans	32	Dikbeklewerik
+v	afrikaans	33	Donkerkoester
+v	afrikaans	34	Donkervlieëvanger
+v	afrikaans	35	Driebandstrandkiewiet
+v	afrikaans	36	Dwergarend
+v	afrikaans	37	Edelvalk
+v	afrikaans	38	Europese Spreeu
+v	afrikaans	39	Europese Swael
+v	afrikaans	40	Fiskaallaksman
+v	afrikaans	41	Fiskaalvlieëvanger
+v	afrikaans	42	Geelbekbosduif
+v	afrikaans	43	Geelbekeend
+v	afrikaans	44	Geelbeklyster
+v	afrikaans	45	Geelbeksterretjie
+v	afrikaans	46	Geelbekwou
+v	afrikaans	47	Geelkanarie
+v	afrikaans	48	Geelkeelsanger
+v	afrikaans	49	Gestreepte Kanarie
+v	afrikaans	50	Gevlekte Heuningwyser
+v	afrikaans	51	Gevlekte Muisvoël
+v	afrikaans	52	Gevlekte Ooruil
+v	afrikaans	53	Gevlekte Vleikuiken
+v	afrikaans	54	Gewone Bontrokkie
+v	afrikaans	55	Gewone Dikkop
+v	afrikaans	56	Gewone Janfrederik
+v	afrikaans	57	Gewone Koester
+v	afrikaans	58	Gewone Kwikkie
+v	afrikaans	59	Gewone Mossie
+v	afrikaans	60	Gewone Nagreier
+v	afrikaans	61	Gewone Sterretjie
+v	afrikaans	62	Gewone Tarentaal
+v	afrikaans	63	Gewone Tortelduif
+v	afrikaans	64	Gewone Vleiloerie
+v	afrikaans	65	Gewone Willie
+v	afrikaans	66	Glansibis
+v	afrikaans	67	Grasvoël
+v	afrikaans	68	Groenpootruiter
+v	afrikaans	69	Groot-rooibandsuikerbekkie
+v	afrikaans	70	Grootheuningwyser
+v	afrikaans	71	Grootkoningriethaan
+v	afrikaans	72	Grootringduif
+v	afrikaans	73	Grootsterretjie
+v	afrikaans	74	Grootstreepswael
+v	afrikaans	75	Grootswartvlerkkiewiet
+v	afrikaans	76	Grootwaterhoender
+v	afrikaans	77	Grysborstjagra
+v	afrikaans	78	Gryskopmeeu
+v	afrikaans	79	Gryskopmossie
+v	afrikaans	80	Gryskopspeg
+v	afrikaans	81	Grysrugtinktinkie
+v	afrikaans	82	Gryssuikerbekkie
+v	afrikaans	83	Hadeda
+v	afrikaans	84	Hoephoep
+v	afrikaans	85	Hoëveldskaapwagter
+v	afrikaans	86	Huismossie
+v	afrikaans	87	Jangroentjie
+v	afrikaans	88	Kaapse Bosbontrokkie
+v	afrikaans	89	Kaapse Fisant
+v	afrikaans	90	Kaapse Flap
+v	afrikaans	91	Kaapse Glasogie
+v	afrikaans	92	Kaapse Kanarie
+v	afrikaans	93	Kaapse Kapokvoël
+v	afrikaans	94	Kaapse Rietsanger
+v	afrikaans	95	Kaapse Slopeend
+v	afrikaans	96	Kaapse Suikervoël
+v	afrikaans	97	Kaapse Tiptol
+v	afrikaans	98	Kaapse Vleisanger
+v	afrikaans	99	Kaapse Wewer
+v	afrikaans	100	Kaneelduifie
+v	afrikaans	101	Kardinaalspeg
+v	afrikaans	102	Karoolangstertjie
+v	afrikaans	103	Karoolewerik
+v	afrikaans	104	Karoospekvreter
+v	afrikaans	105	Kemphaan
+v	afrikaans	106	Klein-rooibandsuikerbekkie
+v	afrikaans	107	Kleindobbertjie
+v	afrikaans	108	Kleinheuningwyser
+v	afrikaans	109	Kleinrietreier
+v	afrikaans	110	Kleinrietsanger
+v	afrikaans	111	Kleinstrandloper
+v	afrikaans	112	Kleinstreepswael
+v	afrikaans	113	Kleinwindswael
+v	afrikaans	114	Kleinwitreier
+v	afrikaans	115	Kleinwulp
+v	afrikaans	116	Knysnaloerie
+v	afrikaans	117	Knysnaruigtesanger
+v	afrikaans	118	Knysnaspeg
+v	afrikaans	119	Kolgans
+v	afrikaans	120	Koningrooibekkie
+v	afrikaans	121	Kortbeksuikerbekkie
+v	afrikaans	122	Kransduif
+v	afrikaans	123	Kransvalk
+v	afrikaans	124	Kroonkiewiet
+v	afrikaans	125	Kuifkopdobbertjie
+v	afrikaans	126	Kuifkopvisvanger
+v	afrikaans	127	Landeryklopkloppie
+v	afrikaans	128	Langkuifarend
+v	afrikaans	129	Lawaaimakerjanfrederik
+v	afrikaans	130	Lepelaar
+v	afrikaans	131	Meitjie
+v	afrikaans	132	Mikstertbyvanger
+v	afrikaans	133	Mooimeisie
+v	afrikaans	134	Namakwaduifie
+v	afrikaans	135	Namakwalangstertjie
+v	afrikaans	136	Neddikkie
+v	afrikaans	137	Nonnetjie-eend
+v	afrikaans	138	Olyfboslaksman
+v	afrikaans	139	Oranjeborssuikerbekkie
+v	afrikaans	140	Oranjekeelkalkoentjie
+v	afrikaans	141	Palmwindswael
+v	afrikaans	142	Paradysvlieëvanger
+v	afrikaans	143	Piet-my-vrou
+v	afrikaans	144	Priritbosbontrokkie
+v	afrikaans	145	Pêrelborsswael
+v	afrikaans	146	Ralreier
+v	afrikaans	147	Rietduiker
+v	afrikaans	148	Ringnekstrandkiewiet
+v	afrikaans	149	Rooibekeend
+v	afrikaans	150	Rooibekkakelaar
+v	afrikaans	151	Rooibekkwelea
+v	afrikaans	152	Rooibeksysie
+v	afrikaans	153	Rooiborsduifie
+v	afrikaans	154	Rooiborsjakkalsvoël
+v	afrikaans	155	Rooiborsruigtesanger
+v	afrikaans	156	Rooiborsvleikuiken
+v	afrikaans	157	Rooikeelfisant
+v	afrikaans	158	Rooikoplewerik
+v	afrikaans	159	Rooioorlangstertjie
+v	afrikaans	160	Rooipootelsie
+v	afrikaans	161	Rooireier
+v	afrikaans	162	Rooivink
+v	afrikaans	163	Rooivlerkspreeu
+v	afrikaans	164	Rooiwangmuisvoël
+v	afrikaans	165	Rooiwangnaguil
+v	afrikaans	166	Skoorsteenveër
+v	afrikaans	167	Slanghalsvoël
+v	afrikaans	168	Slangverklikker
+v	afrikaans	169	Sneeubal
+v	afrikaans	170	Streepkopkanarie
+v	afrikaans	171	Suidelike Swie
+v	afrikaans	172	Suidelike Waterfiskaal
+v	afrikaans	173	Swarteend
+v	afrikaans	174	Swartkatakoeroe
+v	afrikaans	175	Swartkeelgeelvink
+v	afrikaans	176	Swartkoekoek
+v	afrikaans	177	Swartkopreier
+v	afrikaans	178	Swartkopwielewaal
+v	afrikaans	179	Swartkraai
+v	afrikaans	180	Swartnekdobbertjie
+v	afrikaans	181	Swartpensglansspreeu
+v	afrikaans	182	Swartriethaan
+v	afrikaans	183	Swartrugmeeu
+v	afrikaans	184	Swartsaagvlerkswael
+v	afrikaans	185	Swartsuikerbekkie
+v	afrikaans	186	Swarttobie
+v	afrikaans	187	Teeleend
+v	afrikaans	188	Trekduiker
+v	afrikaans	189	Vaalstrandkiewiet
+v	afrikaans	190	Veereier
+v	afrikaans	191	Veldpou
+v	afrikaans	192	Visarend
+v	afrikaans	193	Vleitinktinkie
+v	afrikaans	194	Waterdikkop
+v	afrikaans	195	Wespedief
+v	afrikaans	196	Wildemakou
+v	afrikaans	197	Witborsduifie
+v	afrikaans	198	Witborsduiker
+v	afrikaans	199	Witborskraai
+v	afrikaans	200	Witgatspreeu
+v	afrikaans	201	Withalskraai
+v	afrikaans	202	Witkeelkanarie
+v	afrikaans	203	Witkeelswael
+v	afrikaans	204	Witkoljanfrederik
+v	afrikaans	205	Witkruismuisvoël
+v	afrikaans	206	Witkruiswindswael
+v	afrikaans	207	Witooievaar
+v	afrikaans	208	Woestynklopkloppie
 v	datum	2	Dec 2026
 v	engels	2	Wild Peach
 v	groei	2	1 m/jaar
@@ -6931,3 +7257,417 @@ v	icd chapter	21	Chapter XX
 v	icd chapter	22	Chapter XXII
 v	is valid underlying cause	2	No
 v	is valid underlying cause	3	Yes
+v	bill	2	broad and flat, edged with fine plates for straining
+v	bill	3	hooked at the tip
+v	bill	4	hooked, for tearing flesh
+v	bill	5	hooked, notched in falcons and kestrels
+v	bill	6	hooked, with a tooth-like notch
+v	bill	7	long and down-curved, or flat and spoon-shaped
+v	bill	8	long and thin
+v	bill	9	long, red and chisel-tipped
+v	bill	10	long, slender and down-curved
+v	bill	11	long, stout and pointed
+v	bill	12	long, thin and slightly down-curved
+v	bill	13	short and conical
+v	bill	14	short, stout and slightly down-curved
+v	bill	15	short, with a soft swollen base
+v	bill	16	short, with a swollen tip
+v	bill	17	slender, sensitive at the tip
+v	bill	18	small and conical, often red as wax
+v	bill	19	stout and conical
+v	bill	20	stout and conical, for cracking seeds
+v	bill	21	stout, with bristles at the base
+v	bill	22	stout, with bristles over the nostrils
+v	bill	23	straight and dagger-like
+v	bill	24	straight and dagger-like in most
+v	bill	25	straight and pointed, chisel-tipped in most
+v	bill	26	strong, with a hooked tip
+v	eyes	2	large and facing forward
+v	eyes	3	large and yellow
+v	eyes	4	ringed with white feathers
+v	feet	2	all four toes can point forward
+v	feet	3	all four toes webbed
+v	feet	4	front toes joined at the base
+v	feet	5	front toes webbed
+v	feet	6	inner two toes turned back
+v	feet	7	lobed toes set far back on the body
+v	feet	8	outer toe turns forward or back
+v	feet	9	small and weak, little used for walking
+v	feet	10	strong, for walking and scratching
+v	feet	11	three short toes, no hind toe
+v	feet	12	three toes forward, one back, locking onto a perch
+v	feet	13	two toes forward, two back
+v	food	2	almost anything
+v	food	3	animal prey
+v	food	4	beeswax, bee larvae and insects
+v	food	5	earthworms, insects and fruit, much of it from the ground
+v	food	6	fish
+v	food	7	fruit and insects
+v	food	8	insects and small animals, often impaled on thorns
+v	food	9	insects caught in flight
+v	food	10	insects caught in flight or from leaves
+v	food	11	insects from wood and bark, reached with a very long tongue
+v	food	12	insects gleaned from leaves
+v	food	13	insects, especially hairy caterpillars
+v	food	14	insects, often dropped on from a perch
+v	food	15	mainly fruit
+v	food	16	mainly seeds
+v	food	17	mostly fruit, also insects
+v	food	18	protea nectar and insects
+v	food	19	seeds and fruit
+v	food	20	shellfish and worms
+v	food	21	small animals found by probing
+v	food	22	small animals found by sight in short runs and stops
+v	from	2	Greek apous, footless, as swifts were once thought to have no feet
+v	from	3	Greek neos, new, and Latin aves, birds
+v	from	4	Greek otis, a bustard, and morphe, form
+v	from	5	Greek pelekan, a pelican
+v	from	6	Late Latin falco, a falcon, perhaps from falx, a sickle
+v	from	7	Latin Afer, African, and aves, birds
+v	from	8	Latin accipiter, a hawk
+v	from	9	Latin aequor, an expanse of water, and Greek ornithes, birds
+v	from	10	Latin alauda, a lark, a word of Gaulish origin
+v	from	11	Latin anser, a goose, and forma, shape
+v	from	12	Latin ardea, a heron
+v	from	13	Latin australis, southern, and aves, birds, for the group's origins in the Southern Hemisphere
+v	from	14	Latin avis, a bird
+v	from	15	Latin ciconia, a stork
+v	from	16	Latin columba, a dove
+v	from	17	Latin corvus, a raven
+v	from	18	Latin cuculus, a cuckoo, an echo of its call
+v	from	19	Latin fringilla, a finch
+v	from	20	Latin gallus, a cock, and anser, a goose
+v	from	21	Latin gallus, a cock, and forma, shape
+v	from	22	Latin grus, a crane
+v	from	23	Latin hirundo, a swallow
+v	from	24	Latin passer, a sparrow
+v	from	25	Latin passer, a sparrow, and the ending -oidea, like
+v	from	26	Latin picus, a woodpecker
+v	from	27	Latin strix, an owl
+v	from	28	Latin sturnus, a starling
+v	from	29	Latin tellus, the earth, and aves, birds
+v	from	30	Latin turdus, a thrush
+v	from	31	Latin upupa, a hoopoe, an echo of its call
+v	from	32	coined by Jean Cabanis in 1847
+v	from	33	the genus Acrocephalus, from Greek akros, highest, and kephale, a head
+v	from	34	the genus Anhinga, from a word in the Tupi language of Brazil, often translated devil bird or snake bird
+v	from	35	the genus Buceros, from Greek bous, an ox, and keras, a horn, for the hornbills' bill
+v	from	36	the genus Burhinus, from Greek bous, an ox, and rhis, a nose or bill
+v	from	37	the genus Campephaga, from Greek kampe, a caterpillar, and phagos, eating
+v	from	38	the genus Caprimulgus, from Latin capra, a nanny goat, and mulgere, to milk, after the old belief that nightjars milked goats at night
+v	from	39	the genus Charadrius, from Greek kharadrios, a bird of the ravines
+v	from	40	the genus Charadrius, from Greek kharadrios, an unidentified plain bird of the night, from kharadra, a ravine
+v	from	41	the genus Cisticola, from Greek kistos, rock-rose, and Latin colere, to dwell
+v	from	42	the genus Colius, from Greek kolios, an ancient bird name whose bird is not known
+v	from	43	the genus Coracias, from Greek korakias, a raven-like bird, from korax, a raven
+v	from	44	the genus Dicrurus, from Greek dikros, forked, and oura, a tail
+v	from	45	the genus Estrilda, from astrild, the species name Linnaeus gave the Common Waxbill
+v	from	46	the genus Haematopus, from Greek haima, blood, and pous, a foot, for the red legs
+v	from	47	the genus Indicator, Latin for one who points out, as honeyguides lead people to bees' nests
+v	from	48	the genus Lanius, Latin for a butcher
+v	from	49	the genus Larus, from Greek laros, a gull or other large seabird
+v	from	50	the genus Locustella, from Latin locusta, a grasshopper, for the insect-like song
+v	from	51	the genus Lybius, from Greek libuos, a bird Aristotle mentions that has never been identified
+v	from	52	the genus Macrosphenus, from Greek makros, long, and sphen, a wedge
+v	from	53	the genus Malaconotus, from Greek malakos, soft, and notos, the back
+v	from	54	the genus Monarcha, from Greek monarkhes, a sole ruler
+v	from	55	the genus Motacilla, from Latin motare, to keep moving, whose ending was later misread as tail
+v	from	56	the genus Muscicapa, from Latin musca, a fly, and capere, to catch
+v	from	57	the genus Muscicapa, from Latin musca, a fly, and capere, to catch, and the ending -oidea, like
+v	from	58	the genus Musophaga, from Latin musa, a banana, and Greek phagos, eating
+v	from	59	the genus Nectarinia, from Greek nektar, nectar
+v	from	60	the genus Numida, Latin for a Numidian, someone from Numidia in North Africa
+v	from	61	the genus Oriolus, from Old French oriol, probably an echo of the call, though some trace it to Latin aureolus, golden
+v	from	62	the genus Otis, Greek for a bustard
+v	from	63	the genus Phalacrocorax, from Greek phalakros, bald, and korax, a raven
+v	from	64	the genus Phasianus, from Greek phasianos, of the Phasis, a river in Colchis on the Black Sea where pheasants were said to come from
+v	from	65	the genus Phoeniculus, a diminutive of Greek phoinix, the phoenix, a word that also means crimson
+v	from	66	the genus Phylloscopus, from Greek phullon, a leaf, and skopos, a seeker
+v	from	67	the genus Platysteira, from Greek platus, broad, and steira, a ship's keel
+v	from	68	the genus Ploceus, from Greek plokeus, one who braids
+v	from	69	the genus Podiceps, from Latin podex, the rump, and pes, a foot, for legs set far back
+v	from	70	the genus Promerops, from Greek pro, close to, and Merops, the bee-eater genus
+v	from	71	the genus Pycnonotus, from Greek puknos, thick, and notos, the back
+v	from	72	the genus Rallus, an old Latin name for the water rail, whose origin is uncertain
+v	from	73	the genus Recurvirostra, from Latin recurvus, bent back, and rostrum, a bill
+v	from	74	the genus Remiz, the Polish word for the Eurasian penduline tit
+v	from	75	the genus Sarothrura, from Greek sarotron, a broom, and oura, a tail
+v	from	76	the genus Scolopax, Greek for a woodcock
+v	from	77	the genus Sula, from sula, the Old Norse and Icelandic word for a gannet
+v	from	78	the genus Sylvia, from Latin silva, a wood
+v	from	79	the genus Sylvia, from Latin silva, a wood, and the ending -oidea, like
+v	from	80	the genus Threskiornis, from Greek threskos, religious, and ornis, a bird, after the ibis revered in ancient Egypt
+v	from	81	the genus Trogon, from Greek trogon, gnawing, as trogons gnaw their nest holes in trees
+v	from	82	the genus Vidua, Latin for a widow, and the English whydah is the same word, bent towards Whydah, a town in Benin
+v	from	83	the genus Zosterops, from Greek zoster, a girdle, and ops, an eye, for the white eye-ring
+v	from	84	Greek neos, new, and gnathos, a jaw
+v	from	85	Greek palaios, old, and gnathos, a jaw
+v	lifer	2	1
+v	lifer	3	10
+v	lifer	4	100
+v	lifer	5	101
+v	lifer	6	102
+v	lifer	7	103
+v	lifer	8	104
+v	lifer	9	105
+v	lifer	10	106
+v	lifer	11	107
+v	lifer	12	108
+v	lifer	13	109
+v	lifer	14	11
+v	lifer	15	110
+v	lifer	16	111
+v	lifer	17	112
+v	lifer	18	113
+v	lifer	19	114
+v	lifer	20	115
+v	lifer	21	116
+v	lifer	22	117
+v	lifer	23	118
+v	lifer	24	119
+v	lifer	25	12
+v	lifer	26	120
+v	lifer	27	121
+v	lifer	28	122
+v	lifer	29	123
+v	lifer	30	124
+v	lifer	31	125
+v	lifer	32	126
+v	lifer	33	127
+v	lifer	34	128
+v	lifer	35	129
+v	lifer	36	13
+v	lifer	37	130
+v	lifer	38	131
+v	lifer	39	132
+v	lifer	40	133
+v	lifer	41	134
+v	lifer	42	135
+v	lifer	43	136
+v	lifer	44	137
+v	lifer	45	138
+v	lifer	46	139
+v	lifer	47	14
+v	lifer	48	140
+v	lifer	49	141
+v	lifer	50	142
+v	lifer	51	143
+v	lifer	52	144
+v	lifer	53	145
+v	lifer	54	146
+v	lifer	55	147
+v	lifer	56	148
+v	lifer	57	149
+v	lifer	58	15
+v	lifer	59	150
+v	lifer	60	151
+v	lifer	61	152
+v	lifer	62	153
+v	lifer	63	154
+v	lifer	64	155
+v	lifer	65	156
+v	lifer	66	157
+v	lifer	67	158
+v	lifer	68	159
+v	lifer	69	16
+v	lifer	70	160
+v	lifer	71	161
+v	lifer	72	162
+v	lifer	73	163
+v	lifer	74	164
+v	lifer	75	165
+v	lifer	76	166
+v	lifer	77	167
+v	lifer	78	168
+v	lifer	79	169
+v	lifer	80	17
+v	lifer	81	170
+v	lifer	82	171
+v	lifer	83	172
+v	lifer	84	173
+v	lifer	85	174
+v	lifer	86	175
+v	lifer	87	176
+v	lifer	88	177
+v	lifer	89	178
+v	lifer	90	179
+v	lifer	91	18
+v	lifer	92	180
+v	lifer	93	181
+v	lifer	94	182
+v	lifer	95	183
+v	lifer	96	184
+v	lifer	97	185
+v	lifer	98	186
+v	lifer	99	187
+v	lifer	100	188
+v	lifer	101	189
+v	lifer	102	19
+v	lifer	103	190
+v	lifer	104	191
+v	lifer	105	192
+v	lifer	106	193
+v	lifer	107	194
+v	lifer	108	195
+v	lifer	109	196
+v	lifer	110	197
+v	lifer	111	198
+v	lifer	112	199
+v	lifer	113	2
+v	lifer	114	20
+v	lifer	115	200
+v	lifer	116	201
+v	lifer	117	202
+v	lifer	118	203
+v	lifer	119	204
+v	lifer	120	205
+v	lifer	121	206
+v	lifer	122	21
+v	lifer	123	22
+v	lifer	124	23
+v	lifer	125	24
+v	lifer	126	25
+v	lifer	127	26
+v	lifer	128	27
+v	lifer	129	28
+v	lifer	130	29
+v	lifer	131	3
+v	lifer	132	30
+v	lifer	133	31
+v	lifer	134	32
+v	lifer	135	33
+v	lifer	136	34
+v	lifer	137	35
+v	lifer	138	36
+v	lifer	139	37
+v	lifer	140	38
+v	lifer	141	39
+v	lifer	142	4
+v	lifer	143	40
+v	lifer	144	41
+v	lifer	145	42
+v	lifer	146	43
+v	lifer	147	44
+v	lifer	148	45
+v	lifer	149	46
+v	lifer	150	47
+v	lifer	151	48
+v	lifer	152	49
+v	lifer	153	5
+v	lifer	154	50
+v	lifer	155	51
+v	lifer	156	52
+v	lifer	157	53
+v	lifer	158	54
+v	lifer	159	55
+v	lifer	160	56
+v	lifer	161	57
+v	lifer	162	58
+v	lifer	163	59
+v	lifer	164	6
+v	lifer	165	60
+v	lifer	166	61
+v	lifer	167	62
+v	lifer	168	63
+v	lifer	169	64
+v	lifer	170	65
+v	lifer	171	66
+v	lifer	172	67
+v	lifer	173	68
+v	lifer	174	69
+v	lifer	175	7
+v	lifer	176	70
+v	lifer	177	71
+v	lifer	178	72
+v	lifer	179	73
+v	lifer	180	74
+v	lifer	181	75
+v	lifer	182	76
+v	lifer	183	77
+v	lifer	184	78
+v	lifer	185	79
+v	lifer	186	8
+v	lifer	187	80
+v	lifer	188	81
+v	lifer	189	82
+v	lifer	190	83
+v	lifer	191	84
+v	lifer	192	85
+v	lifer	193	86
+v	lifer	194	87
+v	lifer	195	88
+v	lifer	196	89
+v	lifer	197	9
+v	lifer	198	90
+v	lifer	199	91
+v	lifer	200	92
+v	lifer	201	93
+v	lifer	202	94
+v	lifer	203	95
+v	lifer	204	96
+v	lifer	205	97
+v	lifer	206	98
+v	lifer	207	99
+v	lives	2	dense grass, marsh or forest floor
+v	lives	3	low in dense cover, skulking
+v	lives	4	marshes, reedbeds and open water
+v	lives	5	on the ground in open country
+v	lives	6	open grassland and semi-desert
+v	lives	7	reedbeds and rank vegetation
+v	lives	8	the tree canopy
+v	lives	9	walks on open ground
+v	neck	2	drawn into an S in flight
+v	neck	3	long and thin, kinked for spearing fish
+v	neck	4	long, held straight out in flight
+v	nest	2	a domed ball with a side entrance
+v	nest	3	a felted pouch of plant down
+v	nest	4	a floating heap of water plants
+v	nest	5	a neat cup bound with spider web
+v	nest	6	a platform of sticks or reeds in most
+v	nest	7	an untidy dome of grass
+v	nest	8	in a hole or burrow
+v	nest	9	in a tree hole or crevice
+v	nest	10	lays its eggs in other birds' nests
+v	nest	11	lays its eggs in other birds' nests, mostly waxbills'
+v	nest	12	many lay their eggs in other birds' nests
+v	nest	13	mostly on the ground
+v	nest	14	woven from grass in most, often hanging
+v	plumage	2	black or dark grey
+v	plumage	3	black, grey and white, often with chestnut
+v	plumage	4	bright belly, red or yellow
+v	plumage	5	cinnamon, with barred black-and-white wings and a fan crest
+v	plumage	6	dark grey spotted with white, the head bare
+v	plumage	7	glossy black with a green, blue or purple sheen
+v	plumage	8	green above, yellow or grey below
+v	plumage	9	green above, yellowish or white below
+v	plumage	10	juveniles spotted
+v	plumage	11	males mostly with a metallic sheen
+v	plumage	12	mostly grey and brown
+v	plumage	13	often glossy and iridescent
+v	plumage	14	plain brown or olive above, pale below
+v	range	2	Africa only
+v	range	3	southern Africa only
+v	voice	2	chattering and bubbling
+v	voice	3	liquid, fluty whistles
+v	voice	4	loud trumpeting calls
+v	voice	5	loud, often in duets
+v	voice	6	nearly silent, clatters the bill
+v	voice	7	rich, fluty song
+v	voice	8	song often given in a display flight
+v	wings	2	long and pointed
+v	wings	3	long, with short arm bones and a long hand
+v	young	2	fed by the parents
+v	young	3	fed on crop milk
+v	young	4	hatch naked and helpless
+v	young	5	hatch naked, with hard heel pads
+v	young	6	precocial, chicks fed by the parents at first
+v	young	7	precocial, chicks find their own food from hatching
+v	young	8	semi-precocial, fed at the nest
+v	young	9	stay in the nest, fed by the parents
+v	engilsh	2	Landfowl
+v	latin translation	2	chicken-like
+v	latin translation	3	gallus means "rooster" and ānser means "goose"
+v	latin translation	4	gallus means rooster and forme means form
+v	latin translation	5	gallus means rooster and ānser means goose
+v	english	2	Waterfowl
+v	eggs	2	hard-shelled calcified amniotic eggs

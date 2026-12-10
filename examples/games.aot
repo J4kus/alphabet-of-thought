@@ -4,38 +4,17 @@
         target
         actual
         served by
-        Decision Owner
+        Decision Owner       |target                                                               |actual                                                                                            |served by
+        replies weighed      |a move is judged by what the best replies to it leave                |a move is judged as if the others stood still                                                     |Fold Node Value
+        empty threats ignored|a threat counts only where carrying it out pays when the moment comes|a threat is taken at its word                                                                     |Fold Node Value
+        gain from the move   |above 0                                                              |14 =@Market Entry Payoff@Enter Blind@entrant gets-@Market Entry Payoff@Stay Out Blind@entrant gets|Fold Node Value
+        chance the move needs|below the chance expected                                            |44.44444444444444% =@Stress Recommended Move@comes to@Turning Point                               |Stress Recommended Move
+        worth of seeing first|above what seeing costs                                              |16 =@Stress Recommended Move@comes to@Split Set                                                   |Stress Recommended Move
             uses the tree to: pick a move that others will answer
-            - replies weighed
-                target: a move is judged by what the best replies to it leave
-                actual: a move is judged as if the others stood still
-                served by: Fold Node Value
-            - empty threats ignored
-                target: a threat counts only where carrying it out pays when the moment comes
-                actual: a threat is taken at its word
-                served by: Fold Node Value
-            - gain from the move
-                target: above 0
-                actual: 14 =@Market Entry Payoff@Enter Blind@entrant gets-@Market Entry Payoff@Stay Out Blind@entrant gets
-                served by: Fold Node Value
-            - chance the move needs
-                target: below the chance expected
-                actual: 44.44444444444444% =@Stress Recommended Move@comes to@Turning Point
-                served by: Stress Recommended Move
-            - worth of seeing first
-                target: above what seeing costs
-                actual: 16 =@Stress Recommended Move@comes to@Split Set
-                served by: Stress Recommended Move
-        Tree Reader
+        Tree Reader         |target                                           |actual                                                              |served by
+        one reading         |two people told the same story draw the same tree|the order of events is drawn, and who had seen what is left to guess|Join Indistinguishable Node
+        broken rules of form|0                                                |0 =len(@Check Tree Form)-@Check Tree Form@holds.sum()               |Check Tree Form
             uses the tree to: trust the move without redrawing it
-            - one reading
-                target: two people told the same story draw the same tree
-                actual: the order of events is drawn, and who had seen what is left to guess
-                served by: Join Indistinguishable Node
-            - broken rules of form
-                target: 0
-                actual: 0 =len(@Check Tree Form)-@Check Tree Form@holds.sum()
-                served by: Check Tree Form
 
 - Factor
     Tree Worker
