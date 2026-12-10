@@ -146,7 +146,6 @@ It isn't a standards format. It doesn't read or write RDF or OWL, it has no IRIs
 
 ## Questions asked first
 
-- **What does it cost in tokens?** Less than prose where there's structure, and more under about five rows. [The measurements](docs/why.md#what-it-costs-to-think-in-alphabet-of-thought) can be rerun.
 - **How big can it get?** In a test run, `check.js` calculated a 50,000-row table with a formula column in 8.5 seconds.
 - **Does our knowledge leave the machine?** There's no telemetry. Hovering a URL makes one request (`aot.urlMetadata` turns that off). A formula runs with your permissions, so it can do what your Python can, and your LLM is your own choice.
 - **Is it safe to open someone's file?** Formulas are off until you enable them, and code from elsewhere asks first. A file with formulas is a program: read [Trust](docs/trust.md).
@@ -170,7 +169,7 @@ A model is reviewed as a diff, line by line. In CI, `node verify.js` runs no cod
 | [The command line](docs/cli.md) | `verify.js` and its queries, `check.js`, [merging with git](docs/cli.md#merging-with-git) |
 | [Using an LLM](docs/llm.md) | The workflow, assumptions in their own file, the rules to paste |
 | [Working in a team](docs/team.md) | Review, governance, the conformance examples |
-| [Why](docs/why.md) | The idea behind it, when you don't need it, a KPI-tree case study, incompleteness, the four rationales, design principles from Aristotle and Leibniz, what it costs in tokens |
+| [Why](docs/why.md) | The idea behind it, when you don't need it, a KPI-tree case study, incompleteness, the four rationales, design principles from Aristotle and Leibniz |
 | [Repository layout](docs/repository.md) | Every file, and how to build from source |
 | [Changelog](CHANGELOG.md), [feature notes](docs/features-1.15.md) | What changed, release by release |
 

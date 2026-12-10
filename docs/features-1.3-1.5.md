@@ -612,39 +612,6 @@ The CRLF case is covered in the mirror block: it rewrites the CSV with `\r\n`, a
 
 ---
 
-## What Alphabet of Thought costs an LLM, measured
-
-### Before
-The README claimed Alphabet of Thought was economical with tokens. It gave no number, so the claim could not be checked, and nobody knew *where* the saving was.
-
-### What changed
-[`out/token-experiment.js`](../out/token-experiment.js) tokenises the same knowledge written as Alphabet of Thought and as plain English and prints the comparison. The prose it compares against is what a careful person would actually type — the experiment is only worth anything if the prose is fair.
-
-```
-npm install --no-save gpt-tokenizer
-node out/token-experiment.js
-```
-
-The findings, which are more interesting than the claim was:
-
-| Shape | Alphabet of Thought | Prose | Alphabet of Thought saves |
-|-------|-------|-------|-------------|
-| Taxonomy, 155 ideas | 666 | 1,565 | **57%** |
-| Grid, 100 Examples × 4 attributes | 2,330 | 3,007 | **23%** |
-| Grid, 5 Examples × 4 attributes | 151 | 163 | **7%** |
-| Grid, 1 Example × 4 attributes | 55 | 38 | **−45%** |
-
-The saving is **mostly in the tree**: an is-a edge costs Alphabet of Thought four spaces of indentation and prose a whole sentence — 4.3 tokens per edge against 10.1, steady at every size. The grid's saving is modest and **grows with size**, and below about five Examples Alphabet of Thought genuinely costs *more* than prose. Alphabet of Thought is not a compression trick for small facts; it earns its keep on structure and at scale.
-
-The real economy is elsewhere: ten questions over a 100-Example record cost prose 30,070 tokens because every question re-reads the text, while in Alphabet of Thought the questions a model is *for* are arithmetic — `verify.js --ask X Y` divides two integers at **zero** tokens, with no chance of a plausible wrong answer.
-
-One practical finding: the aligned table's column padding is **19% of its cost** (2,330 against 1,892 as CSV), and the CSV mirror already writes exactly that file. Hand a model the tree for structure and `aot.files/*.csv` for rows.
-
-### How it is tested
-It is not a unit test — it is an experiment, and it prints its own evidence. It is kept in the repo so the README's numbers can be re-derived rather than trusted, and it reads the reference model straight off disk, so those figures track the file.
-
----
-
 # The tests, as a whole
 
 Nine plain Node scripts, no framework, run by `npm test`:

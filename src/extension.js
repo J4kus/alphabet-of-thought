@@ -35,6 +35,7 @@ const cells = require("./cells");
 const python = require("./python");
 const uvenv = require("./uvenv");
 const recalc = require("./recalc");
+const { Pool } = require("./pool");
 const livealign = require("./livealign");
 const filepaste = require("./filepaste");
 const cellpaste = require("./cellpaste");
@@ -3920,7 +3921,7 @@ let pySpawn = childProcess.spawn; // the tests swap in a fake runtime (and a fak
 // a bare command found on PATH alone, never in the folder the run starts in
 // (python.resolveExecutable); the tests' fake launches whatever it is given
 let pyResolve = (cmd, base) => python.resolveExecutable(cmd, { base });
-const pySessions = new Map(); // uri -> { session, hello, live: Set<address>, idle, starting }
+const pySessions = new Map(); // uri -> { session, hello, pool, idle, starting }
 const pyStatus = new Map();   // uri -> Map<address, { state, source, ms, rows, message, … }>
 const pyDims = new Map();     // uri -> [{ range, message }] values older than their derivation
 let pyState = null;           // context.workspaceState, or a stand-in
@@ -4484,14 +4485,13 @@ function sayNoPython(doc, message, auto) {
 }
 
 // What the status bar says of the active document's formulas: nothing while all
-// is well, how far along after half a second of working, and that they are waiting
+// is well, how far along while they calculate, and that they are waiting for a word
 // when they are. A click stops a run, or asks again what they are waiting for.
 let calcStatus = null;
 let checkStatus = null;
 const verdicts = new Map();   // uri -> the violations last published (V)
 const calcCounts = new Map(); // uri -> { failed, flagged, uncalculated }
 const pyReplaced = new Map(); // uri -> Map(address -> { wrote, message })
-const STATUS_AFTER_MS = 500;
 function setCalcStatus(doc, state) {
   if (!calcStatus) return;
   const active = vscode.window.activeTextEditor;
@@ -4503,31 +4503,143 @@ function setCalcStatus(doc, state) {
     calcStatus.show();
   } else calcStatus.hide();
 }
-// Starts the clock on a pass of `total` formulas; call with how many are done,
-// and with null when it ends.
-function startCalcProgress(doc, total) {
-  let done = 0;
-  let shown = false;
-  const paint = () => {
+
+// --- while it calculates ------------------------------------------------------
+// A formula that is calculating says so in the file: it is underlined in the colour
+// of the progress bar, and the end of its line says `⟳ calculating · 3 s`. One
+// whose turn has not come says it is waiting. The status bar counts them all. A
+// pass over before CALC_SHOW_MS shows nothing, so a file of quick formulas never
+// flickers as it is worked in.
+const CALC_SHOW_MS = 250;
+const CALC_TICK_MS = 200;
+let calcTypes = null;       // the decorations, once the extension is up
+const calcShows = new Set(); // the passes under way
+const calcPainted = new WeakMap(); // editor -> what it was last painted with
+
+// What one pass says of itself. Nothing shows until plan() has said what it is to
+// calculate, and nothing after end().
+function calcShow(doc) {
+  const show = { doc, total: 0, left: new Set(), now: new Map(), since: 0, hosts: null };
+  let timer = null;
+  const paint = () => paintCalculating(doc);
+  return Object.assign(show, {
+    // these are to be calculated
+    plan(addresses) {
+      show.left = new Set(addresses);
+      show.total = show.left.size;
+      show.now.clear();
+      if (timer) return;
+      show.since = Date.now();
+      calcShows.add(show);
+      timer = setInterval(() => { if (Date.now() - show.since >= CALC_SHOW_MS) paint(); }, CALC_TICK_MS);
+      if (timer.unref) timer.unref();
+    },
+    began(a) { show.now.set(a, Date.now()); },
+    done(a) {
+      show.now.delete(a);
+      show.left.delete(a);
+    },
+    end() {
+      if (!timer) return;
+      clearInterval(timer);
+      timer = null;
+      calcShows.delete(show);
+      paint();
+    },
+  });
+}
+
+// The passes over a document that have gone on long enough to say so.
+const showing = (doc) => [...calcShows].filter((x) => x.doc === doc && Date.now() - x.since >= CALC_SHOW_MS);
+
+// How long one has taken, once that is worth saying.
+const calcTook = (since) => {
+  const s = Math.floor((Date.now() - since) / 1000);
+  return s < 1 ? "" : s < 60 ? ` · ${s} s` : ` · ${Math.floor(s / 60)} min ${s % 60} s`;
+};
+
+// Where each formula stands. A long file being typed in is not read for this on
+// every keystroke: the editor carries what is drawn along with the text meanwhile.
+function calcHostsNow(show) {
+  const { doc } = show;
+  const had = show.hosts;
+  if (had && had.version === doc.version && typeof doc.version === "number") return had.all;
+  if (had && doc.lineCount > LONG_FILE && Date.now() - had.at < 1000) return null;
+  let all = [];
+  try { all = calcHostsOf(doc); } catch { /* half-written: what can't be read isn't marked */ }
+  show.hosts = { version: doc.version, at: Date.now(), all };
+  return all;
+}
+
+// What to draw in a document now: { spans: [[line, from, to]] under what is
+// calculating, ends: [{ line, text, running }] }. null to leave what is drawn.
+function calcMarks(doc) {
+  const shows = showing(doc);
+  if (!shows.length) return { spans: [], ends: [] };
+  const hosts = calcHostsNow(shows[0]);
+  if (!hosts) return null;
+  const now = new Map(shows.flatMap((x) => [...x.now]));
+  const left = new Set(shows.flatMap((x) => [...x.left]));
+  const spans = [];
+  const lines = new Map(); // line -> { running: [{ name, since }], waiting }
+  for (const h of hosts) {
+    if (!left.has(h.address)) continue;
+    const line = h.line - 1;
+    if (line >= doc.lineCount) continue;
+    if (!lines.has(line)) lines.set(line, { running: [], waiting: 0 });
+    const at = lines.get(line);
+    if (!now.has(h.address)) { at.waiting++; continue; }
+    // a cell is named by its column, the second part of its address
+    at.running.push({ name: h.kind === "cell" ? String(h.address).split("@")[2] : "", since: now.get(h.address) });
+    spans.push([line, h.startCol, h.endCol]);
+  }
+  const ends = [];
+  for (const [line, { running }] of lines) {
+    if (!running.length) { ends.push({ line, text: "waiting to calculate", running: false }); continue; }
+    const named = running.map((r) => r.name).filter(Boolean);
+    const since = Math.min(...running.map((r) => r.since));
+    ends.push({ line, text: `⟳ ${named.length ? `${named.join(", ")}: ` : ""}calculating${calcTook(since)}`, running: true });
+  }
+  return { spans, ends };
+}
+
+function paintCalculating(doc) {
+  if (calcStatus) {
+    // the status bar is the active file's, whichever file this is
     const active = vscode.window.activeTextEditor;
-    if (!calcStatus || !active || active.document !== doc) return;
-    shown = true;
-    calcStatus.text = `$(sync~spin) Calculating ${done}/${total}`;
-    calcStatus.tooltip = "Click to stop";
-    calcStatus.command = "aot.stopCalculating";
-    calcStatus.show();
-  };
-  const timer = setTimeout(paint, STATUS_AFTER_MS);
-  if (timer.unref) timer.unref();
-  return (n) => {
-    if (n === null) {
-      clearTimeout(timer);
-      if (shown && calcStatus) calcStatus.hide();
-      return;
-    }
-    done = n;
-    if (shown) paint();
-  };
+    const shows = active ? showing(active.document) : [];
+    if (shows.length) {
+      const total = shows.reduce((n, x) => n + x.total, 0);
+      const done = total - shows.reduce((n, x) => n + x.left.size, 0);
+      calcStatus.text = `$(sync~spin) Calculating ${done}/${total}`;
+      calcStatus.tooltip = "Click to stop";
+      calcStatus.command = "aot.stopCalculating";
+      calcStatus.show();
+    } else if (calcStatus.command === "aot.stopCalculating") calcStatus.hide();
+  }
+  if (!calcTypes) return;
+  const marks = calcMarks(doc);
+  if (!marks) return;
+  for (const editor of vscode.window.visibleTextEditors || []) {
+    if (editor.document !== doc || !editor.setDecorations) continue;
+    // only what is on screen, and only when it says something new
+    const seen = editor.visibleRanges && editor.visibleRanges.length ? editor.visibleRanges : null;
+    const onScreenNow = (line) => !seen || seen.some((r) => line >= r.start.line - 5 && line <= r.end.line + 5);
+    const spans = marks.spans.filter(([line]) => onScreenNow(line));
+    const ends = marks.ends.filter((e) => onScreenNow(e.line));
+    const key = JSON.stringify([doc.version, spans, ends]);
+    const nothing = !spans.length && !ends.length;
+    if (calcPainted.get(editor) === key || (nothing && !calcPainted.has(editor))) continue;
+    if (nothing) calcPainted.delete(editor);
+    else calcPainted.set(editor, key);
+    const after = (running) => ends.filter((e) => e.running === running).map((e) => {
+      const end = doc.lineAt(e.line).range.end;
+      return { range: new vscode.Range(end.line, end.character, end.line, end.character), renderOptions: { after: { contentText: e.text } } };
+    });
+    editor.setDecorations(calcTypes.span, spans.map(([line, a, b]) => ({ range: new vscode.Range(line, a, line, b), hoverMessage: "Calculating now." })));
+    editor.setDecorations(calcTypes.running, after(true));
+    editor.setDecorations(calcTypes.waiting, after(false));
+  }
 }
 function stopCalculating() {
   const editor = vscode.window.activeTextEditor;
@@ -4796,6 +4908,13 @@ const pyGuards = () => {
   };
 };
 
+// How many formulas of a file may calculate at once: as many as the machine has
+// processors for, and no more than the setting says.
+const pyProcesses = () => Math.min(
+  Math.max(1, Number(pyConfig().get("python.processes", 8)) || 1),
+  Math.max(1, os.availableParallelism ? os.availableParallelism() : os.cpus().length),
+);
+
 function pySession(doc) {
   const key = doc.uri.toString();
   const hit = pySessions.get(key);
@@ -4811,7 +4930,7 @@ function pySession(doc) {
   const guards = pyGuards();
   // the credentials the editor's own environment carries are not handed on
   const scrubbed = guards.credentials ? python.scrubbedEnv(process.env) : { env: undefined, withheld: [] };
-  const session = new python.Session(pySpawn, {
+  const launch = () => new python.Session(pySpawn, {
     python: exe,
     // a uv environment is the project's own, so Python is started isolated
     // from anything outside it: no PYTHON* variables, no user site-packages,
@@ -4823,8 +4942,25 @@ function pySession(doc) {
     timeoutMs: cfg.get("python.timeoutMs", 15000),
     maxResultBytes: cfg.get("python.maxResultBytes", 8000000),
   });
-  const entry = { session, hello: null, live: new Set(), idle: null, starting: null, cmd, withheld: scrubbed.withheld };
-  session.onExit = () => entry.live.clear();
+  const session = launch();
+  const entry = { session, hello: null, pool: null, idle: null, starting: null, cmd, withheld: scrubbed.withheld };
+  entry.pool = new Pool(session, {
+    max: pyProcesses(),
+    // another like it, for a pass that is taking a while
+    start: async (job) => {
+      const helper = launch();
+      helper.start();
+      try {
+        await helper.request({ op: "hello", guards }, 30000);
+        // pandas takes a while to import, which is no formula's time
+        if (job.pandas) await helper.request({ op: "warm" }, 60000);
+      } catch (e) {
+        helper.kill("failed to start");
+        throw e;
+      }
+      return helper;
+    },
+  });
   pySessions.set(key, entry);
   session.start();
   // the guards go in with the first request, before any code of the
@@ -4859,6 +4995,13 @@ function pyStop(key, reason) {
   clearTimeout(entry.idle);
   pySessions.delete(key);
   entry.session.kill(reason || "stopped");
+  entry.pool.close();
+}
+// The same for a session that has died by itself, unless another has its place.
+function pyGone(doc, entry) {
+  const key = doc.uri.toString();
+  if (pySessions.get(key) === entry) pyStop(key, "gone");
+  else entry.pool.close();
 }
 
 // Start the interpreter and import pandas and numpy before the first run
@@ -5007,7 +5150,6 @@ function cursorsOf(editor) {
 // The visible editor a document stands in, if any.
 const editorOf = (doc) => (vscode.window.visibleTextEditors || []).find((e) => e.document === doc) || null;
 
-const BATCH = 64; // formulas sent at once; a new edit is noticed between batches
 const FLUSH_MS = 250; // how often a long pass shows what it has so far
 
 // One pass over a document, from an editor or from the document alone. opts.mode:
@@ -5018,7 +5160,14 @@ const FLUSH_MS = 250; // how often a long pass shows what it has so far
 //   "fresh"  a new session first, then every formula (Ctrl+Alt+F9)
 // Answers { ran, failed, broken, defined, blocked?, cancelled? }.
 async function runPython(target, opts) {
-  opts = opts || {};
+  const show = calcShow(target.document || target);
+  try {
+    return await runPass(target, opts || {}, show);
+  } finally {
+    show.end();
+  }
+}
+async function runPass(target, opts, show) {
   const doc = target.document || target;
   const editor = target.document ? target : editorOf(doc);
   if (doc.languageId !== "aot" || !doc.fileName || !isRealDoc(doc)) return { ran: 0, failed: 0 };
@@ -5079,6 +5228,7 @@ async function runPython(target, opts) {
     return { ran: 0, failed: 0 };
   }
 
+  show.plan(seeds);
   let entry;
   try {
     entry = pySession(doc);
@@ -5088,21 +5238,20 @@ async function runPython(target, opts) {
     sayNoPython(doc, e.message, auto);
     return { ran: 0, failed: hosts.length, error: e.message };
   }
-  const session = entry.session;
+  const { session, pool } = entry;
   pyTouch(doc, entry);
   uvDrift(doc, entry.cmd);
   if (opts.mode === "fresh") {
-    await session.request({ op: "reset" });
-    entry.live.clear();
+    await pool.fresh();
     entry.checkMemo = new Map();
   }
 
   // a bound reads what a formula would, so what it reads must be there too
   const checkPlan = python.checkItems(checks, plan.ctx);
-  const forChecks = [...new Set(checkPlan.flatMap((p) => (p.item ? p.item.targets.flatMap(python.targetDeps) : [])))]
-    .filter((a) => !entry.live.has(a) && byAddress.has(a) && !stillFailed(a));
+  const readByChecks = [...new Set(checkPlan.flatMap((p) => (p.item ? p.item.targets.flatMap(python.targetDeps) : [])))].filter((a) => byAddress.has(a));
+  const forChecks = readByChecks.filter((a) => !pool.has(a) && !stillFailed(a));
   const toRun = seeds.length || forChecks.length
-    ? python.affected(hosts, depsOf, [...seeds, ...forChecks], (a) => !entry.live.has(a) && !stillFailed(a))
+    ? python.affected(hosts, depsOf, [...seeds, ...forChecks], (a) => !pool.has(a) && !stillFailed(a))
     : new Set();
 
   // a file the run reaches that has not been allowed waits for a word; asked for
@@ -5117,11 +5266,12 @@ async function runPython(target, opts) {
       setCalcStatus(doc, "paused");
       return false;
     }
+    show.end(); // nothing calculates while it waits for a word
     if (!(await askToRun(doc, consent))) {
       refused.add(fileKey(consent.path));
       return false;
     }
-    await session.request({ op: "approve", files: { [consent.path]: consent.digest } });
+    await pool.tell({ op: "approve", files: { [consent.path]: consent.digest } });
     return true;
   };
 
@@ -5130,19 +5280,25 @@ async function runPython(target, opts) {
   // not sent again.
   const side = sidecarPath(doc);
   const index = pyIndex(doc);
-  for (let attempt = 0; ; attempt++) {
+  const planVersion = doc.version;
+  const open = (s, timeoutMs) => {
     let sideMtime = null;
     try { sideMtime = fs.statSync(side).mtimeMs; } catch { /* no sidecar */ }
-    const tree = entry.treeVersion === doc.version && typeof doc.version === "number" ? {} : { tree: pyTree(root) };
+    const tree = s.treeVersion === planVersion && typeof planVersion === "number" ? {} : { tree: pyTree(root) };
+    return s.request(Object.assign({
+      op: "open", file: doc.fileName, root: rootName, aotFiles: aotFilesDir(doc),
+      sidecar: sideMtime === null ? null : side, sidecarMtime: sideMtime,
+      repo: aotRoot(doc), pyFiles: index, approved: approvals(),
+      units: units.definedUnits(),
+      install: entry.cmd && entry.cmd.project ? uvenv.installHint(entry.cmd.project, relToRepo(doc, entry.cmd.project)) : null,
+    }, tree), timeoutMs).then((r) => {
+      s.treeVersion = planVersion;
+      return r;
+    });
+  };
+  for (let attempt = 0; ; attempt++) {
     try {
-      await session.request(Object.assign({
-        op: "open", file: doc.fileName, root: rootName, aotFiles: aotFilesDir(doc),
-        sidecar: sideMtime === null ? null : side, sidecarMtime: sideMtime,
-        repo: aotRoot(doc), pyFiles: index, approved: approvals(),
-        units: units.definedUnits(),
-        install: entry.cmd && entry.cmd.project ? uvenv.installHint(entry.cmd.project, relToRepo(doc, entry.cmd.project)) : null,
-      }, tree));
-      entry.treeVersion = doc.version;
+      await open(session);
       pyDiagnostics.delete(vscode.Uri.file(side));
       break;
     } catch (e) {
@@ -5158,7 +5314,7 @@ async function runPython(target, opts) {
       d.source = "formula";
       pyDiagnostics.set(vscode.Uri.file(where), [d]);
       vscode.window.showErrorMessage(`AOT: ${relOf(where)} failed to load — ${e.message}`);
-      if (!session.alive) pySessions.delete(doc.uri.toString());
+      if (!session.alive) pyGone(doc, entry);
       return { ran: 0, failed: toRun.size, error: e.message };
     }
   }
@@ -5176,19 +5332,16 @@ async function runPython(target, opts) {
   const maxInline = pyConfig().get("python.maxInlineText", 120);
   const versions = pyVersions(entry.hello);
   const started = Date.now();
-  let answered = 0;
   let done = 0;
-  let lastFlush = started;
   const work = order.filter((a) => toRun.has(a));
   for (const a of work) status.set(a, Object.assign({}, status.get(a), { state: "running", source: srcOf(a) }));
-  const progress = startCalcProgress(doc, work.length);
+  show.plan(work);
 
   // Each result is found again by its address in the text as it stands now, so a
   // writer who kept typing while it ran loses nothing. One whose formula has
   // changed since is dropped, and runs again. One with a cursor in its cell waits
   // for the cursor to leave, as a spreadsheet leaves a cell being edited alone.
   const flush = async () => {
-    lastFlush = Date.now();
     if (!results.size) return;
     const now = calcPlanHosts(doc);
     const cursors = auto && editor ? cursorsOf(editor) : [];
@@ -5199,6 +5352,7 @@ async function runPython(target, opts) {
       const cell = { line: h.line - 1, cell: h.kind === "cell" ? h.cell.col : -1 };
       if ((h.kind === "cell" || h.kind === "value") && cursors.some((c) => c.line === cell.line && c.cell === cell.cell)) {
         held.push(cell);
+        status.delete(a);
         continue;
       }
       ready.set(a, r);
@@ -5234,7 +5388,10 @@ async function runPython(target, opts) {
     if (changed) {
       for (const [a, r] of ready) if (now.get(a).defined && String(now.get(a).value).trim() !== r.record.wrote) definedCount++;
       const applied = await applyLines(doc, editor, next);
-      if (applied === false) return; // the text moved under this edit: nothing is recorded, so it runs again
+      if (applied === false) { // the text moved under this edit: nothing is recorded, so it runs again
+        for (const a of ready.keys()) status.delete(a);
+        return;
+      }
       wroteAny = true;
       if (typedOver.size) {
         const key = doc.uri.toString();
@@ -5251,12 +5408,11 @@ async function runPython(target, opts) {
   const finishItem = (a, msg) => {
     const h = byAddress.get(a);
     const src = srcOf(a);
-    progress(++answered);
+    show.done(a);
     done++;
-    entry.live.add(a);
     if (msg.many) { // a definition naming what a value may be: it writes nothing
       records[a] = { source: src, run: runHashes.get(a), at: new Date().toISOString(), ms: msg.ms };
-      status.set(a, { state: "ok", source: src, ms: msg.ms, at: new Date(), versions });
+      status.set(a, { state: "ok", source: src, run: runHashes.get(a), ms: msg.ms, at: new Date(), versions });
       return;
     }
     let out;
@@ -5296,14 +5452,13 @@ async function runPython(target, opts) {
       },
     });
     status.set(a, {
-      state: "ok", source: src, ms: msg.ms, rows, of: out.kindOf ? out.kindOf.of : undefined, stdout: msg.stdout, at, versions,
+      state: "ok", source: src, run: runHashes.get(a), ms: msg.ms, rows, of: out.kindOf ? out.kindOf.of : undefined, stdout: msg.stdout, at, versions,
       columns: msg.result && msg.result.columns, concepts, dropped, left,
     });
   };
   const failItem = (a, msg) => {
     const src = srcOf(a);
-    progress(++answered);
-    entry.live.delete(a);
+    show.done(a);
     failed.add(a);
     // a formula reading one that failed did not fail itself
     const blocker = (resolved.get(a).deps || []).find((d) => failed.has(d) && d !== a);
@@ -5317,113 +5472,146 @@ async function runPython(target, opts) {
     mark(a, { state: "error", source: src, message, raw: msg.error, traceback: msg.traceback, line: msg.line });
   };
 
-  // The formulas in the order they run, a batch at a time: each answer arrives
-  // as it finishes, a table many of them read is sent once, and a new edit is
-  // noticed between batches.
-  let cancelled = false;
-  let stopped = false;
-  const runItems = async (addresses) => {
-    const targets = [];
-    const shared = new Map();
-    const items = [];
-    const sent = [];
-    for (const a of addresses) {
-      const r = resolved.get(a);
-      const src = srcOf(a);
-      // nothing more runs in this pass: it is still out of date, which is no failure
-      if (stopped) {
-        status.delete(a);
-        continue;
-      }
-      if (r.errors.length) {
-        failed.add(a);
-        recordFailure(a, r.errors[0]);
-        mark(a, { state: "error", source: src, message: r.errors[0] });
-        continue;
-      }
-      const blocker = r.deps.find((d) => failed.has(d));
-      if (blocker) {
-        failed.add(a);
-        recordFailure(a, `not run — ${blocker} failed`, true);
-        mark(a, { state: "skipped", source: src, message: `not run — ${blocker} failed` });
-        continue;
-      }
-      const h = byAddress.get(a);
-      const refs = r.targets.map((t) => {
-        if (!shared.has(t)) {
-          shared.set(t, targets.length);
-          targets.push(t);
-        }
-        return shared.get(t);
-      });
-      items.push(python.evalItem(h, r, refs));
-      sent.push(a);
-    }
-    if (!items.length) return;
-    const heard = new Set();
-    const consents = [];
-    const waiting = new Set();
-    try {
-      await session.request({ op: "evalBatch", targets, items }, undefined, (msg) => {
-        const a = sent[msg.k];
-        heard.add(a);
-        if (msg.consent) {
-          consents.push(msg.consent);
-          waiting.add(a);
-        } else if (msg.ok === false && resolved.get(a).deps.some((d) => waiting.has(d))) {
-          waiting.add(a); // it reads one waiting on a word: it waits too
-        } else if (msg.ok === false) failItem(a, msg);
-        else finishItem(a, msg);
-      });
-    } catch (e) {
-      // the process is gone (a timeout, a crash, a stop): nothing else runs in
-      // it, and the next pass starts a fresh one
-      const current = sent.find((a) => !heard.has(a));
-      if (current && !entry.stopping) failItem(current, { error: e.message });
-      else if (current) status.delete(current);
-      if (!session.alive) {
-        stopped = true;
-        pySessions.delete(doc.uri.toString());
-      }
-      await runItems(sent.filter((a) => !heard.has(a) && a !== current));
-      return;
-    }
-    if (consents.length) {
-      const seen = new Set();
-      let allowedAny = false;
-      for (const c of consents) {
-        if (seen.has(c.path)) continue;
-        seen.add(c.path);
-        if (await allow(c)) allowedAny = true;
-      }
-      const again = [...waiting];
-      if (allowedAny && session.alive) await runItems(again);
-      else {
-        for (const a of again) {
-          failed.add(a);
-          mark(a, { state: "skipped", source: srcOf(a), message: `not run — ${[...seen].map(relOf).join(", ")} was not allowed to run` });
-        }
-      }
-    }
+  // What has finished lands as it does, a few times a second, and less often in a
+  // file it takes long to write in.
+  let landing = Promise.resolve();
+  let landTimer = null;
+  let landTook = 0;
+  const land = () => {
+    clearTimeout(landTimer);
+    landTimer = null;
+    landing = landing.then(async () => {
+      const at = Date.now();
+      await flush();
+      landTook = Date.now() - at;
+    });
+    landing.catch(() => {}); // it is awaited, and said, when the pass ends
+    return landing;
   };
-  for (let at = 0; at < work.length; at += BATCH) {
-    if (opts.isCancelled && opts.isCancelled()) {
-      cancelled = true;
-      for (const a of work.slice(at)) if ((status.get(a) || {}).state === "running") status.delete(a);
-      break;
+  const landSoon = () => {
+    if (landTimer || !results.size) return;
+    landTimer = setTimeout(land, Math.max(FLUSH_MS, landTook * 4));
+    if (landTimer.unref) landTimer.unref();
+  };
+
+  // What the formulas are run by (pool.js): each as soon as what it reads is there,
+  // several at once when they take a while, and a new edit noticed as each is handed
+  // out. A table many of them read is sent once.
+  const cancelled = () => !!(opts.isCancelled && opts.isCancelled());
+  const consents = [];
+  const waiting = new Set(); // what waits for a word, and what reads it
+  const readSomewhere = new Set([...readByChecks, ...hosts.flatMap((h) => depsOf(h.address))]);
+  const usesPandas = (a) => {
+    const r = resolved.get(a);
+    return /\b(pd|np|plt|sns|stats)\b/.test(r.code) || r.targets.some((t) => t.kind === "frame" || t.kind === "column");
+  };
+  const job = {
+    order: work,
+    depsOf,
+    cost: (a) => (records[a] && records[a].source === srcOf(a) ? records[a].ms : undefined),
+    shared: (a) => pool.max > 1 && readSomewhere.has(a),
+    pandas: pool.max > 1 && work.some(usesPandas),
+    open: (s) => open(s, 60000),
+    halted: cancelled,
+    batch: (addresses) => {
+      const targets = [];
+      const shared = new Map();
+      const items = [];
+      const sent = [];
+      for (const a of addresses) {
+        const r = resolved.get(a);
+        const src = srcOf(a);
+        if (r.deps.some((d) => waiting.has(d))) {
+          waiting.add(a);
+          continue;
+        }
+        if (r.errors.length) {
+          show.done(a);
+          failed.add(a);
+          recordFailure(a, r.errors[0]);
+          mark(a, { state: "error", source: src, message: r.errors[0] });
+          continue;
+        }
+        const blocker = r.deps.find((d) => failed.has(d));
+        if (blocker) {
+          show.done(a);
+          failed.add(a);
+          recordFailure(a, `not run — ${blocker} failed`, true);
+          mark(a, { state: "skipped", source: src, message: `not run — ${blocker} failed` });
+          continue;
+        }
+        const refs = r.targets.map((t) => {
+          if (!shared.has(t)) {
+            shared.set(t, targets.length);
+            targets.push(t);
+          }
+          return shared.get(t);
+        });
+        items.push(python.evalItem(byAddress.get(a), r, refs));
+        sent.push(a);
+      }
+      return { targets, items, sent };
+    },
+    began: (a) => show.began(a),
+    answered: (a, msg) => {
+      if (msg.consent) {
+        consents.push(msg.consent);
+        waiting.add(a);
+      } else if (msg.ok === false && resolved.get(a).deps.some((d) => waiting.has(d))) {
+        waiting.add(a); // it reads one waiting on a word: it waits too
+      } else if (msg.ok === false) failItem(a, msg);
+      else finishItem(a, msg);
+      landSoon();
+    },
+    // its process is gone (a timeout, a crash, a stop)
+    lost: (a, message) => {
+      if (entry.stopping) status.delete(a);
+      else failItem(a, { error: message });
+    },
+  };
+  // Run these, ask about any file they reach that may not run yet, and run what
+  // waited for the answer. Answers whether a new edit cut it short.
+  const calculate = async (addresses) => {
+    consents.length = 0;
+    waiting.clear();
+    // what was not reached is still out of date, which is no failure
+    for (const a of await pool.run(Object.assign({}, job, { order: addresses }))) {
+      if ((status.get(a) || {}).state === "running") status.delete(a);
     }
-    await runItems(work.slice(at, at + BATCH));
-    if (Date.now() - lastFlush >= FLUSH_MS) await flush();
-  }
-  await flush();
-  progress(null);
+    await land();
+    if (cancelled()) {
+      for (const a of waiting) status.delete(a);
+      return true;
+    }
+    if (!consents.length) return false;
+    const seen = new Map(consents.map((c) => [c.path, c]));
+    const again = addresses.filter((a) => waiting.has(a));
+    let allowedAny = false;
+    for (const c of seen.values()) if (await allow(c)) allowedAny = true;
+    if (allowedAny && session.alive) {
+      show.plan(again);
+      return calculate(again);
+    }
+    for (const a of again) {
+      failed.add(a);
+      mark(a, { state: "skipped", source: srcOf(a), message: `not run — ${[...seen.keys()].map(relOf).join(", ")} was not allowed to run` });
+    }
+    return false;
+  };
+  const cutShort = await calculate(work);
+  await land();
+  // the session is gone: what it did not reach goes on in a fresh one
+  const stopped = !session.alive;
+  if (stopped) pyGone(doc, entry);
 
   // a record for a calculation that no longer exists is only clutter
   for (const a of Object.keys(records)) if (!byAddress.has(a)) delete records[a];
   await saveRunRecords(doc, records);
 
   // the bounds, held to the values as they now stand
+  if (session.alive && checks.length) await pool.bring(job, readByChecks.filter((a) => !failed.has(a))).catch(() => {});
   const heldTo = session.alive ? await checkConstraints(doc, session, allow, entry) : { checked: 0, broken: 0, defined: 0, errors: 0 };
+  show.end();
   pythonFindings(doc);
   chainHintsChanged.fire();
   setCalcStatus(doc, null);
@@ -5434,7 +5622,7 @@ async function runPython(target, opts) {
   // changes, and the rest go on in a fresh one. And a bare `=` line wrote a Concept
   // nothing could see when this pass was planned: what reads it can now. A few at
   // most, so nothing goes round for ever: the next edit picks up anything left.
-  if ((wroteConcept || (stopped && !entry.stopping)) && !cancelled && (opts.continued || 0) < 3) {
+  if ((wroteConcept || (stopped && !entry.stopping)) && !cutShort && (opts.continued || 0) < 3) {
     const more = await runPython(target, Object.assign({}, opts, { mode: "auto", continued: (opts.continued || 0) + 1 }));
     return {
       ran: done + more.ran, failed: more.failed, broken: more.broken, defined: definedCount + (more.defined || 0),
@@ -5454,7 +5642,7 @@ async function runPython(target, opts) {
   if (heldTo.errors) parts.push(`${heldTo.errors} bound${heldTo.errors === 1 ? "" : "s"} failed`);
   const trouble = failed.size || heldTo.broken || heldTo.errors;
   if (!auto) vscode.window.setStatusBarMessage(`AOT: ${parts.join("; ") || "nothing to calculate"}${trouble ? " — see the Problems panel." : ` in ${secs} s.`}`, 5000);
-  return { ran: done, failed: failed.size, broken: heldTo.broken, defined: definedCount, cancelled };
+  return { ran: done, failed: failed.size, broken: heldTo.broken, defined: definedCount, cancelled: cutShort };
 }
 
 // The calculations in the text as it stands now, by address.
@@ -5748,6 +5936,8 @@ function pythonFindings(doc) {
       }
       const rec = records[h.address];
       const hash = runHashes.get(h.address);
+      // one that has landed while the rest of its pass still runs is up to date
+      if (s && s.state === "ok" && s.source === src && s.run === hash) continue;
       // what failed when last calculated still says so after a reload
       if (rec && rec.failed !== undefined && rec.failed === hash && rec.error) {
         out.push(rec.skipped
@@ -6004,7 +6194,7 @@ function pythonInlays(doc, range) {
   const out = [];
   for (const [line, notes] of byLine) {
     const { label, tooltip } = notes.length === 1 ? notes[0] : combinedRunNote(notes);
-    if (!label) continue; // calculated, or calculating: a cell says nothing of that
+    if (!label) continue; // calculated, which says nothing, or calculating (paintCalculating)
     const hint = new vscode.InlayHint(doc.lineAt(line).range.end, label);
     hint.paddingLeft = true;
     if (tooltip) hint.tooltip = tooltip;
@@ -9408,6 +9598,24 @@ function activate(context) {
   // one that is
   decorationTypes.stale = vscode.window.createTextEditorDecorationType({ opacity: "0.55" });
   decorationTypes.pyLink = vscode.window.createTextEditorDecorationType({ textDecoration: "underline" });
+  // a formula that is calculating, and the end of its line (paintCalculating)
+  const note = (color) => vscode.window.createTextEditorDecorationType({
+    after: { color: new vscode.ThemeColor(color), margin: "0 0 0 2em" },
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  });
+  calcTypes = {
+    span: vscode.window.createTextEditorDecorationType({
+      borderColor: new vscode.ThemeColor("progressBar.background"),
+      borderStyle: "none none solid none",
+      borderWidth: "0 0 2px 0",
+      overviewRulerColor: new vscode.ThemeColor("progressBar.background"),
+      overviewRulerLane: vscode.OverviewRulerLane ? vscode.OverviewRulerLane.Right : undefined,
+      rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+    }),
+    running: note("progressBar.background"),
+    waiting: note("editorGhostText.foreground"),
+  };
+  context.subscriptions.push(calcTypes.span, calcTypes.running, calcTypes.waiting);
   // a rectangle of cells: the highlight behind the cells that are not the
   // active one (which the editor's own selection shows), and the dashed
   // border on what was copied

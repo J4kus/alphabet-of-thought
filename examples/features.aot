@@ -1,5 +1,5 @@
 - Motivation
-    measurement count: 24 =len(@Stakeholder)
+    measurement count: 23 =len(@Stakeholder)
     Stakeholder
         target
         actual
@@ -9,10 +9,6 @@
                 target: every claim an agent makes stands in a file, as a value a check holds
                 actual: check.js exits 1 on any problem, so an agent loops on it until the file agrees with itself, its rules, its formulas and the other files
                 served by: Run Headless Check
-            - knowledge costs fewer tokens than prose
-                target: fewer tokens than prose wherever the knowledge has structure
-                actual: 57% fewer on a taxonomy of 155 ideas, 23% fewer on a grid of 100 rows, 45% more on a single row, as out/token-experiment.js measures
-                served by: Read Plain Text Notation
             - questions answered without a model
                 target: is-a, genus, dependency and shared content answered by arithmetic rather than by reading
                 actual: verify.js answers --ask, --genus, --depends, --find and --near by dividing integers, at no token cost
@@ -258,12 +254,11 @@
         nspell          |Hunspell spelling in plain JavaScript, one instance for each dialect
         pluralize       |the plural check on a Concept's last word, and singular words for the synonym groups
 
-        Repository Tool |run as                      |produces
-        Install Script  |python install.py           |a patch, minor, major or given version, a package checked for strays, and the extension installed; --no-bump keeps the version
-        Smoke Tests     |npm test                    |every out/test script, each a plain Node file exiting non-zero on failure
-        Token Experiment|node out/token-experiment.js|the token counts behind the cost measurements
-        Row Benchmark   |node out/bench-rows.js      |every pass timed from 1,000 to 50,000 rows
-        Godel Benchmark |node out/bench-godel.js     |the Gödel numbers timed
+        Repository Tool|run as                 |produces
+        Install Script |python install.py      |a patch, minor, major or given version, a package checked for strays, and the extension installed; --no-bump keeps the version
+        Smoke Tests    |npm test               |every out/test script, each a plain Node file exiting non-zero on failure
+        Row Benchmark  |node out/bench-rows.js |every pass timed from 1,000 to 50,000 rows
+        Godel Benchmark|node out/bench-godel.js|the Gödel numbers timed
 
         Language Contribution |declares
         Language Id           |`aot`, the aliases alphabet of thought and aot, the extension .aot

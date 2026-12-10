@@ -42,6 +42,7 @@ import itertools
 import json
 import math
 import os
+import pickle
 import platform
 import random
 import re
@@ -808,6 +809,15 @@ def _object_array(values):
 _QUANTITY_ARRAY = {}
 
 
+# the column type is made inside a function, so it is packed by these (_packed)
+def _quantity_column(values):
+    return _quantity_array()(values)
+
+
+def _quantity_dtype():
+    return _quantity_array()([]).dtype
+
+
 def _quantity_array():
     """The pandas column type for values with units, made the first time one is
     needed: so a file without units never reaches it, and pandas stays lazy."""
@@ -819,6 +829,9 @@ def _quantity_array():
     from pandas.api.extensions import ExtensionArray, ExtensionDtype, register_extension_dtype, take as pd_take
 
     class QuantityDtype(ExtensionDtype):
+        def __reduce__(self):
+            return _quantity_dtype, ()
+
         name = "quantity"
         type = Quantity
         na_value = None
@@ -839,6 +852,9 @@ def _quantity_array():
             self._a = np.empty(len(values), dtype=object)
             for i, v in enumerate(values):
                 self._a[i] = None if _is_missing(_scalar(v)) else _scalar(v)
+
+        def __reduce__(self):
+            return _quantity_column, (list(self._a),)
 
         dtype = property(lambda self: QuantityDtype())
         nbytes = property(lambda self: self._a.nbytes)
@@ -1943,6 +1959,8 @@ def _load_sidecar(path):
     for k, v in _BASE.items():
         setattr(module, k, v)
     module.aot = _api
+    # by name, so what its classes make can go to another process (_packed)
+    sys.modules["aot_sidecar"] = module
     spec.loader.exec_module(module)
     return {k: v for k, v in vars(module).items() if not k.startswith("_")}
 
@@ -2488,6 +2506,51 @@ def _kind_rows(value, frame):
     return None
 
 
+# --- several processes ---------------------------------------------------------
+# A file whose formulas take a while is calculated by several processes at once
+# (pool.js). What one of them computes and a formula in another reads goes over
+# packed: the editor holds it, and puts it in the other's registry (op "put"). The
+# packets come from this same runtime, running for the same file, and from nowhere
+# else. What can't be packed, or is too big to be worth it, is read only where it
+# was made.
+
+_PACK_MOST = 2_000_000  # bytes
+
+
+class _Packet:
+    """Where a packed result is written, refusing one that grows too big."""
+
+    def __init__(self):
+        self.parts = []
+        self.size = 0
+
+    def write(self, b):
+        self.size += memoryview(b).nbytes
+        if self.size > _PACK_MOST:
+            raise OverflowError("too big to send")
+        self.parts.append(bytes(b))
+
+
+def _packed(v):
+    """A result as text another process can unpack, or None when it can't be."""
+    out = _Packet()
+    try:
+        pickle.Pickler(out, protocol=5).dump(v)
+    except BaseException:
+        return None
+    return base64.b64encode(b"".join(out.parts)).decode("ascii")
+
+
+def _answer(item, shared):
+    """One formula's answer, its result packed along when others read it."""
+    answer = _eval_one(item, shared)
+    if item.get("share") and answer.get("ok"):
+        packed = _packed(_registry.get(item["address"]))
+        if packed is not None:
+            answer["data"] = packed
+    return answer
+
+
 def _eval_one(item, shared):
     """One formula. A failed one leaves no result behind, so what reads it does not
     run at all: everything it reads is read first, and no part of its code runs on
@@ -2546,17 +2609,33 @@ def _handle(req):
         # formulas in the order they must run, one line of answer each as it
         # finishes, so the editor's clock measures one formula rather than the
         # batch, and what finished shows without waiting for what has not
+        # (with a `budget`, in milliseconds, what has not begun when it is spent is
+        # left: another process may be free to take it)
         shared = _SharedTargets(req.get("targets") or [])
         items = req.get("items") or []
+        started = time.perf_counter()
+        done = 0
         for k, item in enumerate(items):
-            answer = _eval_one(item, shared)
+            if k and req.get("budget") and (time.perf_counter() - started) * 1000 >= req["budget"]:
+                break
+            done += 1
+            answer = _answer(item, shared)
             answer.update({"id": req.get("id"), "partial": True, "k": k})
             try:
                 _send(answer)
             except (TypeError, ValueError) as e:
                 _registry.pop(item.get("address"), None)
                 _send({"id": req.get("id"), "partial": True, "k": k, "ok": False, "error": f"the result could not be sent — {e}"})
-        return {"ok": True, "count": len(items)}
+        return {"ok": True, "count": done}
+    if op == "put":
+        # results another process computed, for the formulas here that read them
+        failed = []
+        for item in req.get("items") or []:
+            try:
+                _registry[item["address"]] = pickle.loads(base64.b64decode(item["data"]))
+            except BaseException:
+                failed.append(item["address"])
+        return {"ok": True, "failed": failed}
     if op == "hello":
         guards = _set_guards(req["guards"]) if isinstance(req.get("guards"), dict) else {}
         return {"ok": True, "protocol": PROTOCOL, "python": platform.python_version(),
