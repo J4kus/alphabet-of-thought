@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 548" width="1000" height="548" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" fill="#1F2937">
+  <title>How the four rationales link. Motivation and Factor are extrinsic, Function and Graph intrinsic. Four numbered double arrows join neighbours along the sides of the square, and neither diagonal is joined.</title>
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0.6 L10 5 L0 9.4 Z" fill="#1F2937"/>
+    </marker>
+  </defs>
+
+  <rect x="0.75" y="0.75" width="998.5" height="546.5" rx="14" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.5"/>
+
+  <!-- columns: what it is for, what it takes -->
+  <g font-size="13" font-weight="600" letter-spacing="2" fill="#6B7280" text-anchor="middle">
+    <text x="297" y="36">ENDS</text>
+    <text x="813" y="36">MEANS</text>
+  </g>
+
+  <!-- rows: from outside, in itself -->
+  <rect x="20" y="52" width="960" height="168" rx="16" fill="#FEF6E7"/>
+  <rect x="20" y="360" width="960" height="168" rx="16" fill="#EAF2FD"/>
+  <g font-size="13">
+    <text x="38" y="133" font-weight="600" letter-spacing="1" fill="#92500A">EXTRINSIC</text>
+    <text x="38" y="153" fill="#92500A">from outside</text>
+    <text x="38" y="441" font-weight="600" letter-spacing="1" fill="#1D4E9E">INTRINSIC</text>
+    <text x="38" y="461" fill="#1D4E9E">in itself</text>
+  </g>
+
+  <!-- the four rationales -->
+  <g fill="#FFFFFF" stroke-width="1.5">
+    <rect x="146" y="70" width="302" height="132" rx="10" stroke="#D08A1E"/>
+    <rect x="662" y="70" width="302" height="132" rx="10" stroke="#D08A1E"/>
+    <rect x="146" y="378" width="302" height="132" rx="10" stroke="#4A86D8"/>
+    <rect x="662" y="378" width="302" height="132" rx="10" stroke="#4A86D8"/>
+  </g>
+  <g font-size="21" font-weight="700">
+    <text x="166" y="103">Motivation</text>
+    <text x="682" y="103">Factor</text>
+    <text x="166" y="411">Function</text>
+    <text x="682" y="411">Graph</text>
+  </g>
+  <g font-size="14" fill="#4B5563">
+    <text x="166" y="125">Why, and for whom</text>
+    <text x="682" y="125">Who acts, in what order</text>
+    <text x="166" y="433">What it does, and on which types</text>
+    <text x="682" y="433">What it&#8217;s made of</text>
+  </g>
+  <g font-size="15">
+    <text x="166" y="155">a stakeholder&#8217;s <tspan font-weight="700">end condition</tspan> (<tspan font-style="italic">telos</tspan>)</text>
+    <text x="682" y="155">the <tspan font-weight="700">states</tspan> of an <tspan font-weight="700">agent</tspan> (a <tspan font-style="italic">role</tspan>)</text>
+    <text x="166" y="463"><tspan font-weight="700">functions</tspan> and the <tspan font-weight="700">types</tspan> they act on</text>
+    <text x="682" y="463"><tspan font-weight="700">locations</tspan> and their <tspan font-weight="700">records</tspan></text>
+  </g>
+  <!-- one thing from each in "examples/rationale balance.aot" -->
+  <g font-size="13.5" font-family="Consolas, 'SF Mono', Menlo, monospace" fill="#6B7280">
+    <text x="166" y="183">Finance: Paid Within Thirty Days</text>
+    <text x="682" y="183">Approver: Approving</text>
+    <text x="166" y="491">Collect Amount Owed: Large Bill</text>
+    <text x="682" y="491">Approval Queue: Bill 71</text>
+  </g>
+
+  <!-- the four balances -->
+  <g fill="none" stroke="#1F2937" stroke-width="2.25">
+    <path d="M460 176 H650" marker-start="url(#head)" marker-end="url(#head)"/>
+    <path d="M297 213 V367" marker-start="url(#head)" marker-end="url(#head)"/>
+    <path d="M460 484 H650" marker-start="url(#head)" marker-end="url(#head)"/>
+    <path d="M813 213 V367" marker-start="url(#head)" marker-end="url(#head)"/>
+  </g>
+
+  <g>
+    <circle cx="555" cy="84" r="12"/>
+    <circle cx="206" cy="246" r="12"/>
+    <circle cx="555" cy="394" r="12"/>
+    <circle cx="899" cy="246" r="12"/>
+  </g>
+  <g font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+    <text x="555" y="88.5">1</text>
+    <text x="206" y="250.5">2</text>
+    <text x="555" y="398.5">3</text>
+    <text x="899" y="250.5">4</text>
+  </g>
+  <g font-size="15" text-anchor="middle">
+    <text x="555" y="117">All the states together,</text>
+    <text x="555" y="137">once optimised, bring</text>
+    <text x="555" y="157">the end condition about</text>
+
+    <text x="206" y="279">What has to be</text>
+    <text x="206" y="299">executed, and what</text>
+    <text x="206" y="319">is achievable</text>
+
+    <text x="555" y="427">Inputs and outputs,</text>
+    <text x="555" y="447">which bring the</text>
+    <text x="555" y="467">locations to light</text>
+
+    <text x="899" y="279">Each state lines</text>
+    <text x="899" y="299">up with locations</text>
+    <text x="899" y="319">and records</text>
+  </g>
+
+  <g font-size="14" fill="#6B7280" text-anchor="middle">
+    <text x="555" y="287">Every arrow is a balance:</text>
+    <text x="555" y="307">go out, then come back and check</text>
+  </g>
+</svg>

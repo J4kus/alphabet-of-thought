@@ -1,0 +1,61 @@
+- Motivation
+    End Condition (Telos)  |stakeholder|measured in          |target >=@achievable|achievable                                  |actual                       |when optimised <=@target
+    Paid Within Thirty Days|Finance    |days                 |30                  |27 =max(@Collect Amount Owed@fewest days)   |47 =sum(@Agent State@days)   |29 =sum(@Agent State@optimised days)
+    Billed Right First Time|Customer   |mistakes in 100 bills|3                   |2 =max(@Collect Amount Owed@fewest mistakes)|6 =sum(@Agent State@mistakes)|3 =sum(@Agent State@optimised mistakes)
+
+- Factor
+    Agent State|agent (role)|after (agent state)|days|optimised days|mistakes|optimised mistakes|optimisation                          |waiting
+    Billing    |Biller      |                   |8   |2             |5       |1                 |pre-computed                          |2 =len(@Order Book)
+    Approving  |Approver    |Billing            |10  |2             |1       |2                 |satisficing (good enough optimisation)|3 =len(@Approval Queue)
+    Paying     |Payer       |Approving          |24  |24            |0       |0                 |                                      |1 =len(@Payer Inbox)
+    Matching   |Biller      |Paying             |5   |1             |0       |0                 |asynchronised                         |1 =len(@Bank Account)
+        end condition: Paid Within Thirty Days
+        end condition: Billed Right First Time
+
+- Function
+    Collect Amount Owed|fewest days|fewest mistakes
+    Large Bill         |27         |1
+    Small Bill         |26         |2
+        end condition: Paid Within Thirty Days
+        end condition: Billed Right First Time
+        Raise Bill
+            input order book
+            output approval queue
+        Approve Bill
+            Read Submitted Bill
+                input approval queue
+            Compare Agreed Price
+                input price list
+            Release Approved Bill
+                output payer inbox
+        Settle Bill
+            input payer inbox
+            output bank account
+        Match Bank Deposit
+            input bank account
+            output order book
+
+- Graph
+    Record Location
+        Order Book|delivered
+        Order 74  |2026-12-01
+        Order 75  |2026-12-03
+            agent state: Billing
+
+        Price List|price
+        Day Rate  |$450
+        Call Out  |$120
+
+        Approval Queue|amount
+        Bill 71       |$9,000
+        Bill 72       |$2,500
+        Bill 73       |$4,000
+            agent state: Approving
+
+        Payer Inbox|due date
+        Bill 70    |2026-12-20
+            agent state: Paying
+
+        Bank Account|received
+        Deposit 69  |$3,200
+            agent state: Matching

@@ -20,11 +20,12 @@
 // Pure: no vscode, no processes of its own. A session is python.js's Session, or
 // anything with `alive`, `request` and `kill`.
 
-const CHUNK = 64;         // the most formulas a process is handed at once
+const CHUNK = 512;        // the most formulas a process is handed at once
 const CHUNK_MS = 100;     // how long it keeps them: what it has not begun comes back
 const SLOW_MS = 50;       // a formula that took this long last time goes alone
-const GROW_MS = 100;      // how long one formula holds the rest up before a helper starts
-const WORTH_MS = 500;     // or how much work has to be left for one to be worth starting
+const HELPER_MS = 350;    // what starting a helper costs, pandas and all, so the work
+                          // that has to be waiting for each one
+const GROW_MS = 350;      // or how long one formula holds the rest up before one starts
 const TICK_MS = 50;       // how often that is looked at
 const KEEP = 64e6;        // the characters of packed results kept for one document
 const HELPER_IDLE_MS = 60000; // how long helpers stay once nothing needs them
@@ -68,22 +69,24 @@ class Pool {
     this.max = Math.max(1, Math.floor(o.max) || 1);
     this.start = o.start || null;
     this.idleMs = o.idleMs || HELPER_IDLE_MS;
-    this.timings = Object.assign({ grow: GROW_MS, worth: WORTH_MS, tick: TICK_MS }, o.timings);
+    this.timings = Object.assign({ grow: GROW_MS, helper: HELPER_MS, tick: TICK_MS }, o.timings);
     this.main = this.worker(session);
     this.workers = [this.main];
     this.kept = new Map(); // address -> { stamp, data }: the newest result of each formula
     this.stamp = 0;
     this.bytes = 0;
     this.starting = 0;
+    this.ids = 0;          // the number the next table sent gets
     this.turn = Promise.resolve();
     this.wake = null;      // what a helper that is ready tells
     this.idle = null;
     this.closed = false;
   }
 
-  // `holds`: address -> the stamp of the result this process has.
+  // `holds`: address -> the stamp of the result this process has. `sent`: the
+  // tables it has been sent this pass.
   worker(session) {
-    return { session, holds: new Map(), busy: false, job: null, size: 1 };
+    return { session, holds: new Map(), sent: new Set(), busy: false, job: null, size: 1 };
   }
 
   // Whether main can read a formula's result: it has it, or it can be put there.
@@ -225,8 +228,18 @@ class Pool {
     const unmet = new Map();          // address -> how many it reads are not answered yet
     const readers = new Map();
     const place = new Map(job.order.map((a, k) => [a, k]));
-    const costs = new Map(job.order.map((a) => [a, job.cost(a) || 0]));
-    const cost = (a) => costs.get(a);
+    const costs = new Map(job.order.map((a) => [a, job.cost(a)]));
+    const cost = (a) => costs.get(a) || 0;
+    // a table or a column, which may be long, goes to a process once a pass
+    const numbers = new Map();
+    const shipped = (w, t) => {
+      if (t.kind !== "frame" && t.kind !== "column") return t;
+      if (!numbers.has(t)) numbers.set(t, ++this.ids);
+      const id = numbers.get(t);
+      if (w.sent.has(id)) return { id };
+      w.sent.add(id);
+      return Object.assign({ id }, t);
+    };
     for (const a of job.order) {
       let n = 0;
       for (const d of job.depsOf(a)) {
@@ -249,7 +262,7 @@ class Pool {
     const before = (a, b) => rank.get(a) - rank.get(b) > 0 || (rank.get(a) === rank.get(b) && place.get(a) < place.get(b));
     const open = heap(before);       // ready, for any process
     const own = new Map();           // ready, for the one process that can read what they read
-    const { grow: growMs, worth, tick } = this.timings;
+    const { grow: growMs, helper: helperMs, tick } = this.timings;
 
     return new Promise((resolve) => {
       let busy = 0;
@@ -257,7 +270,7 @@ class Pool {
       let refused = false;    // a helper would not start: no more are tried
       let step = 1;
       let heardAt = Date.now();
-      let spent = 0, counted = 0;
+      let each = 0;           // what a formula took of late, in ms
       let settled = false;
       for (const w of this.workers) { w.size = 1; w.job = null; }
       this.main.job = job;    // whoever runs a pass has made main ready for it
@@ -267,7 +280,11 @@ class Pool {
         settled = true;
         clearInterval(timer);
         this.wake = null;
-        for (const w of this.workers) w.job = null;
+        for (const w of this.workers) {
+          w.job = null;
+          if (w.sent.size && w.session.alive) w.session.request({ op: "clear" }).catch(() => {});
+          w.sent.clear();
+        }
         this.rest();
         resolve([...left]);
       };
@@ -359,7 +376,7 @@ class Pool {
           sent.forEach((a, k) => { if (job.shared(a)) batch.items[k].share = true; });
           const at = heardAt = Date.now();
           if (!first.has(sent[0])) job.began(sent[0]);
-          await w.session.request({ op: "evalBatch", targets: batch.targets, items: batch.items, budget: CHUNK_MS }, undefined, (msg) => {
+          await w.session.request({ op: "evalBatch", targets: batch.targets.map((t) => shipped(w, t)), items: batch.items, budget: CHUNK_MS }, undefined, (msg) => {
             const a = sent[msg.k];
             heard.add(a);
             heardAt = Date.now();
@@ -372,8 +389,7 @@ class Pool {
             finish(a);
           });
           const took = Date.now() - at;
-          spent += took;
-          counted += heard.size;
+          each = took / (heard.size || 1);
           if (heard.size < sent.length) w.size = Math.max(1, heard.size);
           else if (took < CHUNK_MS / 2) w.size = Math.min(CHUNK, w.size * 2);
         } catch (e) {
@@ -410,18 +426,19 @@ class Pool {
         if (!busy && (over || !left.size || !this.starting)) settle();
       };
 
-      // More hands: at once for formulas known to be slow, and for the rest once
-      // one has held the others up, or what is left is worth it.
+      // More hands: one for each share of the waiting work that is worth starting a
+      // process for. How much work there is goes by how long each formula took last
+      // time, or else by what the last few have taken; and where one is holding up
+      // the rest there is no telling, so it is one, then two, then four.
       const growIfWorth = () => {
         if (over || refused || this.closed || !this.start || !open.size) return;
         const room = this.max - this.workers.length - this.starting;
         if (room <= 0 || this.workers.some((w) => !w.busy)) return;
-        const known = open.items.filter((a) => cost(a) >= SLOW_MS).length - this.starting;
-        let want = known;
-        if (known <= 0) {
-          if (this.starting) return;
-          const each = counted ? spent / counted : 0;
-          if (Date.now() - heardAt < growMs && each * open.size < worth) return;
+        const guess = each < 1 ? 0 : each;
+        const work = open.items.reduce((ms, a) => ms + (costs.get(a) === undefined ? guess : cost(a)), 0);
+        let want = Math.floor(work / helperMs) - this.starting;
+        if (want <= 0) {
+          if (Date.now() - heardAt < growMs) return;
           want = step;
           step *= 2;
         }

@@ -44,7 +44,7 @@ Read it like this:
 
 1. **Install the extension.** Search for **alphabet of thought** in VS Code's Extensions view, or run `code --install-extension Jakus.alphabet-of-thought`. To build the current source instead, `python install.py` packages it, installs it and tells you to reload the window. You get syntax colouring, the linter, crosslinks, and the table editor.
 2. **Create a file.** Name it after the subject: `Human.aot`, `Sales.aot`. The **file name is the root Concept** — do not repeat it as the first line; the file's top-level lines are already its children.
-3. **Pick a real subject.** Take something your organisation explains in documents and an AI agent keeps getting wrong — a product's terms, your team's metrics, a domain model, a process with a known bottleneck — and pick the matching [rationale](why.md#the-four-rationales) as a skeleton.
+3. **Pick a real subject.** Take something your organisation explains in documents and an AI agent keeps getting wrong — a product's terms, your team's metrics, a domain model, a process with a known bottleneck — and pick the matching [rationale](../README.md#the-four-rationales) as a skeleton.
 4. **Write indented plain text using only four kinds of line** (see the [language reference](#language-reference)). Start with natural Concepts and build up from facts, or normalise an existing data structure and derive relations from it. Either way, the move is the same: generate the facts first, then branch out.
 5. **Fix squiggles until `V = 0`.** The places where you can't decide on a parent are the places where you didn't actually know what you meant — which is the point. (The same check runs from the terminal: `node verify.js <file.aot>`. `node check.js` also calculates every formula and rule.)
 6. **Ask an AI to explain what you wrote.** Paste the file into an LLM and ask for an explanation. You may learn something about a subject you thought you knew. (See [Using Alphabet of Thought with an LLM](llm.md).)
@@ -54,7 +54,7 @@ Read it like this:
 ### File format
 
 - Extension: `.aot`
-- Indentation: exactly 4 spaces per level. A tab in the indentation is an error; a tab further along a line is only text.
+- Indentation: exactly 4 spaces per level. A tab in the indentation, a name or a value is an error. One inside a formula is the formula's own.
 - **The first character says what a line is.** A lowercase letter of any alphabet opens an attribute. Every other character counts as a capital and opens a Concept. The marks of other lines (`- `, `...`, `=`) are no names.
 
   | Attribute | Concept |
@@ -326,7 +326,7 @@ This is a **gap in the model, not a contradiction in it**, so it hints exactly a
 There are two ways in, and they meet in the middle:
 
 - **Normalise an existing structure.** Take a schema, a spreadsheet, or a document you already have, file its rows as Examples, and derive the Concepts and attributes from what the data bears out.
-- **Start axiomatically.** A flat list of Examples: file every Example directly under the file-name root. This is the [content-over-structure](why.md#pragmatic) rule taken to its limit, and the inverse of normalising. There is no hard part to an axiomatic start, because thinking is never complete — any checklist of the questions a subject must answer will do. Four good ones, in order of sophistication:
+- **Start axiomatically.** A flat list of Examples: file every Example directly under the file-name root. This is the [content-over-structure](../README.md#pragmatic) rule taken to its limit, and the inverse of normalising. There is no hard part to an axiomatic start, because thinking is never complete — any checklist of the questions a subject must answer will do. Four good ones, in order of sophistication:
   - **Your todo list.** Each open item is an Example the model is missing; emptying the list and completing the model are the same act.
   - **Kipling's six serving-men.** *What, Why, When, How, Where, Who* ("I keep six honest serving-men; they taught me all I knew"). Six Examples to start with.
   - **Aristotle's ten categories.** Substance, quantity, quality, relation, place, time, position, having, action, being-acted-upon (*Categories* 4). The widest net for *what can be said of a thing*: each category is one more attribute to ask after.
@@ -347,11 +347,11 @@ Whichever you use, the move is the same: generate the facts first, then branch o
 | A glossary term | A Concept. [Written in two files](#concepts-across-files), its values have to agree |
 | A SPARQL query | A formula over `@Contract`, or a [`verify.js` query](cli.md) |
 
-It isn't a standards format. It doesn't read or write RDF or OWL, and it has no IRIs or namespaces: a name is the words on the line, and one name means one thing across the repository. A Concept has one parent, and everything else it takes part in is a relation. The checks look for contradiction, never for coverage, so [a model may be incomplete](why.md#incompleteness-is-a-feature) and still pass. If you exchange ontologies with other tools, or query a triple store, keep those.
+It isn't a standards format. It doesn't read or write RDF or OWL, and it has no IRIs or namespaces: a name is the words on the line, and one name means one thing across the repository. A Concept has one parent, and everything else it takes part in is a relation. The checks look for contradiction, never for coverage, so [a model may be incomplete](../README.md#incompleteness-is-a-feature) and still pass. If you exchange ontologies with other tools, or query a triple store, keep those.
 
 A data catalogue describes the tables you have. This holds the definitions and rules themselves and checks values against them, and it reads your data only through a formula.
 
-If your ontology is straightforward, [you don't need any of it](why.md#when-you-dont-need-it).
+If your ontology is straightforward, [you don't need any of it](../README.md#when-you-dont-need-it).
 
 ## Style rules
 

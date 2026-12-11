@@ -4511,7 +4511,7 @@ function setCalcStatus(doc, state) {
 // pass over before CALC_SHOW_MS shows nothing, so a file of quick formulas never
 // flickers as it is worked in.
 const CALC_SHOW_MS = 250;
-const CALC_TICK_MS = 200;
+const CALC_TICK_MS = 125;
 let calcTypes = null;       // the decorations, once the extension is up
 const calcShows = new Set(); // the passes under way
 const calcPainted = new WeakMap(); // editor -> what it was last painted with
@@ -5405,6 +5405,10 @@ async function runPass(target, opts, show) {
   const recordFailure = (a, message, skipped) => {
     records[a] = Object.assign({}, records[a], { failed: runHashes.get(a), error: message, skipped: !!skipped });
   };
+  // (a Concept with a derivation of its own is that derivation's, never
+  // the bare line's, even when the line returns its name: the line
+  // leaves it alone — no failure, a warning that two places return it)
+  const ownDerived = new Set(hosts.filter((x) => x.kind === "concept").map((x) => x.node.name.toLowerCase()));
   const finishItem = (a, msg) => {
     const h = byAddress.get(a);
     const src = srcOf(a);
@@ -5427,10 +5431,6 @@ async function runPass(target, opts, show) {
     // wrote — for a bare `=` line, the Concepts, which is what lets `@Sales`
     // elsewhere read the live table and the rows be tinted as its
     const at = new Date();
-    // (a Concept with a derivation of its own is that derivation's, never
-    // the bare line's, even when the line returns its name: the line
-    // leaves it alone — no failure, a warning that two places return it)
-    const ownDerived = new Set(hosts.filter((x) => x.kind === "concept").map((x) => x.node.name.toLowerCase()));
     const returned = out.grids ? out.grids.map((g) => g.name) : undefined;
     const concepts = returned ? returned.filter((n) => !ownDerived.has(n.toLowerCase())) : undefined;
     if (concepts && concepts.some((n) => !known.has(n.toLowerCase()))) wroteConcept = true;
@@ -10371,6 +10371,8 @@ const _test = {
   setGit: (fn) => { gitRun = fn || defaultGitRun; },
   // the status item that counts what waits while you write
   holdStatus: () => holdStatus,
+  // the status item that counts the formulas still calculating
+  calcStatus: () => calcStatus,
   // the status item that adds up the cells selected
   rangeStatus: () => rangeStatus,
   // the rectangle of cells an editor holds, in grid cells, or null

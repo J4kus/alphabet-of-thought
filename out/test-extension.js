@@ -5036,6 +5036,8 @@ setTimeout(async () => {
         },
       };
       case "1+1": return { ok: true, result: { kind: "number", value: 2 }, ms: 1 };
+      case "slow(1)": case "slow(2)": case "slow(3)": return { ok: true, result: { kind: "number", value: Number(req.code[5]) }, ms: 700 };
+      case "_aot_ref(0)+1": return { ok: true, result: { kind: "number", value: 4 }, ms: 1 };
       case "two()": return {
         ok: true, ms: 2, result: {
           kind: "grids", summary: "<2 Concepts>", grids: [
@@ -5071,6 +5073,7 @@ setTimeout(async () => {
     const proc = new EventEmitter();
     // as the runtime does: what reads a formula with no result here does not run at all
     const results = new Set();
+    const sentTargets = new Map(); // a table comes whole once a pass, and then as its number
     let dead = false;
     proc.stdout = new EventEmitter();
     proc.stderr = new EventEmitter();
@@ -5080,16 +5083,22 @@ setTimeout(async () => {
         if (req.op === "evalBatch") {
           // a batch answers a line per formula as each finishes, then says it is done
           batches.push(req);
-          setImmediate(() => {
+          const given = req.targets.map((t) => {
+            if (t.id === undefined) return t;
+            if (t.kind) sentTargets.set(t.id, t);
+            return sentTargets.get(t.id);
+          });
+          setImmediate(async () => {
             for (let k = 0; k < req.items.length; k++) {
               const item = req.items[k];
-              const one = { op: "eval", address: item.address, code: item.code, host: item.host, value: item.value, targets: item.refs.map((i) => req.targets[i]) };
+              const one = { op: "eval", address: item.address, code: item.code, host: item.host, value: item.value, targets: item.refs.map((i) => given[i]) };
               const missing = one.targets.find((t) => t.kind === "object" && !results.has(t.address));
               let said;
               if (missing) said = { ok: false, error: `LookupError: ${missing.address} has not been computed in this session` };
               else {
                 requests.push(one);
                 if (duringEval) duringEval(one);
+                if (/^slow\(/.test(one.code)) await new Promise((r) => setTimeout(r, 700));
                 if (dead) return;
                 if (one.code === "crash()") {
                   dead = true;
@@ -5100,13 +5109,15 @@ setTimeout(async () => {
               }
               if (said.ok) results.add(one.address);
               else results.delete(one.address);
-              proc.stdout.emit("data", JSON.stringify(Object.assign({ id: req.id, partial: true, k }, said)) + "\n");
+              proc.stdout.emit("data", JSON.stringify(Object.assign({ id: req.id, partial: true, k }, said.ok && item.share ? { data: "packed" } : {}, said)) + "\n");
             }
             proc.stdout.emit("data", JSON.stringify({ id: req.id, ok: true, count: req.items.length }) + "\n");
           });
           return;
         }
         if (req.op === "reset") results.clear();
+        if (req.op === "clear") sentTargets.clear();
+        if (req.op === "put") for (const i of req.items) results.add(i.address);
         requests.push(req);
         setImmediate(() => proc.stdout.emit("data", JSON.stringify(Object.assign({ id: req.id }, answer(req))) + "\n"));
       },
@@ -6232,25 +6243,27 @@ setTimeout(async () => {
         : "UNEXPECTED open " + JSON.stringify({ evals: evals() - evalsAtOpen, lines: x.lines() }));
       vscode.workspace._close(x.doc);
 
-      // a long file goes a batch at a time, and a new edit is noticed between them
+      // a long file goes a handful at a time, and a new edit is noticed between them
       {
         const rows = Array.from({ length: 70 }, (_, k) => `R${k}|1|=@a*2`);
         const big = live(path.join(root, "Big.aot"), ["Big|a|b", ...rows]);
         vscode.workspace.textDocuments = [f.doc, big.doc];
+        const batchesBefore = batches.length;
         await registeredCommands.get("aot.recomputeFormulas")(big.editor);
-        const firstSizes = batches.slice(-2).map((b) => b.items.length);
+        const sizes = batches.slice(batchesBefore).map((b) => b.items.length);
         big.set(big.lines().map((l, i) => (i ? l.replace("|1", "|2") : l)).join("\n"));
         const atCancel = evals();
         let polled = 0;
-        const stoppedShort = await ext._test.runPython(big.editor, { mode: "auto", isCancelled: () => polled++ > 0 });
+        const stoppedShort = await ext._test.runPython(big.editor, { mode: "auto", isCancelled: () => polled++ > 20 });
         const ranBeforeCancel = evals() - atCancel;
         const landed = big.lines().filter((l) => /\|4 =@a\*2/.test(l)).length;
         const atRest = evals();
         const rest = await ext._test.runPython(big.editor, { mode: "auto" });
-        console.log(firstSizes.join() === "64,6" && stoppedShort.cancelled === true && ranBeforeCancel === 64 && landed === 64
-          ? "PASS (calculation: a long file goes in batches of 64, and a pass told to stop stops between them, keeping what finished)"
-          : "UNEXPECTED batches " + JSON.stringify({ firstSizes, stoppedShort, ranBeforeCancel, landed }));
-        console.log(rest.ran === 6 && evals() === atRest + 6 && big.lines().filter((l) => /\|4 =@a\*2/.test(l)).length === 70
+        console.log(sizes[0] === 1 && Math.max(...sizes) > 8 && Math.max(...sizes) <= 64 && sizes.reduce((n, x) => n + x, 0) === 70
+          && stoppedShort.cancelled === true && ranBeforeCancel > 0 && ranBeforeCancel < 70 && landed === ranBeforeCancel
+          ? "PASS (calculation: a long file goes a handful at a time, and a pass told to stop stops between them, keeping what finished)"
+          : "UNEXPECTED batches " + JSON.stringify({ sizes, stoppedShort, ranBeforeCancel, landed }));
+        console.log(rest.ran === 70 - ranBeforeCancel && evals() === atRest + rest.ran && big.lines().filter((l) => /\|4 =@a\*2/.test(l)).length === 70
           ? "PASS (calculation: the next pass does only what the stopped one did not)"
           : "UNEXPECTED rest " + JSON.stringify({ rest, ran: evals() - atRest }));
         vscode.workspace._close(big.doc);
@@ -6286,15 +6299,83 @@ setTimeout(async () => {
           : "UNEXPECTED cursor under a result " + JSON.stringify({ caret, cell }));
       }
 
+      // formulas that take a while run at once, and the file says which are running
+      {
+        const drawn = new Map(); // the colour of a decoration -> what it is drawn on
+        const history = [];
+        const sl = live(path.join(root, "Slow.aot"), ["Slow", "    a: =slow(1)", "    b: =slow(2)", "    c: =@a+1", "Row|x|y", "R1|=slow(3)|=slow(1)"]);
+        sl.editor.setDecorations = (type, ranges) => {
+          const color = type.style && ((type.style.after && type.style.after.color) || type.style.borderColor);
+          if (!color) return;
+          drawn.set(type.style.after ? color.id : "span", ranges);
+        };
+        const said = (id) => (drawn.get(id) || []).map((d) => `${d.range.a[0]}: ${d.renderOptions.after.contentText}`);
+        const look = () => history.push({
+          running: said("progressBar.background"), waiting: said("editorGhostText.foreground"),
+          under: (drawn.get("span") || []).map((d) => d.range.a.join()),
+          status: calcItem().shown ? calcItem().text : "", lines: sl.lines().slice(1),
+        });
+        const calcItem = () => ext._test.calcStatus();
+        const screenBefore = vscode.window.visibleTextEditors, activeBefore = vscode.window.activeTextEditor;
+        vscode.workspace.textDocuments = [f.doc, sl.doc];
+        vscode.window.visibleTextEditors = [sl.editor];
+        vscode.window.activeTextEditor = sl.editor;
+        configStore["python.processes"] = 2;
+        const spawnsBefore = spawns;
+        const watch = setInterval(look, 60);
+        const at = Date.now();
+        const slowRan = await registeredCommands.get("aot.recomputeFormulas")(sl.editor);
+        const took = Date.now() - at;
+        clearInterval(watch);
+        look();
+        const last = history[history.length - 1];
+        const two = history.find((h) => h.running.length + h.under.length >= 3) || {};
+        const early = history[0];
+        console.log(slowRan.ran === 5 && spawns === spawnsBefore + 2 && took < 4 * 700
+          ? "PASS (calculation: formulas that take a while run in two processes at once, where two are allowed)"
+          : "UNEXPECTED at once " + JSON.stringify({ slowRan, spawned: spawns - spawnsBefore, took }));
+        console.log(early && !early.running.length && !early.status
+          ? "PASS (calculating: a pass that has only begun says nothing yet)"
+          : "UNEXPECTED early " + JSON.stringify(early));
+        console.log(two.running && two.running.includes("1: ⟳ calculating") && two.running.includes("2: ⟳ calculating")
+          && two.under.includes("1,7,1,15") && two.waiting.includes("3: waiting to calculate") && two.waiting.includes("5: waiting to calculate")
+          && /^\$\(sync~spin\) Calculating \d\/5$/.test(two.status)
+          ? "PASS (calculating: each running formula is underlined and says so at the end of its line, the rest say they wait, and the status bar counts)"
+          : "UNEXPECTED running marks " + JSON.stringify(history.map((h) => [h.running, h.waiting, h.under, h.status])));
+        console.log(history.some((h) => h.running.some((x) => /^5: ⟳ (x|y|x, y): calculating/.test(x)))
+          ? "PASS (calculating: a table's row names the column that is running)"
+          : "UNEXPECTED row marks " + JSON.stringify(history.map((h) => h.running)));
+        console.log(history.some((h) => h.running.length && /^    a: 1 =slow\(1\)$/.test(h.lines[0]))
+          ? "PASS (calculating: a result lands while others still run)"
+          : "UNEXPECTED landing " + JSON.stringify(history.map((h) => [h.lines[0], h.running])));
+        console.log(!last.running.length && !last.waiting.length && !last.under.length && !last.status
+          && sl.lines().slice(1, 4).join() === "    a: 1 =slow(1),    b: 2 =slow(2),    c: 4 =@a+1"
+          ? "PASS (calculating: when it is over nothing is left of it)"
+          : "UNEXPECTED leftovers " + JSON.stringify({ last, lines: sl.lines() }));
+        // ...and Stop takes the marks and the other process with it
+        drawn.clear();
+        setTimeout(() => plainCommands.get("aot.stopCalculating")(), 500);
+        const stopped = await ext._test.runPython(sl.editor, { mode: "all", quiet: true });
+        look();
+        console.log(stopped.ran < 5 && !history[history.length - 1].running.length && !history[history.length - 1].status
+          && !pyFindings(sl.doc).some((d) => d.severity === vscode.DiagnosticSeverity.Error)
+          ? "PASS (calculating: Stop ends it, leaves no mark, and nothing is said to have failed)"
+          : "UNEXPECTED stopped " + JSON.stringify({ stopped, now: history[history.length - 1], findings: pyFindings(sl.doc).map((d) => d.message) }));
+        delete configStore["python.processes"];
+        vscode.window.visibleTextEditors = screenBefore;
+        vscode.window.activeTextEditor = activeBefore;
+        vscode.workspace._close(sl.doc);
+      }
+
       // a table many formulas read is sent once
       {
         const sh = live(path.join(root, "Shared.aot"), ["T|a|s", "A|1|=@T@a.sum()", "B|2|=@T@a.sum()", "C|3|=@T@a.sum()"]);
         vscode.workspace.textDocuments = [f.doc, sh.doc];
         await registeredCommands.get("aot.recomputeFormulas")(sh.editor);
-        const sent = batches[batches.length - 1];
-        console.log(sent.items.length === 3 && sent.targets.length === 1 && sh.lines().slice(1).every((l) => /\|6 =@T@a\.sum\(\)$/.test(l))
+        const sent = batches.slice(-2);
+        console.log(sent.map((b) => b.items.length).join() === "1,2" && sent.map((b) => b.targets.map((t) => !!t.values).join()).join(";") === "true;false" && sh.lines().slice(1).every((l) => /\|6 =@T@a\.sum\(\)$/.test(l))
           ? "PASS (calculation: a column read by many formulas goes to Python once)"
-          : "UNEXPECTED shared targets " + JSON.stringify({ items: sent.items.length, targets: sent.targets.length, lines: sh.lines() }));
+          : "UNEXPECTED shared targets " + JSON.stringify({ sent: sent.map((b) => [b.items.length, b.targets]), lines: sh.lines() }));
         vscode.workspace._close(sh.doc);
       }
 

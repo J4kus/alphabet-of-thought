@@ -632,6 +632,18 @@ check("verify: a plural possessive still warns",
 check("verify: an accepted possessive is not flagged plural",
   !lint(aot("Farmers'"), "Zoo", new Set(["farmers'"])).warnings.some((w) => /appears plural/.test(w.message)));
 
+// a plural is a word with a singular to use instead. One that is the same either
+// way has none, and pluralize calls it both; so it does every word its rules, being
+// English, cannot read: another script's, or one ending in an accent
+for (const name of ["名前", "Цена", "שם", "Café", "Information", "Series", "Contact Information"]) {
+  check(`verify: '${name}' has no other singular, so it is not read as plural`,
+    !lintTree(aot(name), "Zoo").report.warnings.some((w) => /appears plural/.test(w.message)));
+}
+for (const name of ["People", "Categories", "Cafés", "Bank Accounts"]) {
+  check(`verify: '${name}' has a singular of its own, so it still warns`,
+    lintTree(aot(name), "Zoo").report.warnings.some((w) => /appears plural/.test(w.message)));
+}
+
 // no attribute's name means anything to the checks: 'actual' and 'target' are
 // words a writer chose, and a file that pairs them says so with a rule of its own
 check("verify: no name is special — 'actual' without 'target' is an attribute like any other",

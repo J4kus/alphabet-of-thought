@@ -2424,24 +2424,32 @@ def _set_guards(policy):
     return report
 
 
+# the tables and columns a pass has sent, by the number the editor gave each, and
+# what was built of them: one comes whole the first time, and after that as its
+# number alone, until the pass is over (op "clear")
+_sent_targets = {}
+_built_targets = {}
+
+
 class _SharedTargets:
     """The targets one batch shares: a table read by a thousand formulas is built
     once, and each is handed its own copy to change as it likes. A formula's own
     live result is the object itself, as it always was: nothing is copied. Every
     reader of a target runs after what the target reads, so what is built for the
-    first holds for the rest."""
+    first holds for the rest, in this batch and in the pass's others."""
 
     def __init__(self, targets):
-        self.targets = targets
+        self.targets = [_sent_targets.setdefault(t["id"], t) if "id" in t else t for t in targets]
         self.built = {}
 
     def read(self, k):
         t = self.targets[k]
         if t.get("kind") == "object":
             return _target(t)
-        if k not in self.built:
-            self.built[k] = _target(t)
-        made = self.built[k]
+        built, at = (_built_targets, t["id"]) if "id" in t else (self.built, k)
+        if at not in built:
+            built[at] = _target(t)
+        made = built[at]
         return made.copy() if hasattr(made, "copy") else made
 
 
@@ -2533,12 +2541,16 @@ class _Packet:
 
 def _packed(v):
     """A result as text another process can unpack, or None when it can't be."""
-    out = _Packet()
     try:
-        pickle.Pickler(out, protocol=5).dump(v)
+        if isinstance(v, (int, float, Quantity)):
+            packet = pickle.dumps(v, protocol=5)  # most results: a number, and no size to watch
+        else:
+            out = _Packet()
+            pickle.Pickler(out, protocol=5).dump(v)
+            packet = b"".join(out.parts)
     except BaseException:
         return None
-    return base64.b64encode(b"".join(out.parts)).decode("ascii")
+    return base64.b64encode(packet).decode("ascii")
 
 
 def _answer(item, shared):
@@ -2703,8 +2715,14 @@ def _handle(req):
         for p, digest in (req.get("files") or {}).items():
             _repo["approved"][_key(p)] = digest
         return {"ok": True}
+    if op == "clear":
+        _sent_targets.clear()
+        _built_targets.clear()
+        return {"ok": True}
     if op == "reset":
         _registry.clear()
+        _sent_targets.clear()
+        _built_targets.clear()
         _sidecar.update({"path": None, "mtime": None, "names": {}})
         # and the repository's modules: a fresh run imports them as they are now
         for name in list(_repo["modules"]):

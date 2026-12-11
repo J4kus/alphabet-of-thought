@@ -939,10 +939,14 @@ function verify(root, nodes, report, accepted) {
   // the tautology is gone.
 
   // Always singular form: 'Person' not 'People'. The last word carries the
-  // number ('Bank Accounts'), so pluralize.isPlural judges that word — it
-  // knows irregulars ('People', 'Categories') a suffix test would miss. Still
-  // a warning: pluralize guesses, and words that are the same either way
-  // (e.g. 'Series') can go either way.
+  // number ('Bank Accounts'), so pluralize judges that word — it knows
+  // irregulars ('People', 'Categories') a suffix test would miss. Still a
+  // warning: pluralize guesses.
+  //
+  // A plural is a word with a singular to use instead. One that is the same
+  // either way ('Series', 'Information') has none, and pluralize calls it both
+  // plural and singular; so it does every word ending outside ASCII ('名前',
+  // 'Цена', 'Café'), which its rules, being English, leave as it stands.
   //
   // A possessive is not a number: the 's' of `Aristotle's` marks whose the
   // idea is, not how many there are, so the possessive comes off before the
@@ -957,7 +961,7 @@ function verify(root, nodes, report, accepted) {
     const last = possessive(written);
     // the Quick Fix accepts the word as written, so either spelling counts
     if (accepted && (accepted.has(written.toLowerCase()) || accepted.has(last.toLowerCase()))) return false;
-    return pluralize.isPlural(last);
+    return pluralize.isPlural(last) && !pluralize.isSingular(last);
   };
   for (const node of nodes) {
     if (node.kind === CONCEPT && looksPlural(node.name)) {

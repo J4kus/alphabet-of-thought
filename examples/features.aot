@@ -44,7 +44,7 @@
                 served by: Edit Model Text
             - written in any language
                 target: a model written in any language reads as one in English does
-                actual: case is read from Unicode, a script with no capitals by the shape of its lines, and the English spelling checks are one Ctrl+. away from off
+                actual: case is read from Unicode, a script with no capitals names Concepts alone, and the English spelling checks are one Ctrl+. away from off
                 served by: Read Plain Text Notation
             - own code reused
                 target: the Python a team already has serves its formulas
@@ -70,16 +70,16 @@
         Spreadsheet Colleague
             - table opens in a spreadsheet
                 target: every Concept with Examples opens in Excel
-                actual: one CSV per Concept in aot.files at the repository root, written on every save
-                served by: Mirror Concept Spreadsheet
+                actual: Ctrl+A then Ctrl+C copies a table as cells Excel pastes, and Ctrl+Alt+T turns a Concept written as lines into a table
+                served by: Exchange Spreadsheet Table
             - spreadsheet edit comes back
                 target: a cell changed in Excel reaches the model
-                actual: the file saved last overrides the other, and a CSV folds back by Example name
-                served by: Mirror Concept Spreadsheet
+                actual: cells copied in Excel paste over a table's cells, or as a table at once, as data alone
+                served by: Exchange Spreadsheet Table
             - nothing lost unseen
                 target: no edit is lost without notice
-                actual: a CSV saved last overwrites cells and deletes the rows it no longer lists with nothing asked; Ctrl+Z or git brings them back
-                served by: Mirror Concept Spreadsheet
+                actual: a paste changes only the cells it is aimed at, and Ctrl+Z takes it back
+                served by: Exchange Spreadsheet Table
             - cells copied both ways
                 target: cells copied between Excel and a table keep their shape
                 actual: Ctrl+C copies the selected cells as tab-separated values Excel pastes as cells, and Ctrl+V spreads cells from Excel across a table, adding rows as it needs
@@ -103,7 +103,7 @@
                 served by: Hover Model Node
 
 - Factor
-    actor count: 43 =len(@Actor)
+    actor count: 42 =len(@Actor)
     Actor                              |parent (actor) |after                                                                                                                                                                   |waits                                                                                 |held to                                                    |runs as                                                                                             |is bottleneck|relief                                                                                                                            |worker pool          |stops after                                                                                                  |calculates
     -----------------------------------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+-----------------------------------------------------------+----------------------------------------------------------------------------------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------------+---------------------+-------------------------------------------------------------------------------------------------------------+-------------
     Writing Worker                     |               |                                                                                                                                                                        |                                                                                      |                                                           |                                                                                                    |             |                                                                                                                                  |                     |                                                                                                             |
@@ -144,13 +144,12 @@
     Outside Code                       |Extension Host |code that arrived from outside the editor would run                                                                                                                     |the code waits for Enable                                                             |                                                           |                                                                                                    |             |                                                                                                                                  |                     |                                                                                                             |
     Deactivation                       |Extension Host |VS Code closes the window or stops the extension                                                                                                                        |at once                                                                               |                                                           |                                                                                                    |             |                                                                                                                                  |                     |                                                                                                             |
     -----------------------------------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+-----------------------------------------------------------+----------------------------------------------------------------------------------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------------+---------------------+-------------------------------------------------------------------------------------------------------------+-------------
-    Spreadsheet Save                   |Program Worker |a CSV in aot.files is saved                                                                                                                                             |a read that meets Excel's temporary file tries 3 times, 150 ms apart                  |                                                           |Excel or any program saving a CSV in aot.files                                                      |             |                                                                                                                                  |                     |                                                                                                             |
     Command Line Check Terminal Run    |Program Worker |node verify.js or node check.js runs                                                                                                                                    |at once                                                                               |                                                           |node verify.js or node check.js in a terminal, a git hook or CI                                     |             |                                                                                                                                  |                     |                                                                                                             |check.js only
     Package Installer Environment Setup|Program Worker |AOT: Set Up Python Environment runs                                                                                                                                     |uv may take ten minutes                                                               |                                                           |uv, started for uv lock and uv sync, ten minutes at most                                            |             |                                                                                                                                  |                     |                                                                                                             |
     Web Server Url Request             |Program Worker |a hovered URL is asked for its metadata                                                                                                                                 |3 s, and three redirects at most                                                      |                                                           |the host of a hovered URL, asked one HEAD request                                                   |             |                                                                                                                                  |                     |                                                                                                             |
-    Formula Session                    |Program Worker |                                                                                                                                                                        |                                                                                      |                                                           |one Python process per document, speaking JSON lines                                                |             |                                                                                                                                  |one per open document|one formula past its time limit, five idle minutes off screen, the file closing, or a Python setting changing|
+    Formula Session                    |Program Worker |                                                                                                                                                                        |                                                                                      |                                                           |one Python process per document, and helpers while its formulas are slow, speaking JSON lines       |             |                                                                                                                                  |one per open document|one formula past its time limit, five idle minutes off screen, the file closing, or a Python setting changing|
     -----------------------------------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+-----------------------------------------------------------+----------------------------------------------------------------------------------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------------+---------------------+-------------------------------------------------------------------------------------------------------------+-------------
-    Calculation Pass                   |Formula Session|a calculation is committed                                                                                                                                              |a new edit stops the pass at its next batch of 64 formulas                            |                                                           |                                                                                                    |             |                                                                                                                                  |                     |                                                                                                             |
+    Calculation Pass                   |Formula Session|a calculation is committed                                                                                                                                              |after a new edit, what runs finishes, nothing more starts, and it is planned again    |                                                           |                                                                                                    |             |                                                                                                                                  |                     |                                                                                                             |
     Formula Timeout                    |Formula Session|one formula runs past aot.python.timeoutMs                                                                                                                              |15 s unless set otherwise                                                             |                                                           |                                                                                                    |             |                                                                                                                                  |                     |                                                                                                             |
     Idle End                           |Formula Session|its file is off screen and the session idle                                                                                                                             |aot.python.idleTimeoutMs, five minutes unless set otherwise                           |                                                           |                                                                                                    |             |                                                                                                                                  |                     |                                                                                                             |
     Session Start                      |Formula Session|a document's first calculation, or the first after a stop                                                                                                               |pandas and numpy imported in the background                                           |                                                           |                                                                                                    |             |                                                                                                                                  |                     |                                                                                                             |
@@ -163,10 +162,10 @@
 
 
 - Graph
-    command count: 99 =len(@Command)
-    setting count: 27 =len(@Extension Setting)
+    command count: 102 =len(@Command)
+    setting count: 26 =len(@Extension Setting)
     extension id: Jakus.alphabet-of-thought
-    package version: 1.15.0, and the unreleased work in the change log
+    package version: 1.16.3, its work still under Unreleased in the change log
     visual studio code: 1.84 or later
     Model Material
         Notation Element |syntax                           |category
@@ -188,18 +187,16 @@
         Derivation       |`20 ==@price*0.2`                |Python computing the value in front of it
         Bound            |`age >=18`                       |Python every value of the attribute is held to
         Bare Formula Line|`==load_all()`                   |Python writing several Concepts; no idea of the model
-        Literal Pipe     |`¦`                              |a pipe inside a cell, as the CSV mirror bends one
+        Literal Pipe     |`¦`                              |a pipe inside a cell, as a paste from a spreadsheet bends one
         Line Break Mark  |`↵`                              |a line break inside one cell
 
         Repository Side File |path                                     |written by                                  |holds
-        Concept Csv          |aot.files/<Concept>.csv                  |the CSV mirror, on every save               |one Concept's Examples, the union across files
-        Archived Csv         |aot.files/_<Concept>.csv                 |the mirror's tidy-up                        |a CSV no file speaks for any more, offered as completions and never folded back
         Godel Registry       |aot.files/godel.tsv                      |a save, or verify.js --primes               |the prime of every attribute and the code of every value
         Formulas Store       |aot.files/<file>.formulas                |the park key                                |the parked formulas and constraints by address, with the versions that computed them
         Sidecar              |aot.files/<file>.py                      |the writer, and the stub and move lightbulbs|the functions every formula of the file can call
         Long Text            |aot.files/<address>.md                   |a formula's result                          |a text over aot.python.maxInlineText characters, or holding a line break
-        Picture              |aot.files/<address>.png                  |a formula's result                          |a chart or an image
-        Cited Copy           |aot.files/<name>                         |Copy into aot.files                         |a file a value cites, travelling with the repository
+        Picture              |aot.files/<address>.png                  |a formula's result, or a picture pasted     |a chart, an image or a screenshot, named after its place
+        Cited Copy           |aot.files/<name>                         |Copy into aot.files, or a file pasted       |a file a value cites, travelling with the repository
         Uv Project           |aot.files/pyproject.toml                 |Set Up Python Environment                   |the libraries asked for
         Uv Lock              |aot.files/uv.lock                        |uv lock                                     |the exact packages to install
         Python Environment   |aot.files/.venv                          |uv sync                                     |the installed packages on Windows; .venv-linux and .venv-darwin on the others
@@ -211,7 +208,7 @@
 
     Code Material
         Source Module               |implements
-        src/extension.js            |the editor: every provider, command, key, notice and status bar item, the calculation's editor half, the CSV mirror's file work and the watchers
+        src/extension.js            |the editor: every provider, command, key, notice and status bar item, the calculation's editor half, copy and paste, and the watchers
         src/linter.js               |reading the notation, the characteristic numbers, and the syntactic and arithmetic checks
         src/subsumption.js          |the subsumption reasoner, error rules 13 to 16
         src/fca.js                  |the formal concept analysis audit, error rules 17 to 19, and verify.js --suggest
@@ -223,21 +220,23 @@
         src/spelling.js             |spelling hints in British and American English
         src/crosslinks.js           |crosslink resolution, typing by Concept, defaults, units from the tree, and values against their Concept
         src/hold.js                 |findings that wait while you write, and the family whose leaving ends the wait
-        src/table.js                |the table grammar, the table editor's operations, a cell's value and formula apart, the short form of a number, and the mirror's grids
+        src/table.js                |the table grammar, the table editor's operations, a cell's value and formula apart, the short form of a number, and a spreadsheet's cells as a table
         src/cells.js                |cell spans, Ready and Edit, ranges, the selection's statistics and a column's profile
         src/livealign.js            |drawing the typed row again, so a table stays aligned
         src/lineform.js             |the table keys over Examples written as lines
         src/filters.js              |a table's filter conditions and the saved filter line
-        src/derive.js               |line-form formulas, constraints, the reference registry, Example edits, the flip, numbering and the mirror's union grids
-        src/csvsync.js              |the CSV mirror's last-save rule and a Concept's union across files
+        src/derive.js               |line-form formulas, constraints, the reference registry, Example edits, the flip and numbering
         src/park.js                 |parking formulas and constraints: the addresses, the round trip and the store
         src/python.js               |formula hosts and references, their order, the session protocol, what a result may write, and finding Python on PATH
         src/aot_runtime.py          |the Python process: typed values, units, totals, libraries, the repository's modules and the guards
         src/recalc.js               |when a file calculates: typing that waits, one pass at a time, and the smallest edits that land a result
+        src/pool.js                 |several formulas at once: which runs in which process, and how a result reaches the formulas that read it
         src/pyshape.js              |whether text reads as a Python expression, without running it
         src/units.js                |the units a repository writes as Concepts
         src/uvenv.js                |the uv environment: the project, the lock's review, the environment's place and uv as a child process
         src/urls.js                 |URL and file-path spans, HEAD metadata, images, and the guard against internal addresses
+        src/filepaste.js            |a file or a picture pasted: what counts as one, what it is called in aot.files, and what is written
+        src/cellpaste.js            |a spreadsheet's cells pasted: what counts as cells, and the table they become
         src/merge.js                |the semantic three-way merge, its replay guard and its arithmetic check
         src/git.js                  |a file at a git revision, and git's own line merge
         src/gates.js                |the verdict gates verify.js and check.js share, the units of a repository and its root
@@ -264,7 +263,7 @@
         Language Id           |`aot`, the aliases alphabet of thought and aot, the extension .aot
         Grammar               |source.aot, from syntaxes/aot.tmLanguage.json
         Language Configuration|the comment mark `...`, brackets, and the pairs that close and surround
-        Editor Defaults       |tab size 4, spaces, no indentation detection, and suggestions in strings for a .aot
+        Editor Defaults       |tab size 4, spaces, no indentation detection, no list of the file's words, and suggestions in values for a .aot
         Activation Event      |workspaceContains for any .aot
         Untrusted Workspaces  |limited support: formulas never run there, and the Python settings are restricted
         Context Menu          |the flip on the right-click menu
@@ -284,7 +283,7 @@
         Move Column Right                                    |pallet          |aot.table.moveColumnRight     |Alt+Right
         Move Row Up                                          |pallet          |aot.table.moveRowUp           |Alt+Up
         Move Row Down                                        |pallet          |aot.table.moveRowDown         |Alt+Down
-        Insert Column                                        |pallet          |aot.table.insertColumn        |Alt+Shift+Right
+        Insert Column to the Right                           |pallet          |aot.table.insertColumn        |Alt+Shift+Right
         Delete Column                                        |pallet          |aot.table.deleteColumn        |Alt+Shift+Left
         Insert Row Below                                     |pallet          |aot.table.insertRow           |Alt+Shift+Down
         Delete Row                                           |pallet          |aot.table.deleteRow           |Alt+Shift+Up
@@ -329,7 +328,6 @@
         Set Up Git Merge for .aot Files                      |pallet          |aot.setUpGitMerge             |no key
         Move a Value Every Child States Up to Its Parent     |pallet          |aot.hoistValue                |no key
         Copy File at Cursor into aot.files                   |pallet          |aot.copyFileIntoRepo          |no key
-        Sync CSVs Now                                        |pallet          |aot.importCsvFiles            |Ctrl+K Y
         Turn Spelling Checks On or Off                       |pallet          |aot.toggleSpelling            |no key
         Show Findings Waiting While You Write                |pallet          |aot.showHeldFindings          |no key
         Jump Up to the Edge of the Data                      |pallet          |aot.table.jumpUp              |Ctrl+Up
@@ -344,13 +342,13 @@
         Go to the Table's Last Cell                          |pallet          |aot.table.lastCell            |Ctrl+End
         Select to the Table's First Cell                     |pallet          |aot.table.selectToFirstCell   |Ctrl+Shift+Home
         Select to the Table's Last Cell                      |pallet          |aot.table.selectToLastCell    |Ctrl+Shift+End
-        Select the Table                                     |pallet          |aot.table.selectTable         |Ctrl+A
+        Select the Table                                     |pallet          |aot.table.selectTable         |no key
         Fill Down                                            |pallet          |aot.table.fillDown            |Ctrl+D
         Fill Right                                           |pallet          |aot.table.fillRight           |Ctrl+R
         Copy the Formula from the Cell Above                 |pallet          |aot.table.copyFormulaFromAbove|Ctrl+'
         Copy the Value from the Cell Above                   |pallet          |aot.table.copyValueFromAbove  |Ctrl+Shift+'
         Edit the Highlighted Cell                            |pallet          |aot.table.editCell            |F2
-        Put the Cell Back as It Was                          |pallet          |aot.table.escape              |Escape
+        Edit This Table as Plain Text                        |pallet          |aot.table.escape              |Escape
         Empty the Selected Cells                             |pallet          |aot.table.clearRange          |Delete
         Fill the Selected Cells with the Active Cell         |pallet          |aot.table.fillRange           |Ctrl+Enter
         Insert Today's Date                                  |pallet          |aot.insertDate                |Ctrl+;
@@ -363,7 +361,7 @@
         the formula moved into the sidecar as a function     |hidden          |aot.movePythonToSidecar       |the lightbulb on a formula
         a table made of those lines                          |hidden          |aot.table.fromLines           |the lightbulb on tab-separated lines
         the header holding the formula the cell does not show|hidden          |aot.table.goToLine            |a click on the cell address in the status bar
-        the cells copied                                     |hidden          |aot.table.copyRange           |Ctrl+C in a table or in Examples written as lines
+        the cells copied                                     |hidden          |aot.table.copyRange           |Ctrl+C in a table, in Examples written as lines or in a value
         the cells cut                                        |hidden          |aot.table.cutRange            |Ctrl+X in a table or in Examples written as lines
         text pasted across the cells                         |hidden          |aot.table.paste               |Ctrl+V in a table
         the range grown a row up                             |hidden          |aot.table.extendUp            |Shift+Up on a highlighted cell
@@ -375,10 +373,12 @@
         the cell to the left                                 |hidden          |aot.table.cellLeft            |Left on a highlighted cell
         the cell to the right                                |hidden          |aot.table.cellRight           |Right on a highlighted cell
         the row's first cell                                 |hidden          |aot.table.rowStart            |Home on a highlighted cell
+        the cell's first character                           |hidden          |aot.table.cellStart           |Home while a cell is edited
+        the cell, then the table, then the file              |hidden          |aot.table.selectAll           |Ctrl+A in a table or in Examples written as lines
+        the line indented in its leading spaces              |hidden          |aot.indentLine                |Tab in the spaces in front of a line
+        the line outdented in its leading spaces             |hidden          |aot.outdentLine               |Shift+Tab in the spaces in front of a line
 
         Extension Setting            |default      |user setting only|controls
-        aot.tableCsvSync             |true         |no               |mirror every Concept with Examples to its CSV in aot.files, the file saved last overriding the other
-        aot.tableCsvSyncMode         |auto         |no               |`auto` syncs on every save, every CSV edit and at start; `manual` only on Sync CSVs Now
         aot.alignWhileTyping         |true         |no               |keep a table aligned while you type, in the same undo step
         aot.spellingHints            |true         |no               |hint words no English dialect knows, and warn when a Concept's name looks plural
         aot.acceptedWords            |an empty list|no               |your own vocabulary, case aside, fed by the Quick Fix
@@ -396,7 +396,8 @@
         aot.python.manager           |auto         |yes              |which Python runs: `auto`, `uv` or `python`
         aot.python.path              |empty        |yes              |the interpreter as an absolute path
         aot.uv.path                  |empty        |yes              |uv as an absolute path, for the setup
-        aot.python.maxMemoryMb       |4096         |yes              |the memory Python may take, enforced by the operating system; 0 for no limit
+        aot.python.maxMemoryMb       |4096         |yes              |the memory each Python process may take, enforced by the operating system; 0 for no limit
+        aot.python.processes         |8            |no               |how many formulas of a file may calculate at once, each in a Python process of its own
         aot.python.allowSubprocess   |false        |yes              |let Python start other programs
         aot.python.allowNetwork      |true         |yes              |let Python open connections beyond this machine
         aot.python.protectCredentials|true         |yes              |refuse Python the places credentials are kept, and withhold the editor's secrets
@@ -421,13 +422,14 @@
         Semantic Token Range|registerDocumentRangeSemanticTokensProvider|the colours of the lines on screen
         Document Symbols    |registerDocumentSymbolProvider             |the Outline, breadcrumbs, sticky scroll and Go to Symbol
         Folding Ranges      |registerFoldingRangeProvider               |the folds of the tree, a table and a group
+        Paste Files         |registerDocumentPasteEditProvider          |a file or a picture pasted, saved in aot.files and linked
+        Paste Cells         |registerDocumentPasteEditProvider          |a spreadsheet's cells pasted as a table, and a copy made here as it was
 
         File Watcher        |glob                              |reacts
-        Csv Watcher         |`**/aot.files/*.csv`              |a CSV changed or created folds back
         Store Watcher       |`**/aot.files/*.formulas`         |the parked marks and constraints follow a store written, edited or deleted
         Python Watcher      |`**/*.py`                         |the formulas naming a changed Python file go out of date, and a new or deleted one changes what a module name reaches
-        Model Watcher       |`**/*.aot`                        |a file changed outside the editor is indexed again and its CSVs written; one deleted is forgotten
-        Root Watchers       |aot.files above the open folder   |the CSV and store watchers for a repository opened by a subfolder
+        Model Watcher       |`**/*.aot`                        |a file changed outside the editor is indexed again, unless it is kept in aot.files; one deleted is forgotten
+        Root Watchers       |aot.files above the open folder   |the store watcher for a repository opened by a subfolder
         Delete Rename Events|the editor's own delete and rename|a file or folder gone where no watcher can see it
 
         Context Key     |true when
@@ -436,7 +438,9 @@
         aot.inColumn    |the cursor is in a column, a header cell or an attribute's declaration
         aot.cellSelected|a whole cell is highlighted
         aot.cellRange   |a range of cells is selected
-        aot.cellEditing |a highlighted cell is being edited
+        aot.plainTable  |the cursor is in a table Escape made plain text
+        aot.inIndent    |the cursor is in the spaces in front of a line of free text
+        aot.inValue     |the cursor is in a value of free text, nothing highlighted
         aot.copyMarks   |a dashed border marks copied cells
 
     Editor Surface
@@ -514,17 +518,18 @@
         Conversion        |`@a.to("mi")`                                  |the quantity in another unit
 
 - Function
-    feature count: 713 =len(@Digitise Enterprise Knowledge)
+    feature count: 689 =len(@Digitise Enterprise Knowledge)
     Digitise Enterprise Knowledge
         Read Plain Text Notation
             achieves: every line read as the one idea it states
             actor: Typing Pause
             Read Indented Line|reads
-            Four Space Level  |each level of nesting as exactly four spaces; a tab in the indentation is an error, and one further along is only text
+            Four Space Level  |each level of nesting as exactly four spaces; a tab in the indentation, a name or a value is an error, and one in a formula the formula's own
             Nearest Parent    |a line's parent as the nearest line above it indented one level less
             File Name Root    |the file's name as its root Concept, so its top lines are the root's children
             Unicode Case      |capitals and lowercase from Unicode, so `Éclair` is a Concept and `één: 1` an attribute with its value
-            Caseless Script   |in a script with no capitals, a term with a colon as an attribute and its value, and a bare term as a Concept
+            Caseless Script   |a script with no capitals, as Japanese or Arabic, as Concepts alone: `名前: 太郎` is a Concept and its default
+            First Character   |any first character but a lowercase letter as a Concept, on a line or in a table's first cell: `2026`, `% Margin`, `€ Price`, `(Draft)`
             Number Prefix     |`1. ` or `1.1 ` in front of a name as presentation, the name read without it everywhere
             Number Kept Whole |`- 35` and `3 Body Problem` with their names whole: a number without its dot is no prefix
             Comment Mark      |`...` as the comment mark, so Ctrl+/ takes a line out of the model as a Map and puts it back
@@ -564,7 +569,7 @@
 
             Read Typed Value  |written                                            |typed as
             Percent           |`30%`                                              |0.3, shown as a percent in a cell that says `%`
-            Currency Sign     |`$1,204`, `€5`, `₹5`                               |a number in that currency, for any currency sign in front
+            Currency Sign     |`$1,204`, `€5`, `₹5`                               |a number in that currency, for any currency sign in front; a letter, as in `R5`, needs a Concept that writes it
             Bracketed Negative|`(1,000)`, `($1,000)`                              |negative, as an accountant writes it, and kept bracketed
             Thousands Comma   |`1,204`                                            |the number 1204
             Unit After Number |`120 km`, `46 clients`, `3 m²`, `40 km/h`, `$10/kg`|a number with a unit: any one word after a number is a unit
@@ -584,7 +589,7 @@
             Override             |an Example's own value over the one it inherits
             Accidental Attribute |nothing: an attribute an Example adds is its own, never its kind's
             Part Inherits Nothing|nothing from an Example to the Example beneath it, since a part is no kind of its whole
-            Type Default         |a Concept's default to every attribute it types where nothing values it, a value equal to it linking to its line; a default is no Example, and no row of the CSV or of the Concept's frame
+            Type Default         |a Concept's default to every attribute it types where nothing values it, a value equal to it linking to its line; a default is no Example, and no row of the Concept
             Column Default       |a header's default to every empty cell of its column
             Extension Union      |a Concept's Examples across files as one partial sample, the repository's union the whole
             Present Unvalued     |an attribute declared and left unvalued as present but unvalued, a state of its own
@@ -660,7 +665,7 @@
             Number Has One Value   |26         |one attribute set to two different numbers on one node; several texts stay allowed
             Unit Readable          |27         |a factor, offset or exponent that is no plain number, a factor or exponent of 0, a format with no `#`, a mark of more than one word, no one word to answer to, or two units answering to one word
             Header Concept Named   |           |a table's first header cell empty or lowercase
-            Column Lowercase       |           |a capitalised column
+            Column Lowercase       |           |a column opening with anything but a lowercase letter, as `Size` or `2026`
             Row Name Written       |           |a row whose first cell is empty
             Row Fits Header        |           |a row with more cells than the header names
             One Default Per Concept|           |a default on the Concept's line and another in its table's header
@@ -695,10 +700,10 @@
             Prime Ancestry      |           |        |each line given a prime and its ancestry as the product of primes, so is-a is divisibility and the nearest common kind a gcd|src/linter.js
 
             Check Example Placement|rule number|severity|finds                                                                                                                                                                                                                                                                            |source module
-            Drift                  |17         |error   |an Example carrying every attribute another Concept's Examples share, filed elsewhere; both sides must assert something explicitly                                                                                                                                               |src/fca.js
+            Drift                  |17         |error   |an Example carrying every attribute another Concept's Examples share, filed elsewhere; both sides must assert something explicitly, and a Map on either excuses it                                                                                                               |src/fca.js
             Overlap                |18         |error   |two sibling sub-Concepts whose Examples carry identical attributes                                                                                                                                                                                                               |src/fca.js
             Gap                    |19         |error   |a parent's Examples matching none of its sub-Concepts by attributes                                                                                                                                                                                                              |src/fca.js
-            Clash                  |20         |error   |two unrelated Concepts with equal Gödel numbers, or two Examples sharing their name as well                                                                                                                                                                                      |src/godel.js
+            Clash                  |20         |error   |two unrelated Concepts with equal Gödel numbers; Examples are told apart by their names, and never clash                                                                                                                                                                         |src/godel.js
             State A Fact Once      |15         |warning |every child setting one attribute to one value, which the lightbulb moves up to the parent                                                                                                                                                                                       |src/godel.js
             Default Nothing Keeps  |16         |warning |a value every child overrides, which the lightbulb reduces to the bare attribute                                                                                                                                                                                                 |src/godel.js
             Identical Examples     |18         |warning |sibling Examples stating the same three or more values, one of them uncommon; blanks, inherited values, formula results and the parent and note columns never count, and a Map excuses them, which the lightbulb writes, in a table as a cell of a note column it adds if missing|src/linter.js
@@ -716,7 +721,7 @@
                 severity: error
 
             Check Dependency Graph|rule number|severity|traces
-            Dependency Cycle      |21         |error   |a Concept resting on itself through other Concepts, one error on each attribute carrying the loop
+            Dependency Cycle      |21         |error   |a Concept resting on itself through other Concepts, one error on each attribute carrying the loop; a value an Example states is followed to the Example it names, a loop only where it leads back to the first
             Redundant Dependency  |11         |warning |a direct dependency that a chain through another Concept already implies
             Own Kind Recursion    |           |        |an attribute of a Concept's own kind as legitimate recursion, never flagged
             Attribute Edges Only  |           |        |only an attribute typed by a Concept, or a value naming another Concept's Example, as a dependency; containment and aliases are kinds
@@ -823,7 +828,6 @@
             Save Calculates       |Save            |what is out of date, and the other open files that read this one
             Switch Calculates     |Editor Switch   |what is out of date
             Blur Calculates       |Window Blur     |what is out of date
-            Csv Calculates        |Spreadsheet Save|the .aot the CSV folds into, saved too when it held no unsaved work
             Open Calculates       |File Open       |what is out of date, and nothing when nothing is
             Calculate Now         |Key Press       |F9: everything out of date, whatever reads nothing in the file, and anything that failed, then every constraint
             Recalculate Everything|Key Press       |Ctrl+Alt+F9: a new session, then every formula
@@ -831,14 +835,15 @@
             Out Of Date Only      |Calculation Pass|a formula whose text, inputs or named Python files changed since it last ran
             Right First Time      |Calculation Pass|every formula after what it reads, a defined column one calculation per row in that order, constraints last
             Circular Reference    |Calculation Pass|nothing in a cycle, its members named as a circular reference
-            Stop At Batch         |Calculation Pass|64 formulas at a time, a new edit stopping the pass between batches to plan again
+            Several At Once       |Calculation Pass|formulas that take a while at the same time, each in a Python process of its own, up to aot.python.processes; one starts as soon as what it reads is there
+            Stop At Edit          |Calculation Pass|after a new edit, what runs finishing, nothing more starting, and the pass planned again
             Cursor Safe           |Calculation Pass|a result touching only the characters that change; a cell a cursor stands in waits until it leaves
             Found By Address      |Calculation Pass|each result found again by its address, so an added line moves it along; a formula changed meanwhile runs again
             Undo Joins            |Calculation Pass|a result joining the last edit, so one Ctrl+Z takes back a change with what it calculated; an undo writes nothing unless an answer changed
             Failure Waits         |Calculation Pass|a failure leaving the value as it was, saying why on its line, and stopping what reads it until it or its inputs change, or F9
             Session Stop          |Formula Timeout |the session of a formula past its time limit stopped, the rest going on in a fresh one
-            Calculating Status    |Calculation Pass|`Calculating 3/12` past half a second, a click stopping it with Stop Calculating; what it did not reach stays out of date
-            One Session           |File Open       |one Python session per document, kept between calculations with its live results
+            Calculating Status    |Calculation Pass|`Calculating 3/12` in the status bar past a quarter of a second, a click stopping it with Stop Calculating; results landing as they come, and what it did not reach staying out of date
+            One Session           |File Open       |one Python session per document, kept between calculations with its live results; helpers join it for a minute while its formulas are slow
             Session End           |Idle End        |the session ended with its file off screen and idle, the file closing, or a Python setting changing
             Copied Formula        |Key Press       |a copied formula arriving without a value, filled when the file next calculates
             Volatile Formula      |Key Press       |`date.today()` and `random.random()` updated when what they read changes, or on F9
@@ -877,6 +882,7 @@
                 Show Formula State |state                                                        |shows as
                 Silent Success     |a formula that calculated                                    |nothing at the end of its line, as a spreadsheet cell says nothing
                 Failure Note       |a failure                                                    |`✗ 'units' isn't a known name · 16:04`, with Python's message and traceback in the tooltip
+                Calculating Note   |a formula calculating, or waiting its turn                   |it underlined and `⟳ calculating · 3 s` at its line's end, or `waiting to calculate`, past a quarter of a second
                 Not Calculated Note|a formula that did not calculate                             |`– did not calculate · 16:04`
                 Left Alone Note    |a Concept a bare line did not write                          |`ⓘ 'Plan' left to its own formula`, or `'Old' no longer written`
                 Row Note           |a row of several formulas                                    |one note naming the first cell in trouble, a line for each cell in its tooltip
@@ -947,12 +953,12 @@
                 Programs From Path  |what may run |`python` and `uv` resolved to absolute paths from PATH's absolute entries, never from the folder a run starts in                                                                     |src/python.js
                 Formula Consent     |asked first  |each formula and bound known by a hash: one written here runs, one from outside waits with `Formulas paused`, a notice naming the lines with Enable and Show Them                    |src/extension.js
                 Python File Consent |asked first  |each Python file by a SHA-256 of its content when a calculation first reaches it; a change from outside asked again, Show Changes opening the allowed version beside it              |src/extension.js
-                Brought In Code     |asked first  |code the editor brought in, from a store coming home, a CSV folded back or a peer reconciled, waiting too                                                                            |src/extension.js
+                Brought In Code     |asked first  |code the editor brought in, from a store coming home or a peer reconciled, waiting too                                                                                               |src/extension.js
                 Answers Kept Locally|asked first  |every answer in VS Code's workspace state, never in the repository                                                                                                                   |src/extension.js
                 Save Counts As Yours|asked first  |a save the editor did not see through its will-save step counted as yours, measured against the file as it last stood on disk                                                        |src/extension.js
                 No Import Path      |asked first  |no folder put on Python's import path; the runtime finds the repository's files after the standard library                                                                           |src/aot_runtime.py
                 Install Review      |asked first  |an install listing what it will install before it happens                                                                                                                            |src/uvenv.js
-                Memory Cap          |held at start|aot.python.maxMemoryMb, 4,096 MB: a job object on Windows, a data-size limit on Linux                                                                                                |src/aot_runtime.py
+                Memory Cap          |held at start|aot.python.maxMemoryMb, 4,096 MB for each process: a job object on Windows, a data-size limit on Linux                                                                               |src/aot_runtime.py
                 Blas Threads        |held at start|numpy's BLAS held to four threads unless the environment says otherwise                                                                                                              |src/python.js
                 No Subprocess       |held at start|aot.python.allowSubprocess off: on Windows the job object admits no second process, elsewhere Python refuses the calls                                                               |src/aot_runtime.py
                 Network Switch      |held at start|aot.python.allowNetwork off: connections beyond this machine refused                                                                                                                 |src/aot_runtime.py
@@ -974,7 +980,7 @@
             Constraint Address |`@Person@age: >=18`                      |a constraint under its declaration's address, the declaration narrowed to its name
             Parked Rule Checked|a parked constraint                      |still checked by the editor and by check.js, not by verify.js; a parked definition still defines
             Value Only Cell    |a cell holding only a formula            |parked, leaving its computed value
-            Nothing Invented   |an address that names nothing now        |reported and kept in the store until it resolves
+            Nothing Invented   |an address that names nothing now        |deleted with the store when the rest come home, the status bar saying how many and which
             Store Is State     |the store existing                       |the file parked; putting the formulas back deletes it; commit it, and review it as code
             Parked Tint        |a value the store owns                   |tinted in the inlay hint colours, a background alone; off with aot.parkedValueMarks
             Parked Hover       |a parked value or attribute              |the formula or constraint, its address and store, and a click to put them back
@@ -994,6 +1000,7 @@
             Cell Left           |Left                           |the cell to the left, when a cell is highlighted
             Cell Right          |Right                          |the cell to the right, when a cell is highlighted
             Row Start           |Home                           |the row's first cell, when a cell is highlighted
+            Cell Start          |Home                           |the edited cell's first character; in a formula its equals sign, then the value in front of it
             Edge Of Data        |Ctrl+arrow                     |the last filled cell before a gap, the next filled cell from an empty one, or the table's edge; left and right only from a highlighted cell
             Table Corner        |Ctrl+Home, Ctrl+End            |the Concept's name or the last row's last cell; pressed again, the top or bottom of the file
             Several Cursors     |Tab, Shift+Tab, Enter          |each cursor in its own row, bottom up, so a new row shifts no other
@@ -1003,56 +1010,64 @@
                 actor: Key Press
                 source module: src/table.js
 
-            Select Table Cell  |key                                                   |selects
-            Ready Cell         |a click on a value or a name                          |the whole value or Example name highlighted, so typing replaces it, the caret after its last character
-            Edit Caret         |a second click                                        |a caret where you clicked, for editing inside the text
-            Formula Highlight  |a click on a cell with a formula                      |the formula alone, so typing writes a new one and Delete leaves the value as typed
-            Plain Caret        |a click on a header, an attribute name or a `...` line|a plain caret, since they are no values
-            Edit Cell          |F2                                                    |from Ready to Edit, a caret at the end of the value; with a caret already there F2 renames
-            Put Back           |Escape                                                |the cell as it was before editing, highlighted
-            Grow Range         |Shift+arrow                                           |the range one row or column larger or smaller
-            Range To Edge      |Ctrl+Shift+arrow                                      |the cells to the edge of the data, each whole; from the header or a name, the values below or beside
-            One Selection Range|a range                                               |one selection with a highlight over the rest, however many cells: fifty thousand rows at once
-            Type Into Active   |typing with a range selected                          |the active cell alone
-            Fill Range         |Ctrl+Enter                                            |every cell of the range with what the active cell holds
-            Empty Range        |Delete                                                |every cell of the range emptied
-            Select Table       |Ctrl+A                                                |the table; pressed again, the whole file
-            Select To Corner   |Ctrl+Shift+Home, Ctrl+Shift+End                       |the cells to the table's first or last cell
-            Copy Cells         |Ctrl+C                                                |tab-separated values for Excel, and the cells as written, formulas included, for a paste back
-            Cut Cells          |Ctrl+X                                                |the same, emptying the cells
-            Copy Border        |after a copy                                          |a dashed border on what was copied, until the next edit or Escape
-            Paste Across       |Ctrl+V                                                |tabbed or multi-line text across the cells from the cursor, adding rows but never columns; a leading equals sign stays text and a pipe becomes `¦`
-            Fill Paste         |Ctrl+V on a range                                     |one cell pasted into a range filling it; a block that fits a whole number of times tiled across it
-            Own Formula Paste  |Ctrl+V of your own copy                               |formulas carried as a fill carries them
-            Free Text Click    |a click on an Example's name or a value in line form  |highlighted whole, as in a table
+            Select Table Cell  |key                                        |selects
+            Ready Cell         |a click on a value, a name or a header cell|the whole of it highlighted, so typing replaces it, the caret after its last character
+            Edit Caret         |a second click                             |a caret where you clicked, for editing inside the text
+            Formula Highlight  |a click on a cell with a formula           |the formula alone, so typing writes a new one and Delete leaves the value as typed
+            Plain Caret        |a click on a `...` line                    |a plain caret, since it holds no cell
+            Edit Cell          |F2                                         |from Ready to Edit, a caret at the end of the value; with a caret already there F2 renames
+            Plain Text Table   |Escape                                     |the table as plain text until the cursor leaves it: every key VS Code's own, no row drawn again, and what was typed kept
+            Grow Range         |Shift+arrow                                |the range one row or column larger or smaller
+            Range To Edge      |Ctrl+Shift+arrow                           |the cells to the edge of the data, each whole; from the header or a name, the values below or beside
+            One Selection Range|a range                                    |one selection with a highlight over the rest, however many cells: fifty thousand rows at once
+            Type Into Active   |typing with a range selected               |the active cell alone
+            Fill Range         |Ctrl+Enter                                 |every cell of the range with what the active cell holds
+            Empty Range        |Delete                                     |every cell of the range emptied
+            Select Table       |Ctrl+A                                     |the cell being edited, then the table, then the whole file; from a highlighted or an empty cell, the table at once
+            Select To Corner   |Ctrl+Shift+Home, Ctrl+Shift+End            |the cells to the table's first or last cell
+            Copy Cells         |Ctrl+C                                     |tab-separated values for Excel, and the cells as written, formulas included, for a paste back
+            Cut Cells          |Ctrl+X                                     |the same, emptying the cells
+            Copy Border        |after a copy                               |a dashed border on what was copied, until the next edit or Escape
+            Paste Across       |Ctrl+V                                     |tabbed or multi-line text across the cells from the cursor, adding rows but never columns; a leading equals sign stays text and a pipe becomes `¦`
+            Fill Paste         |Ctrl+V on a range                          |one cell pasted into a range filling it; a block that fits a whole number of times tiled across it
+            Own Formula Paste  |Ctrl+V of your own copy                    |formulas carried as a fill carries them
+            Free Text Click    |a click in line form                       |only a cursor, as a click anywhere in VS Code
                 source module: src/cells.js
 
-            Reshape Table Grid |key                             |reshapes
-            Move Column        |Alt+Left, Alt+Right             |the column, header and all, or every column the selection touches
-            Move Row           |Alt+Up, Alt+Down                |the row or every selected row, hopping a divider into the next group, the selection following
-            Insert Column      |Alt+Shift+Right                 |an empty column where the cursor stands, after the name column when on it
-            Delete Column      |Alt+Shift+Left                  |the cursor's column; the name column is never moved, copied or deleted by a column key
-            Insert Row Below   |Alt+Shift+Down                  |an empty row below, as many as the selection spans
-            Delete Row         |Alt+Shift+Up                    |the row and every row whose parents lead back to it; one Ctrl+Z brings the branch back
-            Copy Row           |Ctrl+Alt+Up, Ctrl+Alt+Down      |the whole row above or below, its parent cell kept so it lands as a sibling
-            Copy Column        |Ctrl+Alt+Left, Ctrl+Alt+Right   |the whole column, header and every value, beside it
-            Copy Cell          |Ctrl+Alt+Shift+arrow            |the cell into its neighbour, following it; down past the last row it appends one, and sideways it never grows the table
-            Cut Cell           |Cut Cell Up, Down, Left or Right|the cell into its neighbour, emptying it, from four palette commands with no key
-            Insert Cells       |Ctrl+Shift+=, Ctrl+Numpad Plus  |whole rows above or whole columns to the left; otherwise a list to shift down or right, or insert an entire row or column
-            Delete Cells       |Ctrl+-, Ctrl+Numpad Minus       |the same, shifting up or left; a shift that would push a value past the last column does nothing and says why
-            Fill Down          |Ctrl+D                          |the cell above into the cursor's, or the first selected row into the rest
-            Fill Right         |Ctrl+R                          |the cell to the left into the cursor's, or the first selected column into the rest
-            Formula From Above |Ctrl+'                          |the formula of the cell above, without a value until the file calculates
-            Value From Above   |Ctrl+Shift+'                    |the value of the cell above, its formula left behind
-            Formula Down Column|Copy Formula Down the Column    |the cell's formula to every row of its column, also from the lightbulb
-            Formula Across Row |Copy Formula Across the Row     |the cell's formula along its row, also from the lightbulb
-            Define Column      |Define the Column by Its Formula|a formula every row shares moved onto the header, each cell keeping its value; offered by the lightbulb
-            Nest Row           |Nest Row Under the Row Above    |the row above's name in the parent cell, the column added second when there is none
-            Lift Row           |Lift Row Out of Its Parent Row  |the parent's parent in the parent cell, or an empty cell
-            Indent Whole Table |Ctrl+A then Tab or Shift+Tab    |the table and the lines under it that are its Concept's, one level in or out, kept selected
-            Fill Carries Text  |any fill or copy                |text as written, a formula arriving alone; the header and the name column are never a source
-            Refile Table       |Ctrl+], Ctrl+[                  |VS Code's own indent and outdent, filing a whole table under another parent
-            Tab Never Moves Row|Tab in a table                  |the cells alone, since a table nests only through its parent column
+            Exchange Spreadsheet Table|key                                                                        |exchanges                                                                                                            |source module
+            Copy Table                |Ctrl+A until the table is selected, then Ctrl+C                            |the table as tab-separated cells Excel pastes cell for cell, each column named as its attribute and no formula copied|src/extension.js
+            Cut Table                 |Ctrl+A until the table is selected, then Ctrl+X                            |the same, its lines taken out of the file                                                                            |src/extension.js
+            Copy Whole Rows           |rows selected by their line numbers, then Ctrl+C or Ctrl+X                 |those rows the same way, without the header, and those a filter hides too                                            |src/extension.js
+            Paste Own Table           |a table copied here, pasted                                                |its lines as they were written, formulas, dividers and `...` lines included; over a table's cells, those cells       |src/extension.js
+            Paste Spreadsheet Table   |cells copied in Excel, Google Sheets or LibreOffice, pasted outside a table|a table at once, the first row its header, and nothing in it read as a formula, a bound or a default                 |src/cellpaste.js
+            Paste As Text             |Insert Plain Text, or Paste As                                             |the text, rather than a table                                                                                        |src/extension.js
+
+            Reshape Table Grid |key                                                      |reshapes
+            Move Column        |Alt+Left, Alt+Right                                      |the column, header and all, or every column the selection touches
+            Move Row           |Alt+Up, Alt+Down                                         |the row or every selected row, hopping a divider into the next group, the selection following
+            Insert Column      |Alt+Shift+Right                                          |an empty column to the right of the cursor's, as many as the selection spans
+            Delete Column      |Alt+Shift+Left                                           |the cursor's column; the name column is never moved, copied or deleted by a column key
+            Insert Row Below   |Alt+Shift+Down                                           |an empty row below, as many as the selection spans
+            Delete Row         |Alt+Shift+Up                                             |the row and every row whose parents lead back to it; one Ctrl+Z brings the branch back
+            Copy Row           |Ctrl+Alt+Up, Ctrl+Alt+Down                               |the whole row above or below, its parent cell kept so it lands as a sibling
+            Copy Column        |Ctrl+Alt+Left, Ctrl+Alt+Right                            |the whole column, header and every value, beside it
+            Copy Cell          |Ctrl+Alt+Shift+arrow                                     |the cell into its neighbour, following it; down past the last row it appends one, and sideways it never grows the table
+            Cut Cell           |Cut Cell Up, Down, Left or Right                         |the cell into its neighbour, emptying it, from four palette commands with no key
+            Insert Cells       |Ctrl+Shift+=, Ctrl+Numpad Plus                           |whole rows above or whole columns to the left; otherwise a list to shift down or right, or insert an entire row or column
+            Delete Cells       |Ctrl+-, Ctrl+Numpad Minus                                |the same, shifting up or left; a shift that would push a value past the last column does nothing and says why
+            Fill Down          |Ctrl+D                                                   |the cell above into the cursor's, or the first selected row into the rest
+            Fill Right         |Ctrl+R                                                   |the cell to the left into the cursor's, or the first selected column into the rest
+            Formula From Above |Ctrl+'                                                   |the formula of the cell above, without a value until the file calculates
+            Value From Above   |Ctrl+Shift+'                                             |the value of the cell above, its formula left behind
+            Formula Down Column|Copy Formula Down the Column                             |the cell's formula to every row of its column, also from the lightbulb
+            Formula Across Row |Copy Formula Across the Row                              |the cell's formula along its row, also from the lightbulb
+            Define Column      |Define the Column by Its Formula                         |a formula every row shares moved onto the header, each cell keeping its value; offered by the lightbulb
+            Nest Row           |Nest Row Under the Row Above                             |the row above's name in the parent cell, the column added second when there is none
+            Lift Row           |Lift Row Out of Its Parent Row                           |the parent's parent in the parent cell, or an empty cell
+            Indent Whole Table |Ctrl+A until the table is selected, then Tab or Shift+Tab|the table and the lines under it that are its Concept's, one level in or out, kept selected
+            Fill Carries Text  |any fill or copy                                         |text as written, a formula arriving alone; the header and the name column are never a source
+            Refile Table       |Ctrl+], Ctrl+[                                           |VS Code's own indent and outdent, filing a whole table under another parent
+            Tab Never Moves Row|Tab in a table                                           |the cells alone, since a table nests only through its parent column
                 actor: Key Press
                 source module: src/table.js
 
@@ -1096,7 +1111,6 @@
             Left Aligned        |every column                                                        |each value padded on its right and nowhere else
             One Row One Line    |a long cell                                                         |never broken to fit: a column is as wide as its widest cell
             Divider Plus        |a divider                                                           |drawn to its columns' widths with `+` where a pipe stands; the older form rewritten
-            Rule Rows Dropped   |an old rule row of dashes between pipes                             |dropped by every redraw
             Align While Typing  |typing in a row                                                     |the row drawn again with each character in the same undo step; over 2,000 rows the typed row alone, widened when the cell is left; aot.alignWhileTyping
             Smallest Edit       |a table key                                                         |only the lines that change, so Tab in an aligned table edits nothing
             Table Scaffold      |a pipe typed on an empty line                                       |a header and an empty row, the Concept's name filled in under its line, inherited attributes as columns; one Ctrl+Z
@@ -1134,6 +1148,7 @@
             Empty Cell Removes Line|a value emptied                                     |its line removed, since an empty cell asserts nothing
             Rows And Columns       |Ctrl++, Ctrl+-                                      |Entire row inserting or deleting an Example, Entire column an attribute
             Formula To Siblings    |Copy Formula to Sibling Examples                    |the formula of an Example's value to the same attribute of every sibling Example, also from the lightbulb, each arriving without a value
+            Copy Value             |Ctrl+C with nothing highlighted                     |the value the cursor is in, its formula with it; in an attribute's name or on an Example's line, the line
             Only Its Lines         |any of these keys                                   |only the lines it is about: nothing reordered, re-indented, declared or re-spelled
             Vocabulary Untouched   |a key on `- draft` under `status`                   |VS Code's own key, since allowed values are no Example
             Toggle Map             |Ctrl+/                                              |the line taken out of the model as a Map, and back
@@ -1145,7 +1160,7 @@
             First Subtype Map      |a first sub-Concept typed                           |a Map under its parent once the cursor leaves, kept until deleted, so the lone-subtype warning never shows while you write
             Auto Close             |a bracket or a double quote                         |closed as typed; an apostrophe is a letter of a name and never paired
             Surround               |a quote or a bracket over a selection               |the selection surrounded, by an apostrophe too
-            Editor Defaults        |a .aot opened                                       |tab size 4, spaces, no indentation detection, suggestions in strings
+            Editor Defaults        |a .aot opened                                       |tab size 4, spaces, no indentation detection, no list of the file's words, suggestions in values
                 source module: src/lineform.js
 
         Navigate Model Link
@@ -1173,7 +1188,6 @@
             Example Details   |a linked Example or its own line                           |its owner, defining line and every value; on its own line, up to eight places it is used
             Concept Chains    |a Concept, a crosslink to one, or a header of typed columns|every dependency chain, each Concept a link, a chain running on into other files
             Concept Content   |a Concept's or an Example's name                           |its Gödel number as a factorisation, the integer up to thirty digits and its size past them, each attribute and where an inherited one came from, what it overrides, and the nearest sibling and how they differ
-            Open Csv          |a Concept or anything linking to it                        |Open Order.csv, once the CSV exists
             Unit Worth        |an alias naming a unit                                     |`Length ▸ Kilometre (km)` and what one is worth
             Url Metadata      |a URL                                                      |status, content type and last modified from one HEAD request, cached five minutes for 200 URLs, with 3 s and three redirects at most; an internal address never contacted
             Image Preview     |an image as a URL, a file value, a cell or an Example      |the picture inline
@@ -1209,12 +1223,12 @@
             Reference Completion|`@`                                       |the columns, then the Examples, then the repository's Concepts, tables last; a table inserts `Name@` and asks again
             Pick Replaces       |a pick after `@list p`                    |`@list price`, replacing what was typed
             Value Completion    |a value, a pipe or a space in a typed cell|the Examples of the Concept that types the attribute, other files' and the kinds' beneath it included
-            Archived Values     |the same                                  |the values of an archived `_Person.csv`, after the live ones, marked archived
             Default First       |the same                                  |a value equal to the type's default, first
             Whole Value Replaced|a pick                                    |the whole value, so `New York` after `New Y` is written once
             Formula Names       |an equals sign                            |the sidecar's functions and the repository's modules
             Module Members      |`finance.`                                |that module's functions
             Table Columns       |`@Sales.`                                 |the table's columns
+            Word List Off       |anything else                             |nothing: VS Code's list of every word in the file is off
                 actor: Completion Trigger
                 source module: src/extension.js
 
@@ -1230,11 +1244,11 @@
                 source module: src/extension.js
 
         Keep Repository In Step
-            achieves: every file, spreadsheet and branch of a repository saying the same thing
+            achieves: every file and branch of a repository saying the same thing
             Index Workspace File|watches                                                                       |indexes
             Activation          |a folder holding a .aot                                                       |the extension started
             Workspace Index     |every .aot under the workspace                                                |each parsed once, so links and checks reach across files; `node_modules`, `.git` and `aot.files` skipped
-            Disk Watch          |a .aot changed outside the editor                                             |read again, its peers checked again and its CSVs written
+            Disk Watch          |a .aot changed outside the editor                                             |read again, and its peers checked again
             Gone Files          |a file deleted or renamed, a folder deleted whole, a path VS Code cannot watch|its Concepts dropped, by the watcher, the editor's own delete and rename, or the sweep when the window comes back
             Case Folding        |a path                                                                        |one file under one key where the file system ignores case, as on Windows and macOS
             Inside Check        |a path                                                                        |inside a folder only by its resolved relative path, so a sibling sharing a prefix is never inside
@@ -1263,45 +1277,6 @@
             Peers Converge          |each file saved in turn                               |the files agreeing, each writing only itself
                 actor: Will Save
                 source module: src/repo.js
-
-            Mirror Concept Spreadsheet|sync point                                            |mirrors
-            Union Csv                 |saving a .aot                                         |one `aot.files/<Concept>.csv` per Concept with Examples, table rows and dashed lines alike, a table under an Example mirroring into the first Concept up; columns the union of every attribute, a silent row the default
-            Repository Folder         |any .aot of the repository                            |the one aot.files at the repository root
-            Last Save Wins            |either file saved                                     |the one saved last overriding the other, by the save times alone
-            Aot Saved Last            |saving the .aot                                       |the CSV rewritten, whatever it said
-            Csv Saved Last            |saving the CSV                                        |the .aot taking every differing cell and losing every row the CSV no longer lists, with nothing asked
-            Unsaved Overridden        |a CSV saved after unsaved edits                       |the table saying what the CSV says, Ctrl+Z bringing the edits back, the rest of the file left unsaved
-            Fold By Name              |a CSV folding back                                    |by Example name wherever each lives: a row cell by cell, a line-form Example attribute by attribute, a new name in the Concept's own shape
-            Default Not Copied        |a value the Example reads from a default              |not written down as its own
-            Formula Left              |a value with a formula                                |left to its formula
-            Columns From Aot          |a column the CSV adds                                 |not read, since columns come from the .aot
-            Parent Column Out         |a nested scope                                        |a `parent` column naming each row's parent; re-parenting a row in Excel files it again
-            Line Break Kept           |Alt+Enter in Excel                                    |`↵` in the .aot, a real line break in the CSV
-            Name Bent                 |a new row named like a formula or a Map               |`＝x()` and `…`, so no code comes in through a name
-            File Safe Name            |`Input/Output`                                        |`Input-Output.csv`; two Concepts writing one file are neither mirrored, and a warning says to rename one
-            Archive Orphan            |a CSV no file speaks for                              |renamed `_Order.csv`, never deleted and never folded back
-            Claimed Csv               |a CSV a value points at                               |never archived
-            Stopped Speaking          |a Concept a file stops speaking for, or a deleted .aot|its CSV rewritten from the files that still do
-            Kept Row                  |a row whose sub-row the CSV still lists               |kept, with a notice
-            Excel Reading             |a CSV from Excel                                      |a byte-order mark dropped, and semicolons read as dividers
-            Excel Lock                |a CSV Excel holds open                                |the save saying it could not write, and leaving it alone
-            Excel Swap                |Excel saving by renaming a temporary file             |a read that catches the swap trying again
-            Same Data                 |CRLF line endings, a byte-order mark                  |no difference, so nothing written
-            Unsaved Csv               |a CSV open with unsaved edits                         |never overwritten, a warning saying to save or revert it
-            Pipe In Csv               |a pipe typed into a CSV cell                          |bent to `¦`
-            Quoted Cells              |commas, quotes or line breaks in a cell               |quoted as RFC 4180 says; plain commas and LF written
-            Only On Difference        |either direction                                      |written only when the content differs, so the two never chase each other
-            Mirror Is Nobody          |the mirror's own writes, a calculation's save         |no one's save, so two CSVs edited while the editor was closed both arrive
-            Nothing New               |a CSV saying what the saved .aot says                 |overriding nothing, however late
-            Startup Catch Up          |the editor starting                                   |every folder caught up by the same rule, silently; a folder in step costs nothing
-            Sync Now                  |Ctrl+K Y, Sync CSVs Now                               |the rule applied by hand to every CSV, the only sync in manual mode
-            Manual Mode               |aot.tableCsvSyncMode manual                           |sync by hand alone
-            Mirror Off                |aot.tableCsvSync off                                  |no mirror
-            Notes Stay Out            |a `...` column or line, a saved filter                |never in the CSV, and left as they are by an edit coming back
-            Shared Csv                |a Concept two files share                             |one CSV; two same-named Examples merging by name, the first winning
-            Fresh Clone               |a committed CSV newer than its .aot                   |overriding the .aot when the folder opens; git shows it, and restoring the .aot makes it the newest
-            Only Csv Files            |aot.files                                             |the mirror writing, archiving and folding back `*.csv` alone
-                source module: src/csvsync.js
 
             Keep Gödel Registry  |numbers
             Stable Primes        |a prime for every attribute and a code for every value, kept in `aot.files/godel.tsv` as `a⇥legs⇥2` and `v⇥legs⇥3⇥4`
@@ -1335,11 +1310,15 @@
                 actor: Git Merge
                 source module: src/merge.js
 
-            Bring Cited File In|cited                                  |brings
-            Copy In            |a path value pointing outside aot.files|the lightbulb Copy into aot.files: the file copied and the value rewritten to `aot.files/<name>`
-            Same Bytes         |a file there with the same bytes       |a new link, nothing copied
-            Different Bytes    |a file there that differs              |a question before replacing, keeping both offered as `name (2).ext`
-            Copy Opens         |a cited file whose name aot.files holds|clicks and hovers going through to the copy that travels with the repository
+            Bring Cited File In   |cited                                                  |brings
+            Copy In               |a path value pointing outside aot.files                |the lightbulb Copy into aot.files: the file copied and the value rewritten to `aot.files/<name>`
+            Same Bytes            |a file there with the same bytes                       |a new link, nothing copied
+            Different Bytes       |a file there that differs                              |a question before replacing, keeping both offered as `name (2).ext`
+            Copy Opens            |a cited file whose name aot.files holds                |clicks and hovers going through to the copy that travels with the repository
+            Pasted File           |a file copied in a file manager or the Explorer, pasted|the file, saved in aot.files and linked where the cursor is; several take a line or a row each
+            Pasted Picture        |a screenshot or a browser's Copy Image, pasted         |the picture, saved in aot.files under the name of its place, and linked
+            Paste Never Overwrites|a name aot.files already holds                         |a link when the bytes are the same, else a numbered name, with nothing asked
+            Text Wins             |cells or text copied with a picture beside them, pasted|the cells or the text, never the picture
                 actor: Lightbulb
                 source module: src/extension.js
 

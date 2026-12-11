@@ -1,0 +1,14 @@
+// Derivations and constraints parked out of the data by AOT (Ctrl+Shift+`).
+// A derivation may be PYTHON — code the editor runs when the file calculates
+// and when it parks — so review changes to this file as you would code.
+// The values the derivations computed are already written in the .aot;
+// the constraints are still checked from here by the editor and verify.js.
+// Toggle again in the editor to put them back. Commit this beside the .aot.
+
+// Python values computed 2026-12-10 16:23 with python 3.13.13 · pandas 3.0.6 · numpy 2.4.6 · matplotlib 3.11.2
+
+@features@measurement count@Motivation: =len(@Stakeholder)
+@features@actor count@Factor: =len(@Actor)
+@features@command count@Graph: =len(@Command)
+@features@setting count@Graph: =len(@Extension Setting)
+@features@feature count@Function: =len(@Digitise Enterprise Knowledge)

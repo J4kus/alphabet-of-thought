@@ -361,18 +361,41 @@ A sign or a currency stays in front of the short form, a unit behind it, and bra
 - **Only what is out of date runs.** A formula is out of date when its source, what it reads, or the Python files it names (the sidecar among them) changed since it last calculated. A table of 5,000 formulas with one changed cell runs what reads that cell.
 - **It is right the first time.** Every formula knows what it reads before anything runs, whether that is a cell, a column, a row, a whole table or a `@Concept@row@col` path, so it runs after them. A defined column (`vat =@price*0.2`) is one calculation per row in that same order, and what reads a Concept a bare `=` line writes runs once the line has written it. A cycle runs nothing and names its members as a circular reference. Constraints are checked last.
 - **It never disturbs your typing.**
-  - Python runs in its own process, and a new edit stops a pass at its next batch of 64, then plans again.
+  - Python runs outside the editor. After a new edit, what is running finishes, nothing more starts, and the pass is planned again.
   - A result touches only the characters that change, so a cursor stays where it is. A cell a cursor stands in waits until it leaves.
   - Each result is found again by its address, so a line added while it ran moves it along. One whose formula changed meanwhile is dropped, and runs again.
   - A result joins your last edit, so one `Ctrl+Z` takes back a change with what it calculated. An undo writes nothing unless a formula now gives a different answer, such as `random()`, so redo survives.
 - **A failure** leaves the value as it was and says why on its line, and whatever reads it does not run. Nothing is written over a good value. It waits until it or what it reads changes, or `F9` asks again, so a slow failure never holds up the rest.
 - **A formula that hangs or crashes** stops its session. The limit is `aot.python.timeoutMs` per formula, so a long batch of quick ones never trips it. It then waits like any failure, and the rest go on in a fresh session.
-- **Past half a second the status bar says `Calculating 3/12`**, and a click stops it (**AOT: Stop Calculating**). What it did not reach stays out of date, and no one is told it failed.
+- **What is calculating says so in the file.** Past a quarter of a second, a running formula is underlined and its line ends in `⟳ calculating · 3 s`. In a table it names the column: `⟳ net: calculating · 3 s`. One whose turn has not come says `waiting to calculate`.
+  - **The status bar counts them all**, `Calculating 3/12`, and a click stops it (**AOT: Stop Calculating**). What it did not reach stays out of date, and no one is told it failed.
+  - **Results land as they come**, a few times a second, while the rest still run.
 - **There is one Python session per document**, kept between calculations along with its live results. It ends after `aot.python.idleTimeoutMs` idle with its file off screen, when the file closes, and when a formula exceeds its limit. A hung expression holds the interpreter, so stopping the process is the only way to end it.
 - **`Ctrl+Shift+``** runs every derivation **fresh** and checks every constraint, then [parks](#parking-the-derivations) them all, so what parks is current. Putting them back runs nothing.
 - **A copied derivation arrives without a value** and fills when the file next calculates. This covers `Ctrl+'`, a fill, *Copy Formula Down the Column*, *Across the Row* and *to Sibling Examples*. The value in front of the original was computed where it stood, not where the copy lands.
 
-What this asks of you:
+### Several formulas at once
+
+**Formulas that take a while calculate at the same time**, each in a Python process of its own. A formula starts as soon as everything it reads is there, so only what reads another's result waits for it. Eight half-second formulas take about half a second, where they took four.
+
+| A file whose formulas | Calculates |
+|---|---|
+| are all quick | in one process, as ever |
+| take a while, and don't read each other | all at once |
+| read one slow formula | that one first, then all at once |
+| each read the one before | one at a time, as they must |
+
+- **How many:** as many as the machine has processors, up to eight. `aot.python.processes` changes it, and `1` turns this off.
+- **The first time is slower.** How long a formula takes is not known until it has run once, so a file starts in one process and others join after about a third of a second. They stay for a minute, in case you calculate again.
+
+What to know before relying on it:
+
+- **A formula knows what another did only through `@`.** One that leaves something behind for another without naming it, such as a variable in the sidecar or a file it wrote, can't count on it: the two may run in either order, and in different processes.
+- **A Python file loads in each process that uses it.** What it does as it loads (opening a connection, reading a large file) happens in each, so keep that inside a function.
+- **A result that can't be sent** (a generator, a lambda, a table of more than 2 MB) stays in the process that made it, and the formulas that read it run there, one after another.
+- **The limits are for each process**: `aot.python.maxMemoryMb` and the rest.
+
+### What calculating this way asks of you
 
 - **A side effect repeats.** A formula that writes a file or calls a service runs each time what it reads changes. A spreadsheet formula cannot do that, but Python can. Give a file like that `aot.calculation: manual`.
 - **A volatile value waits for `F9`.** `=date.today()` and `=random.random()` update when what they read changes, or on `F9`. A spreadsheet recalculates these constantly, but here that would dirty the file on every edit.

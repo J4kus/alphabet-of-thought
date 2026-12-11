@@ -20,11 +20,12 @@
 | `aot.python.manager` | `auto` | Which Python runs: `auto` (the path below if set, else the [uv environment](formulas.md#the-environment-uv) set up here, else `python3` or `python` on PATH), `uv`, or `python`. User setting only. |
 | `aot.python.path` | `""` | The interpreter, as an absolute path. Empty uses the uv environment or `python` on PATH, never one in the folder the run starts in. User setting only. |
 | `aot.uv.path` | `""` | uv, for **AOT: Set Up Python Environment**. Empty finds `uv` on PATH. User setting only. |
-| `aot.python.maxMemoryMb` | `4096` | The memory Python may take, enforced by the operating system; `0` for no limit. User setting only. See [Trust](trust.md). |
+| `aot.python.maxMemoryMb` | `4096` | The memory each Python process may take, enforced by the operating system; `0` for no limit. User setting only. See [Trust](trust.md). |
 | `aot.python.allowSubprocess` | `false` | Let Python start other programs. User setting only. |
 | `aot.python.allowNetwork` | `true` | Let Python open connections beyond this machine. User setting only. |
 | `aot.python.protectCredentials` | `true` | Refuse Python the places credentials are kept, and withhold the secrets in the editor's environment. User setting only. |
 | `aot.python.timeoutMs` | `15000` | How long one formula may run before its session is stopped. It then waits until it changes, and the rest go on in a fresh session. |
+| `aot.python.processes` | `8` | How many formulas of a file may [calculate at once](formulas.md#several-formulas-at-once), never more than the machine has processors for. `1` calculates them one at a time. |
 | `aot.python.idleTimeoutMs` | `300000` | How long an idle session — and the live results it holds — is kept once its file is off screen. |
 | `aot.python.maxResultBytes` | `8000000` | The largest result a derivation may send back; a bigger one stops the session with a message. |
 | `aot.python.maxInlineText` | `120` | Longer text (or any with a line break) is written to `aot.files/<address>.md`, the value its path. |

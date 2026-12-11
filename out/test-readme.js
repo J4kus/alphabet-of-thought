@@ -1,4 +1,4 @@
-// README.md stays short and stays true: its word limit, its example, every message
+// README.md's front stays short and all of it stays true: its word limit, its example, every message
 // it quotes, the name, and every link in it and in the docs it sends people to.
 //
 // Plain Node script, no framework — run with: node out/test-readme.js
@@ -20,8 +20,9 @@ const CHECK = path.join(ROOT, "check.js");
 const VERIFY = path.join(ROOT, "verify.js");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const README = read("README.md");
-const MAX_WORDS = 1800;
-const REFERENCE = ["language", "tables", "formulas", "trust", "checks", "settings", "cli", "llm", "team", "why", "repository"];
+const MAX_WORDS = 1850; // before the Why section, which is the long read at the end
+const WHY = "## Why Alphabet of Thought";
+const REFERENCE = ["language", "tables", "formulas", "trust", "checks", "settings", "cli", "llm", "team", "repository"];
 
 // A file's fenced blocks, and its lines outside them.
 function parts(text) {
@@ -44,8 +45,10 @@ const { fences, prose } = parts(README);
 
 // --- it stays short -----------------------------------------------------------
 {
-  const words = prose.join(" ").split(/\s+/).filter(Boolean).length;
-  check(`the README is at most ${MAX_WORDS} words outside its code blocks (${words})`, words <= MAX_WORDS);
+  const why = prose.indexOf(WHY);
+  check(`the README has '${WHY}'`, why !== -1);
+  const words = prose.slice(0, why === -1 ? prose.length : why).join(" ").split(/\s+/).filter(Boolean).length;
+  check(`the README is at most ${MAX_WORDS} words before its Why section, outside its code blocks (${words})`, words <= MAX_WORDS);
 }
 
 // --- the name, and the language the brief retired ---------------------------------
