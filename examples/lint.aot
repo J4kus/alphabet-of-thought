@@ -26,7 +26,7 @@ Lone Example Parent
         - Solo Child
     - Solo Child
 Slot Twin
-    Twin Heat A
+    Twin Heat Actor
         heat: high
     Twin Heat B
         heat: high

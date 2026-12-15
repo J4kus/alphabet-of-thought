@@ -6067,11 +6067,21 @@ setTimeout(async () => {
       await registeredCommands.get("aot.recomputeFormulas")(x.editor);
 
       // the editor's own way of editing: the text changes, the event says so
-      const edit = (line, from, to, text, reason) => {
+      const edit = (line, from, to, text) => {
         const lines = x.lines();
         lines[line] = lines[line].slice(0, from) + text + lines[line].slice(to);
         x.set(lines.join("\n"));
-        vscode.workspace._changed({ document: x.doc, reason, contentChanges: [{ text, range: new vscode.Range(line, from, line, to) }] });
+        vscode.workspace._changed({ document: x.doc, contentChanges: [{ text, range: new vscode.Range(line, from, line, to) }] });
+      };
+      // a cell changed by something that is no typing: a fill, or with a reason an
+      // undo or a redo
+      const change = (line, k, text, reason) => {
+        const lines = x.lines();
+        const row = lines[line].split("|");
+        row[k] = text.padEnd(row[k].length);
+        lines[line] = row.join("|");
+        x.set(lines.join("\n"));
+        vscode.workspace._changed({ document: x.doc, reason, contentChanges: [{ text: lines[line] + "\n", range: new vscode.Range(line, 0, line + 1, 0) }] });
       };
       const cursor = (line, ch) => {
         x.editor.selection = new vscode.Selection(line, ch, line, ch);
@@ -6109,7 +6119,7 @@ setTimeout(async () => {
         ? "PASS (calculation: leaving the cell calculates what reads it, and nothing else)"
         : "UNEXPECTED on leaving " + JSON.stringify({ evals: evals() - before, lines: x.lines() }));
       console.log(editOptions.length && editOptions.every((o) => o && o.undoStopBefore === false && o.undoStopAfter === false)
-        ? "PASS (calculation: a result joins the writer's last edit, so one Ctrl+Z takes both back)"
+        ? "PASS (calculation: a result asks to join the writer's last edit, so one Ctrl+Z can take both back)"
         : "UNEXPECTED undo stops " + JSON.stringify(editOptions));
 
       // anything that is not typing calculates straight away, cursor where it is
@@ -6179,11 +6189,109 @@ setTimeout(async () => {
         ? "PASS (calculation: an undo writes nothing when a formula's answer is unchanged, so redo survives)"
         : "UNEXPECTED undo " + JSON.stringify({ edits: editOptions.length - editsBeforeUndo, lines: x.lines() }));
 
+      // an undo stands. A result is often an undo step of its own (VS Code closes
+      // the writer's when the cursor moves, or around a paste or a deleted line),
+      // so one written back on an undo is all the next Ctrl+Z takes back, for ever
+      {
+        const { Undo, Redo } = vscode.TextDocumentChangeReason;
+        const uncalculated = () => /formulas not calculated/.test(ext._test.checkStatusOf(x.doc).text);
+        const replaced = () => pyFindings(x.doc).filter((d) => /find out where/.test(d.message)).length;
+        cursor(2, 0); // in no cell a formula writes
+        change(3, 1, "9");
+        await settle();
+        const start = cellOf(3, 2);
+        let wrote = editOptions.length;
+        change(3, 2, "14 =@a*2", Undo); // Ctrl+Z: the result
+        await settle();
+        const first = cellOf(3, 2), says = uncalculated();
+        await vscode.workspace._willSave({ document: x.doc, waitUntil: () => {} });
+        change(2, 0, "Y"); // an edit the save makes by itself is not the writer's next one
+        fs.writeFileSync(x.doc.fileName, x.text());
+        vscode.workspace._save(x.doc);
+        await settle();
+        const saved = cellOf(3, 2);
+        change(3, 1, "7", Undo); // Ctrl+Z: the edit
+        await settle();
+        const second = cellOf(3, 2), saysThen = uncalculated();
+        console.log(start === "18 =@a*2" && first === "14 =@a*2" && saved === first && second === first && editOptions.length === wrote
+          ? "PASS (calculation: a result taken back by Ctrl+Z is not written again, so the next Ctrl+Z reaches the edit)"
+          : "UNEXPECTED undo of a result " + JSON.stringify({ start, first, saved, second, edits: editOptions.length - wrote }));
+        console.log(says && !saysThen
+          ? "PASS (calculation: a result taken back says it is not calculated, until the edit is taken back too)"
+          : "UNEXPECTED undone status " + JSON.stringify({ says, saysThen }));
+
+        change(3, 1, "9", Redo);
+        await settle();
+        const redone = cellOf(3, 2);
+        change(3, 2, "18 =@a*2", Redo);
+        await settle();
+        console.log(redone === "14 =@a*2" && cellOf(3, 2) === "18 =@a*2" && editOptions.length === wrote && !uncalculated()
+          ? "PASS (calculation: a redo writes nothing either, so every redo after it is still there)"
+          : "UNEXPECTED redo " + JSON.stringify({ redone, lines: x.lines(), edits: editOptions.length - wrote }));
+
+        // the next edit calculates it, and takes no undone number for a typed one
+        change(3, 2, "14 =@a*2", Undo);
+        await settle();
+        change(1, 1, "124");
+        await settle();
+        console.log(cellOf(1, 2) === "248 =@a*2" && cellOf(3, 2) === "18 =@a*2" && replaced() === 0
+          ? "PASS (calculation: the next edit calculates what an undo put back, and no warning asks where it came from)"
+          : "UNEXPECTED edit after an undo " + JSON.stringify({ lines: x.lines(), replaced: replaced() }));
+        // so does typing, once its cell is left
+        change(3, 2, "14 =@a*2", Undo);
+        await settle();
+        cursor(1, aEnd(1));
+        edit(1, aEnd(1) - 1, aEnd(1), "3");
+        x.editor.selection = new vscode.Selection(1, aEnd(1), 1, aEnd(1));
+        await settle();
+        const typing = cellOf(3, 2);
+        cursor(2, 0);
+        await settle();
+        console.log(typing === "14 =@a*2" && cellOf(1, 2) === "246 =@a*2" && cellOf(3, 2) === "18 =@a*2"
+          ? "PASS (calculation: a cell typed in after an undo calculates both, when it is left)"
+          : "UNEXPECTED typing after an undo " + JSON.stringify({ typing, lines: x.lines() }));
+        // and F9
+        change(3, 2, "14 =@a*2", Undo);
+        await settle();
+        await registeredCommands.get("aot.recomputeFormulas")(x.editor);
+        console.log(cellOf(3, 2) === "18 =@a*2" && replaced() === 0
+          ? "PASS (calculation: F9 calculates what an undo put back)"
+          : "UNEXPECTED F9 after an undo " + JSON.stringify({ lines: x.lines(), replaced: replaced() }));
+
+        // an edit undone while it calculates: its result never lands
+        wrote = editOptions.length;
+        {
+          const lines = x.lines();
+          const row = lines[3].split("|");
+          row[1] = "8".padEnd(row[1].length);
+          lines[3] = row.join("|");
+          x.set(lines.join("\n"));
+        }
+        let undid = false;
+        const atUndo = evals();
+        await ext._test.runPython(x.editor, {
+          mode: "auto",
+          isCancelled: () => {
+            if (!undid) {
+              undid = true;
+              change(3, 1, "9", Undo);
+            }
+            return false;
+          },
+        });
+        await settle();
+        console.log(undid && evals() > atUndo && cellOf(3, 1) === "9" && cellOf(3, 2) === "18 =@a*2" && editOptions.length === wrote
+          ? "PASS (calculation: an edit undone while it calculates leaves no result behind)"
+          : "UNEXPECTED undo during a pass " + JSON.stringify({ undid, evals: evals() - atUndo, lines: x.lines(), edits: editOptions.length - wrote }));
+        change(3, 1, "7");
+        await settle();
+      }
+
       // a cell with a cursor in it is left alone until the cursor leaves it
       {
         const bAt = x.lines()[2].lastIndexOf("|") + 1;
         cursor(2, bAt);
-        edit(2, aEnd(2) - 1, aEnd(2), "1", vscode.TextDocumentChangeReason.Redo);
+        change(2, 1, "51");
         await settle();
         const heldThere = cellOf(2, 2);
         cursor(1, 0);

@@ -29,7 +29,7 @@
   "bugs": {
     "url": "https://github.com/J4kus/alphabet-of-thought/issues"
   },
-  "version": "1.16.5",
+  "version": "1.16.6",
   "publisher": "Jakus",
   "icon": "alpha.png",
   "engines": {
@@ -174,7 +174,7 @@
             "manual"
           ],
           "enumDescriptions": [
-            "Calculate as a spreadsheet does: when you leave a cell you typed in, on a paste, an undo, a save, a CSV arriving, and when a file opens. Only what is out of date runs.",
+            "Calculate as a spreadsheet does: when you leave a cell you typed in, on a paste, a save, a CSV arriving, and when a file opens. Only what is out of date runs.",
             "Calculate only on F9 (what is out of date) or Ctrl+Alt+F9 (everything, from scratch). For a file whose formulas write files or call services, which would otherwise run each time what they read changes."
           ],
           "default": "automatic",

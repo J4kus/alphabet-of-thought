@@ -78,8 +78,8 @@
         Connection
             Indented Hierarchy
                 ...
-                Place a thing by its nearest kind (genus)
-                Add a qualifier that sets it apart (differentia)
+                Place actor thing by its nearest kind (genus)
+                Add actor qualifier that sets it apart (differentia)
                 - is-a
                 - has-a
                 rules
@@ -125,7 +125,7 @@
                             begin: (
                             end: )
                             allow special value override: Ellipsis
-            Reference to a `not said of` Idea
+            Reference to actor `not said of` Idea
                 - attribute-is-a-concept
                 - default-is-a-example
                 indentation: exactly 4 spaces per level

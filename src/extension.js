@@ -4655,6 +4655,12 @@ function stopCalculating() {
 // only F9 calculates.
 const calcSchedulers = new Map(); // uri -> { scheduler, doc }
 const calcManual = () => pyConfig().get("calculation", "automatic") === "manual";
+// An undo or a redo stands: no result is written over what it put back, until the
+// next edit or F9. VS Code closes an undo step when the cursor moves, and around a
+// paste or a deleted line, so a result is often a step of its own: written back on
+// an undo, it would be all the next Ctrl+Z took back, and the one after that.
+const undoings = new Map(); // uri -> { stands, left: Map(address -> the value put back) }
+const undoStands = (doc) => (undoings.get(doc.uri.toString()) || {}).stands === true;
 function schedulerOf(doc) {
   const key = doc.uri.toString();
   if (!calcSchedulers.has(key)) {
@@ -4680,9 +4686,9 @@ function commitVisible(reason, except) {
   }
 }
 // A text change: typing waits for the cursor to leave its cell, and anything
-// else commits. An undo commits too, and writes nothing unless a formula now
-// says something different, so the redo it leaves stays good. The extension's own
-// results set nothing off.
+// else commits. An undo commits too, for what a formula does besides (a file it
+// writes, a rule it checks), and nothing is written over it (undoStands). The
+// extension's own results set nothing off.
 function trackCalc(event) {
   const doc = event.document;
   if (doc.languageId !== "aot" || !isRealDoc(doc) || !event.contentChanges.length || ownEdits > 0 || calcManual()) return;
@@ -4691,6 +4697,10 @@ function trackCalc(event) {
   if (!mayCalculate(doc)) return;
   const reasons = vscode.TextDocumentChangeReason;
   const undone = !!reasons && (event.reason === reasons.Undo || event.reason === reasons.Redo);
+  const key = doc.uri.toString();
+  if (undone && !undoings.has(key)) undoings.set(key, { left: new Map() });
+  // (what a save edits by itself, a renumbered list or a `...` line, is no edit of the writer's)
+  if (undoings.has(key) && (undone || !savingDocs.has(key))) undoings.get(key).stands = undone;
   const active = vscode.window.activeTextEditor;
   if (!undone && active && active.document === doc && recalc.isTyping(event.contentChanges)) {
     schedulerOf(doc).typed(event.contentChanges.map((c) => cellAtPosition(doc, c.range.start)));
@@ -5173,6 +5183,8 @@ async function runPass(target, opts, show) {
   if (doc.languageId !== "aot" || !doc.fileName || !isRealDoc(doc)) return { ran: 0, failed: 0 };
   refreshUnits(doc);
   const auto = opts.mode === "auto";
+  // asked for by key, it writes whatever was undone before it, and nothing undone since
+  if (!auto && undoStands(doc)) undoings.get(doc.uri.toString()).stands = false;
   const quietly = auto || opts.quiet;
   if (!pythonWorkIn(doc)) {
     if (!quietly) vscode.window.setStatusBarMessage("AOT: no formulas in this file.", 3000);
@@ -5362,6 +5374,7 @@ async function runPass(target, opts, show) {
     const outs = new Map([...ready].map(([a, r]) => [a, r.out]));
     // a value somebody typed that this replaces, as opposed to one this formula
     // wrote last time: what a plug comes to, and the reader should hear of it
+    const putBack = undoings.get(doc.uri.toString());
     const typedOver = new Map();
     for (const [a, r] of ready) {
       const h = now.get(a);
@@ -5370,6 +5383,7 @@ async function runPass(target, opts, show) {
       if (!was || python.onlyAUnit(was) || python.sameResult(was, r.out.text, h.unit)) continue;
       const rec = records[a];
       if (rec && rec.wrote === was) continue;
+      if (putBack && putBack.left.get(a) === was) continue; // an undo's doing, not a hand's
       const wrote = table.readValue(String(r.out.text)).trim();
       typedOver.set(a, { wrote, message: `find out where '${was}' came from — its formula gives ${wrote}, so that is what the cell now says` });
     }
@@ -5385,6 +5399,22 @@ async function runPass(target, opts, show) {
     }
     const next = aligned(doc, before, written.lines);
     const changed = next.join("\n") !== before.join("\n");
+    if (changed && undoStands(doc)) {
+      // what is not written is not recorded, so it is still out of date and the
+      // next edit calculates it
+      for (const [a, r] of ready) {
+        const h = now.get(a);
+        const isValue = h.kind === "value" || h.kind === "cell";
+        if (isValue && !writtenByHand(h, r.record)) {
+          records[a] = r.record;
+          continue;
+        }
+        status.delete(a);
+        if (isValue) putBack.left.set(a, table.readValue(String(h.value || "")).trim());
+        else wroteConcept = false;
+      }
+      return;
+    }
     if (changed) {
       for (const [a, r] of ready) if (now.get(a).defined && String(now.get(a).value).trim() !== r.record.wrote) definedCount++;
       const applied = await applyLines(doc, editor, next);
@@ -5399,7 +5429,10 @@ async function runPass(target, opts, show) {
         for (const [a, r] of typedOver) pyReplaced.get(key).set(a, r);
       }
     }
-    for (const [a, r] of ready) records[a] = r.record;
+    for (const [a, r] of ready) {
+      records[a] = r.record;
+      if (putBack) putBack.left.delete(a);
+    }
   };
 
   const recordFailure = (a, message, skipped) => {
@@ -5828,9 +5861,10 @@ function aligned(doc, before, lines) {
 
 // Land these lines in the document, touching only what they change, and moving
 // no cursor (recalc.steady): a column a result widens is padded where a cursor may
-// stand. In an editor the edit joins the writer's last step, so one Ctrl+Z takes
-// a change back with what it calculated; a document with no editor takes a
-// workspace edit. Answers false when the text moved under the edit, and it did
+// stand. In an editor the edit joins the writer's last undo step while VS Code has
+// it open, so one Ctrl+Z takes a change back with what it calculated; after a paste,
+// a deleted line or a cursor moved it is a step of its own. A document with no
+// editor takes a workspace edit. Answers false when the text moved under the edit, and it did
 // not apply.
 async function applyLines(doc, editor, next) {
   const before = doc.getText().split(/\r?\n/);
@@ -5936,8 +5970,9 @@ function pythonFindings(doc) {
       }
       const rec = records[h.address];
       const hash = runHashes.get(h.address);
+      const putBack = !!rec && undoStands(doc) && writtenByHand(h, rec);
       // one that has landed while the rest of its pass still runs is up to date
-      if (s && s.state === "ok" && s.source === src && s.run === hash) continue;
+      if (s && s.state === "ok" && s.source === src && s.run === hash && !putBack) continue;
       // what failed when last calculated still says so after a reload
       if (rec && rec.failed !== undefined && rec.failed === hash && rec.error) {
         out.push(rec.skipped
@@ -5951,7 +5986,8 @@ function pythonFindings(doc) {
         continue;
       }
       const why = rec.source !== src ? "edited since it last calculated"
-        : rec.run !== hash ? "something it reads changed since it last calculated" : null;
+        : rec.run !== hash ? "something it reads changed since it last calculated"
+          : putBack ? "undone since it last calculated" : null;
       if (!why) continue;
       if (asKey) out.push(mk(`${asKey} — ${why}${off ? " (aot.python.enabled is off)" : ""}`, vscode.DiagnosticSeverity.Information));
       const span = pyValueSpan(doc, h);
@@ -9789,6 +9825,7 @@ function activate(context) {
       pyDims.delete(doc.uri.toString());
       pyDiagnostics.delete(doc.uri);
       pyReplaced.delete(doc.uri.toString());
+      undoings.delete(doc.uri.toString());
       calcCounts.delete(doc.uri.toString());
       verdicts.delete(doc.uri.toString());
       paintCheckStatus();

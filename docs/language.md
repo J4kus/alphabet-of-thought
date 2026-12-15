@@ -351,8 +351,6 @@ It isn't a standards format. It doesn't read or write RDF or OWL, and it has no 
 
 A data catalogue describes the tables you have. This holds the definitions and rules themselves and checks values against them, and it reads your data only through a formula.
 
-If your ontology is straightforward, [you don't need any of it](../README.md#when-you-dont-need-it).
-
 ## Style rules
 
 These rules keep a model readable and unambiguous, so that two readers of the same file build the same mental model:

@@ -132,7 +132,7 @@ Python Edge Case
         area: where it stands
         case: the Concept beneath
         expected: an error on its line once run, saying a Concept's derivation must produce a table; nothing is written
-        Not A Table =42
+        Not Actor Table =42
     - An Empty Frame
         area: where it stands
         case: the Concept beneath

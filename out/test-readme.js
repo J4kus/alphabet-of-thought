@@ -74,8 +74,6 @@ const docs = fs.readdirSync(path.join(ROOT, "docs")).filter((n) => /\.md$/.test(
   check("the README says what it is: an ontology language", /\bontology language\b/.test(README));
   const analyst = prose.find((l) => /\banalysts?\b/i.test(l));
   check("the README is no longer written for analysts", !analyst, analyst);
-  check("the README says when you don't need it",
-    prose.includes("## When you don't need it") && /If your ontology is straightforward, Alphabet of Thought is unnecessary\./.test(README));
 }
 
 // --- every link resolves ----------------------------------------------------------

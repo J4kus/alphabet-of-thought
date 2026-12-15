@@ -10,7 +10,7 @@ Alphabet of Thought is an ontology language in plain text. An AI agent works fro
 code --install-extension Jakus.alphabet-of-thought
 ```
 
-You need VS Code, and Python with pandas for formulas. [Try it in five minutes](#try-it-in-five-minutes). If your ontology is straightforward, [you don't need it](#when-you-dont-need-it).
+You need VS Code, and Python with pandas for formulas. [Try it in five minutes](#try-it-in-five-minutes).
 
 ## Your knowledge is a text file
 
@@ -79,17 +79,6 @@ If the agent writes `max discount: 25%` for Standard Contract in a file of its o
 | A value that differs from its formula | A rule or formula someone edited; `git diff` shows it |
 | One assumption with two values across files | Rows in another file; a rule governs the file it's written in |
 
-## When you don't need it
-
-If your ontology is straightforward, Alphabet of Thought is unnecessary. A handful of kinds with no sub-kinds, one team's definitions, no rules to hold and nothing to calculate fit in a glossary, a JSON schema or a page of the agent's prompt, and an agent works well from those. Size counts too: below about five Examples, it costs more tokens than prose.
-
-It earns its place when the knowledge stops being straightforward:
-
-- **Kinds have sub-kinds.** A definition, a rule or an assumption written on a kind has to reach everything under it, and an exception has to show as one.
-- **Rules and assumptions have to hold as the files change.** A value that breaks one is found by the check, not by a reader.
-- **One Concept is written in several files.** Two teams, or a person and an agent, each write what they know, and a value they disagree on turns both files red.
-- **Agents edit the knowledge as well as read it.** What an agent writes is held to what was already there.
-
 ## Give it to your agent
 
 A claim in chat can't be checked. A claim in the file can.
@@ -132,7 +121,7 @@ Alphabet of Thought has four [rationales](#the-four-rationales), each answering 
 | **Extrinsic:** from outside | Motivation: why, and for whom | Factor: who acts, in what order |
 | **Intrinsic:** in itself | Function: what it does, and on which types | Graph: what it's made of |
 
-Motivation and Factor inform Function and Graph, which gives [two ways to work](#two-ways-to-work): deep into one rationale, or across all four. They also [balance each other](#balancing-the-rationales).
+Motivation and Factor inform Function and Graph, which gives [two ways to work](#two-ways-to-work): deep into one rationale, or across all four, [rebalancing each against its neighbours](#go-across-rebalance-the-rationales).
 
 ## It calculates too
 
@@ -267,7 +256,7 @@ Each rationale's names are always modelled as Examples (not said of, not present
 
 The rationales can — and are encouraged to — link to one another: a Factor's states may name a Motivation's end condition, a Graph's entity may type a Function's argument, and every such crosslink makes the model more connected and more checkable. What no rationale may do is *terminate* in another: each remains a complete tree of its own, its cause fully answered in its own terms, never reduced to a pointer into its neighbour. A complete explanation holds all four in balance — linked freely, each still standing on its own.
 
-See [`examples/thought.aot`](examples/thought.aot) for one subject — thinking itself — modelled through all four rationales, and [`examples/rationale balance.aot`](examples/rationale%20balance.aot) for one whose rationales [link](#balancing-the-rationales).
+See [`examples/thought.aot`](examples/thought.aot) for one subject — thinking itself — modelled through all four rationales, and [`examples/rationale balance.aot`](examples/rationale%20balance.aot) for one whose rationales [link](#go-across-rebalance-the-rationales).
 
 #### The model is unbalanced until all four are used
 
@@ -295,29 +284,22 @@ The four causes fall into two pairs. Matter and form are **intrinsic**: they are
 
 The extrinsic pair informs the intrinsic one. What a subject is for, and who works on it, shape what it does and what it is made of. That is why a Function tree with no Motivation above it cannot say what any capability is worth, and a Graph that no Factor ever touches cannot say which records matter. So there are two ways into a subject, and a good model uses both.
 
-**Go deep: one rationale, as far as it goes.** Take the rationale your question lives in and expand it, level by level, until you reach what you don't know, and write `...` there. A KPI tree that has to add up is a Motivation question; a schema to settle before anything is built is a Graph one. Depth is where the checks bite hardest: every level adds siblings that need a differentia, Examples that must be filed under the right kind, and columns that might be derivable. Expanding Motivation from *Grow Revenue* through *Win Enterprise Deals* to *Shorten Legal Review*, you reach a measure nobody owns, and that is the `...`: the file now says where your knowledge stops, and the checks hold everything above it.
+##### Go deep: one rationale, as far as it goes
 
-**Go across: one Concept, in all four.** Take one Concept and write it in each rationale in turn. For an invoice:
+Take the rationale your question lives in and expand it, level by level, until you reach what you don't know, and write `...` there. A KPI tree that has to add up is a Motivation question; a schema to settle before anything is built is a Graph one. Depth is where the checks bite hardest: every level adds siblings that need a differentia, Examples that must be filed under the right kind, and columns that might be derivable. Expanding Motivation from *Grow Revenue* through *Win Enterprise Deals* to *Shorten Legal Review*, you reach a measure nobody owns, and that is the `...`: the file now says where your knowledge stops, and the checks hold everything above it.
 
-| Rationale | The question | For an invoice |
-|---|---|---|
-| Motivation | Why does it exist, and for whom? | To be paid within 30 days, for Finance |
-| Function | What does it do, and on which types? | Requests a payment and records what is owed, on one-off and monthly invoices |
-| Graph | What is it made of? | Lines, a customer and a due date, kept in the ledger |
-| Factor | Who acts on it, in what order? | A biller raises it, an approver passes it, a payer pays it |
+##### Go across: rebalance the rationales
 
-The row you can't fill in is the part you've been assuming. A team that writes the first three easily and stalls on Factor has never said who approves an invoice, or what waits on whom, and that is usually where the 30 days go. Going across suits a subject you are about to decide on; going deep suits one you are about to build.
-
-#### Balancing the rationales
-
-Each rationale is checked against its two neighbours. The four links between them are balances, numbered in the order to follow them: go out along each one, then come back and check.
+Going deep suits a subject you are about to build; going across suits one you are about to decide on. Write a little in all four rationales, then check each one against its two neighbours. Each of the four links between neighbours is a balance: go out along it, come back, and if the two sides disagree, change one of them. That gives four methods, numbered in the order to follow them. Their examples come from getting a bill paid, in [`examples/rationale balance.aot`](examples/rationale%20balance.aot).
 
 ![The four rationales in a square. On the extrinsic row, Motivation holds a stakeholder's end condition, the telos, and Factor holds the states of an agent, a role. On the intrinsic row, Function holds functions and the types they act on, and Graph holds locations and their records. Four numbered double arrows run along the sides, and neither diagonal is joined.](docs/rationales.png)
 
-1. **Motivation and Factor.** Start from a stakeholder's end condition: the *telos*, what everything else is for. Then list the agents, and the states each can be in. An agent is a role, not the stakeholder: the customer wants a correct bill, and the payer, a role the customer fills, pays it. Coming back, all the states together, once optimised, should bring the end condition about. If they don't, a state is missing or the end condition is out of reach.
-2. **Motivation and Function.** Ask what has to be executed to reach the end condition, and on which types. It usually takes several levels of functions. Coming back, the functions show what is achievable, and an end condition that isn't has to change.
-3. **Function and Graph.** A function's inputs and outputs are normally in the Graph, and asking where each one is kept brings the locations to light. Name them on the lowest functions, since the ones under a function inherit what it states.
-4. **Graph and Factor.** Each state lines up with particular locations and records, so the records waiting in a location show which state to optimise.
+1. **Optimise the states (Motivation and Factor).** Go out from a stakeholder's end condition, the *telos*, what everything else is for, to the agents and the states each can be in. An agent is a role, not the stakeholder: the customer wants a correct bill, and the payer, a role the customer fills, pays it. Come back by adding the states up: all together, once optimised, they should bring the end condition about. **To rebalance,** optimise a state, add one that is missing, or change an end condition that is out of reach. The bill's states take 47 days against a target of 30, and 29 once optimised.
+2. **Set an achievable end condition (Motivation and Function).** Go out by asking what has to be executed to reach the end condition, and on which types. It usually takes several levels of functions. Come back with what those functions can achieve. **To rebalance,** change an end condition they can't reach. They can collect a bill in 27 days, so a target of 30 stands, and one of 20 would have to change.
+3. **Find the locations (Function and Graph).** Go out by asking where each function's inputs and outputs are kept, which brings the locations to light. Name them on the lowest functions, since the ones under a function inherit what it states. Come back by asking which functions use each location. **To rebalance,** add the location that an input or output lacks, or the function that a location lacks. `Release Approved Bill` has an output, so the Graph needs a `Payer Inbox` to keep it in.
+4. **Follow the waiting records (Graph and Factor).** Go out from the locations to the states their records line up with. Come back with how many records are waiting on each state. **To rebalance,** optimise the state that most are waiting on, or add the location that a state lacks. Three bills wait in the `Approval Queue`, more than anywhere else, so *Approving* is the state to optimise.
+
+Restoring one balance can upset another. Optimising *Approving* saves 8 days but lets through one more mistake in every 100 bills, which the first balance has to absorb. So go round again, until a whole round changes nothing.
 
 Across the diagonals, Motivation and Graph generally don't link, and neither do Function and Factor.
 
@@ -344,7 +326,7 @@ The rows of `Approve Bill` are the types it acts on, each with what is achievabl
 
 Aristotle describes the first three balances, here in Hardie and Gaye's translation. Motivation and Factor: "Some things cause each other reciprocally", as hard work causes fitness and fitness hard work, "but the one as end, the other as the origin of change" (*Physics* II.3, 195a8–11). His word for that end is *telos*. Motivation and Function: "the 'what' and 'that for the sake of which' are one" (*Physics* II.7, 198a24–26). Function and Graph: "we make the material with a view to the function", and "to each form there corresponds a special matter" (*Physics* II.2, 194b7–9).
 
-[`examples/rationale balance.aot`](examples/rationale%20balance.aot) follows all four balances through getting a bill paid. The target is 30 days. The functions can achieve 27, and the states take 47 now and 29 once optimised. One rule fails the check if the target is beyond what the functions can achieve, and another if the optimised states miss it.
+The first two balances can check themselves. In [`examples/rationale balance.aot`](examples/rationale%20balance.aot), one rule fails the check if the target is beyond what the functions can achieve, and another if the optimised states miss it.
 
 #### Motivation
 

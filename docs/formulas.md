@@ -350,7 +350,8 @@ A sign or a currency stays in front of the short form, a unit behind it, and bra
 |---|---|
 | Type in a cell | Nothing runs, so a half-written number reaches no formula. The results it will change fade |
 | Leave the cell (`Enter`, `Tab`, an arrow, a click) | It calculates |
-| Paste lines, fill down, delete a row, undo, any edit that is not typing on one line | It calculates straight away |
+| Paste lines, fill down, delete a row, any edit that is not typing on one line | It calculates straight away |
+| Undo or redo | Nothing is written over what it put back, until your next edit or `F9` |
 | Save, switch editor, or switch to another program | It calculates |
 | Open a file | What is out of date calculates, and nothing starts if nothing is |
 | `F9` (**AOT: Calculate Now**) | Everything out of date, whatever reads nothing in the file, and anything that failed |
@@ -364,7 +365,8 @@ A sign or a currency stays in front of the short form, a unit behind it, and bra
   - Python runs outside the editor. After a new edit, what is running finishes, nothing more starts, and the pass is planned again.
   - A result touches only the characters that change, so a cursor stays where it is. A cell a cursor stands in waits until it leaves.
   - Each result is found again by its address, so a line added while it ran moves it along. One whose formula changed meanwhile is dropped, and runs again.
-  - A result joins your last edit, so one `Ctrl+Z` takes back a change with what it calculated. An undo writes nothing unless a formula now gives a different answer, such as `random()`, so redo survives.
+  - A result joins your last edit where VS Code still has that undo step open, as after `Tab` in a table, so one `Ctrl+Z` takes back both. After a paste, a deleted line or an arrow key in free text it is a step of its own: the first `Ctrl+Z` takes back the result, and the next takes back your edit.
+  - An undo or a redo stands until your next edit or `F9`, so the next `Ctrl+Z` goes further back, and redo works. If you stop after the first, the older number stays, even through a save. It is faded, and the status bar says `formulas not calculated`.
 - **A failure** leaves the value as it was and says why on its line, and whatever reads it does not run. Nothing is written over a good value. It waits until it or what it reads changes, or `F9` asks again, so a slow failure never holds up the rest.
 - **A formula that hangs or crashes** stops its session. The limit is `aot.python.timeoutMs` per formula, so a long batch of quick ones never trips it. It then waits like any failure, and the rest go on in a fresh session.
 - **What is calculating says so in the file.** Past a quarter of a second, a running formula is underlined and its line ends in `⟳ calculating · 3 s`. In a table it names the column: `⟳ net: calculating · 3 s`. One whose turn has not come says `waiting to calculate`.

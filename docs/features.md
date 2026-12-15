@@ -494,7 +494,7 @@ B    |40   |3      |10%                     |sent
 |---|---|
 | **Typing Waits** | Typing on one line runs nothing. The results it will change fade |
 | **Leave Cell Calculates** | `Enter`, `Tab`, an arrow or a click out of a cell you typed in |
-| **Edit Calculates** | A paste, a fill, a deleted row, an undo: straight away |
+| **Edit Calculates** | A paste, a fill, a deleted row: straight away |
 | **Save Calculates**, **Switch Calculates**, **Blur Calculates** | A save, another editor, or another program taking the window |
 | **Open Calculates** | Opening a file, and nothing starts if nothing is out of date |
 | **Calculate Now** (`F9`) | Everything out of date, whatever reads nothing in the file (a date, a random number), and anything that failed |
@@ -505,7 +505,7 @@ B    |40   |3      |10%                     |sent
 - **Several At Once.** Formulas that take a while run at the same time, each in a Python process of its own, up to eight (`aot.python.processes`) and never more than the machine has processors for. Each starts as soon as what it reads is there. A file of quick formulas uses one process. See [Several formulas at once](formulas.md#several-formulas-at-once).
 - **Stop At Edit.** After a new edit, what is running finishes, nothing more starts, and the pass is planned again. **Session Stop:** a formula past `aot.python.timeoutMs` (15 s) stops its session, and the rest go on in a fresh one.
 - **Calculating Status.** The status bar says `Calculating 3/12`, and a click stops it. Results land as they come, and what it didn't reach stays out of date.
-- **Cursor Safe.** A result touches only the characters that change. A cell a cursor stands in waits. **Found By Address:** a line added meanwhile moves a result along; a formula changed meanwhile runs again. **Undo Joins:** one `Ctrl+Z` takes back a change and what it calculated.
+- **Cursor Safe.** A result touches only the characters that change. A cell a cursor stands in waits. **Found By Address:** a line added meanwhile moves a result along; a formula changed meanwhile runs again. **Undo Joins:** one `Ctrl+Z` takes back a change and what it calculated where they are one undo step, as after `Tab` in a table. After a paste, a deleted line or an arrow key in free text the result goes first, and the change on the next press. What an undo or a redo put back stands until the next edit or `F9`.
 - **Failure Waits.** A failure keeps the old value, says why on its line, and stops what reads it, until it or its inputs change, or `F9`.
 - **One Session.** Each document has one Python session, kept with its live results. Helpers join it for a minute while its formulas are slow. **Session End:** it ends after five idle minutes off screen, on closing, or when a Python setting changes.
 - **Copied Formula.** A copied formula arrives without a value, and fills when the file next calculates. **Volatile Formula:** `date.today()` updates when what it reads changes, or on `F9`.
@@ -1234,6 +1234,7 @@ The [change log](../CHANGELOG.md) has every detail.
 | The spreadsheet formula language: `SUM`-style functions, `if()`, `and()`, text functions, `^`, `ln()`, `xlookup()`, backtick text | until 1.12 | Python: `a if b else c`, `and`, `"text"`, `**`, `math.log()`. The six totals came back in 1.16 |
 | Formulas recalculating at every keystroke, then (1.12) on `Ctrl+Enter` | until 1.13.x | They calculate when you leave the cell. `Ctrl+Enter` fills a range |
 | Formulas one after another | until 1.16 | Those that take a while run at once |
+| A formula writing its result again after an undo, which `Ctrl+Z` never got past | until 1.16 | It waits for the next edit or `F9` |
 | `==` for a definition, and `\=` for a literal `=` | until 1.13 | `=` defines, and `==` in a value is a literal `=` |
 | Allowed values as `or(...)` | until 1.12 | `status =("draft", "sent")` |
 | Type rules: `birth date is date` | until 1.6 | An ordinary attribute name |

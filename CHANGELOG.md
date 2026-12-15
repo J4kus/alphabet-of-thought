@@ -8,6 +8,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 Every feature, and what is not elegant about it: [docs/features.md](docs/features.md).
 
+- **`Ctrl+Z` gets past a calculated number.** After you deleted a line, pasted, or typed and moved on, `Ctrl+Z` could take back only a formula's result, which the formula then wrote again. So the next `Ctrl+Z` took it back again, and your edit was never undone.
+  - An undo or a redo now stands until the next edit or `F9`: no result is written over what it put back. Redo works again too.
+  - It often takes two presses, one for the result and one for your edit.
+  - *Consequence:* if you stop after the first, the older number stays, even through a save. It is faded, and the status bar says `formulas not calculated`.
 - **Formulas that take a while calculate at the same time**, each in a Python process of its own, where they ran one after another. Eight half-second formulas took 4 seconds. Now they take 1.3 the first time, and 0.5 after that. See [Several formulas at once](docs/formulas.md#several-formulas-at-once).
   - A formula starts as soon as what it reads is there. Results land as they come, where a file of fewer than 64 formulas showed nothing until the last was done.
   - A file of quick formulas still runs in one process. `aot.python.processes` says how many there may be: up to 8, and `1` calculates one at a time.
@@ -155,7 +159,7 @@ Every feature, and what is not elegant about it: [docs/features.md](docs/feature
 - **The notice that formulas "came from outside this editor"** could appear after picking from the `@` list and saving. A save that VS Code's will-save step missed now counts as yours, and code that really arrives from outside is still asked about.
 - **Picking `list price` from the `@` list after typing `@list p`** wrote `@list list price`. It now replaces what you typed.
 - **The README** has two ways to work with the four rationales: deep in one, or one Concept across all four. [The full version](README.md#two-ways-to-work) is in Why.
-- **Alphabet of Thought is presented as an ontology language**, for digitising what an enterprise knows so that AI works. The README is rewritten for people putting agents to work, around a `Customer` and `Contract` model, and says [when you don't need it](README.md#when-you-dont-need-it): when the ontology is straightforward.
+- **Alphabet of Thought is presented as an ontology language**, for digitising what an enterprise knows so that AI works. The README is rewritten for people putting agents to work, around a `Customer` and `Contract` model, and says when you don't need it: when the ontology is straightforward.
   - The Excel translations moved to [Formulas](docs/formulas.md#coming-from-excel-notebooks-or-dbt), and [The language](docs/language.md#coming-from-owl-rdf-or-a-data-catalogue) maps OWL, RDF and SHACL onto the notation.
   - *Consequence:* the Marketplace description and keywords change with the next upload. Nothing in the language or the checks changed.
 - See [docs/features.md](docs/features.md#release-by-release).
