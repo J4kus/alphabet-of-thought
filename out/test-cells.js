@@ -130,7 +130,7 @@ check("edge: from a filled cell over a gap, the next filled cell — the divider
 {
   // a Concept written as lines is a grid too
   const lines = ["Person", "    - Ann", "        age: 30", "        city: Paris", "    - Bob", "        city: Rome"];
-  const { nodes } = lint(lines.join("\n"), "T");
+  const { nodes } = lint(lines.join("\n"));
   const g = lineform.gridAt(lines, nodes, 1, {});
   const lg = cells.lineGrid(g);
   check("lineGrid: rows are the Examples, columns the attributes after the name",

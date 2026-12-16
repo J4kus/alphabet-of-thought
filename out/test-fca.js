@@ -26,7 +26,7 @@ const zoo = [
   "        bears live young",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(zoo, "Animal");
+  const { root, nodes, errors } = lint(zoo);
   check("zoo fixture parses clean", errors.length === 0);
   const report = suggest(root, nodes);
   check("Fish and Bird confirmed by the lattice", report.confirmed.includes("Fish") && report.confirmed.includes("Bird"));
@@ -47,7 +47,7 @@ const misfiled = [
   "- Sponge",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(misfiled, "Animal");
+  const { root, nodes, errors } = lint(misfiled);
   check("misfiled fixture parses clean", errors.length === 0);
   const report = suggest(root, nodes);
   check(
@@ -55,8 +55,8 @@ const misfiled = [
     report.findings.some((f) => /^drift: move it under .* — '- Goldfish' carries/.test(f.message) && f.message.includes("'Fish'") && f.message.includes("filed under 'Bird'")),
   );
   check(
-    "exhaustion: '- Sponge' matches no sub-Concept of Animal",
-    report.findings.some((f) => /^exhaustion: add the kind .* — 'Animal' divides/.test(f.message) && f.message.includes("- Sponge")),
+    "exhaustion: '- Sponge' matches no Concept at the file's top level",
+    report.findings.some((f) => /^exhaustion: add the kind .* — the file's top level divides/.test(f.message) && f.message.includes("- Sponge")),
   );
 }
 
@@ -78,13 +78,13 @@ const wetStorage = [
   "        - Goldfish",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(wetStorage, "Animal");
+  const { root, nodes, errors } = lint(wetStorage);
   check("wet-storage fixture parses clean", errors.length === 0);
   const report = suggest(root, nodes);
   check("drift: silent when the home Concept owns no explicit attribute",
     !report.findings.some((f) => /^drift: move it under .* — '- Goldfish' carries/.test(f.message)));
   const declared = wetStorage.replace("        - Goldfish", "        - Goldfish\n            sealed: yes");
-  const p2 = lint(declared, "Animal");
+  const p2 = lint(declared);
   const report2 = suggest(p2.root, p2.nodes);
   check("drift: an attribute declared beneath the home brings the finding back",
     report2.findings.some((f) => /^drift: move it under .* — '- Goldfish' carries/.test(f.message) && f.message.includes("'Fish'")));
@@ -107,7 +107,7 @@ const wetStorage = [
     "    - Goldfish",
     "        lives in water",
   ].join("\n");
-  const p = lint(openTarget, "Animal");
+  const p = lint(openTarget);
   check("drift: silent when the Concept drifted toward carries '...'",
     p.errors.length === 0
     && !suggest(p.root, p.nodes).findings.some((f) => /^drift: move it under .* — '- Goldfish' carries/.test(f.message)));
@@ -124,13 +124,13 @@ const wetStorage = [
     "    - Goldfish",
     "        lives in water",
   ].join("\n");
-  const h = lint(openHome, "Animal");
+  const h = lint(openHome);
   check("drift: silent when the Example's home carries '...'",
     h.errors.length === 0
     && !suggest(h.root, h.nodes).findings.some((f) => /^drift: move it under .* — '- Goldfish' carries/.test(f.message)));
 
   const openList = openTarget.replace("    ... more kinds of fish", "    - ...");
-  const l = lint(openList, "Animal");
+  const l = lint(openList);
   check("drift: the Example form '- ...' opens its Concept just as a Map does",
     l.errors.length === 0
     && !suggest(l.root, l.nodes).findings.some((f) => /^drift: move it under .* — '- Goldfish' carries/.test(f.message)));
@@ -146,7 +146,7 @@ const overrides = [
   "        colour: red",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(overrides, "Stationery");
+  const { root, nodes, errors } = lint(overrides);
   check("override fixture parses clean", errors.length === 0);
   const { objects, intents } = buildContext(root, nodes);
   const redPen = objects.find((g) => g.name === "Red Pen");
@@ -177,7 +177,7 @@ const schema = [
   "        operation: Observation",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(schema, "Model");
+  const { root, nodes, errors } = lint(schema);
   check("schema fixture parses clean", errors.length === 0);
   const { objects, intents } = buildContext(root, nodes);
   const growth = objects.find((g) => g.name === "growth");
@@ -198,7 +198,7 @@ const typed = [
   "        height integer: 175",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(typed, "World");
+  const { root, nodes, errors } = lint(typed);
   check("typed fixture parses clean", errors.length === 0);
   const { objects, intents } = buildContext(root, nodes);
   check(
@@ -225,7 +225,7 @@ const conceptTyped = [
   "        shade colour: Red",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(conceptTyped, "World");
+  const { root, nodes, errors } = lint(conceptTyped);
   check("concept-typed fixture parses clean", errors.length === 0);
   const { objects, intents } = buildContext(root, nodes);
   const myPen = objects.find((g) => g.name === "My Pen");
@@ -238,7 +238,7 @@ const conceptTyped = [
 // 6) the reference file runs without throwing and reports a context
 {
   const text = fs.readFileSync(path.join(__dirname, "..", "examples", "alphabet of thought.aot"), "utf-8");
-  const { root, nodes } = lint(text, "alphabet of thought");
+  const { root, nodes } = lint(text);
   const report = suggest(root, nodes);
   console.log(`reference file: ${report.objects} objects x ${report.columns} attributes, ${report.concepts} formal concepts, S = ${report.findings.length}`);
   check("reference file analysed", report.objects > 1 && report.concepts > 0);

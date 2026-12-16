@@ -22,8 +22,8 @@ const { unitsFromTree } = require("./crosslinks");
 
 // The row checks — misfiled rows, sub-Concepts that overlap or leave gaps
 // (fca.audit) — run on a file of any length: their cost grows with the rows.
-function judge(text, rootName) {
-  const { root, nodes, errors, warnings, subsumption } = lint(text, rootName);
+function judge(text) {
+  const { root, nodes, errors, warnings, subsumption } = lint(text);
   let deepErrors = [];
   let depWarnings = [];
   // every check runs whatever the others found, so a file's errors all show at
@@ -41,7 +41,7 @@ function judge(text, rootName) {
 
 // The units a repository writes (units.js), read off every file and handed
 // to the units module before any file is judged, as the extension does: a value
-// reads by them wherever it stands. Takes [{ text, rootName }]; answers what was
+// reads by them wherever it stands. Takes [{ text }]; answers what was
 // defined, for the formulas' runtime.
 // A file with no line stating one of the words a unit is written with writes no
 // units, and is not parsed to find that out: verify.js on one file reads every
@@ -50,9 +50,9 @@ const MAY_HOLD_UNITS = /^[ \t]+(?:factor|offset|exponent|format)[ \t]*:/im;
 function defineUnitsFrom(entries) {
   const quiet = { error() {}, warn() {} };
   const list = [];
-  for (const { text, rootName } of entries) {
+  for (const { text } of entries) {
     if (!MAY_HOLD_UNITS.test(text)) continue;
-    const { root, nodes } = parse(text, rootName, quiet);
+    const { root, nodes } = parse(text, quiet);
     list.push(...unitsFromTree(root, nodes));
   }
   units.defineUnits(list);
@@ -61,9 +61,9 @@ function defineUnitsFrom(entries) {
 
 // How many formulas and rules a file carries that a check of its text alone says
 // nothing about: { formulas, rules }.
-function uncalculated(nodes, lines, rootName) {
+function uncalculated(nodes, lines) {
   return {
-    formulas: python.calcHosts(nodes, lines, rootName).length,
+    formulas: python.calcHosts(nodes, lines).length,
     rules: nodes.filter((n) => n.kind === KIND.ATTRIBUTE && n.constraints && n.constraints.some((c) => c.op !== "==")).length,
   };
 }

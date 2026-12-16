@@ -5123,6 +5123,7 @@ v	edits	30	the value the cursor is in, its formula with it; in an attribute's na
 v	extension id	2	Jakus.alphabet-of-thought
 v	feature count	2	713
 v	feature count	3	689
+v	feature count	4	688
 v	finds	2	a Concept listing no Examples holding no value to a list, a number never missing a list of names, and a truth value nominating nothing
 v	finds	3	a parent's Examples matching none of its sub-Concepts by attributes
 v	finds	4	a value every child overrides, which the lightbulb reduces to the bare attribute

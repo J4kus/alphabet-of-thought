@@ -793,7 +793,8 @@ function overrides(root, nodes) {
 // prime with a different exponent.
 function pathOf(node) {
   const parts = [];
-  for (let n = node; n; n = n.parent) parts.push(n.name);
+  // the top of the tree has no name, and is no step of any path
+  for (let n = node; n && n.parent; n = n.parent) parts.push(n.name);
   return parts.reverse().join(" < ");
 }
 
@@ -1120,15 +1121,22 @@ function hoists(root, nodes) {
       const related = kids.map((k, i) => ({ line: decls[i] ? decls[i].line : k.line, message: `'${display(k)}' sets it here` }));
       const own = ownDecl(aKey);
       const shared = vs[0] >= 2 && vs.every((v) => v === vs[0]) && xv !== vs[0];
+      // the top of the tree has no name to quote: what its lines share is
+      // said at the file's top level
+      const top = !x.parent;
       if (shared) {
         const value = valueOfCode(aKey, vs[0], valueCode);
         const lines = related.map((r) => r.line).join(", ");
-        const replacing = own && !derived(own) ? ` in place of the '${label(aKey)}: ${own.value}' it says now, which no child keeps,` : "";
+        const replacing = !own || derived(own) ? ""
+          : top ? ` in place of the '${label(aKey)}: ${own.value}' written there now, which no line keeps,`
+          : ` in place of the '${label(aKey)}: ${own.value}' it says now, which no child keeps,`;
         const every = kids.every((k) => k.kind === CONCEPT) ? "every kind of" : kids.every((k) => k.kind === INDIVIDUAL) ? "every Example of" : "everything under";
         out.push({
           line: own ? own.line : x.line || related[0].line, kind: "hoist", parent: x, attr: label(aKey), key: aKey, value,
           replaces: own ? own.value : null,
-          message: `write '${label(aKey)}: ${value}' once under '${display(x)}'${replacing} and drop it from each child — every child of '${display(x)}' sets it (lines ${lines}), and a fact that holds for ${every} '${display(x)}' belongs to '${display(x)}' (advisory: not counted in V)`,
+          message: top
+            ? `write '${label(aKey)}: ${value}' once at the file's top level${replacing} and drop it from each line there — every top-level line sets it (lines ${lines}), and a fact that holds for all of them is said once, above them (advisory: not counted in V)`
+            : `write '${label(aKey)}: ${value}' once under '${display(x)}'${replacing} and drop it from each child — every child of '${display(x)}' sets it (lines ${lines}), and a fact that holds for ${every} '${display(x)}' belongs to '${display(x)}' (advisory: not counted in V)`,
           related,
         });
         continue;
@@ -1136,7 +1144,9 @@ function hoists(root, nodes) {
       if (own && !derived(own) && xv >= 2 && vs.every((v) => v >= 2 && v !== xv)) {
         out.push({
           line: own.line, kind: "dead", parent: x, attr: label(aKey), key: aKey, value: own.value,
-          message: `keep just '${label(aKey)}', or drop the line — '${display(x)}' sets '${label(aKey)}: ${own.value}' but every child overrides it, and a default no child keeps is never in force for anything under '${display(x)}' (advisory: not counted in V)`,
+          message: top
+            ? `keep just '${label(aKey)}', or drop the line — '${label(aKey)}: ${own.value}' at the file's top level is overridden by every top-level line, and a default nothing keeps is in force for nothing in the file (advisory: not counted in V)`
+            : `keep just '${label(aKey)}', or drop the line — '${display(x)}' sets '${label(aKey)}: ${own.value}' but every child overrides it, and a default no child keeps is never in force for anything under '${display(x)}' (advisory: not counted in V)`,
           related,
         });
       }

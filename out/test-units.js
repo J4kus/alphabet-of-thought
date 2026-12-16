@@ -61,7 +61,7 @@ const UNITS = [
   "Rand (R)",
   "    format: R#",
 ];
-const declared = lint(UNITS.join("\n"), "Units");
+const declared = lint(UNITS.join("\n"));
 const LIST = unitsFromTree(declared.root, declared.nodes);
 const none = () => units.defineUnits([]);
 const all = () => units.defineUnits(LIST);
@@ -82,10 +82,10 @@ check("units: a bare digit is a power only on a unit it knows", units.wordsOf("m
     isUnitConcept(named("Kilometre")) && isUnitConcept(named("Kelvin")) && isUnitConcept(named("Neper")));
   check("concept: so is one stating a format with a #, and one a unit sits directly under",
     isUnitConcept(named("Length")) && isUnitConcept(named("Rand")));
-  const plain = lint(["Integer", "Document", "    format: PDF", "Shape", "    Circle", "        radius: 2"].join("\n"), "T");
+  const plain = lint(["Integer", "Document", "    format: PDF", "Shape", "    Circle", "        radius: 2"].join("\n"));
   check("concept: any other Concept is not, so 'age (integer)' stays a plain number",
     plain.nodes.filter((n) => n.kind === KIND.CONCEPT).every((n) => !isUnitConcept(n)));
-  const bare = lint(["Size", "    Big", "        factor: 2", "    Small", "        factor: 1/2"].join("\n"), "T");
+  const bare = lint(["Size", "    Big", "        factor: 2", "    Small", "        factor: 1/2"].join("\n"));
   check("concept: a Concept is a unit through the units directly under it, format or none",
     isUnitConcept(bare.nodes.find((n) => n.name === "Size")));
 
@@ -97,11 +97,11 @@ check("units: a bare digit is a power only on a unit it knows", units.wordsOf("m
     by("Fahrenheit").factor === "5/9" && by("Fahrenheit").offset === "-160/9" && by("Kelvin").factor === "1" && by("Neper").exponent === "2" && by("Neper").kind === "Power");
   check("list: the alias is the word, the format the first's own", by("Kilometre").alias === "km" && by("Length").format === "# m" && by("Kilometre").format === "");
   check("list: read once per parse", unitsFromTree(declared.root, declared.nodes) === LIST);
-  const deep = lint(["Length", "    format: # m", "    Imperial", "        Mile (mi)", "            factor: 1609.344", "        Yard (yd)", "            factor: 0.9144", "    Metre", "    Kilometre (km)", "        factor: 1000"].join("\n"), "T");
+  const deep = lint(["Length", "    format: # m", "    Imperial", "        Mile (mi)", "            factor: 1609.344", "        Yard (yd)", "            factor: 0.9144", "    Metre", "    Kilometre (km)", "        factor: 1000"].join("\n"));
   const deepList = unitsFromTree(deep.root, deep.nodes);
   check("list: the first is the topmost unit of the chain, however deep",
     deepList.find((u) => u.name === "Mile").kind === "Length" && deepList.find((u) => u.name === "Imperial").kind === "Length", deepList);
-  const sameWorth = lint(["Length", "    format: # m", "    Metre", "        factor: 1", "    Kilometre (km)", "        factor: 1000"].join("\n"), "T");
+  const sameWorth = lint(["Length", "    format: # m", "    Metre", "        factor: 1", "    Kilometre (km)", "        factor: 1000"].join("\n"));
   const worth = unitsFromTree(sameWorth.root, sameWorth.nodes);
   check("list: a unit worth what the one above is worth takes its format; another writes its own word",
     worth.find((u) => u.name === "Metre").format === "# m" && worth.find((u) => u.name === "Kilometre").format === "", worth);
@@ -122,7 +122,7 @@ check("units: a bare digit is a power only on a unit it knows", units.wordsOf("m
     "        length (ft): 5",
   ].join("\n");
   none(); // an alias is read off the file it stands in, with nothing handed over
-  const { nodes, errors } = lint(text, "T");
+  const { nodes, errors } = lint(text);
   const named = (n, k) => nodes.find((x) => x.name === n && (k === undefined || x.kind === k));
   check("alias: the parser needs nothing new", !errors.length && named("distance", KIND.ATTRIBUTE).alias === "km", errors.map((e) => e.message));
   check("alias: a unit Concept's alias is the column's unit", unitOf(named("distance", KIND.DEFAULT)) === "km");
@@ -151,7 +151,7 @@ check("units: a bare digit is a power only on a unit it knows", units.wordsOf("m
     "    Bolt|3       |4",
   ].join("\n");
   none(); // the file's own unit Concepts are enough
-  const { nodes, errors } = lint(text, "T");
+  const { nodes, errors } = lint(text);
   const valued = (n) => nodes.find((x) => x.name === n && x.kind === KIND.DEFAULT);
   check("bare alias: the parser needs nothing new, and the name stays as written",
     !errors.length && valued("length km") && valued("length km").alias === null, errors.map((e) => e.message));
@@ -165,7 +165,7 @@ check("units: a bare digit is a power only on a unit it knows", units.wordsOf("m
   check("bare alias: one word has no trailing words", unitOf(valued("distance")) === null);
   // another file's unit Concept, by its name or alias: as the editor links it
   all();
-  const elsewhere = lint(["Part", "    length km: 5", "    run time min: 3"].join("\n"), "T");
+  const elsewhere = lint(["Part", "    length km: 5", "    run time min: 3"].join("\n"));
   const by = (n) => elsewhere.nodes.find((x) => x.name === n);
   check("bare alias: a unit another file of the repository writes", unitOf(by("length km")) === "km" && unitOf(by("run time min")) === "min");
   // a result on a line is written in its unit, by the unit's format; a table's
@@ -179,13 +179,13 @@ check("units: a bare digit is a power only on a unit it knows", units.wordsOf("m
 }
 {
   none();
-  const own = lint(["Hour", "    - Morning", "Slot|start (hour)", "A|Morning"].join("\n"), "T");
+  const own = lint(["Hour", "    - Morning", "Slot|start (hour)", "A|Morning"].join("\n"));
   check("alias: a Concept that is no unit types the column, and is no unit", unitOf(own.nodes.find((n) => n.name === "start" && n.kind === KIND.DEFAULT)) === null);
-  const undeclared = lint(["Trip|distance (km)", "A|120"].join("\n"), "T");
+  const undeclared = lint(["Trip|distance (km)", "A|120"].join("\n"));
   check("alias: a word no Concept answers to is no unit until one does", unitOf(undeclared.nodes.find((n) => n.name === "distance" && n.kind === KIND.DEFAULT)) === null);
   all();
   check("alias: another file's unit is a unit here once the repository's are handed over",
-    unitOf(lint(["Trip|distance (km)", "A|120"].join("\n"), "T").nodes.find((n) => n.name === "distance" && n.kind === KIND.DEFAULT)) === "km"
+    unitOf(lint(["Trip|distance (km)", "A|120"].join("\n")).nodes.find((n) => n.name === "distance" && n.kind === KIND.DEFAULT)) === "km"
     && unitNamed("km", undeclared.root) === "km" && unitNamed("nonsense", undeclared.root) === null);
 }
 
@@ -263,19 +263,19 @@ check("bound: a number with its unit reads as a bound", ["500 km", "$5,000", "30
 // --- 6. the flip keeps it ---------------------------------------------------------------
 {
   const text = ["Trip|distance (km)", "A   |120", "B   |7"].join("\n");
-  const { root, nodes } = lint(text, "T");
+  const { root, nodes } = lint(text);
   const trip = nodes.find((n) => n.name === "Trip");
-  const flipped = derive.flipForm(text.split("\n"), trip, "T");
+  const flipped = derive.flipForm(text.split("\n"), trip);
   const lines = flipped.block.join("\n");
   check("flip: to lines, the alias on the declaration and each value", /distance \(km\)/.test(lines), lines);
-  const again = lint(lines, "T");
+  const again = lint(lines);
   const values = again.nodes.filter((n) => n.name === "distance" && n.kind === KIND.DEFAULT);
   check("flip: and each value still in km", values.length === 2 && values.every((v) => unitOf(v) === "km"), values.map((v) => v.alias));
 }
 
 // --- 7. what the linter holds a unit to --------------------------------------------------
 {
-  const errorsOf = (...lines) => lint(lines.join("\n"), "T").errors.map((e) => e.message);
+  const errorsOf = (...lines) => lint(lines.join("\n")).errors.map((e) => e.message);
   const bad = errorsOf("Money", "    format: CHF", "    factor: ten", "    Cent", "        factor: 0", "        offset: lots", "        exponent: 0");
   check("lint: a factor that is no number is an error, and says so",
     bad.some((m) => /^write the factor as a plain number, as in 'factor: 1000' or 'factor: 5\/9' — the factor of 'Money' is 'ten'/.test(m)), bad);
@@ -294,10 +294,10 @@ check("bound: a number with its unit reads as a bound", ["500 km", "$5,000", "30
     spaced.some((m) => /^give it a one-word alias, as in 'Person Day \(pd\)' — a value's unit is the one word after its number, so '5 Person Day' would read as text$/.test(m)), spaced);
   check("lint: and so is the mark its format writes behind the number",
     spaced.some((m) => /^write the mark behind the number as one word, as in '# FTEdays' — /.test(m)) && spaced.length === 2, spaced);
-  const twice = lint(["Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "Duration", "    format: # h", "    Minute (M)", "        factor: 1/60"].join("\n"), "T").errors;
+  const twice = lint(["Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "Duration", "    format: # h", "    Minute (M)", "        factor: 1/60"].join("\n")).errors;
   check("lint: two units answering to one word, case aside, is an error with a place to go",
     twice.length === 1 && /^rename one, or give it another alias — 'Minute' and 'Length' both answer to 'm'/.test(twice[0].message) && twice[0].related[0].line === 1, twice.map((e) => e.message));
-  const lone = lint(["Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "Animal", "    Dog", "        - Rex"].join("\n"), "T");
+  const lone = lint(["Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "Animal", "    Dog", "        - Rex"].join("\n"));
   check("lint: a first with one unit under it divides in two, itself and that one; any other lone subtype is told",
     !lone.warnings.some((w) => w.loneSubtype && w.loneSubtype.concept === "Length") && lone.warnings.some((w) => w.loneSubtype && w.loneSubtype.concept === "Animal"), lone.warnings.map((w) => w.message));
 
@@ -310,7 +310,7 @@ check("bound: a number with its unit reads as a bound", ["500 km", "$5,000", "30
   none();
   check("define: none handed back, none left", units.known("Rappen") === null && units.known("km") === null && isNaN(table.numericValue("CHF 1,200")) && !units.isUnit("FTE") && !readsAsExpression("CHF 500"));
   // the command line reads every file's before it judges any, as the editor does
-  const defined = gates.defineUnitsFrom([{ text: "Notes\n    - A", rootName: "Notes" }, { text: UNITS.join("\n"), rootName: "Units" }]);
+  const defined = gates.defineUnitsFrom([{ text: "Notes\n    - A" }, { text: UNITS.join("\n") }]);
   const km = defined.find((u) => u.name === "km");
   check("define: the command line reads them off every file", defined.length === LIST.length && units.known("Rappen").kind === "Money"
     && km && km.kind === "length" && km.factor === "1000" && km.offset === "0" && km.exponent === "" && km.words.includes("kilometre") && km.words.includes("km") && km.first === false, km);
@@ -330,13 +330,13 @@ function pythonHere() {
 
 // A whole file, calculated as the editor and check.js do: every result by address,
 // { text } as it would be written or { error } in plain words.
-async function calc(session, rootName, text) {
+async function calc(session, text) {
   const lines = text.split("\n");
-  const { root, nodes, errors } = lint(text, rootName);
+  const { root, nodes, errors } = lint(text);
   if (errors.length) return { lintErrors: errors.map((e) => e.message) };
-  const hosts = python.calcHosts(nodes, lines, rootName);
+  const hosts = python.calcHosts(nodes, lines);
   const registry = table.mergeRegistries(derive.conceptRegistry(root, nodes));
-  const ctx = { lines, registry, rootName, index: python.hostIndex(hosts, undefined, nodes, lines) };
+  const ctx = { lines, registry, index: python.hostIndex(hosts, undefined, nodes, lines) };
   const resolved = new Map(hosts.map((h) => {
     try { return [h.address, python.resolveHost(h, ctx)]; }
     catch (e) { return [h.address, { code: "", targets: [], deps: [], errors: [e.message] }]; }
@@ -344,7 +344,7 @@ async function calc(session, rootName, text) {
   const { order } = python.orderDerivations(hosts, (a) => (resolved.get(a) || { deps: [] }).deps);
   await session.request({ op: "reset" });
   // the repository's units go with every open, as the editor sends them
-  await session.request({ op: "open", root: rootName, aotFiles: os.tmpdir(), tree: python.treeOf(root), sidecar: null, sidecarMtime: null, units: units.definedUnits() });
+  await session.request({ op: "open", aotFiles: os.tmpdir(), tree: python.treeOf(root), sidecar: null, sidecarMtime: null, units: units.definedUnits() });
   const out = new Map();
   for (const a of order) {
     const h = hosts.find((x) => x.address === a);
@@ -368,7 +368,7 @@ async function engine({ interpreter, pandas }) {
   // one value with a formula, the result as the cell would write it
   const run = async (formula, extra = [], cell = "") => {
     const text = ["Case", ...extra.map((l) => `    ${l}`), `    x: ${cell ? `${cell} ` : ""}=${formula}`].join("\n");
-    const r = await calc(session, "T", text);
+    const r = await calc(session, text);
     if (r.lintErrors) return { error: r.lintErrors[0] };
     return r.out.get("@Case@x") || { error: "no result" };
   };
@@ -449,7 +449,7 @@ async function engine({ interpreter, pandas }) {
   await gives("cell: a number's old unit converts the result", "@d", "120,000 m", ["d: 120 km"], "5 m");
   await gives("cell: glued stays glued", "@a*2", "4km", ["a: 2 km"], "1km");
   {
-    const spans = lint(["Day", "    Fortnight", "        factor: 14"].join("\n"), "T");
+    const spans = lint(["Day", "    Fortnight", "        factor: 14"].join("\n"));
     units.defineUnits(unitsFromTree(spans.root, spans.nodes));
     await gives("date: a unit written under one of the date words moves a date too", "@d + 1 fortnight", "2026-02-14", ["d: 2026-01-31"]);
     all();
@@ -494,7 +494,7 @@ async function engine({ interpreter, pandas }) {
       "Read",
       "    wide: =@Bill@wide@X + 1 km",
     ].join("\n");
-    const r = await calc(session, "T", text);
+    const r = await calc(session, text);
     check("column: a plain number is in its alias's unit", (r.out.get("@Trip@speed@A") || {}).text === "80", r.lintErrors || r.out.get("@Trip@speed@A"));
     check("column: a cell's own unit wins and is converted", (r.out.get("@Trip@speed@B") || {}).text === "120.7008", r.out && r.out.get("@Trip@speed@B"));
     check("column: a result in the column's unit is the number alone", (r.out.get("@Trip@total@A") || {}).text === "125", r.out && r.out.get("@Trip@total@A"));
@@ -504,19 +504,19 @@ async function engine({ interpreter, pandas }) {
   }
   {
     const text = [...UNITS, "Trip", "    distance (km) <=500", "    discount (%) <=35", "    - A", "        distance: 120", "        discount: 30", "    - B", "        distance: 600", "        discount: 40"].join("\n");
-    const r = await calc(session, "T", text);
+    const r = await calc(session, text);
     const verdict = (v) => r.rules.find((x) => x.value === v);
     check("rule: a number written straight is in the column's unit", verdict("120").ok && verdict("120").holds && verdict("600").ok && !verdict("600").holds, r.rules);
     check("rule: and a percent column's in percent", verdict("30").holds && !verdict("40").holds, r.rules);
   }
   {
-    const r = await calc(session, "T", ["Trip", "    distance <=500", "    - A", "        distance: 120 km"].join("\n"));
+    const r = await calc(session, ["Trip", "    distance <=500", "    - A", "        distance: 120 km"].join("\n"));
     check("rule: a plain bound over a unit says write the unit", r.rules[0].ok === false && /write the unit on 500/.test(r.rules[0].error), r.rules);
-    const with_unit = await calc(session, "T", ["Trip", "    distance <=500 km", "    - A", "        distance: 120 km", "    - B", "        distance: 600 km"].join("\n"));
+    const with_unit = await calc(session, ["Trip", "    distance <=500 km", "    - A", "        distance: 120 km", "    - B", "        distance: 600 km"].join("\n"));
     check("rule: a bound with its unit", with_unit.rules[0].holds === true && with_unit.rules[1].holds === false, with_unit.rules);
-    const conv = await calc(session, "T", ["Trip", "    distance <=500 km", "    - A", "        distance: 400 mi"].join("\n"));
+    const conv = await calc(session, ["Trip", "    distance <=500 km", "    - A", "        distance: 400 mi"].join("\n"));
     check("rule: converted before it is held", conv.rules[0].holds === false, conv.rules);
-    const cap = await calc(session, "T", ["Cap", "    price <=CHF 500", "    - Low", "        price: CHF 400", "    - High", "        price: CHF 600"].join("\n"));
+    const cap = await calc(session, ["Cap", "    price <=CHF 500", "    - Low", "        price: CHF 400", "    - High", "        price: CHF 600"].join("\n"));
     const held = (v) => cap.rules.find((x) => x.value === v);
     check("rule: a bound in the repository's unit", held("CHF 400") && held("CHF 400").holds === true && held("CHF 600") && held("CHF 600").holds === false, cap.rules);
   }
@@ -543,7 +543,7 @@ async function engine({ interpreter, pandas }) {
       "    own: =@Big Deal@net.sum()",
       "    kinds: =sorted(set(@Deal[\"kind\"]))[0]",
     ].join("\n");
-    const r = await calc(session, "T", text);
+    const r = await calc(session, text);
     if (pandas) {
       check("rollup: @Deal@net counts every kind's rows, not 5", r.out.get("@Summary@total").text === "87,005", r.out.get("@Summary@total"));
       check("rollup: @Deal has them all", r.out.get("@Summary@rows").text === "3", r.out.get("@Summary@rows"));
@@ -551,9 +551,9 @@ async function engine({ interpreter, pandas }) {
       check("rollup: a kind column names each row's", r.out.get("@Summary@kinds").text === "Big Deal", r.out.get("@Summary@kinds"));
     } else console.log("SKIP rollup frames (no pandas)");
     check("inherit: a default two levels up is read", r.out.get("@Big Deal@over@Mega").text === "No", r.out.get("@Big Deal@over@Mega"));
-    const longest = await calc(session, "T", ["Deal", "    discount cap: 0.2", "    Deal|discount|ok", "    Acme|0.1|=@discount cap>@discount"].join("\n"));
+    const longest = await calc(session, ["Deal", "    discount cap: 0.2", "    Deal|discount|ok", "    Acme|0.1|=@discount cap>@discount"].join("\n"));
     check("inherit: the longest name wins across a column and a default", longest.out.get("@Deal@ok@Acme").text === "Yes", longest.out.get("@Deal@ok@Acme"));
-    const nearest = await calc(session, "T", ["Deal", "    limit: 100", "    Kind", "        limit: 7", "        - A", "            x: =@limit"].join("\n"));
+    const nearest = await calc(session, ["Deal", "    limit: 100", "    Kind", "        limit: 7", "        - A", "            x: =@limit"].join("\n"));
     check("inherit: the nearest default wins", nearest.out.get("@Kind@x@A").text === "7", nearest.out.get("@Kind@x@A"));
   }
 
@@ -578,7 +578,7 @@ async function engine({ interpreter, pandas }) {
       "    biggest: =@Trip@distance.idxmax()",
       "Sheet =@Trip[[\"distance\"]]",
     ].join("\n");
-    const r = await calc(session, "T", text);
+    const r = await calc(session, text);
     const say = (a) => r.out.get(`@Summary@${a}`);
     check("pandas: .sum() keeps the unit, in the first row's", say("sum").text === "3.5 km", say("sum"));
     check("pandas: .mean() keeps the unit", say("mean").text.startsWith("1.1666") && say("mean").text.endsWith(" km"), say("mean"));
@@ -593,17 +593,17 @@ async function engine({ interpreter, pandas }) {
     check("pandas: idxmax", say("biggest").text === "B", say("biggest"));
     const sheet = r.out.get("@Sheet");
     check("pandas: a table a formula writes carries its units", sheet.grid && sheet.grid.rows[0].includes("1 km") && sheet.grid.rows[2].includes("500 m"), sheet);
-    const mixed = await calc(session, "T", ["Trip|distance", "A|1 km", "B|n/a", "Summary", "    sum: =@Trip@distance.sum()"].join("\n"));
+    const mixed = await calc(session, ["Trip|distance", "A|1 km", "B|n/a", "Summary", "    sum: =@Trip@distance.sum()"].join("\n"));
     check("pandas: text in a column of units is an error, not a number", !!mixed.out.get("@Summary@sum").error, mixed.out.get("@Summary@sum"));
-    const plain = await calc(session, "T", ["Trip|n", "A|2", "B|3", "Summary", "    cost: =(@Trip@n*$5).sum()"].join("\n"));
+    const plain = await calc(session, ["Trip|n", "A|2", "B|3", "Summary", "    cost: =(@Trip@n*$5).sum()"].join("\n"));
     check("pandas: a plain column times a unit", plain.out.get("@Summary@cost").text === "$25", plain.out.get("@Summary@cost"));
-    const std = await calc(session, "T", ["Trip|r|d", "A|x|1 km", "B|x|2 km", "Summary", "    s: =@Trip.groupby(\"r\")[\"d\"].std().iloc[0]"].join("\n"));
+    const std = await calc(session, ["Trip|r|d", "A|x|1 km", "B|x|2 km", "Summary", "    s: =@Trip.groupby(\"r\")[\"d\"].std().iloc[0]"].join("\n"));
     check("pandas: groupby std says it can't, rather than a wrong number", !!std.out.get("@Summary@s").error || /km$/.test(std.out.get("@Summary@s").text), std.out.get("@Summary@s"));
   } else console.log("SKIP pandas (not installed)");
 
   // none sent back, the runtime forgets them
   none();
-  const plain = await calc(session, "T", ["Bill", "    a: 50 Rp", "    b: CHF 10", "    t: =@a*2", "    u: =@b"].join("\n"));
+  const plain = await calc(session, ["Bill", "    a: 50 Rp", "    b: CHF 10", "    t: =@a*2", "    u: =@b"].join("\n"));
   check("define: none sent back, the runtime forgets them", (plain.out.get("@Bill@t") || {}).text === "100 Rp" && (plain.out.get("@Bill@u") || {}).text === "CHF 10", [plain.out.get("@Bill@t"), plain.out.get("@Bill@u")]);
 
   try { await session.request({ op: "bye" }, 2000); } catch { /* gone */ }

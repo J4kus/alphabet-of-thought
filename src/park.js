@@ -52,8 +52,11 @@ const isRow = (text) => isRowText(text);
 
 // The Example path from a node up to the Concept that owns it, outermost
 // first, with the Concept itself. Start at a value's parent, or at a grid
-// row's own Example — the walk is the same either way.
-function ownerFrom(start, rootName) {
+// row's own Example — the walk is the same either way. Where no Concept
+// stands above, the Concept is "": the file's name is none, so a value at the
+// top level is `@@attribute`, and one under a top-level Example
+// `@@attribute@Example`.
+function ownerFrom(start) {
   const examples = [];
   let p = start;
   while (p && p.kind === KIND.INDIVIDUAL) {
@@ -61,7 +64,7 @@ function ownerFrom(start, rootName) {
     p = p.parent;
   }
   while (p && p.kind !== KIND.CONCEPT) p = p.parent;
-  return { concept: p && p.name ? p.name : rootName, examples };
+  return { concept: p && p.name ? p.name : "", examples };
 }
 
 const join = (concept, attr, examples) => ["", concept, attr, ...examples].join("@");
@@ -69,8 +72,8 @@ const join = (concept, attr, examples) => ["", concept, attr, ...examples].join(
 // `@Concept@attribute` for a value on a Concept, `@Concept@attribute@Example`
 // for one on an Example — and one more segment per Example it is nested
 // under, outermost first.
-function addressOf(node, rootName) {
-  const { concept, examples } = ownerFrom(node.parent, rootName);
+function addressOf(node) {
+  const { concept, examples } = ownerFrom(node.parent);
   return join(concept, node.name, examples);
 }
 
@@ -109,7 +112,7 @@ const writtenChain = (chain) => respell(chain, "==", "=", STORED_OPS);
 // and those are exactly the cells worth parking. The row's Example *is* a
 // node, though, so the Example path (and the Concept above it) still comes
 // from the tree, which is what gets a table filed under an Example right.
-function cellIndex(lines, nodes, rootName) {
+function cellIndex(lines, nodes) {
   const index = new Map();
   const exampleAt = new Map();
   for (const node of nodes) {
@@ -130,7 +133,7 @@ function cellIndex(lines, nodes, rootName) {
         const line = block.start + r + 1; // 1-based
         const example = exampleAt.get(line);
         if (!example) continue;
-        const { concept, examples } = ownerFrom(example, rootName);
+        const { concept, examples } = ownerFrom(example);
         for (let c = 1; c < header.length; c++) {
           const attr = columnName(header[c]);
           if (!attr) continue;
@@ -146,13 +149,13 @@ function cellIndex(lines, nodes, rootName) {
 // The value node an address names, or null. Names resolve case-insensitively
 // and numbering prefixes are presentation, exactly as every other reference
 // in the language resolves them.
-function nodeAt(nodes, rootName, address) {
+function nodeAt(nodes, address) {
   const parts = String(address).split("@").slice(1).map((s) => s.trim());
   if (parts.length < 2) return null;
   const [concept, attr, ...examples] = parts;
   for (const node of nodes) {
     if (node.kind !== KIND.DEFAULT || fold(node.name) !== fold(attr)) continue;
-    const owner = ownerFrom(node.parent, rootName);
+    const owner = ownerFrom(node.parent);
     if (fold(owner.concept) !== fold(concept)) continue;
     if (owner.examples.length !== examples.length) continue;
     if (owner.examples.every((n, i) => fold(n) === fold(examples[i]))) return node;
@@ -192,13 +195,13 @@ function conceptAt(nodes, address) {
 
 // The attribute declaration an address names, or null — nodeAt's twin for a
 // parked constraint, which belongs to the declaration rather than to a value.
-function declAt(nodes, rootName, address) {
+function declAt(nodes, address) {
   const parts = String(address).split("@").slice(1).map((s) => s.trim());
   if (parts.length < 2) return null;
   const [concept, attr, ...examples] = parts;
   for (const node of nodes) {
     if (node.kind !== KIND.ATTRIBUTE || fold(node.name) !== fold(attr)) continue;
-    const owner = ownerFrom(node.parent, rootName);
+    const owner = ownerFrom(node.parent);
     if (fold(owner.concept) !== fold(concept)) continue;
     if (owner.examples.length !== examples.length) continue;
     if (owner.examples.every((n, i) => fold(n) === fold(examples[i]))) return node;
@@ -280,14 +283,14 @@ function tablesBeneath(lines, gen) {
 // `generated` (optional) is a Map of each bare line's address (`@=1`) to the
 // Concepts it last wrote — the run record; without it, the tables standing
 // directly beneath the line are the ones it wrote.
-function park(lines, nodes, rootName, generated) {
+function park(lines, nodes, generated) {
   const out = lines.slice();
   const found = []; // { line, address, formula } — sorted to document order below
 
   // the grids: several cells of one row may each carry a formula, so a line
   // is rewritten once with all of its cells settled
   const byLine = new Map();
-  for (const [address, where] of cellIndex(lines, nodes, rootName)) {
+  for (const [address, where] of cellIndex(lines, nodes)) {
     const list = byLine.get(where.line) || [];
     list.push({ address, col: where.col });
     byLine.set(where.line, list);
@@ -319,7 +322,7 @@ function park(lines, nodes, rootName, generated) {
     if (!span) continue;
     const split = splitCell(span.value);
     if (split.eq === -1) continue;
-    found.push({ line: node.line, address: addressOf(node, rootName), formula: span.value.slice(split.eq).trim() });
+    found.push({ line: node.line, address: addressOf(node), formula: span.value.slice(split.eq).trim() });
     out[at] = text.slice(0, span.colon + 1) + (split.value ? " " + split.value : "");
   }
 
@@ -347,7 +350,7 @@ function park(lines, nodes, rootName, generated) {
         if (!where) continue;
         const con = splitConstraint(texts[where.k]);
         if (con.eq === -1) continue;
-        found.push({ line, address: addressOf(node, rootName), formula: storedChain(texts[where.k].slice(con.eq).trim()) });
+        found.push({ line, address: addressOf(node), formula: storedChain(texts[where.k].slice(con.eq).trim()) });
         texts[where.k] = con.value;
         touched = true;
       }
@@ -358,7 +361,7 @@ function park(lines, nodes, rootName, generated) {
     if (!node) continue;
     const opCol = node.constraints[0].opCol;
     if (opCol === undefined || opCol >= text.length) continue;
-    found.push({ line, address: addressOf(node, rootName), formula: storedChain(text.slice(opCol).trim()) });
+    found.push({ line, address: addressOf(node), formula: storedChain(text.slice(opCol).trim()) });
     out[at] = text.slice(0, opCol).trimEnd();
   }
 
@@ -407,10 +410,10 @@ function park(lines, nodes, rootName, generated) {
 // names the addresses that no longer resolve, because the row was renamed or
 // deleted while the derivations were parked. Nothing is invented for those:
 // they name nothing any more, and the caller deletes them with the store.
-function unpark(lines, nodes, rootName, parked) {
+function unpark(lines, nodes, parked) {
   const out = lines.slice();
   const missing = [];
-  const index = cellIndex(lines, nodes, rootName);
+  const index = cellIndex(lines, nodes);
   // resolve every address first — a grid cell by the grid, a line-form value
   // by its node — then rewrite line by line, so a row carrying two of them is
   // rebuilt once. A constraint goes back on its declaration, after the term:
@@ -429,7 +432,7 @@ function unpark(lines, nodes, rootName, parked) {
       continue;
     }
     if (isConstraintEntry(entry.formula)) {
-      const decl = declAt(nodes, rootName, entry.address);
+      const decl = declAt(nodes, entry.address);
       if (!decl) { missing.push(entry.address); continue; }
       const list = declsByLine.get(decl.line) || [];
       list.push({ node: decl, formula: entry.formula, address: entry.address });
@@ -444,7 +447,7 @@ function unpark(lines, nodes, rootName, parked) {
       continue;
     }
     const cell = index.get(entry.address);
-    const node = cell ? null : nodeAt(nodes, rootName, entry.address);
+    const node = cell ? null : nodeAt(nodes, entry.address);
     if (!cell && !node) { missing.push(entry.address); continue; }
     const line = cell ? cell.line : node.line;
     const list = byLine.get(line) || [];
@@ -585,9 +588,9 @@ function ownedRows(lines, concept) {
 // the editor counts them; the line is 1-based, as the parse counts them. A
 // parked constraint marks its declaration's term instead — the name it was
 // written on — and says so (constraint: true).
-function parkedSpans(lines, nodes, rootName, parked) {
+function parkedSpans(lines, nodes, parked) {
   const out = [];
-  const index = cellIndex(lines, nodes, rootName);
+  const index = cellIndex(lines, nodes);
   for (const entry of parked || []) {
     // a bare `=` line wrote whole tables: every row of each is marked
     if (isGeneratorAddress(entry.address)) {
@@ -601,7 +604,7 @@ function parkedSpans(lines, nodes, rootName, parked) {
       continue;
     }
     if (isConstraintEntry(entry.formula)) {
-      const decl = declAt(nodes, rootName, entry.address);
+      const decl = declAt(nodes, entry.address);
       const text = decl ? lines[decl.line - 1] : undefined;
       const span = text === undefined ? null : declSpan(text, decl);
       if (!span || span.end <= span.start) continue;
@@ -622,7 +625,7 @@ function parkedSpans(lines, nodes, rootName, parked) {
       continue;
     }
     const cell = index.get(entry.address);
-    const node = cell ? null : nodeAt(nodes, rootName, entry.address);
+    const node = cell ? null : nodeAt(nodes, entry.address);
     if (!cell && !node) continue;
     const line = cell ? cell.line : node.line;
     const text = lines[line - 1];
@@ -686,11 +689,11 @@ function parse(text) {
 // constraint is parked (python.constraintChecks). An entry that names nothing
 // any more bounds nothing: unpark reports it, and this stays silent, as the
 // marks do.
-function parkedConstraints(nodes, rootName, parked) {
+function parkedConstraints(nodes, parked) {
   const out = new Map();
   for (const entry of parked || []) {
     if (!isConstraintEntry(entry.formula)) continue;
-    const decl = declAt(nodes, rootName, entry.address);
+    const decl = declAt(nodes, entry.address);
     if (!decl) continue;
     const chain = splitConstraint("_ " + entry.formula, STORED_OPS).constraints
       .map((c) => ({ op: c.op, formula: c.formula }));

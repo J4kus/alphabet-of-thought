@@ -27,7 +27,7 @@ const PEOPLE = [
   "            age: 2",
 ];
 
-const gridOf = (lines, line) => lf.gridAt(lines, lint(lines.join("\n"), "Sheet").nodes, line);
+const gridOf = (lines, line) => lf.gridAt(lines, lint(lines.join("\n")).nodes, line);
 // run an operation at a line; answers { lines, cursor, anchor } or null
 function run(lines, line, name, span) {
   const g = gridOf(lines, line);
@@ -214,13 +214,13 @@ check("Tab: line form has no next-cell or previous-cell operation",
 // column's header, so Alt+Shift+← there deletes the column too
 // ---------------------------------------------------------------------------
 {
-  const nodes = lint(PEOPLE.join("\n"), "Sheet").nodes;
+  const nodes = lint(PEOPLE.join("\n")).nodes;
   const headerGrid = lf.gridAt(PEOPLE, nodes, 1, { header: true });
   check("declaration: only the column keys read it as a grid, as the column's header",
     lf.gridAt(PEOPLE, nodes, 1) === null && headerGrid && headerGrid.row === null
     && headerGrid.header && headerGrid.col === 1);
   const runHeader = (lines, line, name) => {
-    const g = lf.gridAt(lines, lint(lines.join("\n"), "Sheet").nodes, line, { header: true });
+    const g = lf.gridAt(lines, lint(lines.join("\n")).nodes, line, { header: true });
     const answer = g && lf.ops[name](g);
     return answer ? lf.resolve(lines, answer) : null;
   };
@@ -239,7 +239,7 @@ check("Tab: line form has no next-cell or previous-cell operation",
   check("declaration: Ctrl+Alt+→ copies the declaration too, the cursor on the copy",
     copied && copied.lines.filter((l) => l === "    age").length === 2 && copied.cursor.line === 2);
   check("declaration: a Concept with no line-form Example has no column to act on",
-    lf.gridAt(["Person", "    age"], lint("Person\n    age", "Sheet").nodes, 1, { header: true }) === null);
+    lf.gridAt(["Person", "    age"], lint("Person\n    age").nodes, 1, { header: true }) === null);
   check("declaration: a Concept's own line is no column's header", lf.gridAt(PEOPLE, nodes, 0, { header: true }) === null);
   const decl = (lines, i) => lf.looksLikeDeclaration((k) => lines[k], i);
   check("looksLikeDeclaration: a bare attribute under a Concept written as lines",

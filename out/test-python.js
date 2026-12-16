@@ -56,7 +56,7 @@ function check(name, ok) {
     "    Empty =",
     "    note = some words",
   ].join("\n");
-  const r = lint(text, "t");
+  const r = lint(text);
   const sales = r.nodes.find((n) => n.kind === KIND.CONCEPT && n.name === "Sales");
   check("Concept line: the derivation comes off the name", sales && sales.formula === "df[df.a | df.b][:10]" && sales.formulaCol === 10);
   check("Concept line: a colon inside the Python never becomes an inline Example",
@@ -67,7 +67,7 @@ function check(name, ok) {
   const run = r.nodes.find((n) => n.name === "Run Command");
   check("Concept line: a Concept's default is its text, a doubled '=' one literal '=' — no derivation, no Example",
     run && run.formula === undefined && run.value === "code =x" && !run.children.length);
-  const derivedDefault = lint("Run Command: code =x", "t").errors;
+  const derivedDefault = lint("Run Command: code =x").errors;
   check("Concept line: an '=' opening a derivation on a Concept's default is an error — a default is stated",
     derivedDefault.some((e) => /derives the Concept's default/.test(e.message)));
   check("Concept line: a plain Concept is untouched", r.nodes.some((n) => n.name === "Plain" && n.formula === undefined));
@@ -94,11 +94,11 @@ function check(name, ok) {
     "    A    |10   |7 =math.floor(@price*0.7)",
     "    B    |20   |=@price*2",
   ].join("\n");
-  const r = lint(text, "t");
+  const r = lint(text);
   const reg = table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes));
   let t2 = text;
   for (let k = 0; k < 5; k++) {
-    const aligned = table.align(t2, reg, "t");
+    const aligned = table.align(t2, reg);
     const ls = t2.split("\n");
     for (const e of aligned) ls[e.line - 1] = e.text;
     t2 = ls.join("\n");
@@ -106,7 +106,7 @@ function check(name, ok) {
   check("inert: five table passes compute nothing — a value stays what it was, an empty one empty",
     t2.split("\n")[5].includes("7 =math.floor(@price*0.7)") && /\|=@price\*2$/.test(t2.split("\n")[6]));
   check("inert: every derivation is Python, the line-form one a formula used to take included",
-    python.hostsOf(r.nodes, text.split("\n"), "t").map((h) => h.kind).join() === "value,value,cell,cell");
+    python.hostsOf(r.nodes, text.split("\n")).map((h) => h.kind).join() === "value,value,cell,cell");
   check("inert: the formula engine is gone — nothing left to recompute with",
     table.recompute === undefined && table.formulas === undefined && derive.recomputeValues === undefined && derive.auditValues === undefined);
 }
@@ -126,12 +126,12 @@ function check(name, ok) {
     "    A    |10   |7 =math.floor(@price*0.7)",
   ].join("\n");
   const lines = text.split("\n");
-  const r = lint(text, "t");
-  const parked = park.park(lines, r.nodes, "t");
+  const r = lint(text);
+  const parked = park.park(lines, r.nodes);
   // park and unpark leave re-alignment to their caller, as every table edit does
   const aligned = (t) => {
     const ls = t.split("\n");
-    for (const e of table.align(t, undefined, "t")) ls[e.line - 1] = e.text;
+    for (const e of table.align(t, undefined)) ls[e.line - 1] = e.text;
     return ls.join("\n");
   };
   const store = park.serialise(parked.parked);
@@ -139,15 +139,15 @@ function check(name, ok) {
     parked.lines.every((l) => !/ =[^=]/.test(l)));
   check("park: a Concept's derivation is addressed by the Concept alone", /^@Sales: =by_month\(@raw\)$/m.test(store));
   check("park: the store says it may hold executable Python", /PYTHON/.test(store));
-  const r2 = lint(parked.lines.join("\n"), "t");
-  const back = park.unpark(parked.lines, r2.nodes, "t", park.parse(store));
+  const r2 = lint(parked.lines.join("\n"));
+  const back = park.unpark(parked.lines, r2.nodes, park.parse(store));
   check("park: every derivation comes home byte for byte", aligned(back.lines.join("\n")) === text && !back.missing.length);
   check("park: a Python cell is addressed by its own column", /^@Order@cost@A: =math\.floor/m.test(store));
-  const marks = park.parkedSpans(parked.lines, r2.nodes, "t", park.parse(store));
+  const marks = park.parkedSpans(parked.lines, r2.nodes, park.parse(store));
   check("park: a parked Concept derivation marks every row of its table",
     marks.filter((m) => m.concept).map((m) => m.line).join(",") === "6,7");
   check("park: a one-segment address names nothing when the Concept is gone",
-    park.unpark(["Other"], lint("Other", "t").nodes, "t", [{ address: "@Sales", formula: "=f()" }]).missing[0] === "@Sales");
+    park.unpark(["Other"], lint("Other").nodes, [{ address: "@Sales", formula: "=f()" }]).missing[0] === "@Sales");
 }
 
 // --- 5. a computed number, as the file writes one ---------------------------
@@ -184,12 +184,12 @@ function check(name, ok) {
     "    A    |10",
   ].join("\n");
   const lines = text.split("\n");
-  const r = lint(text, "t");
-  const hosts = python.hostsOf(r.nodes, lines, "t");
+  const r = lint(text);
+  const hosts = python.hostsOf(r.nodes, lines);
   check("hosts: every value and the Concept line, each found once",
     hosts.map((h) => `${h.kind}:${h.address}`).join(" ") === "value:@Sales Report@raw value:@Sales Report@revenue value:@Sales Report@first value:@Sales Report@count value:@Sales Report@ghost concept:@Sales");
   const reg = derive.conceptRegistry(r.root, r.nodes);
-  const ctx = { lines, registry: table.mergeRegistries(reg), rootName: "t", index: python.hostIndex(hosts) };
+  const ctx = { lines, registry: table.mergeRegistries(reg), index: python.hostIndex(hosts) };
   const res = (a) => python.resolveHost(hosts.find((h) => h.address === a), ctx);
   const rev = res("@Sales Report@revenue");
   check("resolve: a derived Concept is its live frame, a plain value is its text",
@@ -225,8 +225,8 @@ function check(name, ok) {
     "    total: =len(@Sales)",
   ].join("\n");
   const lines = text.split("\n");
-  const r = lint(text, "t");
-  const hosts = python.hostsOf(r.nodes, lines, "t");
+  const r = lint(text);
+  const hosts = python.hostsOf(r.nodes, lines);
   const gens = hosts.filter((h) => h.kind === "generator");
   check("bare =: a host of its own, addressed by its place among the bare lines",
     gens.map((h) => `${h.address}:${h.source}:${h.line}`).join() === "@=1:load_all():1,@=2:per_team():9");
@@ -253,47 +253,47 @@ function check(name, ok) {
   check("bare =: no tables at all writes nothing", python.resultOf(gens[0], { kind: "grids" }).grids.length === 0);
   const lone = ["=", "Thing"];
   check("bare =: a lone '=' is the linter's error, never a run",
-    !python.hostsOf(lint(lone.join("\n"), "t").nodes, lone, "t").some((h) => h.kind === "generator"));
+    !python.hostsOf(lint(lone.join("\n")).nodes, lone).some((h) => h.kind === "generator"));
   // what a bare line wrote is read by its name — unless that name has a
   // derivation of its own, which stays the one read
   const ix = python.hostIndex(hosts, new Map([["@=1", ["Plan", "Fresh"]]]));
   check("bare =: a Concept it wrote is found by name; one with its own derivation stays that derivation's",
     ix.byConcept.get("plan").kind === "concept" && ix.byConcept.get("fresh").address === "@=1" && ix.byConcept.get("fresh").node === null);
-  const w = python.writeGenerated(lines, gens[0], res.grids, "t");
+  const w = python.writeGenerated(lines, gens[0], res.grids);
   check("bare =: a new Concept is written at the line's own indent, directly under it",
     w.lines.slice(0, 7).join("\n") === ["=load_all()", "Sales report|month  |amount", "1           |2026-01|15,000", "", "Region|code", "1     |EU", ""].join("\n"));
   check("bare =: a Concept already in the file is filled where it stands",
     w.lines.includes("Budget|amount") && w.lines.includes("2     |2") && !w.lines.includes("    1     |9,000"));
   check("bare =: a Concept with a derivation of its own is left to it — no failure, named among what it left",
     w.lines.includes("Plan =p()") && w.written.join() === "Sales report,Region,Budget" && w.left.join() === "Plan" && !w.errors.length);
-  check("bare =: the file it writes verifies", lint(w.lines.join("\n"), "t").errors.length === 0);
+  check("bare =: the file it writes verifies", lint(w.lines.join("\n")).errors.length === 0);
   // a table somebody else wrote right under the line is not the line's: the
   // new one goes above it, directly under the line
   const foreign = ["=load()", "Ledger Note|text", "1          |kept"];
-  const fl = lint(foreign.join("\n"), "t");
-  const fw = python.writeGenerated(foreign, python.hostsOf(fl.nodes, foreign, "t")[0],
-    [{ name: "Fresh", grid: { header: ["Fresh", "n"], rows: [["1", "5"]] } }], "t");
-  const lost = python.writeGenerated(lines, Object.assign({}, gens[0], { ordinal: 7 }), res.grids, "t");
+  const fl = lint(foreign.join("\n"));
+  const fw = python.writeGenerated(foreign, python.hostsOf(fl.nodes, foreign)[0],
+    [{ name: "Fresh", grid: { header: ["Fresh", "n"], rows: [["1", "5"]] } }]);
+  const lost = python.writeGenerated(lines, Object.assign({}, gens[0], { ordinal: 7 }), res.grids);
   check("bare =: a line that cannot be found again writes nothing, and says so",
     lost.lines.join("\n") === lines.join("\n") && /could not be found again/.test(lost.errors[0]));
   // a Concept whose own derivation has not written its table yet is in no
   // registry, but it is still the frame that derivation will make
   {
     const t2 = ["Report", "    rows: =len(@Pending)", "Pending =make()"];
-    const r2 = lint(t2.join("\n"), "t");
-    const h2 = python.hostsOf(r2.nodes, t2, "t");
+    const r2 = lint(t2.join("\n"));
+    const h2 = python.hostsOf(r2.nodes, t2);
     const reads = python.resolveHost(h2.find((h) => h.address === "@Report@rows"), {
-      lines: t2, registry: table.mergeRegistries(derive.conceptRegistry(r2.root, r2.nodes)), rootName: "t", index: python.hostIndex(h2),
+      lines: t2, registry: table.mergeRegistries(derive.conceptRegistry(r2.root, r2.nodes)), index: python.hostIndex(h2),
     });
     check("references: a Concept whose derivation has not run yet is its live frame, a dependency",
       !reads.errors.length && reads.targets[0].kind === "object" && reads.targets[0].address === "@Pending" && reads.deps.join() === "@Pending"
       && reads.names[0].nodes[0].name === "Pending");
     // the same from a table cell, whose references resolve through its row
     const t3 = ["Sheet|n", "S1   |=len(@Pending)", "", "Pending =make()"];
-    const r3 = lint(t3.join("\n"), "t");
-    const h3 = python.hostsOf(r3.nodes, t3, "t");
+    const r3 = lint(t3.join("\n"));
+    const h3 = python.hostsOf(r3.nodes, t3);
     const cellReads = python.resolveHost(h3.find((h) => h.kind === "cell"), {
-      lines: t3, registry: table.mergeRegistries(derive.conceptRegistry(r3.root, r3.nodes)), rootName: "t", index: python.hostIndex(h3),
+      lines: t3, registry: table.mergeRegistries(derive.conceptRegistry(r3.root, r3.nodes)), index: python.hostIndex(h3),
     });
     check("references: a table cell reads a Concept whose derivation has not run as its live frame",
       !cellReads.errors.length && cellReads.targets[0].kind === "object" && cellReads.targets[0].address === "@Pending"
@@ -301,22 +301,22 @@ function check(name, ok) {
   }
   check("bare =: a table it did not write stays below the new one",
     fw.lines.join("\n") === ["=load()", "Fresh|n", "1    |5", "", "Ledger Note|text", "1          |kept"].join("\n"));
-  const again = python.writeGenerated(w.lines, gens[0], res.grids, "t");
+  const again = python.writeGenerated(w.lines, gens[0], res.grids);
   check("bare =: a second run replaces in place — nothing moves, nothing doubles", again.lines.join("\n") === w.lines.join("\n"));
-  const fewer = python.writeGenerated(w.lines, gens[0], res.grids.slice(1, 2), "t");
+  const fewer = python.writeGenerated(w.lines, gens[0], res.grids.slice(1, 2));
   check("bare =: a Concept it no longer returns is never deleted", fewer.lines.includes("Sales report|month  |amount"));
-  const nested = python.writeGenerated(w.lines, python.hostsOf(lint(w.lines.join("\n"), "t").nodes, w.lines, "t").find((h) => h.address === "@=2"),
-    [{ name: "Team", grid: { header: ["Team", "size"], rows: [["A", "3"]] } }], "t");
+  const nested = python.writeGenerated(w.lines, python.hostsOf(lint(w.lines.join("\n")).nodes, w.lines).find((h) => h.address === "@=2"),
+    [{ name: "Team", grid: { header: ["Team", "size"], rows: [["A", "3"]] } }]);
   check("bare =: under a Concept, its Concepts stand at the line's own indent, filed under that Concept",
     nested.lines.join("\n").includes(["    =per_team()", "    Team|size", "    A   |3"].join("\n"))
-    && lint(nested.lines.join("\n"), "t").nodes.find((n) => n.name === "Team").parent.name === "Report");
+    && lint(nested.lines.join("\n")).nodes.find((n) => n.name === "Team").parent.name === "Report");
 
   // what it wrote is read live by name: `@Sales report` is the table its Python made
   const lines2 = w.lines;
-  const r2 = lint(lines2.join("\n"), "t");
-  const hosts2 = python.hostsOf(r2.nodes, lines2, "t");
+  const r2 = lint(lines2.join("\n"));
+  const hosts2 = python.hostsOf(r2.nodes, lines2);
   const index = python.hostIndex(hosts2, new Map([["@=1", ["Sales report", "Region", "Budget"]]]), r2.nodes);
-  const ctx = { lines: lines2, registry: table.mergeRegistries(derive.conceptRegistry(r2.root, r2.nodes)), rootName: "t", index };
+  const ctx = { lines: lines2, registry: table.mergeRegistries(derive.conceptRegistry(r2.root, r2.nodes)), index };
   const reads = python.resolveHost({ kind: "value", source: "len(@Region)", node: r2.nodes.find((n) => n.name === "total"), line: 1 }, ctx);
   check("bare =: a Concept it wrote is read as its live table, by name, and depends on the line",
     reads.targets[0].kind === "object" && reads.targets[0].address === "@=1" && reads.targets[0].key === "Region" && reads.deps.join() === "@=1");
@@ -365,9 +365,9 @@ function check(name, ok) {
     "    stated: =@Org@Staff@parent",
   ].join("\n");
   const lines = text.split("\n");
-  const r = lint(text, "t");
-  const hosts = python.hostsOf(r.nodes, lines, "t");
-  const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), rootName: "t", index: python.hostIndex(hosts) };
+  const r = lint(text);
+  const hosts = python.hostsOf(r.nodes, lines);
+  const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), index: python.hostIndex(hosts) };
   const res = (a) => python.resolveHost(hosts.find((h) => h.address === a), ctx);
   const frame = res("@Thing@count").targets[0];
   check("sub-Examples: a Concept's frame holds every Example, sub-Examples included",
@@ -400,10 +400,10 @@ function check(name, ok) {
   const setup = (rows) => {
     const text = rows.join("\n");
     const lines = text.split("\n");
-    const r = lint(text, "t");
-    const hosts = python.hostsOf(r.nodes, lines, "t");
+    const r = lint(text);
+    const hosts = python.hostsOf(r.nodes, lines);
     const registry = table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes));
-    const ctx = { lines, registry, rootName: "t", index: python.hostIndex(hosts) };
+    const ctx = { lines, registry, index: python.hostIndex(hosts) };
     const resolved = (a) => python.resolveHost(hosts.find((h) => h.address === a), ctx);
     return { r, lines, hosts, ctx, registry, res: resolved, order: () => python.orderDerivations(hosts, (a) => resolved(a).deps).order };
   };
@@ -615,7 +615,7 @@ function check(name, ok) {
     "    Blue|Bob |3",
   ].join("\n");
   const lines = text.split("\n");
-  const r = lint(text, "t");
+  const r = lint(text);
   const checks = python.constraintChecks(r.nodes, lines);
   const on = (line) => checks.filter((c) => c.host.line === line);
   check("checks: every value a constraint holds, with its chain",
@@ -626,13 +626,13 @@ function check(name, ok) {
     on(17).length === 1 && on(17)[0].definesOnly && on(17)[0].value === "" && on(18).length === 1);
   // a cell with a value AND a derivation of its own is derived too, so the
   // header's definition never writes over it (the nearer word wins)
-  const own = lint(["Team|size =4", "Red |5 =2+3", "Blue|3"].join("\n"), "t");
+  const own = lint(["Team|size =4", "Red |5 =2+3", "Blue|3"].join("\n"));
   const ownChecks = python.constraintChecks(own.nodes, ["Team|size =4", "Red |5 =2+3", "Blue|3"]);
   check("checks: a cell's own derivation is marked derived, so a column definition leaves it be",
     ownChecks.find((c) => c.host.line === 2).derived === true && ownChecks.find((c) => c.host.line === 3).derived === false);
   const reg = table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes));
-  const hosts = python.hostsOf(r.nodes, lines, "t");
-  const plan = python.checkItems(checks, { lines, registry: reg, rootName: "t", index: python.hostIndex(hosts) });
+  const hosts = python.hostsOf(r.nodes, lines);
+  const plan = python.checkItems(checks, { lines, registry: reg, index: python.hostIndex(hosts) });
   const itemOn = (line, op) => plan.find((p) => p.check.host.line === line && p.clause.op === op);
   check("checks: each clause is one request, its value sent as written",
     itemOn(6, ">=").item.rel === ">=" && itemOn(6, ">=").item.code === "18" && itemOn(6, ">=").item.value === "30"
@@ -641,7 +641,7 @@ function check(name, ok) {
     itemOn(9, "==").item.code === "_aot_ref(0)*2" && itemOn(9, "==").item.targets[0].text === "3");
   check("checks: an empty value is held to nothing, its definition's being the calculation's",
     !itemOn(12, "==") && !itemOn(17, "=="));
-  const defined = python.calcHosts(r.nodes, lines, "t").filter((h) => h.defined);
+  const defined = python.calcHosts(r.nodes, lines).filter((h) => h.defined);
   check("calculation: a definition computes each value it holds, in a cell or on a line",
     defined.some((h) => h.line === 17 && h.kind === "cell" && h.source === "4") && defined.some((h) => h.line === 12 && h.kind === "value"));
   check("calculation: a value with a derivation of its own is left to it",
@@ -649,10 +649,10 @@ function check(name, ok) {
   const emptyText = "S\n    n >=1\n    - A\n        n:";
   const emptyLines = emptyText.split("\n");
   check("checks: ...and held to no other bound",
-    python.checkItems(python.constraintChecks(lint(emptyText, "t").nodes, emptyLines),
-      { lines: emptyLines, registry: undefined, rootName: "t", index: python.hostIndex([]) }).length === 0);
-  const bad = python.checkItems(python.constraintChecks(lint("S\n    n >=@nobody\n    - A\n        n: 3", "t").nodes, ["S", "    n >=@nobody", "    - A", "        n: 3"]),
-    { lines: ["S", "    n >=@nobody", "    - A", "        n: 3"], registry: undefined, rootName: "t", index: python.hostIndex([]) });
+    python.checkItems(python.constraintChecks(lint(emptyText).nodes, emptyLines),
+      { lines: emptyLines, registry: undefined, index: python.hostIndex([]) }).length === 0);
+  const bad = python.checkItems(python.constraintChecks(lint("S\n    n >=@nobody\n    - A\n        n: 3").nodes, ["S", "    n >=@nobody", "    - A", "        n: 3"]),
+    { lines: ["S", "    n >=@nobody", "    - A", "        n: 3"], registry: undefined, index: python.hostIndex([]) });
   check("checks: a bound naming nothing has no request, only its error",
     bad.length === 1 && bad[0].item === null && /@nobody names nothing/.test(bad[0].errors[0]));
   const filled = python.writeValue(lines, on(17)[0].host, "4");
@@ -844,8 +844,8 @@ function results() {
     "    Order|price|cost",
     "    A    |10   |7 =math.floor(@price*0.7)",
   ];
-  const r = lint(lines.join("\n"), "t");
-  const hosts = python.hostsOf(r.nodes, lines, "t");
+  const r = lint(lines.join("\n"));
+  const hosts = python.hostsOf(r.nodes, lines);
   let out = python.writeValue(lines, hosts.find((h) => h.kind === "value"), "3,628,800");
   out = python.writeValue(out, hosts.find((h) => h.kind === "cell"), "8");
   check("write: a value lands in front of its derivation", out[1] === "    total: 3,628,800 =load()");
@@ -859,7 +859,7 @@ function results() {
     "            units: 1",
     "    After",
   ];
-  const rc = lint(concept.join("\n"), "t");
+  const rc = lint(concept.join("\n"));
   const node = rc.nodes.find((n) => n.name === "Sales");
   const grid = python.gridOf({ columns: ["month", "units"], rows: [["Q1", "2026-01", 1204], ["Q2", "2026-04", 1380]] }, "Sales");
   const created = python.writeGrid(concept, node, grid);
@@ -873,7 +873,7 @@ function results() {
     "        tax: 0.2",
     "    After",
   ].join("\n"));
-  const rc2 = lint(created.join("\n"), "t");
+  const rc2 = lint(created.join("\n"));
   check("write: and the attribute is the Concept's", rc2.nodes.find((n) => n.name === "tax").parent.name === "Sales");
   const again = python.writeGrid(created, rc2.nodes.find((n) => n.name === "Sales"),
     python.gridOf({ columns: ["month", "units"], rows: [["Q3", "2026-07", 9]] }, "Sales"));
@@ -884,27 +884,27 @@ function results() {
     "        tax: 0.2",
     "    After",
   ].join("\n"));
-  check("write: the written table verifies", lint(again.join("\n"), "t").errors.length === 0);
+  check("write: the written table verifies", lint(again.join("\n")).errors.length === 0);
   const subs = ["Sales =frame()", "    tax: 0.2", "    Leg", "        x: 1", "    Inner|y", "    B    |2", "After"];
   check("write: a sub-Concept keeps its lines under the table, and a table under it stands apart from the rows", python.writeGrid(subs,
-    lint(subs.join("\n"), "t").nodes.find((n) => n.name === "Sales"), python.gridOf({ columns: ["units"], rows: [["Q1", 5]] }, "Sales"))
+    lint(subs.join("\n")).nodes.find((n) => n.name === "Sales"), python.gridOf({ columns: ["units"], rows: [["Q1", 5]] }, "Sales"))
     .join("\n") === ["Sales =frame()|units", "Q1            |5", "    tax: 0.2", "    Leg", "        x: 1", "    Inner|y", "    B    |2", "After"].join("\n"));
   const indented = ["Sales =frame()", "    tax: 0.2", "    Sales|month  |units", "    Q1   |2026-01|1", "After"];
   check("write: a table indented under its Concept's line becomes the header on its next run, its lines under it", python.writeGrid(indented,
-    lint(indented.join("\n"), "t").nodes.find((n) => n.name === "Sales"), python.gridOf({ columns: ["month", "units"], rows: [["Q2", "2026-04", 2]] }, "Sales"))
+    lint(indented.join("\n")).nodes.find((n) => n.name === "Sales"), python.gridOf({ columns: ["month", "units"], rows: [["Q2", "2026-04", 2]] }, "Sales"))
     .join("\n") === ["Sales =frame()|month  |units", "Q2            |2026-04|2", "    tax: 0.2", "After"].join("\n"));
   // the one Concept a header cell cannot hold: the quote would swallow the divider
   const quoted = ["Sales =frame() # it's", "    tax: 0.2", "After"];
-  const quotedTable = python.writeGrid(quoted, lint(quoted.join("\n"), "t").nodes.find((n) => n.name === "Sales"),
+  const quotedTable = python.writeGrid(quoted, lint(quoted.join("\n")).nodes.find((n) => n.name === "Sales"),
     python.gridOf({ columns: ["units"], rows: [["Q1", 5]] }, "Sales"));
   check("write: a derivation a header cell cannot hold keeps its line, the table beneath it", quotedTable.join("\n") === [
     "Sales =frame() # it's", "    Sales|units", "    Q1   |5", "    tax: 0.2", "After",
-  ].join("\n") && lint(quotedTable.join("\n"), "t").errors.length === 0);
+  ].join("\n") && lint(quotedTable.join("\n")).errors.length === 0);
 
   // the ordinary case: the table IS the Concept
   const plain = ["Report", "    Sales =frame()", "        - Old", "        ... more to come", "    After"];
   const two = [["Q1", "2026-01", 1204], ["Q2", "2026-04", 1380]];
-  const standalone = python.writeGrid(plain, lint(plain.join("\n"), "t").nodes.find((n) => n.name === "Sales"),
+  const standalone = python.writeGrid(plain, lint(plain.join("\n")).nodes.find((n) => n.name === "Sales"),
     python.gridOf({ columns: ["month", "units"], rows: two }, "Sales"));
   check("write: the Concept's line becomes the table's header, derivation and all, its rows at its own indent", standalone.join("\n") === [
     "Report",
@@ -914,11 +914,11 @@ function results() {
     "        ... more to come",
     "    After",
   ].join("\n"));
-  const rs = lint(standalone.join("\n"), "t");
+  const rs = lint(standalone.join("\n"));
   const sales = rs.nodes.find((n) => n.name === "Sales");
   check("write: the header parses as the Concept, its derivation off its name", rs.errors.length === 0 && sales.formula === "frame()"
     && sales.children.filter((c) => c.kind === KIND.INDIVIDUAL).map((c) => c.name).join() === "Q1,Q2");
-  const hs = python.hostsOf(rs.nodes, standalone, "t");
+  const hs = python.hostsOf(rs.nodes, standalone);
   check("write: the derivation in the header is still the Concept's", hs.length === 1 && hs[0].address === "@Sales"
     && standalone[1].slice(hs[0].startCol, hs[0].endCol) === "=frame()");
   const rerun = python.writeGrid(standalone, sales, python.gridOf({ columns: ["month", "units"], rows: [["Q3", "2026-07", 9]] }, "Sales"));
@@ -928,7 +928,7 @@ function results() {
     "        ... more to come",
   ].join("\n"));
   const underTable = ["Sales =frame()|month  |units", "Old           |2026-01|1", "    total: 3 =1+2", "    Leg", "        x: 1", "", "    Inner|y", "    B    |2", "After"];
-  const writtenOver = python.writeGrid(underTable, lint(underTable.join("\n"), "t").nodes.find((n) => n.name === "Sales"),
+  const writtenOver = python.writeGrid(underTable, lint(underTable.join("\n")).nodes.find((n) => n.name === "Sales"),
     python.gridOf({ columns: ["month", "units"], rows: [["Q3", "2026-07", 9]] }, "Sales"));
   check("write: the next run replaces the rows, and every line under the table stays", writtenOver.join("\n") === [
     "Sales =frame()|month  |units",
@@ -940,18 +940,18 @@ function results() {
     "    B    |2",
     "After",
   ].join("\n"));
-  const parkedHead = park.park(rerun, lint(rerun.join("\n"), "t").nodes, "t");
+  const parkedHead = park.park(rerun, lint(rerun.join("\n")).nodes);
   check("park: a Concept's derivation comes off its table's first header cell", parkedHead.lines[1] === "    Sales|month  |units"
     && parkedHead.parked.length === 1 && parkedHead.parked[0].formula === "=frame()");
-  const home = park.unpark(parkedHead.lines, lint(parkedHead.lines.join("\n"), "t").nodes, "t", parkedHead.parked);
+  const home = park.unpark(parkedHead.lines, lint(parkedHead.lines.join("\n")).nodes, parkedHead.parked);
   check("park: ...and goes back into it", home.lines[1] === "    Sales =frame()|month  |units" && !home.missing.length);
 
   const piped = ["Report", "    Flags =[{\"name\": \"x\", \"on\": True | False}]", "    After"];
   const pipedTable = python.writeGrid(piped,
-    lint(piped.join("\n"), "t").nodes.find((n) => n.name === "Flags"), python.gridOf({ columns: ["on"], rows: [["x", "Yes"]] }, "Flags"));
+    lint(piped.join("\n")).nodes.find((n) => n.name === "Flags"), python.gridOf({ columns: ["on"], rows: [["x", "Yes"]] }, "Flags"));
   check("write: a derivation holding a pipe inside its brackets heads its table like any other",
     pipedTable[1] === "    Flags =[{\"name\": \"x\", \"on\": True | False}]|on" && /^    x +\|Yes$/.test(pipedTable[2]) && pipedTable.length === 4);
-  const rp = lint(pipedTable.join("\n"), "t");
+  const rp = lint(pipedTable.join("\n"));
   check("write: ...and parses back as the Concept, its derivation whole, one column", rp.errors.length === 0
     && rp.nodes.find((n) => n.name === "Flags").formula === "[{\"name\": \"x\", \"on\": True | False}]"
     && rp.nodes.filter((n) => n.kind === KIND.ATTRIBUTE).map((n) => n.name).join() === "on");
@@ -962,11 +962,11 @@ function results() {
     table.isRowText("Flags =a() | b()") && !table.isRowText("Flags =(a() | b())"));
   const oldLayout = ["Report", "    Sales =frame()", "        Sales|month  |units", "        Q1   |2026-01|1", "    After"];
   check("write: a table the old layout wrote becomes the header on its next run", python.writeGrid(oldLayout,
-    lint(oldLayout.join("\n"), "t").nodes.find((n) => n.name === "Sales"), python.gridOf({ columns: ["month", "units"], rows: [["Q1", "2026-01", 2]] }, "Sales"))
+    lint(oldLayout.join("\n")).nodes.find((n) => n.name === "Sales"), python.gridOf({ columns: ["month", "units"], rows: [["Q1", "2026-01", 2]] }, "Sales"))
     .join("\n") === ["Report", "    Sales =frame()|month  |units", "    Q1            |2026-01|2", "    After"].join("\n"));
   const neighbours = ["Report", "    Sales =frame()", "    Other|units", "    X    |1"];
   check("write: a table never runs into the one after it", python.writeGrid(neighbours,
-    lint(neighbours.join("\n"), "t").nodes.find((n) => n.name === "Sales"), python.gridOf({ columns: ["units"], rows: [["Q1", 5]] }, "Sales"))
+    lint(neighbours.join("\n")).nodes.find((n) => n.name === "Sales"), python.gridOf({ columns: ["units"], rows: [["Q1", 5]] }, "Sales"))
     .join("\n") === ["Report", "    Sales =frame()|units", "    Q1            |5", "", "    Other|units", "    X    |1"].join("\n"));
   check("rows: a finished derivation before the first pipe heads a table; an open one keeps the pipe",
     table.isRowText("Quarter =quarters()|units") && table.isRowText("Top =rows()[:1]|units")
@@ -1019,9 +1019,9 @@ function realRuntime() {
     check("runtime: hello names the protocol, the interpreter and the libraries", hello.protocol === 1 && /^3\./.test(hello.python) && "pandas" in hello.libraries);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aot-py-"));
     fs.writeFileSync(path.join(dir, "os.py"), "raise SystemExit('shadowed')\n");
-    fs.writeFileSync(path.join(dir, "t.py"), "import os\ndef twice(x):\n    return 2 * x\nroot = aot.root\n");
+    fs.writeFileSync(path.join(dir, "t.py"), "import os\ndef twice(x):\n    return 2 * x\nhere = aot.file\n");
     const sidecarFile = path.join(dir, "t.py");
-    const openWith = (approved) => s.request({ op: "open", root: "t", aotFiles: dir, tree: { kind: "Concept", name: "t", children: [] }, sidecar: sidecarFile, sidecarMtime: 1, approved })
+    const openWith = (approved) => s.request({ op: "open", aotFiles: dir, tree: { kind: null, name: null, children: [] }, sidecar: sidecarFile, sidecarMtime: 1, approved })
       .then((r) => r, (e) => ({ error: e.message, consent: e.consent }));
     const unallowed = await openWith({});
     check("runtime: a sidecar not yet allowed is not loaded, and says so", unallowed.consent && unallowed.consent.path === sidecarFile);
@@ -1030,6 +1030,15 @@ function realRuntime() {
     check("runtime: the sidecar loads, and an os.py beside it shadows nothing", opened.sidecar && opened.functions.includes("twice"));
     check("runtime: arithmetic", (await ev("math.factorial(10)")).value === 3628800);
     check("runtime: a sidecar function", (await ev("twice(21)")).value === 42);
+    // the top of the tree a formula sees has no kind and no name: the file's name is no Concept
+    {
+      const humanTree = python.treeOf(lint(["Human", "    - Socrates", "    - Plato"].join("\n")).root);
+      await s.request({ op: "open", aotFiles: dir, tree: humanTree, sidecar: sidecarFile, sidecarMtime: 1, approved: { [sidecarFile]: sidecarSha } });
+      const seen = await ev("f\"{aot.concept('None') is None}|{aot.concept('') is None}|{aot.concept('Human')['name']}|{len(aot.examples('Human'))}\"");
+      check("runtime: the tree's top is no Concept, and a Concept a line writes is found",
+        humanTree.kind === null && humanTree.name === null && seen.text === "True|True|Human|2");
+      await openWith({ [sidecarFile]: sidecarSha });
+    }
     check("runtime: values arrive typed — $1,204 is 1204 in dollars", (await ev("_aot_ref(0).value + 1", [{ kind: "value", text: "$1,204" }])).value === 1205);
     check("runtime: 2026-01 stays text (strict numbers)", (await ev("_aot_ref(0)", [{ kind: "value", text: "2026-01" }])).text === "2026-01");
     check("runtime: a date arrives as a date and leaves as yyyy-mm-dd", (await ev("_aot_ref(0) + timedelta(days=1)", [{ kind: "value", text: "2026-09-22" }])).text === "2026-09-23");
@@ -1048,9 +1057,9 @@ function realRuntime() {
       // written above the cell it reads, whose saved 1 is out of date
       const text = ["Est   |q", "pvc   |=@meters@q", "meters|1 =50+6"].join("\n");
       const lines = text.split("\n");
-      const r = lint(text, "t");
-      const hosts = python.hostsOf(r.nodes, lines, "t");
-      const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), rootName: "t", index: python.hostIndex(hosts) };
+      const r = lint(text);
+      const hosts = python.hostsOf(r.nodes, lines);
+      const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), index: python.hostIndex(hosts) };
       const resolved = (a) => python.resolveHost(hosts.find((h) => h.address === a), ctx);
       const results = {};
       for (const address of python.orderDerivations(hosts, (a) => resolved(a).deps).order) {
@@ -1142,7 +1151,7 @@ function realRuntime() {
     const pyFiles = [helpers, financePy, pkgInit, pkgSub, nsMod, dupA, dupB, osPy, spaced];
     const sha = (p) => require("crypto").createHash("sha256").update(fs.readFileSync(p)).digest("hex");
     const allow = (...ps) => s.request({ op: "approve", files: Object.fromEntries(ps.map((p) => [p, sha(p)])) });
-    await s.request({ op: "open", root: "t", repo, aotFiles: path.join(repo, "aot.files"), pyFiles, approved: {}, tree: { kind: "Concept", name: "t", children: [] } });
+    await s.request({ op: "open", repo, aotFiles: path.join(repo, "aot.files"), pyFiles, approved: {}, tree: { kind: null, name: null, children: [] } });
     const evr = (code) => s.request({ op: "eval", address: "@t@r", code, targets: [], host: "value" })
       .then((r) => ({ ok: r.result }), (e) => ({ error: e.message, consent: e.consent, file: e.file }));
     let got = await evr("finance.revenue(3)");
@@ -1164,7 +1173,7 @@ function realRuntime() {
     check("repository: aot.use refuses a file outside the repository", !!(await evr('aot.use("../outside.py")')).error);
     await new Promise((r) => setTimeout(r, 30));
     fs.writeFileSync(helpers, "def twice(x):\n    return 3 * x\n");
-    await s.request({ op: "open", root: "t", repo, aotFiles: path.join(repo, "aot.files"), pyFiles, approved: {}, tree: { kind: "Concept", name: "t", children: [] } });
+    await s.request({ op: "open", repo, aotFiles: path.join(repo, "aot.files"), pyFiles, approved: {}, tree: { kind: null, name: null, children: [] } });
     got = await evr("finance.revenue(3)");
     check("repository: a file changed on disk is asked about again", got.consent && got.consent.path.endsWith("helpers.py"));
     await allow(helpers);
@@ -1273,15 +1282,15 @@ function realRuntime() {
     {
       const text = ["Item|qty|price =@qty*2|cost", "Bob|3||=@price*10", "Ann|4||=@price*10", "",
         "total: =@Item@price.sum()", "bobprice: =@Item@Bob@price", "bobrow: =@Item@Bob['price']", "costsum: =@Item@cost.sum()", "rows: =len(@Item)", ""].join("\n");
-      const r = lint(text, "Model");
+      const r = lint(text);
       const lines = text.split("\n");
-      const hosts = python.calcHosts(r.nodes, lines, "Model");
-      const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), rootName: "Model", index: python.hostIndex(hosts, undefined, r.nodes, lines) };
+      const hosts = python.calcHosts(r.nodes, lines);
+      const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), index: python.hostIndex(hosts, undefined, r.nodes, lines) };
       const resolved = new Map(hosts.map((h) => [h.address, python.resolveHost(h, ctx)]));
       const { order, cycles } = python.orderDerivations(hosts, (a) => resolved.get(a).deps);
       check("graph: everything a formula reads comes first", !cycles.length
-        && order.indexOf("@Item@price@Bob") < order.indexOf("@Item@cost@Bob") && order.indexOf("@Item@price@Ann") < order.indexOf("@Model@total")
-        && order.indexOf("@Item@cost@Ann") < order.indexOf("@Model@costsum") && order.indexOf("@Item@cost@Bob") < order.indexOf("@Model@rows"));
+        && order.indexOf("@Item@price@Bob") < order.indexOf("@Item@cost@Bob") && order.indexOf("@Item@price@Ann") < order.indexOf("@@total")
+        && order.indexOf("@Item@cost@Ann") < order.indexOf("@@costsum") && order.indexOf("@Item@cost@Bob") < order.indexOf("@@rows"));
       const targets = [];
       const items = order.map((a) => {
         const h = hosts.find((x) => x.address === a);
@@ -1297,20 +1306,20 @@ function realRuntime() {
       check("batch: one line of answer per formula, then the end of it", done.count === items.length && answers.size === items.length);
       check("first run: a defined column computes", value("@Item@price@Bob") === 6 && value("@Item@price@Ann") === 8);
       check("first run: a cell reading a defined column reads what it computed", value("@Item@cost@Bob") === 60 && value("@Item@cost@Ann") === 80);
-      check("first run: a total of a defined column is right, not 0", value("@Model@total") === 14);
-      check("first run: a total of a column of formulas is right", value("@Model@costsum") === 140);
-      check("first run: a path to one cell reads it", value("@Model@bobprice") === 6);
-      check("first run: a whole row reads its computed cells", value("@Model@bobrow") === 6);
-      check("first run: a whole table reads", value("@Model@rows") === 2);
+      check("first run: a total of a defined column is right, not 0", value("@@total") === 14);
+      check("first run: a total of a column of formulas is right", value("@@costsum") === 140);
+      check("first run: a path to one cell reads it", value("@@bobprice") === 6);
+      check("first run: a whole row reads its computed cells", value("@@bobrow") === 6);
+      check("first run: a whole table reads", value("@@rows") === 2);
     }
 
     // totals use every digit, however the cell is written
     {
       const text = ["T|v", "A|=1/3", "B|=1/3", "C|=1/3", "", "total: =@T@v.sum()", ""].join("\n");
-      const r = lint(text, "Model");
+      const r = lint(text);
       const lines = text.split("\n");
-      const hosts = python.calcHosts(r.nodes, lines, "Model");
-      const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), rootName: "Model", index: python.hostIndex(hosts, undefined, r.nodes, lines) };
+      const hosts = python.calcHosts(r.nodes, lines);
+      const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), index: python.hostIndex(hosts, undefined, r.nodes, lines) };
       const resolved = new Map(hosts.map((h) => [h.address, python.resolveHost(h, ctx)]));
       const { order } = python.orderDerivations(hosts, (a) => resolved.get(a).deps);
       const targets = [];
@@ -1320,7 +1329,7 @@ function realRuntime() {
       }));
       const answers = new Map();
       await s.request({ op: "evalBatch", targets, items }, undefined, (m) => answers.set(items[m.k].address, m));
-      check("totals: three =1/3 cells total 1, not 0.99", answers.get("@Model@total").result.text === "1");
+      check("totals: three =1/3 cells total 1, not 0.99", answers.get("@@total").result.text === "1");
     }
 
     // a failure leaves nothing behind for what reads it to compute from
@@ -1345,10 +1354,10 @@ function realRuntime() {
     // changes only what reads it is out of date
     {
       const planOf = (text) => {
-        const r = lint(text, "Model");
+        const r = lint(text);
         const lines = text.split("\n");
-        const hosts = python.calcHosts(r.nodes, lines, "Model");
-        const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), rootName: "Model", index: python.hostIndex(hosts, undefined, r.nodes, lines) };
+        const hosts = python.calcHosts(r.nodes, lines);
+        const ctx = { lines, registry: table.mergeRegistries(derive.conceptRegistry(r.root, r.nodes)), index: python.hostIndex(hosts, undefined, r.nodes, lines) };
         const resolved = new Map(hosts.map((h) => [h.address, python.resolveHost(h, ctx)]));
         const { order, cycles } = python.orderDerivations(hosts, (a) => resolved.get(a).deps);
         const hashes = new Map();
@@ -1381,11 +1390,11 @@ function realRuntime() {
       const runMs = Date.now() - runStart;
       const expected = String(2 * (4999 * 5000) / 2);
       check(`scale: 5,001 formulas run a batch at a time (${runMs} ms), and the total reads every one`,
-        answered.size === 5001 && answered.get("@Model@total").result.text === expected);
+        answered.size === 5001 && answered.get("@@total").result.text === expected);
       const changed = text.replace("R17|17|", "R17|18|");
       const again = planOf(changed);
       const stale = again.order.filter((a) => again.hashes.get(a) !== plan.hashes.get(a)).sort();
-      check("scale: one cell changing puts out of date only what reads it", stale.join() === "@Big@b@R17,@Model@total");
+      check("scale: one cell changing puts out of date only what reads it", stale.join() === "@@total,@Big@b@R17");
     }
     // a definition naming what a value may be writes nothing, and the cell's value stands
     const allowed = new Map();

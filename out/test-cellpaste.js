@@ -66,12 +66,12 @@ const EDITOR = '<meta charset="utf-8"><div style="color: #ccc"><div><span>x</spa
   check("table: nothing is no table", fromCells([["", ""]]) === null && fromCells([]) === null);
 
   // nothing that arrives is read as a derivation, a bound or a default
-  const { nodes, generators } = lint(fromCells([["Order =x()", "total =sum()", "age >=18", "tax: 5"], ["=y()", "=z()", "1", "2"]]).join("\n"), "Zoo");
+  const { nodes, generators } = lint(fromCells([["Order =x()", "total =sum()", "age >=18", "tax: 5"], ["=y()", "=z()", "1", "2"]]).join("\n"));
   check("table: cells are data, the header's and the names' too",
     !generators.length && nodes.every((n) => n.formula === undefined && !(n.constraints || []).length)
     && !nodes.some((n) => n.kind === KIND.DEFAULT && n.parent && n.parent.kind === KIND.CONCEPT), nodes.map((n) => [n.kind, n.name, n.value, n.formula]));
-  check("table: and the same cells written as they came would have been", lint("Order =x()|total =sum()|age >=18\nAcme|=z()|1", "Zoo").nodes.some((n) => n.formula !== undefined || (n.constraints || []).length));
-  const clean = lint(fromCells([["task", "Room"], ["10:30 Standup", "A"], ["note: x", "B"], ["- dash", "C"], ["... rest", "D"], ["1. First", "E"]]).join("\n"), "Zoo");
+  check("table: and the same cells written as they came would have been", lint("Order =x()|total =sum()|age >=18\nAcme|=z()|1").nodes.some((n) => n.formula !== undefined || (n.constraints || []).length));
+  const clean = lint(fromCells([["task", "Room"], ["10:30 Standup", "A"], ["note: x", "B"], ["- dash", "C"], ["... rest", "D"], ["1. First", "E"]]).join("\n"));
   check("table: every name is a row's", clean.errors.length === 0 && clean.nodes.filter((n) => n.kind === KIND.INDIVIDUAL).length === 5, clean.errors);
 }
 
@@ -90,7 +90,7 @@ const EDITOR = '<meta charset="utf-8"><div style="color: #ccc"><div><span>x</spa
 
   // read back with a table on either side, it is a table of its own
   const text = ["Trip|city", "Rome|x", ...at({ under: true, over: true }).split("\n"), "Person|age", "Ann|3"].join("\n");
-  const concepts = lint(text, "Zoo").nodes.filter((n) => n.kind === KIND.CONCEPT).map((n) => n.name);
+  const concepts = lint(text).nodes.filter((n) => n.kind === KIND.CONCEPT).map((n) => n.name);
   is("place: between two tables there are three", concepts.filter((n) => n !== "Zoo"), ["Trip", "Order", "Person"]);
 }
 

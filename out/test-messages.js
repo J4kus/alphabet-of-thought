@@ -39,11 +39,11 @@ function opens(name, messages, fix) {
 const raised = [];
 const kept = (findings) => { raised.push(...findings); return findings; };
 const said = (r) => kept([...r.errors, ...r.warnings]).map((f) => f.message);
-const linted = (text, root) => said(lint(text, root || "Zoo"));
+const linted = (text) => said(lint(text));
 
 // --- the syntax and the tables ----------------------------------------------
 const nine = Array.from({ length: 9 }, (_, i) => `    ${"ABCDEFGHI"[i]}${"ABCDEFGHI"[i]}\n        - x${i}\n        - y${i}`);
-for (const [name, text, fix, root] of [
+for (const [name, text, fix] of [
   ["a tab", aot("Thing", "\tfoo"), "replace the tab in the indentation with spaces"],
   ["an uneven indent", aot("Thing", "  foo"), "add or remove spaces to reach a multiple of 4"],
   ["a depth jump", aot("Thing", "        foo"), "indent this line to depth 1"],
@@ -75,7 +75,6 @@ for (const [name, text, fix, root] of [
   ["a row its own parent", aot("Thing|parent (thing)", "A|A"), "name the row it sits under, or empty the cell"],
   ["a parent no row has", aot("Thing|parent (thing)", "A|Ghost"), "name one of the table's rows, or empty the cell"],
   ["a circle of parents", aot("Thing|parent (thing)", "A|B", "B|A"), "empty one of these parent cells to break the circle"],
-  ["the file name repeated", aot("Zoo"), "start with the children of 'Zoo'"],
   ["a Map holding content", aot("Thing", "    ... rest", "        age"), "move those lines out from under it, or remove the '...'"],
   ["'and' in a Concept", aot("Cats and Dogs"), "split 'Cats and Dogs' into two Concepts"],
   ["a Concept defined twice", aot("Thing", "Thing"), "give all but one 'Thing' a distinguishing qualifier, or merge them"],
@@ -101,11 +100,11 @@ for (const [name, text, fix, root] of [
   ["a cycle of values", aot("Hen", "    - Ada", "        laid by egg: One", "Egg", "    - One", "        from hen: Ada"), "dependency cycle: change or remove one of the values that carry the loop"],
   ["a redundant dependency", aot("Aa", "    bb: Bb", "    cc: Cc", "Bb", "    cc: Cc", "Cc"), "redundant dependency: drop 'cc', or drop an intermediate link"],
 ]) {
-  opens(name, linted(text, root), fix);
+  opens(name, linted(text), fix);
 }
 
 // --- the audits, which run over a tree that lints clean ----------------------
-const parsed = (...lines) => lint(aot(...lines), "Zoo");
+const parsed = (...lines) => lint(aot(...lines));
 {
   const misfiled = parsed("Animal", "    Fish", "        fins", "        - Trout", "        - Carp", "    Bird", "        wings", "        - Robin", "        - Goldfish", "            fins", "    - Sponge");
   opens("drift", suggest(misfiled.root, misfiled.nodes).findings.map((f) => f.message), "drift: move it under 'Fish', or give 'Fish' a differentia");
@@ -132,8 +131,7 @@ const parsed = (...lines) => lint(aot(...lines), "Zoo");
 // --- across files ------------------------------------------------------------
 {
   const build = (files) => Object.entries(files).map(([file, text]) => {
-    const rootName = file.replace(/\.[^.]*$/, "");
-    return { file, text, rootName, ...lint(text, rootName) };
+    return { file, text, ...lint(text) };
   });
   const found = (files, opts) => {
     const entries = build(files);
@@ -158,7 +156,7 @@ const parsed = (...lines) => lint(aot(...lines), "Zoo");
 {
   opens("a word no dictionary knows", spelling.check("Thing\n    - recieve", new Set()).map((h) => h.message), "check the spelling");
   const text = aot("Person", "    - Socrates", "Club", "    person: James");
-  const r = lint(text, "Zoo");
+  const r = lint(text);
   opens("a value no Example names", unlistedValues(text, r.root, r.nodes).map((h) => h.message), "add it as an Example of 'Person', or use one already listed");
 }
 
@@ -167,7 +165,7 @@ const parsed = (...lines) => lint(aot(...lines), "Zoo");
   const { flipBlockers } = require("../src/derive");
   const flip = (...lines) => {
     const r = parsed(...lines);
-    return flipBlockers(lines, r.nodes.find((n) => n.name === "Order"), "Zoo").map((b) => b.message);
+    return flipBlockers(lines, r.nodes.find((n) => n.name === "Order")).map((b) => b.message);
   };
   opens("two values where a table holds one", flip("Order", "    - A1", "        tag: red", "        tag: blue"), "keep one value for 'tag' on 'A1' before flipping");
   opens("an allowed-values list a table has no place for", flip("Order", "    status", "        - draft", "    - A1", "        status: draft"), `write 'status =("draft",)' on one line before flipping`);

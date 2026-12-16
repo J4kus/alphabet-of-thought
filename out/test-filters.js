@@ -56,12 +56,12 @@ check("tally: each value with its count, commonest first, case aside, blanks las
 // --- a view excuses nothing ------------------------------------------------------------
 {
   const rows = ["Payment|amount|payee|date", "P1|1,234.56|Shop|2026-01-05", "P2|1,234.56|Shop|2026-01-05", "P3|250|Rent|2026-01-06"];
-  const dots = lint([...rows, "    ..."].join("\n"), "Books").warnings.filter((w) => w.identicalRows).length;
-  const showing = lint([...rows, "    ... showing payee = Shop"].join("\n"), "Books");
+  const dots = lint([...rows, "    ..."].join("\n")).warnings.filter((w) => w.identicalRows).length;
+  const showing = lint([...rows, "    ... showing payee = Shop"].join("\n"));
   check("a `...` among the rows says some are missing; a saved filter does not",
     dots === 0 && showing.errors.length === 0 && showing.warnings.filter((w) => w.identicalRows).length === 2, showing.warnings.map((w) => w.message.slice(0, 50)));
   const orders = ["Order|customer|city|amount", "O1|Acme|Paris|10", "O2|Acme|Paris|20", "O3|Acme|Paris|30", "O4|Bolt|Rome|40", "O5|Bolt|Rome|50", "O6|Cog|Oslo|60", "O7|Acme|Paris|70"];
-  const judged = (extra) => { const r = lint([...orders, ...extra].join("\n"), "Books"); return armstrong.findings(r.root, r.nodes).filter((f) => !f.incomplete).length; };
+  const judged = (extra) => { const r = lint([...orders, ...extra].join("\n")); return armstrong.findings(r.root, r.nodes).filter((f) => !f.incomplete).length; };
   check("so the checks that read every row still do", judged(["    ..."]) === 0 && judged(["    ... showing city = Paris"]) === 1, [judged(["    ..."]), judged(["    ... showing city = Paris"])]);
 }
 

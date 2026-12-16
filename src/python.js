@@ -66,19 +66,19 @@ function valueDerivation(raw) {
 // { kind: "value" | "cell" | "concept", address, source, line, startCol,
 //   endCol, value, node?, cell? } — startCol..endCol is the derivation's own
 // span, from its '=' to its end, which is where a failure is pinned.
-function hostsOf(nodes, lines, rootName) {
+function hostsOf(nodes, lines) {
   const out = [];
   for (const node of derive.hostsOf(nodes)) {
     const d = valueDerivation(lines[node.line - 1] || "");
     if (!d) continue;
     out.push({
-      kind: "value", address: park.addressOf(node, rootName), source: d.source,
+      kind: "value", address: park.addressOf(node), source: d.source,
       line: node.line, startCol: d.startCol, endCol: d.endCol, value: d.value, node,
       unit: unitOf(node),
     });
   }
   const unitAt = cellUnits(nodes, lines);
-  for (const [address, where] of park.cellIndex(lines, nodes, rootName)) {
+  for (const [address, where] of park.cellIndex(lines, nodes)) {
     const raw = lines[where.line - 1] || "";
     const cell = table.cells(raw)[where.col];
     if (!cell) continue;
@@ -139,10 +139,10 @@ function cellUnits(nodes, lines) {
 // column's or an attribute's definition computes (`price =@qty*2`). A definition
 // is a formula like any other, so it takes its turn among them, and what reads
 // its column reads what it computes. A value's own derivation is the nearer word.
-function calcHosts(nodes, lines, rootName, parked) {
-  const hosts = hostsOf(nodes, lines, rootName);
+function calcHosts(nodes, lines, parked) {
+  const hosts = hostsOf(nodes, lines);
   const addressAt = new Map();
-  for (const [address, where] of park.cellIndex(lines, nodes, rootName)) addressAt.set(`${where.line}:${where.col}`, address);
+  for (const [address, where] of park.cellIndex(lines, nodes)) addressAt.set(`${where.line}:${where.col}`, address);
   const taken = new Set(hosts.map((h) => h.address));
   // A row its name cell defines (`Margin =@Revenue-@Cost`): one calculation
   // for each of its cells that carries no formula of its own. Taken before the
@@ -186,7 +186,7 @@ function calcHosts(nodes, lines, rootName, parked) {
         kind: "cell", address, cell: check.host.cell, startCol: cell.col, endCol: cell.col + cell.text.length,
       }));
     } else {
-      const address = park.addressOf(check.host.node, rootName);
+      const address = park.addressOf(check.host.node);
       if (taken.has(address)) continue;
       taken.add(address);
       const colon = raw.indexOf(":");
@@ -1005,7 +1005,7 @@ function insideBrackets(src, at) {
 // `@Acme@price` or `@price@Acme` the named row's value. A name that is a
 // Concept, reading as far as the local reading does, stays that Concept, so
 // the current Concept answers only where no other is named.
-function cellResolver(host, lines, registry, rootName, index) {
+function cellResolver(host, lines, registry, index) {
   const at0 = host.line - 1;
   // what every formula of one table shares is read once for the table
   const block = index.blocks ? index.blocks(at0) : table.blockAt(lines, at0);
@@ -1013,7 +1013,7 @@ function cellResolver(host, lines, registry, rootName, index) {
   if (!readers.has(block)) {
     const rows = table.dataRowsOf(block);
     const header = block.rows[table.headerIndex(block)].cells;
-    const outer = table.enclosingScope(lines, block, registry, rootName);
+    const outer = table.enclosingScope(lines, block, registry);
     const headerLine = block.start + table.headerIndex(block) + 1;
     readers.set(block, {
       rows, header,
@@ -1196,7 +1196,7 @@ function resolveHost(host, ctx) {
     };
   }
   const resolveAt = host.kind === "cell"
-    ? cellResolver(host, ctx.lines, ctx.registry, ctx.rootName, index)
+    ? cellResolver(host, ctx.lines, ctx.registry, index)
     : lineResolver(host, ctx.registry, index);
   const src = host.source;
   // a table grouped by a column is resolved as one: `@Order by @region`
@@ -1439,13 +1439,15 @@ const breachMessage = (p, r) => `change the value, or the bound — '${p.check.v
 // Whether a text carries anything that runs, from its nodes alone.
 const hasFormulas = (nodes, text) => {
   const lines = String(text).split(/\r?\n/);
-  return calcHosts(nodes, lines, "x").length > 0 || constraintChecks(nodes, lines).length > 0;
+  return calcHosts(nodes, lines).length > 0 || constraintChecks(nodes, lines).length > 0;
 };
 
 // The tree a Python file sees through `aot`: each value as a formula reads it.
+// Its top is no idea of the model, so it has no kind and no name, and no
+// `aot.concept(…)` finds it.
 const KIND_NAMES = ["Example", "Default Value", "Concept", "attribute", "Map"];
 const treeOf = (node) => ({
-  line: node.line, kind: KIND_NAMES[node.kind], name: node.name,
+  line: node.line, kind: node.parent ? KIND_NAMES[node.kind] : null, name: node.parent ? node.name : null,
   value: node.kind === KIND.DEFAULT ? table.withUnit(node.value, unitOf(node)) : node.value,
   alias: node.alias || null, children: node.children.map(treeOf),
 });
@@ -1937,13 +1939,13 @@ function conceptNameOf(v) {
 // Nothing is deleted: a Concept the line no longer returns stays. Answers
 // { lines, written: [names], left: [names], errors: [messages] } — `left`
 // the names their own derivation writes, which is no failure of the line's.
-function writeGenerated(lines, host, grids, rootName) {
+function writeGenerated(lines, host, grids) {
   let out = lines.slice();
   const written = [];
   const left = [];
   const errors = [];
   for (const g of grids) {
-    const { nodes } = lint(out.join("\n"), rootName);
+    const { nodes } = lint(out.join("\n"));
     const gen = (nodes.generators || [])[host.ordinal];
     if (!gen) {
       errors.push("the line could not be found again while its tables were written");

@@ -8,6 +8,17 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 Every feature, and what is not elegant about it: [docs/features.md](docs/features.md).
 
+- **A file's name means nothing.** It was the file's root Concept: `Human.aot` could not start with a `Human` line (error 6), and an attribute called `human` in any file of the repository was typed by that file. Now the name is no Concept, and nothing reads it. See [File format](docs/language.md#file-format).
+  - A file may start with a line of its own name. Error 6 is gone, and its number is not given to another rule.
+  - Nothing links to a file's name, from that file or another, and `@` followed by it reaches nothing. To link to a subject, write its line.
+  - A finding about the top level says *at the file's top level*, where it named the file. A default written there still holds for every line under it, and the top-level lines are still checked against one another.
+  - *Breaking:* a value with no Concept above it is addressed `@@count`, or `@@count@Graph` under a top-level `- Graph`, where the file's name stood. A formula parked under the old address names nothing now, so it is deleted when the formulas come home.
+  - *Breaking:* `aot.root` is gone from a formula's `aot`. `aot.file` is the file's path.
+  - *Consequence:* a picture pasted, or a file a formula writes, with no Concept above it is named without the file's name: `picture.png`, `chart.Example.png`. One written before stays in `aot.files` under its old name.
+  - *Consequence:* `verify.js` counts no edge for a top-level line, and its largest prime is one place lower, since the file takes no prime.
+
+- **A first subtype no longer brings a `...` with it.** Typing a Concept's first sub-Concept and moving on added a `...` line under it. Nothing is added now.
+  - *Consequence:* a Concept with one sub-Concept gets the lone-subtype warning once the cursor leaves it, until you write a second one or a `...` yourself. A `...` added before stays where it is.
 - **`Ctrl+Z` gets past a calculated number.** After you deleted a line, pasted, or typed and moved on, `Ctrl+Z` could take back only a formula's result, which the formula then wrote again. So the next `Ctrl+Z` took it back again, and your edit was never undone.
   - An undo or a redo now stands until the next edit or `F9`: no result is written over what it put back. Redo works again too.
   - It often takes two presses, one for the result and one for your edit.

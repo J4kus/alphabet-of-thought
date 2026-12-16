@@ -1586,7 +1586,6 @@ class _Api:
     def __init__(self):
         self.tree = None      # the parsed .aot, as nested dicts
         self.file = None      # the .aot's path
-        self.root = None      # its root Concept (the file name)
         self.files = None     # aot.files, a Path
 
     def _path(self, name):
@@ -1620,7 +1619,8 @@ class _Api:
         nothing from its whole."""
         trail = self._path(name)
         if trail is None:
-            raise KeyError(f"there is no Concept '{name}' in {self.root}")
+            where = os.path.basename(self.file) if self.file else "the file"
+            raise KeyError(f"there is no Concept '{name}' in {where}")
         node = trail[-1]
         defaults = {}  # lowercased name -> (name as written, value)
         for kind in reversed(trail):
@@ -2669,7 +2669,6 @@ def _handle(req):
         if "units" in req:
             _define_units(req.get("units"))
         _api.file = req.get("file")
-        _api.root = req.get("root")
         _api.files = Path(req["aotFiles"]) if req.get("aotFiles") else None
         _install["hint"] = req.get("install") or None
         # the repository's Python: which files there are, and which of them

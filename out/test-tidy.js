@@ -15,7 +15,7 @@ function check(name, ok, got) {
 
 const aot = (...lines) => lines.join("\n");
 const found = (...lines) => {
-  const r = lint(aot(...lines), "Book");
+  const r = lint(aot(...lines));
   return tidy.check(r.root, r.nodes).findings;
 };
 const rule = (n, ...lines) => found(...lines).filter((f) => f.rule === n);
@@ -100,11 +100,11 @@ const FIX_FIRST = /^(?:keep|move|put|split|write)\b[^]*? — /;
   check("a tidy table says nothing",
     found("Sale|region|amount", "S1|EU|10", "S2|US|20", "S3|EU|30").length === 0);
 
-  const judged = gates.judge(aot("Month", "    - jan", "    - feb", "Sales|jan|feb", "North|10|12", "South|7|9"), "Book");
+  const judged = gates.judge(aot("Month", "    - jan", "    - feb", "Sales|jan|feb", "North|10|12", "South|7|9"));
   check("the command line counts them in V, as the editor does",
     judged.errors.length === 0 && judged.deepErrors.some((f) => f.rule === 28) && !("armstrong" in judged));
   // a column that starts with a digit is also no attribute's name, and both are said
-  const years = gates.judge(aot("Sales|2024|2025", "North|10|12", "South|7|9"), "Book");
+  const years = gates.judge(aot("Sales|2024|2025", "North|10|12", "South|7|9"));
   check("columns that are numbers are told both what they are and that a column starts lowercase",
     years.errors.length === 2 && years.errors.every((e) => /^start column '202[45]' with a lowercase letter — /.test(e.message))
     && years.deepErrors.some((f) => f.rule === 28), years.errors.map((e) => e.message));

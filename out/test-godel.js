@@ -26,7 +26,7 @@ const colours = [
   "        weight: light",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(colours, "World");
+  const { root, nodes, errors } = lint(colours);
   check("colours fixture parses clean", errors.length === 0);
   const { attrPrime } = buildGodel(root, nodes);
   const cherry = node(root, nodes, "Cherry"), apple = node(root, nodes, "Apple");
@@ -48,7 +48,7 @@ const override = [
   "    - Water",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(override, "Menu");
+  const { root, nodes, errors } = lint(override);
   check("override fixture parses clean", errors.length === 0);
   const report = overrides(root, nodes);
   check(
@@ -71,7 +71,7 @@ const clash = [
   "        mood: calm",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(clash, "Pair");
+  const { root, nodes, errors } = lint(clash);
   check("clash fixture parses clean", errors.length === 0);
   const a = node(root, nodes, "Twin A"), b = node(root, nodes, "Twin B");
   buildGodel(root, nodes);
@@ -85,7 +85,7 @@ const clash = [
   // the same name, the same content, under two Concepts neither above the
   // other: two things that share a name, told apart by the Concept each is of
   const same = clash.replace("Twin A", "Twin").replace("Twin B", "1. twin");
-  const { root, nodes, errors } = lint(same, "Pair");
+  const { root, nodes, errors } = lint(same);
   check("clash: same-name fixture parses clean", errors.length === 0);
   check("clash: Examples are never compared — its name and its Concept tell an Example apart",
     clashes(root, nodes).findings.length === 0);
@@ -94,7 +94,7 @@ const clash = [
   // a Concept is its definition: two Concepts of one content clash, whatever
   // they are called
   const kinds = ["Left", "    Tall One", "        height: tall", "Right", "    High One", "        height: tall"].join("\n");
-  const { root, nodes } = lint(kinds, "Pair");
+  const { root, nodes } = lint(kinds);
   const pair = clashes(root, nodes).findings.filter((f) => f.kind === "content");
   const [tall, high] = [node(root, nodes, "Tall One"), node(root, nodes, "High One")];
   check("clash: differently named Concepts of one content still clash", pair.length === 2);
@@ -106,7 +106,7 @@ const clash = [
 
 // 4) valuation: an absent attribute has exponent 0, a present one >= 1
 {
-  const { root, nodes } = lint(colours, "World");
+  const { root, nodes } = lint(colours);
   const { attrPrime } = buildGodel(root, nodes);
   const cherry = node(root, nodes, "Cherry");
   check("valuation of a carried attribute is >= 1", valuation(cherry.godel, attrPrime.get("colour")) >= 1n);
@@ -114,17 +114,17 @@ const clash = [
 
 // 5) diff: a file against itself reports no changes; a changed value shows up
 {
-  const a = lint(override, "Menu"), b = lint(override, "Menu");
+  const a = lint(override), b = lint(override);
   const same = diff(a.root, a.nodes, b.root, b.nodes);
   check("diff of identical trees -> no changes", same.findings.length === 0);
-  const changed = lint(override.replace("temperature: hot", "temperature: warm"), "Menu");
+  const changed = lint(override.replace("temperature: hot", "temperature: warm"));
   const report = diff(a.root, a.nodes, changed.root, changed.nodes);
   check("diff reports the changed Coffee temperature", report.findings.some((f) => /changed:/.test(f.message) && f.message.includes("temperature")));
 }
 
 // 6) find: query-by-example via divisibility
 {
-  const { root, nodes } = lint(colours, "World");
+  const { root, nodes } = lint(colours);
   buildGodel(root, nodes);
   const red = find(root, nodes, ["colour: red"]);
   check("find colour: red -> only Cherry", red.matches.length === 1 && red.matches[0].name === "Cherry");
@@ -138,7 +138,7 @@ const clash = [
 
 // 7) common: gcd of two contents is what they agree on
 {
-  const { root, nodes } = lint(colours, "World");
+  const { root, nodes } = lint(colours);
   buildGodel(root, nodes);
   const cherry = node(root, nodes, "Cherry"), apple = node(root, nodes, "Apple");
   const c = common(root, nodes, cherry, apple);
@@ -161,7 +161,7 @@ const clash = [
     "        colour: red",
     "        weight: heavy",
   ].join("\n");
-  const { root, nodes } = lint(fruit, "Kitchen");
+  const { root, nodes } = lint(fruit);
   buildGodel(root, nodes);
   const lemon = node(root, nodes, "Lemon");
   const ranked = near(root, nodes, lemon, 1);
@@ -174,7 +174,7 @@ const aot = (...lines) => lines.join("\n");
 // 9) the registry: stable numbers across edits, files and branches
 {
   const reg0 = G.parseRegistry("");
-  const first = lint(aot("Pet", "    legs: 4", "    - Dog", "        sound: bark"), "Zoo");
+  const first = lint(aot("Pet", "    legs: 4", "    - Dog", "        sound: bark"));
   const t1 = G.buildGodel(first.root, first.nodes, reg0);
   check("registry: a fresh registry numbers as the sorted order would, and grows",
     t1.grown && t1.attrPrime.get("legs") === 2n && t1.attrPrime.get("sound") === 3n);
@@ -184,7 +184,7 @@ const aot = (...lines) => lines.join("\n");
     /^# /.test(text) && text.split("\n")[1] === "a\tlegs\t2" && back.attrs.get("sound") === 3n
     && back.values.get("legs").get("4") === 2n && G.formatRegistry(back) === text);
   // a new attribute that sorts FIRST must not renumber the others
-  const second = lint(aot("Pet", "    age: 3", "    legs: 4", "    - Dog", "        sound: bark"), "Zoo");
+  const second = lint(aot("Pet", "    age: 3", "    legs: 4", "    - Dog", "        sound: bark"));
   const t2 = G.buildGodel(second.root, second.nodes, back);
   check("registry: an attribute added later keeps every existing number, even sorting first",
     t2.attrPrime.get("legs") === 2n && t2.attrPrime.get("sound") === 3n && t2.attrPrime.get("age") === 5n && t2.grown);
@@ -206,13 +206,13 @@ const aot = (...lines) => lines.join("\n");
   check("registry: a factorisation lists its primes in order, though the attributes sort otherwise",
     /^2\S* · 3\S* · 5\S*$/.test(late.factors) && late.slots.map((s) => s.attr).join() === "age,legs,sound");
   const clashA = aot("Thing", "    Cherry", "        colour: red", "    Berry", "        colour: red", "    Lime", "        colour: green");
-  const cl = lint(clashA, "World");
+  const cl = lint(clashA);
   check("registry: clashes are unchanged by it", clashes(cl.root, cl.nodes).findings.filter((f) => f.kind === "content").length === 2);
 }
 
 // 10) pool: one numbering over several documents
 {
-  const a = lint(aot("Pet", "    legs: 4"), "A"), b = lint(aot("Beast", "    legs: 4", "    fur: yes"), "B");
+  const a = lint(aot("Pet", "    legs: 4")), b = lint(aot("Beast", "    legs: 4", "    fur: yes"));
   const P = G.pool([a, b]);
   const pet = a.nodes.find((n) => n.name === "Pet"), beast = b.nodes.find((n) => n.name === "Beast");
   check("pool: one attribute takes one prime in every document",
@@ -224,7 +224,7 @@ const aot = (...lines) => lines.join("\n");
 {
   const pets = aot("Pet", "    legs: 4", "    sound: none", "    - Dog", "        sound: bark", "        fur: short",
     "    - Cat", "        sound: meow", "        fur: short", "    - Fish", "        sound: bark", "        fur: short");
-  const { root, nodes } = lint(pets, "Zoo");
+  const { root, nodes } = lint(pets);
   const t = G.buildGodel(root, nodes);
   const dog = nodes.find((n) => n.name === "Dog"), fish = nodes.find((n) => n.name === "Fish");
   const p = G.profile(root, nodes, dog, t);
@@ -239,12 +239,12 @@ const aot = (...lines) => lines.join("\n");
   check("profile: a differing sibling lists how it differs",
     cat.nearest.dist === 1 && cat.nearest.diff.some((d) => /^~ sound: meow \| bark$/.test(d)));
   check("profile: G written as its factorisation", /^\d+(?:[⁰¹²³⁴⁵⁶⁷⁸⁹]*)?( · \d+[⁰¹²³⁴⁵⁶⁷⁸⁹]*)*$/.test(p.factors));
-  const linked = lint(aot("Owner", "    name: Ann", "Pet", "    Dog", "        dog owner: Ann"), "Zoo");
+  const linked = lint(aot("Owner", "    name: Ann", "Pet", "    Dog", "        dog owner: Ann"));
   const lt = G.buildGodel(linked.root, linked.nodes);
   const viaSlot = G.profile(linked.root, linked.nodes, linked.nodes.find((n) => n.name === "Dog"), lt).slots.find((s) => s.via);
   check("profile: a Concept an attribute's name links to says which attribute it came through",
     !!viaSlot && viaSlot.attr === "owner" && viaSlot.via === "dog owner" && viaSlot.from.name === "Dog" && viaSlot.fromLine === 5);
-  const sib = lint(aot("P", "    A", "        x: 1", "    B", "        x: 1", "        y: 2"), "Zoo");
+  const sib = lint(aot("P", "    A", "        x: 1", "    B", "        x: 1", "        y: 2"));
   const ts = G.buildGodel(sib.root, sib.nodes);
   check("profile: a slot only the nearest sibling has is a '+'",
     G.profile(sib.root, sib.nodes, sib.nodes.find((n) => n.name === "A"), ts).nearest.diff.join() === "+ y: 2");
@@ -255,7 +255,7 @@ const aot = (...lines) => lines.join("\n");
 // 12) hoists: a value every child sets belongs to the parent; a default
 // every child overrides is in force for nothing
 {
-  const hoistsOf = (...lines) => { const r = lint(aot(...lines), "Zoo"); return G.hoists(r.root, r.nodes); };
+  const hoistsOf = (...lines) => { const r = lint(aot(...lines)); return G.hoists(r.root, r.nodes); };
   const line = hoistsOf("Vehicle", "    Car", "        wheels: 4", "    Van", "        wheels: 4", "        doors: 5");
   check("hoists: every child setting one value is a hoist, on the parent, naming each child's line",
     line.length === 1 && line[0].kind === "hoist" && line[0].line === 1 && line[0].attr === "wheels" && line[0].value === "4"
@@ -273,8 +273,13 @@ const aot = (...lines) => lines.join("\n");
   check("hoists: Concepts and Examples together are everything under the parent",
     mixedKinds.length === 1 && /holds for everything under 'Vehicle'/.test(mixedKinds[0].message));
   const atRoot = hoistsOf("Car", "    wheels: 4", "Van", "    wheels: 4");
-  check("hoists: at the file's own level, said on the first child's line",
-    atRoot.length === 1 && atRoot[0].line === 2 && atRoot[0].parent.line === 0 && /every child of 'Zoo'/.test(atRoot[0].message));
+  check("hoists: at the file's top level, said on the first child's line, with no name for the top",
+    atRoot.length === 1 && atRoot[0].line === 2 && atRoot[0].parent.line === 0
+    && /once at the file's top level and drop it from each line there — every top-level line sets it/.test(atRoot[0].message)
+    && !/''/.test(atRoot[0].message));
+  const deadAtRoot = hoistsOf("wheels: 3", "Car", "    wheels: 4", "Van", "    wheels: 6");
+  check("hoists: a top-level default every top-level line overrides is said to be at the top level",
+    deadAtRoot.some((h) => h.kind === "dead" && /'wheels: 3' at the file's top level is overridden by every top-level line/.test(h.message)));
   const several = hoistsOf("Drink", "    temperature: cold", "    Tea", "        temperature: hot", "    Soup", "        temperature: warm",
     "Vehicle", "    Car", "        wheels: 4", "    Van", "        wheels: 4");
   check("hoists: several, in line order", several.map((h) => `${h.kind}@${h.line}`).join() === "dead@2,hoist@7");
@@ -292,7 +297,7 @@ const aot = (...lines) => lines.join("\n");
 
 // 13) twins: the same content under two names in two files
 {
-  const doc = (file, ...lines) => ({ file, ...lint(aot(...lines), file.replace(/\.aot$/, "")) });
+  const doc = (file, ...lines) => ({ file, ...lint(aot(...lines)) });
   const a = doc("a.aot", "Hound", "    legs: 4", "    sound: bark");
   const b = doc("b.aot", "Dog", "    legs: 4", "    sound: bark");
   const found = G.twins([a, b], "a.aot");
@@ -314,13 +319,13 @@ const aot = (...lines) => lines.join("\n");
 
 // 14) diff that recognises renames and moves
 {
-  const d = (x, y) => { const a = lint(x, "Zoo"), b = lint(y, "Zoo"); return diff(a.root, a.nodes, b.root, b.nodes).findings; };
+  const d = (x, y) => { const a = lint(x), b = lint(y); return diff(a.root, a.nodes, b.root, b.nodes).findings; };
   const base = aot("Pet", "    legs: 4", "    Dog", "        sound: bark", "        - Rex", "            age: 3", "    Cat", "        sound: meow");
   const renamed = d(base, base.replace("    Dog", "    Hound"));
   check("diff: a rename is one finding, its descendants matched through it",
-    renamed.length === 1 && renamed[0].kind === "renamed" && renamed[0].b.name === "Hound" && /^renamed: Zoo < Pet < Dog -> 'Hound'$/.test(renamed[0].message));
+    renamed.length === 1 && renamed[0].kind === "renamed" && renamed[0].b.name === "Hound" && /^renamed: Pet < Dog -> 'Hound'$/.test(renamed[0].message));
   const moved = d(aot("A", "    x: 1", "B", "    y: 2", "    Leaf", "        z: 3"), aot("A", "    x: 1", "    Leaf", "        z: 3", "B", "    y: 2"));
-  check("diff: a move is one finding", moved.length === 1 && moved[0].kind === "moved" && /-> Zoo < A < Leaf/.test(moved[0].message));
+  check("diff: a move is one finding", moved.length === 1 && moved[0].kind === "moved" && /moved: B < Leaf -> A < Leaf(\n|$)/.test(moved[0].message));
   const renamedChanged = d(base, base.replace("    Dog", "    Hound").replace("sound: bark", "sound: woof"));
   // (Rex inherits the sound, so its content changed with it: that is said,
   // but nothing under the renamed Concept is removed and added again)
@@ -338,7 +343,7 @@ const aot = (...lines) => lines.join("\n");
   const kindsRenamed = d(kinds, kinds.replace("    Mammal", "    Mammals"));
   check("diff: a Concept with no attribute of its own, renamed, is known by its children",
     kindsRenamed.length === 1 && kindsRenamed[0].kind === "renamed" && kindsRenamed[0].b.name === "Mammals");
-  const files = (() => { const a = lint(kinds, "Old"), b = lint(kinds, "New"); return diff(a.root, a.nodes, b.root, b.nodes).findings; })();
+  const files = (() => { const a = lint(kinds), b = lint(kinds); return diff(a.root, a.nodes, b.root, b.nodes).findings; })();
   check("diff: two files of different names compare what they say, not what they are called", files.length === 0);
   const alike = d(aot("P", "    A", "        x: 1", "    B", "        x: 1", "    K", "        z: 9"), aot("P", "    C", "        x: 1", "    K", "        z: 9"));
   check("diff: two removed of one content and one added pair with neither",
@@ -428,7 +433,7 @@ const aot = (...lines) => lines.join("\n");
     write(path.join("new", "shop.aot"), ...shop.map((l) => l.replace("Kayak", "Sea Kayak")));
     const df = node("--diff", path.join("old", "shop.aot"), path.join("new", "shop.aot"));
     check("verify.js --diff: a rename between two files is one finding",
-      df.status === 0 && /renamed: shop < Boat < Kayak -> 'Sea Kayak'/.test(df.stdout) && /^1 node changed$/m.test(df.stdout));
+      df.status === 0 && /renamed: Boat < Kayak -> 'Sea Kayak'/.test(df.stdout) && /^1 node changed$/m.test(df.stdout));
     write(path.join("new", "shop.aot"), ...shop.map((l) => l.replace("Kayak", "Sea Kayak").replace("paddles: 1", "paddles: 3")));
     check("verify.js --diff: and with a value changed beside it, two",
       /^2 nodes changed$/m.test(node("--diff", path.join("old", "shop.aot"), path.join("new", "shop.aot")).stdout));
@@ -458,7 +463,7 @@ const aot = (...lines) => lines.join("\n");
     "    - Cat", "        sound: meow", "        fur: short", "    - Fish", "        sound: bark", "        fur: short")];
   let agree = true, n = 0;
   for (const text of sources) {
-    const { root, nodes } = lint(text, "World");
+    const { root, nodes } = lint(text);
     const { attrPrime } = buildGodel(root, nodes);
     const numbered = [root, ...nodes].filter((x) => x.gvec);
     for (const a of numbered) {
@@ -505,20 +510,50 @@ const aot = (...lines) => lines.join("\n");
 // from its kinds, never from the Example it sits under — in lines exactly as
 // in a nested table row, and an attribute's listed values likewise
 {
-  const lines = lint(aot("Thing", "    age", "    - Parent", "        age: 40", "        - Child", "            colour: red"), "World");
+  const lines = lint(aot("Thing", "    age", "    - Parent", "        age: 40", "        - Child", "            colour: red"));
   buildGodel(lines.root, lines.nodes);
   const child = node(lines.root, lines.nodes, "Child");
   const ages = lines.nodes.filter((x) => x.name === "age");
   const agePrime = ages.length && buildGodel(lines.root, lines.nodes).attrPrime.get("age");
   check("inheritance: a sub-Example carries the attribute its kind declares, unvalued — not its parent Example's value",
     G.vecValuation(child.gvec, agePrime) === 1);
-  const listed = lint(aot("Rule", "    - Strict", "        mode: hard", "        begin", "            - Dash"), "World");
+  const listed = lint(aot("Rule", "    - Strict", "        mode: hard", "        begin", "            - Dash"));
   const t = buildGodel(listed.root, listed.nodes);
   const dash = node(listed.root, listed.nodes, "Dash");
   check("inheritance: an Example listed under an attribute does not take on the Example that attribute sits on",
     G.vecValuation(dash.gvec, t.attrPrime.get("mode")) === 0);
   check("inheritance: the override is measured against the kind, not the Example above",
     !overrides(lines.root, lines.nodes).findings.some((f) => /Child/.test(f.message)));
+}
+
+// 17) a file's name means nothing: `Human.aot` may start with its `Human` line,
+// and the arithmetic has no prime for the file
+{
+  const fs = require("fs");
+  const os = require("os");
+  const path = require("path");
+  const { spawnSync } = require("child_process");
+  const verify = path.join(__dirname, "..", "verify.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aot-file-name-"));
+  const run = (...args) => spawnSync(process.execPath, [verify, ...args], { cwd: dir, encoding: "utf8" });
+  try {
+    fs.mkdirSync(path.join(dir, ".git"));
+    fs.writeFileSync(path.join(dir, "Human.aot"), ["Human", "    is alive", "    - Socrates", "        is alive: No", "    - Plato", "        is alive: No",
+      "Rock", "    - Granite", ""].join("\n"));
+    const whole = run("Human.aot");
+    check("verify.js: a file may start with a line of its own name, and verifies",
+      whole.status === 0 && /V = 0: true/.test(whole.stdout) && !/file name/.test(whole.stdout));
+    check("verify.js: a top-level line has no edge, since the file is no idea (8 nodes, 6 edges)",
+      /^8 nodes, 6 edges, largest prime 19,/m.test(whole.stdout));
+    const genus = run("Human.aot", "--genus", "Human", "Rock");
+    check("verify.js --genus: two top-level lines share no kind",
+      genus.status === 0 && /= 1$/m.test(genus.stdout) && /'Human' and 'Rock' share no kind: they meet only at the file's top level/.test(genus.stdout));
+    const number = run("Human.aot", "--number", "Socrates");
+    check("verify.js --number: the chain starts at the top-level line, with no prime for the file",
+      /^chi\(Socrates\) = 2 \* 5 = 10$/m.test(number.stdout) && /\(Socrates < Human\)/.test(number.stdout));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nall passed");

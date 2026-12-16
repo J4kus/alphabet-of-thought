@@ -44,9 +44,9 @@ const isSlot = (n) => n.kind === KIND.ATTRIBUTE || n.kind === KIND.DEFAULT;
 const indentOf = (s) => String(s || "").match(/^ */)[0];
 const fold = (s) => table.numberless(String(s || "")).trim().toLowerCase();
 
-function parse(text, rootName) {
+function parse(text) {
   const lines = String(text).replace(/\r\n/g, "\n").split("\n");
-  const r = lint(lines.join("\n"), rootName);
+  const r = lint(lines.join("\n"));
   return { lines, root: r.root, nodes: r.nodes, errors: r.errors };
 }
 
@@ -56,10 +56,10 @@ const errorKind = (e) => String(e.message).replace(/\d+/g, "#");
 
 // A text as the merge compares it: every table drawn aligned, trailing
 // spaces off, a run of blank lines one blank line, none at either end.
-function canonical(lines, rootName) {
+function canonical(lines) {
   let out = lines.slice();
   try {
-    const edits = table.align(out.join("\n"), undefined, rootName);
+    const edits = table.align(out.join("\n"));
     for (const e of [...edits].sort((a, b) => b.line - a.line)) {
       out.splice(e.line - 1, (e.to || e.line) - e.line + 1, ...e.text.split("\n"));
     }
@@ -381,8 +381,8 @@ const MARK_THEIRS = ">>>>>>> theirs";
 // { text, clean, conflicts: [{ line, message }], fallback } — `fallback` a
 // reason when the merge cannot vouch for itself, and the caller should use
 // git's own line merge instead.
-function merge(baseText, oursText, theirsText, rootName) {
-  const base = parse(baseText, rootName), ours = parse(oursText, rootName), theirs = parse(theirsText, rootName);
+function merge(baseText, oursText, theirsText) {
+  const base = parse(baseText), ours = parse(oursText), theirs = parse(theirsText);
   const fallback = (why) => ({ text: null, clean: false, conflicts: [], fallback: why });
   // one numbering for all three, so a Concept's G compares alike everywhere
   const registry = godel.pool([base, ours, theirs], godel.parseRegistry("")).registry;
@@ -396,7 +396,7 @@ function merge(baseText, oursText, theirsText, rootName) {
   for (const [c, side, who] of [[cO, ours, "ours"], [cT, theirs, "theirs"]]) {
     const r = applyChanges(c, base, identity, side);
     if (r.unsupported) return fallback(`${who}: ${r.unsupported}`);
-    if (canonical(r.lines, rootName) !== canonical(side.lines, rootName)) return fallback(`${who}: an edit this merge cannot replay`);
+    if (canonical(r.lines) !== canonical(side.lines)) return fallback(`${who}: an edit this merge cannot replay`);
   }
 
   // what both sides did, sorted into what theirs adds and what conflicts
@@ -440,14 +440,14 @@ function merge(baseText, oursText, theirsText, rootName) {
     if (!cO.map.has(bp)) continue; // under something ours removed: that conflict marks it
     const twin = (addedOursUnder.get(bp) || []).find((o) => o.kind === b.kind && fold(o.name) === fold(b.name));
     if (!twin) { apply.added.push(b); continue; }
-    const same = canonical(ours.lines.slice(twin.line - 1, lastLineOf(twin)).map((l) => l.trim()), rootName)
-      === canonical(theirs.lines.slice(b.line - 1, lastLineOf(b)).map((l) => l.trim()), rootName);
+    const same = canonical(ours.lines.slice(twin.line - 1, lastLineOf(twin)).map((l) => l.trim()))
+      === canonical(theirs.lines.slice(b.line - 1, lastLineOf(b)).map((l) => l.trim()));
     if (!same) conflicts.push({ kind: "added-twice", a: bp, b, ours: twin });
   }
 
   const merged = applyChanges(apply, ours, cO.map, theirs);
   if (merged.unsupported) return fallback(merged.unsupported);
-  const result = parse(merged.lines.join("\n"), rootName);
+  const result = parse(merged.lines.join("\n"));
   // two edits each fine alone can be wrong together — a rename onto the name
   // the other side gave a new Concept. The numbers see each node, not that:
   // an error neither side had is no merge this can vouch for.

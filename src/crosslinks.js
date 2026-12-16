@@ -112,7 +112,8 @@ function index(root, nodes) {
     const plain = numberless(name).toLowerCase();
     if (plain && !map.has(plain)) map.set(plain, node);
   };
-  put(concepts, root.name, root);
+  // the top of the tree is no Concept: the file's name links to nothing
+  void root;
   for (const node of nodes) {
     if (node.kind === KIND.CONCEPT) put(concepts, node.name, node);
     if (node.kind === KIND.INDIVIDUAL) put(individuals, node.name, node);
@@ -221,7 +222,7 @@ function unitStated(concept, key) {
 }
 const statesLaw = (c) => UNIT_LAW.some((key) => unitStated(c, key) !== "");
 function isUnitConcept(c) {
-  if (!c || c.kind !== KIND.CONCEPT || !c.parent) return false; // the file itself is never one
+  if (!c || c.kind !== KIND.CONCEPT || !c.parent) return false; // the top of the tree is never one
   if (statesLaw(c) || unitStated(c, "format").includes("#")) return true;
   return c.children.some((k) => k.kind === KIND.CONCEPT && statesLaw(k));
 }
@@ -564,8 +565,8 @@ function externalIndex(entries) {
     if (individuals.has(key)) individuals.get(key).push(entry);
     else individuals.set(key, [entry]);
   };
-  for (const { file, root, nodes } of entries) {
-    if (root) putConcept(root.name, { node: root, file });
+  // a file's name links to nothing, in any other file either
+  for (const { file, nodes } of entries) {
     for (const n of nodes) {
       if (n.kind === KIND.CONCEPT) putConcept(n.name, { node: n, file });
       if (n.kind === KIND.INDIVIDUAL) {

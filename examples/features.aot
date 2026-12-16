@@ -254,6 +254,8 @@
 
 
 - Graph
+
+
     command count: 102 =len(@Command)
     setting count: 26 =len(@Extension Setting)
     extension id: Jakus.alphabet-of-thought
@@ -595,22 +597,22 @@
         requests       |requests                                         |the first time a formula uses it
         relativedelta  |dateutil                                         |the first time a formula uses it
 
-        Formula Api Member|call                                           |returns
-        Concept Node      |`aot.concept(name)`                            |the Concept as a dict of its line, kind, name, value, alias and children
-        Concept Examples  |`aot.examples(name)`                           |each Example as a dict of its typed values, defaults from the kinds above filled in
-        Concept Frame     |`aot.frame(name)`                              |the Examples as a DataFrame, or a list of dicts without pandas
-        Image Result      |`aot.image(value)`                             |a Figure, Axes, PIL image or image bytes written as a picture
-        Text Result       |`aot.text(value)`                              |text written whole, however long, a long one as a file
-        Quantity Maker    |`aot.quantity(5, "km")`                        |a number with a unit, or one read from `"5 km"`
-        Grid Result       |`aot.grid(header, rows)`                       |a table, its header's first cell naming the Concept
-        Module By Path    |`aot.use("tools/my helpers.py")`               |a Python file of the repository by its path
-        Parsed Tree       |`aot.tree`, `aot.file`, `aot.root`, `aot.files`|the parsed file, its path, its root Concept and aot.files
-        Number Part       |`@a.value`                                     |the plain number of a quantity
-        Unit Part         |`@a.unit`                                      |its unit
-        Conversion        |`@a.to("mi")`                                  |the quantity in another unit
+        Formula Api Member|call                               |returns
+        Concept Node      |`aot.concept(name)`                |the Concept as a dict of its line, kind, name, value, alias and children
+        Concept Examples  |`aot.examples(name)`               |each Example as a dict of its typed values, defaults from the kinds above filled in
+        Concept Frame     |`aot.frame(name)`                  |the Examples as a DataFrame, or a list of dicts without pandas
+        Image Result      |`aot.image(value)`                 |a Figure, Axes, PIL image or image bytes written as a picture
+        Text Result       |`aot.text(value)`                  |text written whole, however long, a long one as a file
+        Quantity Maker    |`aot.quantity(5, "km")`            |a number with a unit, or one read from `"5 km"`
+        Grid Result       |`aot.grid(header, rows)`           |a table, its header's first cell naming the Concept
+        Module By Path    |`aot.use("tools/my helpers.py")`   |a Python file of the repository by its path
+        Parsed Tree       |`aot.tree`, `aot.file`, `aot.files`|the parsed file, its path and aot.files
+        Number Part       |`@a.value`                         |the plain number of a quantity
+        Unit Part         |`@a.unit`                          |its unit
+        Conversion        |`@a.to("mi")`                      |the quantity in another unit
 
 - Function
-    feature count: 689 =len(@Digitise Enterprise Knowledge)
+    feature count: 687 =len(@Digitise Enterprise Knowledge)
     Digitise Enterprise Knowledge
         Read Plain Text Notation
             achieves: every line read as the one idea it states
@@ -619,7 +621,7 @@
             Read Indented Line|reads
             Four Space Level  |each level of nesting as exactly four spaces; a tab in the indentation, a name or a value is an error, and one in a formula the formula's own
             Nearest Parent    |a line's parent as the nearest line above it indented one level less
-            File Name Root    |the file's name as its root Concept, so its top lines are the root's children
+            Top Level         |a top-level line as one with no parent; the file's name means nothing, so `Human.aot` may start with `Human`
             Unicode Case      |capitals and lowercase from Unicode, so `Éclair` is a Concept and `één: 1` an attribute with its value
             Caseless Script   |a script with no capitals, as Japanese or Arabic, as Concepts alone: `名前: 太郎` is a Concept and its default
             First Character   |any first character but a lowercase letter as a Concept, on a line or in a table's first cell: `2026`, `% Margin`, `€ Price`, `(Draft)`
@@ -752,7 +754,6 @@
             No Depth Jump          |3          |a line more than one level deeper than the line above
             Well Formed Example    |4          |a dash with no space after it
             No Empty Value         |5          |`name:` with nothing after the colon, on a line, a Concept's default or a header's
-            File Name Not Repeated |6          |a top-level line repeating the file's name
             Map Holds Maps         |7          |a `...` Map with any child that is not a Map
             No And In Concept      |8          |the word `and` in a Concept's name, two kinds under one name
             Well Placed Formula    |12         |a definition that does not read as Python, a derived default, an empty formula on a Concept or attribute, a lone equals sign, or a bound with no attribute
@@ -815,13 +816,13 @@
                 severity: error
 
             Check Dependency Graph|rule number|severity|traces
-            Dependency Cycle      |21         |error   |a Concept resting on itself through other Concepts, one error on each attribute carrying the loop; a value an Example states is followed to the Example it names, a loop only where it leads back to the first
-            Redundant Dependency  |11         |warning |a direct dependency that a chain through another Concept already implies
+            Dependency Cycle      |21         |error   |a Concept resting on itself through other Concepts, one error on each attribute carrying the loop, two Concepts naming each other included; a value an Example states is followed to the Example it names, a loop only where it leads back to the first, as a head of Sales working in Sales does; a Map excusing none of it
+            Redundant Dependency  |11         |warning |a direct dependency that a chain through another Concept already implies, read by type, so a delivery address on an order is flagged when the order's customer has an address
             Own Kind Recursion    |           |        |an attribute of a Concept's own kind as legitimate recursion, never flagged
-            Attribute Edges Only  |           |        |only an attribute typed by a Concept, or a value naming another Concept's Example, as a dependency; containment and aliases are kinds
-            Inferred Dependency   |           |        |a column the Examples fix by another, with three Examples behind it and confirmed at two repeats, listed by verify.js --fd alone and never in the editor
-            Six Axioms            |           |        |Reflexivity dropping self-edges, Transitivity building the chains, the cycles, the redundancy and a minimal cover; Augmentation, Union, Decomposition and Pseudotransitivity holding by construction
-            Inference Limit       |           |        |inferred dependencies stopping at 5,000 rows, and saying so
+            Attribute Edges Only  |           |        |only an attribute typed by a Concept, or a value of one naming that Concept's Example, as a dependency; a value of an untyped attribute linking nothing; containment and aliases are kinds
+            Inferred Dependency   |           |        |a column the Examples fix by another, with three Examples behind it and confirmed at two repeats, listed by verify.js --fd alone over every row, never by the editor or check.js and never counted in V
+            One Attribute Per Side|           |        |a dependency running from one attribute to one, so a column only two others fix together, as country and postcode fix a city, is never found
+            Two Axioms            |           |        |Reflexivity leaving a link to a Concept's own kind out of the graph, and Transitivity building the chains, the cycles, the redundancy and a minimal cover; Augmentation and the derived rules Union, Decomposition and Pseudotransitivity unused, each needing a set of attributes on one side
                 source module: src/armstrong.js
 
         Calculate Derived Value
@@ -1251,7 +1252,6 @@
             Number Examples        |an `N. ` prefix on one Example                      |all its Concept's Examples numbered in order on save and Format Document, references following
             Number Concepts        |`1. ` on a Concept                                  |every Concept in its scope numbered `1.`, `1.1`, `1.1.1` in document order, kept true to position
             Numbering Off          |one number deleted                                  |the whole scope's numbering off on the next save
-            First Subtype Map      |a first sub-Concept typed                           |a Map under its parent once the cursor leaves, kept until deleted, so the lone-subtype warning never shows while you write
             Auto Close             |a bracket or a double quote                         |closed as typed; an apostrophe is a letter of a name and never paired
             Surround               |a quote or a bracket over a selection               |the selection surrounded, by an apostrophe too
             Editor Defaults        |a .aot opened                                       |tab size 4, spaces, no indentation detection, no list of the file's words, suggestions in values

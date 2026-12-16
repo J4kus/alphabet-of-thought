@@ -510,7 +510,7 @@ const listed = [
   "            - Crimson",
 ].join("\n");
 {
-  const { root, nodes } = lint(listed, "World");
+  const { root, nodes } = lint(listed);
   const links = resolve(listed, root, nodes);
   const link = links.find((l) => l.connection === "example-is-a-Example");
   const ok = link && link.line === 9 && link.target.line === 3 && link.text === "Crimson";
@@ -528,7 +528,7 @@ const listed = [
     "        shade hue",
     "            - Tango",
   ].join("\n");
-  const s = lint(stray, "World");
+  const s = lint(stray);
   const strayLinks = resolve(stray, s.root, s.nodes);
   const noStray = !strayLinks.some((l) => l.connection === "example-is-a-Example");
   console.log(noStray
@@ -550,7 +550,7 @@ const listed = [
     "    span length",
     "        maximum number of elements: 1",
   ].join("\n");
-  const v = lint(values, "World");
+  const v = lint(values);
   const valueLinks = resolve(values, v.root, v.nodes).filter((l) => l.connection === "default-is-a-Example");
   console.log(!valueLinks.length
     ? "PASS (default-is-a-Example: an Example of an attribute is not a value any attribute may name)"
@@ -569,7 +569,7 @@ const listed = [
     "Duration",
     "    interval count: 1",
   ].join("\n");
-  const t = lint(typed, "World");
+  const t = lint(typed);
   const typedLink = resolve(typed, t.root, t.nodes)
     .find((l) => l.connection === "default-is-a-Example" && l.line === 7);
   console.log(typedLink && typedLink.target.line === 5
@@ -586,7 +586,7 @@ const listed = [
     "Note",
     "    person: socrates",
   ].join("\n");
-  const t = lint(text, "World");
+  const t = lint(text);
   const link = resolve(text, t.root, t.nodes).find((l) => l.connection === "default-is-a-Example");
   console.log(link && link.text === "socrates" && link.target.name === "Socrates" && link.target.line === 2
     ? "PASS (default-is-a-Example: value matching is case-insensitive)"
@@ -616,7 +616,7 @@ const listed = [
     "    present open name: whatever", // an open vocabulary vouches for nothing
     "    listed integer: =@Integer@1", // derived: the formula's business
   ].join("\n");
-  const t = lint(text, "World");
+  const t = lint(text);
   const found = unlistedValues(text, t.root, t.nodes);
   const at = (v) => found.find((f) => f.value === v);
   const james = at("James");
@@ -631,7 +631,7 @@ const listed = [
 
   // a truth value asserts a fact about an Example, it never nominates one
   const truth = ["Present In", "    - Is Present In", "Note", "    present in: False"].join("\n");
-  const tv = lint(truth, "World");
+  const tv = lint(truth);
   console.log(unlistedValues(truth, tv.root, tv.nodes).length === 0
     ? "PASS (unlisted values: a truth value is not a nomination)"
     : "UNEXPECTED truth-value hint");
@@ -650,8 +650,8 @@ const listed = [
     "    shop: CapeGate",
     "    shop: Durbanville",
   ].join("\n");
-  const d = lint(defs, "Reporting");
-  const u = lint(use, "VAT");
+  const d = lint(defs);
+  const u = lint(use);
   const external = externalIndex([{ file: "A1.aot", root: d.root, nodes: d.nodes }]);
   const found = unlistedValues(use, u.root, u.nodes, external).map((f) => f.value);
   const link = resolve(use, u.root, u.nodes, external)
@@ -660,6 +660,26 @@ const listed = [
     && link && link.file === "A1.aot" && link.target.line === 2
     ? "PASS (unlisted values: a local namesake does not hide another file's Example)"
     : "UNEXPECTED cross-file namesake " + JSON.stringify({ found, link: link && [link.file, link.target.line] }));
+}
+
+// 3f) a file's name means nothing: in `Human.aot`, `- Socrates` at the top level
+// is an Example of no Concept, so `owner human: Socrates` elsewhere links to
+// nothing there; once a `Human` line is written, both words link to it
+{
+  const { resolve, externalIndex, index } = require("../src/crosslinks");
+  const { conceptRegistry } = require("../src/derive");
+  const use = ["Pet", "    owner human: Socrates"].join("\n");
+  const u = lint(use);
+  const bare = lint(["- Socrates", "- Plato"].join("\n"));
+  const none = resolve(use, u.root, u.nodes, externalIndex([{ file: "Human.aot", root: bare.root, nodes: bare.nodes }]));
+  const written = lint(["Human", "    - Socrates", "    - Plato"].join("\n"));
+  const some = resolve(use, u.root, u.nodes, externalIndex([{ file: "Human.aot", root: written.root, nodes: written.nodes }]));
+  const top = [...index(bare.root, bare.nodes).concepts.values()].includes(bare.root)
+    || [...conceptRegistry(bare.root, bare.nodes).values()].some((s) => s.node === bare.root);
+  console.log(!none.length && !top
+    && some.some((l) => l.text === "human" && l.file === "Human.aot") && some.some((l) => l.text === "Socrates" && l.file === "Human.aot")
+    ? "PASS (a file's name means nothing: a link reaches only a Concept a line writes, in any file)"
+    : "UNEXPECTED file name link " + JSON.stringify({ none: none.map((l) => [l.text, l.file]), some: some.map((l) => [l.text, l.file]), top }));
 }
 
 // 4) tables: a value cell crosslinks to the Example it names, the header
@@ -673,7 +693,7 @@ const listed = [
     "    name | measurement operation",
     "    Speed | Ratio",
   ].join("\n");
-  const t = lint(table, "World");
+  const t = lint(table);
   const links = resolve(table, t.root, t.nodes);
   const headerLink = links.find((l) => l.connection === "attribute-is-a-Concept" && l.line === 4);
   const cellLink = links.find((l) => l.connection === "default-is-a-Example" && l.line === 5);
@@ -693,7 +713,7 @@ const listed = [
     "    Known For | beneficiary (person)",
     "    Ethics | Socrates",
   ].join("\n");
-  const a = lint(aliased, "World");
+  const a = lint(aliased);
   const aLinks = resolve(aliased, a.root, a.nodes);
   const aCell = aLinks.find((l) => l.connection === "default-is-a-Example" && l.line === 5);
   console.log(aCell && aCell.text === "Socrates" && aCell.target.line === 2
@@ -1211,7 +1231,7 @@ const listed = [
     ? "PASS (table: a range colours only its own lines)"
     : "UNEXPECTED range semantic tokens " + JSON.stringify(onScreen));
 
-  const t6 = lint(text, "World");
+  const t6 = lint(text);
   const aliasLink = resolve(text, t6.root, t6.nodes).find((l) =>
     l.connection === "attribute-is-a-Concept" && l.line === 3 && l.text === "length");
   console.log(aliasLink && aliasLink.startCol === 17 && aliasLink.target.name === "Length"
@@ -1399,7 +1419,7 @@ const late = (ms, fn) => {
     ? "PASS (concept numbering: '1. ' numbers the scope, dotted down the is-a chain)"
     : "UNEXPECTED concept numbering " + JSON.stringify(edits));
 
-  const t = lint(text, "NumberedConcepts");
+  const t = lint(text);
   const links = resolve(text, t.root, t.nodes);
   const typed = links.find((l) => l.connection === "attribute-is-a-Concept" && l.line === 5);
   const value = links.find((l) => l.connection === "default-is-a-Example" && l.line === 5);
@@ -3060,7 +3080,8 @@ async function filesPasted() {
     want("a picture on an empty line", await paste(["Otter", "    - Ollie", "        ▮"], transfer(picture("shot two"))), "Otter/    - Ollie/        picture: aot.files/Otter.picture.Ollie.png");
     want("a file on an empty line", await paste(["Otter", "    - Ollie", "        ▮"], transfer(onDisk(q3))), "Otter/    - Ollie/        file: aot.files/Acme Q3.pdf");
     want("a picture on a Concept's own attribute", await paste(["Otter", "    photo: ▮"], transfer(picture("shot three"))), "Otter/    photo: aot.files/Otter.photo.png");
-    want("a picture at the file's top level", await paste(["▮"], transfer(picture("shot four"))), "picture: aot.files/Zoo.picture.png");
+    // the file's name is no Concept, so a picture with none above it is just a picture
+    want("a picture at the file's top level", await paste(["▮"], transfer(picture("shot four"))), "picture: aot.files/picture.png");
     report("paste: a file or a picture is saved in aot.files as the paste is applied, and its path written where the caret is", "paste inline");
 
     // --- a table
@@ -3183,10 +3204,9 @@ async function filesPasted() {
   }
 }
 
-// A Concept's first subtype, typed, brings a `...` with it when the cursor
-// leaves what it was writing — before the lone-subtype warning can show — and
-// once only: a `...` deleted stays deleted.
-async function firstSubtypeOpens() {
+// A Concept's first subtype, typed, is left as written when the cursor leaves
+// it: no `...` is added under it, and the lone-subtype warning shows.
+async function firstSubtypeLeftAlone() {
   const doc = {
     lines: ["Vehicle", "    wheels", "Stone"],
     languageId: "aot", fileName: "c:\\repo\\Open.aot", eol: vscode.EndOfLine.LF,
@@ -3213,18 +3233,11 @@ async function firstSubtypeOpens() {
     await settle();
     moveTo(3, 2); // Stone: out of Vehicle's family
     await settle();
-    const opened = doc.lines.join("|") === "Vehicle|    wheels|    Car|    ...|Stone" && !lone();
-    // deleted, and the burst over again: it stays deleted
-    doc.lines.splice(3, 1);
-    vscode.workspace._changed({ document: doc, contentChanges: [{ text: "", range: new vscode.Range(2, 7, 3, 7) }] });
-    moveTo(2, 7);
-    await settle();
-    moveTo(3, 2);
-    await settle();
-    const once = doc.lines.join("|") === "Vehicle|    wheels|    Car|Stone";
-    console.log(opened && once
-      ? "PASS (first subtype: leaving it adds a '...' after it, so no lone-subtype warning shows; deleted, it stays deleted)"
-      : "UNEXPECTED first subtype " + JSON.stringify({ opened, once, lines: doc.lines, lone: lone() }));
+    const untouched = doc.lines.join("|") === "Vehicle|    wheels|    Car|Stone";
+    const warned = lone();
+    console.log(untouched && warned
+      ? "PASS (first subtype: leaving it adds no '...'; the lone-subtype warning shows)"
+      : "UNEXPECTED first subtype " + JSON.stringify({ untouched, warned, lines: doc.lines }));
   } finally {
     vscode.window.activeTextEditor = before;
   }
@@ -3251,7 +3264,7 @@ async function identicalRowsFix() {
     const under = fixes.find((f) => f.command && f.command.command === "aot.markOpen" && f.command.arguments[2] === "parent");
     if (own) await plainCommands.get("aot.markOpen")(...own.command.arguments);
     const marked = doc.lines[0].endsWith("|...") && /\|\.\.\.$/.test(doc.lines[2]) && !/\.\.\./.test(doc.lines[1]);
-    const after = lint(doc.lines.join("\n"), "Twins").warnings.filter((w) => /^give one a value/.test(w.message)).length === 0;
+    const after = lint(doc.lines.join("\n")).warnings.filter((w) => /^give one a value/.test(w.message)).length === 0;
     console.log(twin && own && under && /Add '\.\.\.' under 'Payment'/.test(under.title) && marked && after
       ? "PASS (identical rows: the lightbulb marks the row with '...' in a '...' column, or puts one under the table, and the warning goes)"
       : "UNEXPECTED identical rows fix " + JSON.stringify({ twin: twin && twin.message, fixes: fixes.map((f) => f.title), lines: doc.lines }));
@@ -3541,8 +3554,7 @@ async function hoistAndReconcile() {
   const repo = require("../src/repo");
   const { unlistedValues } = require("../src/crosslinks");
   const build = (files) => Object.entries(files).map(([file, text]) => {
-    const rootName = file.replace(/\.[^.]*$/, "");
-    return { file, text, rootName, ...lint(text, rootName) };
+    return { file, text, ...lint(text) };
   });
   const said = (files, autoReconcile) => {
     const f = repo.findings("a.aot", repo.occurrences(build(files)), { autoReconcile });
@@ -3572,7 +3584,7 @@ async function hoistAndReconcile() {
     : "UNEXPECTED repo stale note " + JSON.stringify([gone.map((f) => f.title), stale.map((f) => f.title)]));
 
   const text = "Person\n    - Socrates\nClub\n    person: James";
-  const r = lint(text, "Lightbulb");
+  const r = lint(text);
   const add = bulb(unlistedValues(text, r.root, r.nodes)[0].message);
   console.log(add.length === 1 && add[0].title === "Add 'James' as an Example of 'Person'"
     && JSON.stringify(add[0].command.arguments) === JSON.stringify(["James", "Person"])
@@ -3964,7 +3976,7 @@ async function hoistAndReconcile() {
 
   // the parked file still verifies on its own: every value is present, and
   // nothing in it refers to the store
-  const parkedTree = lint(text, "Ledger");
+  const parkedTree = lint(text);
   console.log(parkedTree.errors.length === 0
     ? "PASS (park: the parked file still verifies on its own terms — V is unchanged)"
     : "UNEXPECTED parked errors " + JSON.stringify(parkedTree.errors.map((e) => e.message)));
@@ -4379,7 +4391,7 @@ late(3200, async () => {
   ].join("\n");
   const { lint } = require("../src/linter");
   const { resolve } = require("../src/crosslinks");
-  const t9 = lint(text, "World");
+  const t9 = lint(text);
   const links9 = resolve(text, t9.root, t9.nodes);
   const typeLink = links9.find((l) => l.connection === "attribute-is-a-Concept" && l.line === 4);
   console.log(typeLink && typeLink.target.name === "Category"
@@ -4438,7 +4450,7 @@ late(3200, async () => {
   ].join("\n");
   const { lint } = require("../src/linter");
   const { resolve } = require("../src/crosslinks");
-  const tE = lint(text, "World");
+  const tE = lint(text);
   const linksE = resolve(text, tE.root, tE.nodes).filter((l) => l.line === 5);
   const toTime = linksE.find((l) => l.target.name === "Time");
   const toDuration = linksE.find((l) => l.target.name === "Duration");
@@ -4722,8 +4734,6 @@ late(3200, async () => {
   await settle();
   const waitsAgain = !lone();
   moveTo(3, 2);
-  // what waited shows once the release has written what it writes first (a
-  // first subtype's `...`, which this stand-in document does not take)
   await new Promise((r) => setTimeout(r, 0));
   const shown = lone() && plural() && !status.shown;
   vscode.window.activeTextEditor = activeBefore;
@@ -4870,9 +4880,9 @@ setTimeout(async () => {
   ].join("\n")
     ? "PASS (flip: a cursor inside the Concept writes the whole Concept out as a grid, its default in the header)"
     : "UNEXPECTED flip grid " + JSON.stringify(gridLines));
-  console.log(lint(text, "Books").errors.length === 0
+  console.log(lint(text).errors.length === 0
     ? "PASS (flip: the flipped file verifies — V is unchanged by a re-spelling)"
-    : "UNEXPECTED flip errors " + JSON.stringify(lint(text, "Books").errors.map((e) => e.message)));
+    : "UNEXPECTED flip errors " + JSON.stringify(lint(text).errors.map((e) => e.message)));
   // the cursor was on INV-1's 'vat' line: it stays on that idea, now INV-1's vat cell
   console.log(editor.selection.a.join(",") === [1, 28, 1, 28].join(",")
     ? "PASS (flip: the cursor stays on its idea — a value line's becomes that value's cell)"
@@ -4920,7 +4930,7 @@ setTimeout(async () => {
   editor.selection = new vscode.Selection(1, 6, 1, 6); // inside 'total'
   await registeredCommands.get("aot.toggleTableForm")(editor);
   console.log(text === ["Trip|distance (km)", "A   |120", "B   |75", "    total: 195 km =@Trip@distance.sum()"].join("\n")
-    && editor.selection.a.join(",") === [3, 6, 3, 6].join(",") && lint(text, "Books").errors.length === 0
+    && editor.selection.a.join(",") === [3, 6, 3, 6].join(",") && lint(text).errors.length === 0
     ? "PASS (flip: a value no row states stands under the flush table, the cursor still on it)"
     : "UNEXPECTED flip under " + JSON.stringify({ text, sel: editor.selection.a }));
   await registeredCommands.get("aot.toggleTableForm")(editor);
@@ -5311,9 +5321,9 @@ setTimeout(async () => {
     console.log(all.failed === 2 && failedD && failedD.severity === vscode.DiagnosticSeverity.Error && failedD.message === "fix this formula — 'boom' isn't a known name"
       && skippedD && skippedD.severity === vscode.DiagnosticSeverity.Warning && skippedD.message === "fix what it reads — it did not calculate: @Report@bad failed"
       ? "PASS (python: the failure is an error on its own line, in plain words; what reads it says why it did not calculate)"
-      : "UNEXPECTED failure findings " + JSON.stringify(findings.map((d) => [d.range.a[0], d.severity, d.message])));    console.log(lint(f.text(), "Ledger").errors.length === 0
+      : "UNEXPECTED failure findings " + JSON.stringify(findings.map((d) => [d.range.a[0], d.severity, d.message])));    console.log(lint(f.text()).errors.length === 0
       ? "PASS (python: the file Python wrote still verifies — V is unchanged)"
-      : "UNEXPECTED errors after the run " + JSON.stringify(lint(f.text(), "Ledger").errors.map((e) => e.message)));
+      : "UNEXPECTED errors after the run " + JSON.stringify(lint(f.text()).errors.map((e) => e.message)));
 
     // what calculated says nothing at the end of its line, as a spreadsheet's cell
     // says nothing; what did not says why, and the details are in the hover
@@ -5876,7 +5886,7 @@ setTimeout(async () => {
       await registeredCommands.get("aot.recomputeFormulas")(g.editor);
       const wrote = g.lines();
       console.log(wrote.slice(0, 7).join("\n") === ["=load_all()", "Sales|month  |amount", "1    |2026-01|15,000", "", "Region|code", "1     |EU", ""].join("\n")
-        && lint(g.text(), "Gen").errors.length === 0
+        && lint(g.text()).errors.length === 0
         ? "PASS (python: a bare = line writes each table it returns as a Concept, under it, and the file verifies)"
         : "UNEXPECTED bare = line " + JSON.stringify(wrote));
       const countLine = () => g.lines().find((l) => /count:/.test(l));
@@ -6676,7 +6686,7 @@ setTimeout(async () => {
     await referenceLinks();
     await chainLinks();
     await filterView();
-    await firstSubtypeOpens();
+    await firstSubtypeLeftAlone();
     await identicalRowsFix();
     await foldAndFilter();
     vscode.workspace.workspaceFolders = [{ uri: { fsPath: root } }];

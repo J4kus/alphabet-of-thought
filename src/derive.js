@@ -387,7 +387,9 @@ function conceptRegistry(root, nodes) {
     const plain = numberless(n.name).toLowerCase();
     if (plain && !map.has(plain)) map.set(plain, scope);
   };
-  if (root) add(root);
+  // the top of the tree is no Concept, and `@` followed by the file's name
+  // reaches nothing
+  void root;
   for (const n of nodes) if (n.kind === KIND.CONCEPT) add(n);
   for (const n of nodes) {
     if (n.kind !== KIND.CONCEPT && n.children.some((c) => c.kind === KIND.INDIVIDUAL)) add(n);
@@ -532,12 +534,12 @@ function copyToSiblings(root, nodes, lines, lineIdx) {
 // Returns { changed, from, to, block } — lines from..to (inclusive, 0-based)
 // become `block`, and to < from is a pure insert before `from`: the shape
 // table.updateTable already returns. null when no line defines the Concept.
-function addExample(root, nodes, lines, concept, value, rootName, registry) {
-  const grid = tablesOf(lines, rootName)
+function addExample(root, nodes, lines, concept, value, registry) {
+  const grid = tablesOf(lines)
     .find((t) => t.name.toLowerCase() === concept.name.toLowerCase());
   if (grid) {
     const row = grid.header.map((_, k) => (k === 0 ? value : ""));
-    return updateTable(lines, grid.name, grid.header, [...grid.rows, row], rootName, registry);
+    return updateTable(lines, grid.name, grid.header, [...grid.rows, row], registry);
   }
   const examples = concept.children.filter((c) => c.kind === KIND.INDIVIDUAL);
   // after the last Example's whole subtree, so the new one is a sibling of
@@ -716,12 +718,12 @@ const KIND_COLUMN = "kind";
 // it stands inside the Concept's own lines — the standalone form (the
 // header *is* the Concept's line) and the merge form (a grid beneath it)
 // both answer here.
-function gridOfConcept(lines, concept, rootName) {
+function gridOfConcept(lines, concept) {
   if (!concept || !concept.name) return null;
   const end = lastLineOf(concept);
   const id = numberless(concept.name).toLowerCase();
   // a header with no rows yet is the table of a Concept with no Examples
-  return tablesOf(lines, rootName, { headerOnly: true }).find((t) =>
+  return tablesOf(lines, { headerOnly: true }).find((t) =>
     t.start + 1 >= concept.line && t.start + 1 <= end
     && numberless(t.name).toLowerCase() === id) || null;
 }
@@ -1052,10 +1054,10 @@ function toLineForm(lines, concept, grid) {
 // is lines today, lines where it is a table. A Concept with no Examples
 // flips too: its header alone is its table. Returns { form, from, to,
 // block } with 0-based inclusive lines (lines from..to become `block`), or
-// null for no Concept (the file's root has no line to flip).
-function flipForm(lines, concept, rootName) {
+// null for no Concept (the top of the tree has no line to flip).
+function flipForm(lines, concept) {
   if (!concept || !concept.name || concept.line < 1) return null;
-  const grid = gridOfConcept(lines, concept, rootName);
+  const grid = gridOfConcept(lines, concept);
   if (grid) return toLineForm(lines, concept, grid);
   return toTableForm(lines, concept);
 }
@@ -1065,9 +1067,9 @@ function flipForm(lines, concept, rootName) {
 // Both are fine as lines (a model may repeat an attribute on purpose), so they
 // are findings of the flip, never of the file: [{ line, message }], empty when
 // the flip can go ahead. A table flipping to lines loses nothing.
-function flipBlockers(lines, concept, rootName) {
+function flipBlockers(lines, concept) {
   if (!concept || !concept.name || concept.line < 1) return [];
-  if (gridOfConcept(lines, concept, rootName)) {
+  if (gridOfConcept(lines, concept)) {
     // a table flips to lines losing nothing — but for a row one formula
     // defines: lines have a place for a value's formula, and none for a row's
     const rows = [];
@@ -1301,7 +1303,7 @@ function positionOf(lines, root, nodes, idea, near) {
 // dead default keeps just its attribute, the value no child kept taken off.
 // Answers ops in repo.applyOps' shape, or null when the parent or the
 // attribute is not found.
-function hoistOps(lines, root, nodes, parentLine, attr, value, rootName, mode) {
+function hoistOps(lines, root, nodes, parentLine, attr, value, mode) {
   const parent = parentLine === 0 ? root : [root, ...nodes].find((n) => n.line === parentLine
     && (n.kind === KIND.CONCEPT || n.kind === KIND.INDIVIDUAL));
   if (!parent) return null;
@@ -1329,7 +1331,7 @@ function hoistOps(lines, root, nodes, parentLine, attr, value, rootName, mode) {
   // a table of the parent's that states it in a column: the column goes, the
   // rows stay as they stand — their parent cells with them — and the dividers
   // and `...` lines where they stood
-  const grid = gridOfConcept(lines, parent, rootName);
+  const grid = gridOfConcept(lines, parent);
   const col = grid ? grid.header.findIndex((h, k) => k > 0 && headerColName(h).toLowerCase() === key) : -1;
   const drawn = col > 0 ? render({
     indent: grid.indent,

@@ -14,8 +14,8 @@ function check(name, ok) {
   if (!ok) failures++;
 }
 
-const parsed = (lines, rootName) => {
-  const { root, nodes } = lint(lines.join("\n"), rootName || "Sheet");
+const parsed = (lines) => {
+  const { root, nodes } = lint(lines.join("\n"));
   return { root, nodes };
 };
 
@@ -34,7 +34,7 @@ const parsed = (lines, rootName) => {
   const { nodes } = parsed(lines);
   const of = (line) => {
     const n = nodes.find((x) => x.line === line && x.kind === KIND.DEFAULT);
-    return addressOf(n, "Sheet");
+    return addressOf(n);
   };
   check("address: a value on the Concept is @Concept@attribute",
     of(2) === "@Invoice@tax rate");
@@ -42,6 +42,16 @@ const parsed = (lines, rootName) => {
     of(4) === "@Invoice@vat@INV-1");
   check("address: a nested Example adds a segment, outermost first",
     of(6) === "@Invoice@amount@INV-1@line 1");
+
+  // the file's name is no Concept: with none above, the Concept segment is empty
+  const top = parsed(["count: 3 =1+2", "- Graph", "    size: 4 =2*2"]);
+  const at = (line) => addressOf(top.nodes.find((x) => x.line === line && x.kind === KIND.DEFAULT));
+  check("address: a value at the file's top level is @@attribute, with no file name in it",
+    at(1) === "@@count");
+  check("address: one under a top-level Example names the Example after it",
+    at(3) === "@@size@Graph");
+  check("address: and it leads back to its value",
+    nodeAt(top.nodes, "@@size@Graph") === top.nodes.find((x) => x.line === 3) && nodeAt(top.nodes, "@@count") === top.nodes.find((x) => x.line === 1));
 }
 
 // ---------------------------------------------------------------------------
@@ -56,14 +66,14 @@ const parsed = (lines, rootName) => {
     "        vat: 20 =@price*@tax rate",
   ];
   const { nodes } = parsed(lines);
-  const out = park(lines, nodes, "Sheet");
+  const out = park(lines, nodes);
   check("park: the derivation leaves and the value it computed stays",
     out.lines[4] === "        vat: 20" && out.parked.length === 1);
   check("park: the store carries the address and the formula as written",
     out.parked[0].address === "@Invoice@vat@INV-1"
     && out.parked[0].formula === "=@price*@tax rate");
 
-  const back = unpark(out.lines, parsed(out.lines).nodes, "Sheet", out.parked);
+  const back = unpark(out.lines, parsed(out.lines).nodes, out.parked);
   check("unpark: the line comes back exactly as it was",
     back.lines.join("\n") === lines.join("\n") && back.missing.length === 0);
 }
@@ -79,7 +89,7 @@ const parsed = (lines, rootName) => {
     "    INV-2  |50   |10 =@price*0.2|60 =@price+@vat",
   ];
   const { nodes } = parsed(lines);
-  const out = park(lines, nodes, "Sheet");
+  const out = park(lines, nodes);
   check("park: every cell of every row gives up its derivation, values kept",
     out.lines[2] === "    INV-1|100|20|120" && out.lines[3] === "    INV-2|50|10|60");
   check("park: one row's two formulas are both taken, addressed by their column",
@@ -87,7 +97,7 @@ const parsed = (lines, rootName) => {
     && out.parked[0].address === "@Invoice@vat@INV-1"
     && out.parked[1].address === "@Invoice@total@INV-1");
 
-  const back = unpark(out.lines, parsed(out.lines).nodes, "Sheet", out.parked);
+  const back = unpark(out.lines, parsed(out.lines).nodes, out.parked);
   check("unpark: the cells carry their formulas again (widths left to align)",
     back.lines[2] === "    INV-1|100|20 =@price*0.2|120 =@price+@vat"
     && back.missing.length === 0);
@@ -95,7 +105,7 @@ const parsed = (lines, rootName) => {
   // the same address finds the Example whichever way it is written
   const asLines = ["Invoice", "    - INV-1", "        vat: 20"];
   check("unpark: one address serves both notations — a grid row and a '- ' line",
-    nodeAt(parsed(asLines).nodes, "Sheet", "@Invoice@vat@INV-1") !== null);
+    nodeAt(parsed(asLines).nodes, "@Invoice@vat@INV-1") !== null);
 }
 
 // ---------------------------------------------------------------------------
@@ -111,7 +121,7 @@ const parsed = (lines, rootName) => {
     "        note: a == b",
   ];
   const { nodes } = parsed(lines);
-  const out = park(lines, nodes, "Sheet");
+  const out = park(lines, nodes);
   check("park: a bare declaration's chained bounds leave its line, alias kept",
     out.lines[1] === "    age (years)" && out.lines[2] === "    status");
   check("park: each declaration's chain is stored whole, under the declaration's address",
@@ -121,15 +131,15 @@ const parsed = (lines, rootName) => {
   check("park: an escaped '=' is a value, not a derivation",
     out.lines[5] === "        note: a == b");
   const after = parsed(out.lines);
-  const back = unpark(out.lines, after.nodes, "Sheet", out.parked);
+  const back = unpark(out.lines, after.nodes, out.parked);
   check("unpark: the bounds come home as they were written",
     back.lines.join("\n") === lines.join("\n") && back.missing.length === 0);
-  const held = parkedConstraints(after.nodes, "Sheet", out.parked);
+  const held = parkedConstraints(after.nodes, out.parked);
   const age = [...held.keys()].find((n) => n.name === "age");
   check("parkedConstraints: a parked chain is handed back to its declaration",
     held.size === 2 && age && held.get(age).length === 2
     && held.get(age)[0].op === ">=" && held.get(age)[1].formula === "65");
-  const spans = parkedSpans(out.lines, after.nodes, "Sheet", out.parked);
+  const spans = parkedSpans(out.lines, after.nodes, out.parked);
   check("spans: a parked constraint marks the name it was written on",
     spans.length === 2 && spans[0].constraint
     && out.lines[1].slice(spans[0].startCol, spans[0].endCol) === "age (years)");
@@ -148,14 +158,14 @@ const parsed = (lines, rootName) => {
     "INV-1  |100  |20 =@price/5   |2",
   ];
   const { nodes } = parsed(lines);
-  const out = park(lines, nodes, "Sheet");
+  const out = park(lines, nodes);
   check("park: a header cell sheds its constraint, the column keeps its name",
     out.lines[0].split("|").map((c) => c.trim()).join("|") === "Invoice|price|vat|qty");
   check("park: a cell's derivation is addressed by the column's bare name; the column's definition is stored '=='",
     out.parked.some((p) => p.address === "@Invoice@vat@INV-1" && p.formula === "=@price/5")
     && out.parked.some((p) => p.address === "@Invoice@vat" && p.formula === "==@price*0.2")
     && out.parked.some((p) => p.address === "@Invoice@qty" && p.formula === ">=1"));
-  const back = unpark(out.lines, parsed(out.lines).nodes, "Sheet", out.parked);
+  const back = unpark(out.lines, parsed(out.lines).nodes, out.parked);
   const norm = (ls) => ls.map((l) => l.split("|").map((c) => c.trim()).join("|")).join("\n");
   check("unpark: the header's constraints and the cell's derivation all come home, the definition as '='",
     norm(back.lines) === norm(lines) && back.missing.length === 0);
@@ -163,9 +173,9 @@ const parsed = (lines, rootName) => {
 {
   // a renamed declaration keeps its constraint in the store
   const lines = ["Person", "    age >=18", "    - Ann", "        age: 30"];
-  const out = park(lines, parsed(lines).nodes, "Sheet");
+  const out = park(lines, parsed(lines).nodes);
   const renamed = out.lines.map((l) => l.replace("    age", "    years").replace("        years", "        years"));
-  const back = unpark(renamed, parsed(renamed).nodes, "Sheet", out.parked);
+  const back = unpark(renamed, parsed(renamed).nodes, out.parked);
   check("unpark: a constraint whose declaration was renamed is reported missing",
     back.missing.length === 1 && back.missing[0] === "@Person@age");
 }
@@ -180,12 +190,12 @@ const parsed = (lines, rootName) => {
     "    INV-1  |100  |=@price*2",
   ];
   const { nodes } = parsed(lines);
-  const out = park(lines, nodes, "Sheet");
+  const out = park(lines, nodes);
   check("park: a cell holding only a formula leaves an empty cell behind",
     out.lines[2] === "    INV-1|100|" && out.parked[0].formula === "=@price*2");
 
   const renamed = out.lines.map((l) => l.replace("INV-1", "INV-9"));
-  const back = unpark(renamed, parsed(renamed).nodes, "Sheet", out.parked);
+  const back = unpark(renamed, parsed(renamed).nodes, out.parked);
   check("unpark: an address whose row was renamed is reported, never invented",
     back.missing.length === 1 && back.missing[0] === "@Invoice@vat@INV-1"
     && back.lines.join("\n") === renamed.join("\n"));
@@ -210,7 +220,7 @@ const parsed = (lines, rootName) => {
     { address: "@Invoice@vat@INV-1", formula: "=@price*0.2" },
     { address: "@Invoice@vat@INV-9", formula: "=@price*0.2" },
   ];
-  const spans = parkedSpans(lines, nodes, "Sheet", parked);
+  const spans = parkedSpans(lines, nodes, parked);
   const cell = spans.find((s) => s.address === "@Invoice@vat@INV-1");
   const line = spans.find((s) => s.address === "@Invoice@vat@INV-9");
   check("spans: a grid cell's span covers the value, not the padding around it",
@@ -220,16 +230,16 @@ const parsed = (lines, rootName) => {
   check("spans: each span carries the formula that computes it",
     spans.length === 2 && spans.every((s) => s.formula === "=@price*0.2"));
   check("spans: document order, whichever order the store lists them in",
-    parkedSpans(lines, nodes, "Sheet", parked.slice().reverse()).map((s) => s.line).join() === "4,7");
+    parkedSpans(lines, nodes, parked.slice().reverse()).map((s) => s.line).join() === "4,7");
 
   // the same silence unpark keeps: an address naming nothing has no span
   check("spans: an address that no longer names anything is skipped, never guessed",
-    parkedSpans(lines, nodes, "Sheet", [{ address: "@Invoice@vat@INV-404", formula: "=1" }]).length === 0);
+    parkedSpans(lines, nodes, [{ address: "@Invoice@vat@INV-404", formula: "=1" }]).length === 0);
 
   // a cell whose derivation computed nothing is the one most worth marking
   const empty = lines.slice();
   empty[3] = "    INV-1  |100  |   |ok";
-  const blank = parkedSpans(empty, parsed(empty).nodes, "Sheet", [parked[0]])[0];
+  const blank = parkedSpans(empty, parsed(empty).nodes, [parked[0]])[0];
   check("spans: a cell left empty by its formula is marked across its interior",
     blank && empty[3].slice(blank.startCol, blank.endCol) === "   ");
 }
@@ -269,7 +279,7 @@ const parsed = (lines, rootName) => {
     "    - Item",
     "=nothing_beneath()",
   ];
-  const p = park(lines, parsed(lines).nodes, "Sheet");
+  const p = park(lines, parsed(lines).nodes);
   check("bare =: the line comes off whole, filed by the tables it wrote",
     !p.lines.includes("=load_all()") && p.lines[3] === "Sales|month  |amount"
     && p.parked.some((e) => e.address === "@=Sales@Region" && e.formula === "=load_all()"));
@@ -277,38 +287,38 @@ const parsed = (lines, rootName) => {
     !p.lines.includes("=not_run_yet()") && p.parked.some((e) => e.address === "@=^Other" && e.formula === "=not_run_yet()"));
   check("bare =: one with no Concept beneath it has nowhere to come home to, so it stays, and says where",
     p.lines.includes("=nothing_beneath()") && p.stayed.join() === "14");
-  const back = unpark(p.lines, parsed(p.lines).nodes, "Sheet", p.parked);
+  const back = unpark(p.lines, parsed(p.lines).nodes, p.parked);
   check("bare =: it comes home above the first Concept it wrote, exactly as it stood",
     back.missing.length === 0 && back.lines.join("\n") === lines.join("\n"));
-  const twice = unpark(back.lines, parsed(back.lines).nodes, "Sheet", p.parked);
+  const twice = unpark(back.lines, parsed(back.lines).nodes, p.parked);
   check("bare =: never doubled when it is home already", twice.lines.join("\n") === lines.join("\n"));
-  const spans = parkedSpans(p.lines, parsed(p.lines).nodes, "Sheet", p.parked);
+  const spans = parkedSpans(p.lines, parsed(p.lines).nodes, p.parked);
   check("bare =: every row of every table it wrote is marked as Python's",
     spans.filter((s) => s.address === "@=Sales@Region").map((s) => s.line).join() === "5,8");
   const spaced = ["=load()", "", "Sales|n", "1    |2"];
-  const ps = park(spaced, parsed(spaced).nodes, "Sheet");
-  const psBack = unpark(ps.lines, parsed(ps.lines).nodes, "Sheet", ps.parked);
+  const ps = park(spaced, parsed(spaced).nodes);
+  const psBack = unpark(ps.lines, parsed(ps.lines).nodes, ps.parked);
   // (with no run record, a table past a blank line is not known to be its
   // own: the anchor is marked ^, and its rows are not tinted as Python's)
   check("bare =: a blank line between it and its table is passed over; it comes home directly above the table",
     ps.parked.length === 1 && ps.parked[0].address === "@=^Sales" && !ps.stayed.length
     && psBack.lines.join("\n") === ["", "=load()", "Sales|n", "1    |2"].join("\n"));
-  const lone = park(["=", "Thing"], parsed(["=", "Thing"]).nodes, "Sheet");
+  const lone = park(["=", "Thing"], parsed(["=", "Thing"]).nodes);
   check("bare =: a lone '=' is the linter's error: it neither parks nor is said to stay",
     lone.lines.join("\n") === "=\nThing" && !lone.parked.length && !lone.stayed.length);
   check("bare =: an entry naming no Concept at all is missing, never guessed at",
-    unpark(["Thing"], parsed(["Thing"]).nodes, "Sheet", [{ address: "@=", formula: "=x()" }]).missing.join() === "@=");
+    unpark(["Thing"], parsed(["Thing"]).nodes, [{ address: "@=", formula: "=x()" }]).missing.join() === "@=");
   check("bare =: a table it wrote that is gone since is no longer marked",
-    parkedSpans(p.lines, parsed(p.lines).nodes, "Sheet", [{ address: "@=Sales@Gone", formula: "=load_all()" }]).map((s) => s.line).join() === "5");
-  const recorded = park(lines, parsed(lines).nodes, "Sheet", new Map([["@=1", ["Region"]]]));
+    parkedSpans(p.lines, parsed(p.lines).nodes, [{ address: "@=Sales@Gone", formula: "=load_all()" }]).map((s) => s.line).join() === "5");
+  const recorded = park(lines, parsed(lines).nodes, new Map([["@=1", ["Region"]]]));
   check("bare =: the run record says what it wrote; where it stood says where it returns",
     recorded.parked.some((e) => e.address === "@=^Sales@Region"));
-  const recordedSpans = parkedSpans(recorded.lines, parsed(recorded.lines).nodes, "Sheet", recorded.parked);
+  const recordedSpans = parkedSpans(recorded.lines, parsed(recorded.lines).nodes, recorded.parked);
   check("bare =: only what it wrote is marked as Python's, never the anchor it did not write",
     recordedSpans.filter((s) => s.address === "@=^Sales@Region").map((s) => s.line).join() === "8");
-  const recordedBack = unpark(recorded.lines, parsed(recorded.lines).nodes, "Sheet", recorded.parked);
+  const recordedBack = unpark(recorded.lines, parsed(recorded.lines).nodes, recorded.parked);
   check("bare =: and it comes home exactly where it stood", recordedBack.lines.join("\n") === lines.join("\n"));
-  const gone = unpark(p.lines.filter((l) => !/^Sales|^1    \|2026/.test(l)), parsed(p.lines.filter((l) => !/^Sales|^1    \|2026/.test(l))).nodes, "Sheet", p.parked);
+  const gone = unpark(p.lines.filter((l) => !/^Sales|^1    \|2026/.test(l)), parsed(p.lines.filter((l) => !/^Sales|^1    \|2026/.test(l))).nodes, p.parked);
   check("bare =: with its first Concept gone, it is reported and kept, never guessed at",
     gone.missing.includes("@=Sales@Region") && !gone.lines.includes("=load_all()"));
   check("bare =: the store reads it back", parse(serialise(p.parked)).some((e) => e.address === "@=Sales@Region" && e.formula === "=load_all()"));

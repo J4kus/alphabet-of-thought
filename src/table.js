@@ -2011,10 +2011,10 @@ function ownName(block) {
 // in a same-named line above (the merge form), so line-form defaults and
 // '- ' Examples ride along either way. When the first cell resolves to
 // nothing (an old-format 'name' label, a header still being typed), the
-// nearest shallower non-blank line answers as it always did — the root
-// name at top level. This is the `outer` scope tableCtx reads the
-// Concept's line-form attributes and defaults through.
-function enclosingScope(lines, block, registry, rootName) {
+// nearest shallower non-blank line answers as it always did — and at the
+// top level nothing does: the file's name is no Concept. This is the `outer`
+// scope tableCtx reads the Concept's line-form attributes and defaults through.
+function enclosingScope(lines, block, registry) {
   if (!registry) return undefined;
   const own = ownName(block);
   if (own) {
@@ -2022,7 +2022,7 @@ function enclosingScope(lines, block, registry, rootName) {
       || registry.scopes.get(own.toLowerCase());
     if (scope) return scope;
   }
-  let name = rootName;
+  let name = "";
   for (let j = block.start - 1; j >= 0; j--) {
     if (!lines[j].trim()) continue;
     if (lines[j].match(/^ */)[0].length < block.indent.length) {
@@ -2049,15 +2049,16 @@ const cleanName = (t) => {
 };
 
 // Every complete table in the text (a header and its rows): its parent
-// name — the nearest shallower line, or the root name — with its grid and
-// location. A lone header is skipped, as one still being typed, unless
+// name — the nearest shallower line; a top-level table with none has no name,
+// and is left out — with its grid and location. A lone header is skipped, as
+// one still being typed, unless
 // `headerOnly` asks for it: the table of a Concept with no Examples yet is
 // one, and the flip writes it back as the Concept's lines.
 //
 // `parentCol` is the parent column's index in the header (-1 for none), and
 // `breaks` the data-row indices a divider stands before (rows.length for one
 // after the last row).
-function tablesOf(lines, rootName, { headerOnly = false } = {}) {
+function tablesOf(lines, { headerOnly = false } = {}) {
   const out = [];
   for (let i = 0; i < lines.length; i++) {
     const block = blockAt(lines, i);
@@ -2073,7 +2074,7 @@ function tablesOf(lines, rootName, { headerOnly = false } = {}) {
       name = own;
       nameLine = block.start + 1;
     } else {
-      name = rootName; nameLine = null;
+      name = ""; nameLine = null;
       for (let j = block.start - 1; j >= 0; j--) {
         if (!lines[j].trim()) continue;
         if (lines[j].match(/^ */)[0].length < block.indent.length) {
@@ -2144,7 +2145,7 @@ function rowName(name) {
 // before `from`. null when no line defines the named Concept. The block's
 // dividers are kept before the same data rows, unless `breaks` (data-row
 // indices, as tablesOf hands them out) says where they go.
-function updateTable(lines, name, header, rows, rootName, registry, breaks) {
+function updateTable(lines, name, header, rows, registry, breaks) {
   const low = name.toLowerCase();
   let from, to, indent;
   // 1) a table the Concept names in its own first header cell (1.9) —
@@ -2179,15 +2180,15 @@ function updateTable(lines, name, header, rows, rootName, registry, breaks) {
         break;
       }
     }
-    if (conceptLine === -1 && name !== rootName) return null;
-    indent = " ".repeat(conceptLine === -1 ? 0 : conceptIndent + 4);
+    if (conceptLine === -1) return null;
+    indent = " ".repeat(conceptIndent + 4);
     from = conceptLine + 1;
     to = from - 1;
     for (let i = conceptLine + 1; i < lines.length; i++) {
       const t = lines[i].trim();
       if (!t) continue;
       const ind = lines[i].match(/^ */)[0].length;
-      if (conceptLine !== -1 && ind <= conceptIndent) break;
+      if (ind <= conceptIndent) break;
       if (isRowText(t) && ind === indent.length) {
         const found = blockAt(lines, i);
         from = found.start;
@@ -2257,7 +2258,7 @@ function rowsBetween(rows, breaks, notes) {
 // unbroken run of rows containing a separator row; a rule with no rows
 // around it is not one, and is left exactly as written.
 // Returns the changed lines as { line, text } with 1-based line numbers.
-function align(text, registry, rootName) {
+function align(text, registry) {
   const lines = text.split(/\r?\n/);
   const edits = [];
   for (let i = 0; i < lines.length; i++) {

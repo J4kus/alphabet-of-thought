@@ -126,21 +126,28 @@ function classify(text) {
   return { kind: CONCEPT, name: text, value, alias };
 }
 
+// The Concept a table's rows are Examples of, said in a finding. A top-level
+// table whose first header cell names none (an error of its own) has only the
+// top of the tree above it, and that has no name to quote.
+const ownerSaid = (owner) => (owner.name ? `'${owner.name}'` : "the Concept the table describes");
+
 // A table's column names an attribute, so its name starts with a lowercase
 // letter, as an attribute's line does; any other first character counts as a
 // capital (table.startsLower). What to do about one that does not, or null.
 function columnCase(name, owner) {
   if (startsLower(name)) return null;
   return startsUpper(name)
-    ? `lowercase column '${name}' — it is capitalised, but a table column names an attribute of '${owner.name}', and attributes are lowercase`
-    : `start column '${name}' with a lowercase letter — '${[...name][0]}' counts as a capital, and a table column names an attribute of '${owner.name}', which starts lowercase`;
+    ? `lowercase column '${name}' — it is capitalised, but a table column names an attribute of ${ownerSaid(owner)}, and attributes are lowercase`
+    : `start column '${name}' with a lowercase letter — '${[...name][0]}' counts as a capital, and a table column names an attribute of ${ownerSaid(owner)}, which starts lowercase`;
 }
 
-// Parse text into a tree rooted at the file name (without extension),
-// reporting indentation and shape problems to the report.
-function parse(text, rootName, report) {
+// Parse text into a tree, reporting indentation and shape problems to the
+// report. The file's name means nothing: the tree's top has no name and no
+// line, and it is no idea of the model. It is only where the top-level lines
+// hang, so the checks can read them as siblings of one another.
+function parse(text, report) {
   const root = {
-    line: 0, depth: -1, kind: CONCEPT, name: rootName,
+    line: 0, depth: -1, kind: CONCEPT, name: "",
     value: null, parent: null, children: [],
   };
   const nodes = [];
@@ -415,7 +422,7 @@ function parse(text, rootName, report) {
             }
             if (!dName) { table.attrs.push(null); continue; }
             if (isParentColumn(dName, dAlias, owners)) {
-              report.error(line, `drop the ':' and what follows it — '${cell.text}' gives the parent column a default, but the column names the row each row sits under, so a row naming none is a row of '${owner.name}' itself`,
+              report.error(line, `drop the ':' and what follows it — '${cell.text}' gives the parent column a default, but the column names the row each row sits under, so a row naming none is a row of ${ownerSaid(owner)} itself`,
                 { startCol: cell.col + colon, endCol: cell.col + cell.text.length });
               structural(cell, dAlias, dAliasCol);
               continue;
@@ -716,8 +723,8 @@ function refile(table, report) {
     for (let j = i + 1; j < rows.length && !target; j++) if (keyOf(rows[j].name) === key) target = rows[j];
     if (target) { want.set(row, target); return; }
     report.error(row.line, keyOf(row.name) === key
-      ? `name the row it sits under, or empty the cell to make it a row of '${table.owner.name}' itself — '${row.name}' names itself as its parent, and a row cannot sit under itself`
-      : `name one of the table's rows, or empty the cell to make '${row.name}' a row of '${table.owner.name}' itself — '${row.name}' names '${cell.text}' as its parent, but no row of this table is called '${cell.text}', and a parent cell names the row this one sits under`,
+      ? `name the row it sits under, or empty the cell to make it a row of ${ownerSaid(table.owner)} itself — '${row.name}' names itself as its parent, and a row cannot sit under itself`
+      : `name one of the table's rows, or empty the cell to make '${row.name}' a row of ${ownerSaid(table.owner)} itself — '${row.name}' names '${cell.text}' as its parent, but no row of this table is called '${cell.text}', and a parent cell names the row this one sits under`,
     spanOf(row));
   });
   // a circle of parents has no top, so no row in it has a place in the tree
@@ -747,11 +754,12 @@ function refile(table, report) {
 
 // Assign primes and characteristic numbers: chi = prime * chi(parent). The
 // primes go out in the order the file is written; a row filed under a parent
-// written below it (refile) takes its chi once its parent has one.
+// written below it (refile) takes its chi once its parent has one. The top of
+// the tree is no idea, so it takes no prime: its number is 1, which divides
+// every other and names nothing, and two top-level lines share no kind.
 function number(root, nodes) {
   const gen = primes();
-  root.prime = gen.next().value;
-  root.chi = root.prime;
+  root.chi = 1n;
   for (const node of nodes) node.prime = gen.next().value;
   const done = new Set([root]);
   const chiOf = (n) => {
@@ -767,14 +775,9 @@ function number(root, nodes) {
 // guesses, and the editor's Quick Fix feeds this set via aot.acceptedWords).
 function verify(root, nodes, report, accepted) {
   const all = [root, ...nodes];
-
-  // The file name is the root Concept; do not repeat it as a top-level line
-  // (names resolve case-insensitively, so the comparison folds case)
-  for (const child of root.children) {
-    if (child.name.toLowerCase() === root.name.toLowerCase()) {
-      report.error(child.line, `start with the children of '${child.name}' rather than naming it again — it repeats the file name, and the file name is already the root Concept of the tree (2 primes for the root, expected 1)`);
-    }
-  }
+  // where a node's children stand, said in a finding: the top of the tree has
+  // no name to quote
+  const under = (n) => (n === root ? "at the file's top level" : `under '${n.name}'`);
 
   // Maps mark omitted information; they explain a node, so under a Map
   // only further Maps may appear, never real content
@@ -832,8 +835,9 @@ function verify(root, nodes, report, accepted) {
 
   // One name is one Example of a Concept. An Example's Concept is the nearest
   // Concept above it — a sub-Example is an Example of the Concept its parent
-  // is, and one at the file's top level of the file itself — and an Example of
-  // a Concept is an Example of every Concept above that one. So a name written
+  // is, and one with no Concept above it stands under the file's top level,
+  // which is above everything in the file — and an Example of a Concept is an
+  // Example of every Concept above that one. So a name written
   // twice under one Concept, or under a Concept and one above it, is two things
   // answering to one name there, and nothing can say which is meant. Under
   // Concepts neither of which is above the other the two are different things
@@ -861,17 +865,17 @@ function verify(root, nodes, report, accepted) {
         });
         if (!others.length) continue;
         const first = others[0], theirs = conceptOf(first);
-        // the file's top level is the Concept the file is, above every other
+        // the file's top level is no Concept, but it is above everything in the file
         const top = "at the file's top level";
         const where = theirs === mine ? (mine === root ? `twice ${top}` : `twice under '${mine.name}'`)
-          : theirs === root ? `under '${mine.name}' and ${top}, which is above every Concept`
-          : mine === root ? `${top} and under '${theirs.name}': the top level is above every Concept`
+          : theirs === root ? `under '${mine.name}' and ${top}, which is above everything in the file`
+          : mine === root ? `${top} and under '${theirs.name}': the top level is above everything in the file`
           : above(theirs, mine) ? `under '${mine.name}' and under '${theirs.name}', which '${mine.name}' is a kind of`
           : `under '${mine.name}' and under '${theirs.name}', a kind of '${mine.name}'`;
         const spelled = first.name !== dup.name ? ` (spelled '- ${first.name}' there: case and numbering set no two names apart)` : "";
         const cell = dup.nameCol !== undefined ? { startCol: dup.nameCol, endCol: dup.nameCol + dup.name.length } : {};
         report.error(dup.line, `rename one, or keep just one — Example '- ${dup.name}' is written ${where}${spelled}: one name is one Example of a Concept and of every Concept above it, so nothing can say which of them is meant`,
-          { ...cell, related: others.slice(0, 10).map((o) => ({ line: o.line, message: `'- ${o.name}' is also written here, under '${conceptOf(o).name}'` })) });
+          { ...cell, related: others.slice(0, 10).map((o) => ({ line: o.line, message: `'- ${o.name}' is also written here, ${under(conceptOf(o))}` })) });
       }
     }
   }
@@ -884,7 +888,7 @@ function verify(root, nodes, report, accepted) {
     const byContent = groupBy(realChildren(node).filter((c) => c.kind !== INDIVIDUAL), (c) =>
       `${c.kind} ${c.name.toLowerCase()} ${String(c.value).toLowerCase()} ${(c.alias || "").toLowerCase()}`);
     eachDuplicate(byContent, (d, where, group, others) => {
-      report.error(d.line, `give each '${d.name}' a different value, or keep just one — ${TYPE_NAME[d.kind]} '${d.name}' repeated under '${node.name}' with the same value (lines ${where}): two identical siblings add nothing and blur the meaning`,
+      report.error(d.line, `give each '${d.name}' a different value, or keep just one — ${TYPE_NAME[d.kind]} '${d.name}' repeated ${under(node)} with the same value (lines ${where}): two identical siblings add nothing and blur the meaning`,
         { related: others.map((o) => ({ line: o.line, message: `'${o.name}' repeated here` })) });
     });
   }
@@ -908,7 +912,8 @@ function verify(root, nodes, report, accepted) {
       if (numbers.length < 2 || said.size < 2) continue;
       const shown = [...new Set(numbers.map((c) => `'${c.value}'`))].join(" and ");
       for (const c of numbers) {
-        report.error(c.line, `keep the one that is right — '${node.name}' sets '${c.name}' to ${shown} (lines ${numbers.map((o) => o.line).join(", ")}), and a number has one value`,
+        const who = node === root ? `'${c.name}' is set to ${shown} at the file's top level` : `'${node.name}' sets '${c.name}' to ${shown}`;
+        report.error(c.line, `keep the one that is right — ${who} (lines ${numbers.map((o) => o.line).join(", ")}), and a number has one value`,
           { related: numbers.filter((o) => o !== c).map((o) => ({ line: o.line, message: `'${o.name}' is '${o.value}' here` })) });
       }
     }
@@ -1033,7 +1038,7 @@ function verify(root, nodes, report, accepted) {
     // no attributes (empty signature): the `...` is implied, differentia still to come
     const bySlots = groupBy(subConcepts, (c) => slotSignature(c) || null);
     eachDuplicate(bySlots, (c, where, group, others) => {
-      report.warn(c.line, `give each a differentia (a distinguishing attribute or value), or add a '...' Map under '${node.name}' if those differences are still to come — '${c.name}' shares its slots with a sibling under '${node.name}' (lines ${where}): same attributes and values, so only their order tells them apart`,
+      report.warn(c.line, `give each a differentia (a distinguishing attribute or value), or add a '...' Map ${under(node)} if those differences are still to come — '${c.name}' shares its slots with a sibling ${under(node)} (lines ${where}): same attributes and values, so only their order tells them apart`,
         { related: others.map((o) => ({ line: o.line, message: `'${o.name}' shares the same slots` })) });
     });
   }
@@ -1195,8 +1200,8 @@ function unitDefinitions(nodes, report) {
 // line holds — needs the tree and none of the findings, and the full pass
 // below costs four times as much on a long table.
 const QUIET = { error() {}, warn() {} };
-function tree(text, rootName) {
-  const { root, nodes, generators } = parse(text, rootName, QUIET);
+function tree(text) {
+  const { root, nodes, generators } = parse(text, QUIET);
   number(root, nodes);
   return { root, nodes, generators };
 }
@@ -1212,9 +1217,9 @@ function tree(text, rootName) {
 // one Concept filed under two kinds — are errors counted in V. Without it
 // nothing cross-file is checked and V is the file's own number, exactly as
 // before: a lone file, or a smoke test, is judged on its own terms.
-function lint(text, rootName, accepted, repo) {
+function lint(text, accepted, repo) {
   const report = makeReport();
-  const { root, nodes, generators } = parse(text, rootName, report);
+  const { root, nodes, generators } = parse(text, report);
   number(root, nodes);
   verify(root, nodes, report, accepted);
   // Required lazily: subsumption.js reads KIND from this module, so a

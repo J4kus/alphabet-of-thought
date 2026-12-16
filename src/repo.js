@@ -100,7 +100,7 @@ function effective(node) {
 }
 
 // The kind a Concept is filed under: its nearest named ancestor, or null at
-// the top of a file (the root names the file, not a filing place).
+// the top of a file (the top of the tree is no filing place: it has no name).
 //
 // Only the *nearest* ancestor is compared across files. It is what the
 // placement directly asserts — `Jakus` under `- Motivation` says Jakus is a
@@ -397,12 +397,12 @@ function subtreeLines(node, peerLines, indent, childIndent) {
 // Returns ops in the shape derive.updateExamples already returns —
 // { type: "replace" | "insert" | "block" | "delete" } — to be applied in
 // **descending line order**, with at most one op per line.
-function reconcileOps(lines, occ, peers, rootName, registry) {
+function reconcileOps(lines, occ, peers, registry) {
   const node = occ.node;
   const ops = [];
   const indent = " ".repeat(INDENT * (node.depth + 1));
   const childIndent = " ".repeat(INDENT * (node.depth + 2));
-  const grid = tablesOf(lines, rootName)
+  const grid = tablesOf(lines)
     .find((t) => fold(t.name) === fold(node.name));
 
   // 1) attributes a peer declares that are not in force here. A bare `age`
@@ -487,7 +487,7 @@ function reconcileOps(lines, occ, peers, rootName, registry) {
       }
       return out;
     });
-    const u = updateTable(lines, grid.name, header, rows, rootName, registry);
+    const u = updateTable(lines, grid.name, header, rows, registry);
     if (u && u.changed) ops.push({ type: "block", from: u.from, to: u.to, block: u.block });
   }
 
@@ -546,7 +546,7 @@ function mergeInserts(ops) {
 // away. `root` (optional) is this file's root, for a file that no longer
 // holds any Concept to find it through. Only lines this module wrote match
 // NOTE_RE, so nothing you wrote is ever deleted.
-function reconcileFile(file, all, lines, rootName, registry, root) {
+function reconcileFile(file, all, lines, registry, root) {
   const ops = [];
   let fileRoot = root || null;
   for (const [, list] of all) {
@@ -558,7 +558,7 @@ function reconcileFile(file, all, lines, rootName, registry, root) {
         for (const n of maintainedNotes(occ.node)) ops.push({ type: "delete", line: n.line });
         continue;
       }
-      ops.push(...reconcileOps(lines, occ, peers, rootName, registry));
+      ops.push(...reconcileOps(lines, occ, peers, registry));
     }
   }
   if (fileRoot) for (const n of maintainedNotes(fileRoot)) ops.push({ type: "delete", line: n.line });

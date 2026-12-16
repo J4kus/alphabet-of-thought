@@ -30,20 +30,20 @@ const BASE = aot(
 
 // --- what merges cleanly ------------------------------------------------------
 {
-  const r = merge(BASE, BASE.replace("sound: bark", "sound: woof"), BASE.replace("colour: brown", "colour: black"), "Zoo");
+  const r = merge(BASE, BASE.replace("sound: bark", "sound: woof"), BASE.replace("colour: brown", "colour: black"));
   check("merge: two attributes of one node, on neighbouring lines, both land",
     r.clean && !r.fallback && r.text === BASE.replace("sound: bark", "sound: woof").replace("colour: brown", "colour: black"));
 }
 {
-  const r = merge(BASE, BASE.replace("    Dog", "    Hound"), BASE.replace("sound: bark", "sound: woof"), "Zoo");
+  const r = merge(BASE, BASE.replace("    Dog", "    Hound"), BASE.replace("sound: bark", "sound: woof"));
   check("merge: a rename on one side and a value change on the other both apply",
     r.clean && r.text === BASE.replace("    Dog", "    Hound").replace("sound: bark", "sound: woof"));
 }
 {
   const ours = BASE + "\n    Bird\n        sound: tweet";
   const theirs = BASE.replace("    Cat", "    Fish\n        sound: blub\n    Cat");
-  const r = merge(BASE, ours, theirs, "Zoo");
-  const alone = merge(BASE, BASE.replace("sound: meow", "sound: purr"), theirs, "Zoo");
+  const r = merge(BASE, ours, theirs);
+  const alone = merge(BASE, BASE.replace("sound: meow", "sound: purr"), theirs);
   check("merge: a node added on one side, a value changed on the other",
     alone.clean && alone.text === theirs.replace("sound: meow", "sound: purr"));
   // where an addition lands: the first attribute of a node that had none
@@ -51,13 +51,13 @@ const BASE = aot(
   // top-level Concept at the file's own level, blank lines and all
   const kennel = aot("Pet", "    legs: 4", "    Dog", "        - Rex", "            age: 3", "    Cat", "        sound: meow");
   const older = kennel.replace("age: 3", "age: 4");
-  const firstSlot = merge(kennel, older, kennel.replace("    Dog\n", "    Dog\n        sound: bark\n"), "Zoo");
+  const firstSlot = merge(kennel, older, kennel.replace("    Dog\n", "    Dog\n        sound: bark\n"));
   check("merge: the first attribute of a node that had none goes directly under it",
     firstSlot.clean && firstSlot.text === older.replace("    Dog\n", "    Dog\n        sound: bark\n"));
-  const firstChild = merge(kennel, older, kennel.replace("    legs: 4\n", "    legs: 4\n    Ant\n        legs: 6\n"), "Zoo");
+  const firstChild = merge(kennel, older, kennel.replace("    legs: 4\n", "    legs: 4\n    Ant\n        legs: 6\n"));
   check("merge: a new first child goes after its parent's attributes",
     firstChild.clean && firstChild.text === older.replace("    legs: 4\n", "    legs: 4\n    Ant\n        legs: 6\n"));
-  const topLevel = merge(kennel, older, kennel + "\nToy\n    kind: ball\n\n    colour: red", "Zoo");
+  const topLevel = merge(kennel, older, kennel + "\nToy\n    kind: ball\n\n    colour: red");
   check("merge: a new top-level Concept lands at the file's level, its blank line kept",
     topLevel.clean && topLevel.text === older + "\nToy\n    kind: ball\n\n    colour: red");
   check("merge: two siblings added, one on each side, both land where their side put them",
@@ -66,24 +66,24 @@ const BASE = aot(
 }
 {
   const t = aot("Order|price|qty", "A    |10   |1", "B    |20   |2");
-  const r = merge(t, t.replace("A    |10   |1", "A    |11   |1"), t.replace("A    |10   |1", "A    |10   |5"), "Zoo");
+  const r = merge(t, t.replace("A    |10   |1", "A    |11   |1"), t.replace("A    |10   |1", "A    |10   |5"));
   check("merge: two different cells of one table row, cell by cell",
     r.clean && r.text === aot("Order|price|qty", "A    |11   |5", "B    |20   |2"));
 }
 {
   const t = aot("Order|price", "A    |10", "B    |20");
-  const r = merge(t, t + "\nC    |30", t.replace("A    |10", "A    |12"), "Zoo");
+  const r = merge(t, t + "\nC    |30", t.replace("A    |10", "A    |12"));
   check("merge: a row added on one side and a cell changed on the other",
     r.clean && r.text === aot("Order|price", "A    |12", "B    |20", "C    |30"));
 }
 {
-  const r = merge(BASE, BASE.replace("sound: bark", "sound: woof"), BASE.replace("sound: bark", "sound: woof"), "Zoo");
+  const r = merge(BASE, BASE.replace("sound: bark", "sound: woof"), BASE.replace("sound: bark", "sound: woof"));
   check("merge: the same change on both sides is taken once", r.clean && r.text === BASE.replace("sound: bark", "sound: woof"));
 }
 
 // --- what conflicts, and where the markers go ---------------------------------
 {
-  const r = merge(BASE, BASE.replace("sound: bark", "sound: woof"), BASE.replace("sound: bark", "sound: yap"), "Zoo");
+  const r = merge(BASE, BASE.replace("sound: bark", "sound: woof"), BASE.replace("sound: bark", "sound: yap"));
   const lines = r.text.split("\n");
   check("conflict: one attribute changed two ways is marked on that line alone",
     !r.clean && !r.fallback && r.conflicts.length === 1 && /'sound' of 'Dog' was changed two ways/.test(r.conflicts[0].message)
@@ -92,13 +92,13 @@ const BASE = aot(
     && r.conflicts[0].line === 4);
 }
 {
-  const r = merge(BASE, BASE.replace("\n    Cat\n        sound: meow", ""), BASE.replace("sound: meow", "sound: purr"), "Zoo");
+  const r = merge(BASE, BASE.replace("\n    Cat\n        sound: meow", ""), BASE.replace("sound: meow", "sound: purr"));
   check("conflict: removed on one side and changed on the other is marked on the node's block",
     !r.clean && /'Cat' was removed by ours and changed by theirs/.test(r.conflicts[0].message)
     && r.text.includes([MARK_OURS, MARK_MID, "    Cat", "        sound: purr", MARK_THEIRS].join("\n")));
 }
 {
-  const r = merge(BASE, BASE.replace("    Dog", "    Hound"), BASE.replace("    Dog", "    Canine"), "Zoo");
+  const r = merge(BASE, BASE.replace("    Dog", "    Hound"), BASE.replace("    Dog", "    Canine"));
   check("conflict: one name changed two ways is marked on its line",
     !r.clean && /'Dog' was renamed two ways/.test(r.conflicts[0].message)
     && r.text.includes([MARK_OURS, "    Hound", MARK_MID, "    Canine", MARK_THEIRS].join("\n")));
@@ -107,24 +107,24 @@ const BASE = aot(
 // --- what falls back to git ---------------------------------------------------
 {
   const moved = BASE.replace("\n    Cat\n        sound: meow", "").replace("        colour: brown", "        colour: brown\n        Cat\n            sound: meow");
-  const r = merge(BASE, BASE, moved, "Zoo");
+  const r = merge(BASE, BASE, moved);
   check("fallback: a move is an edit the merge will not guess at", r.fallback && /moved/.test(r.fallback) && r.text === null);
   const reordered = aot("Pet", "    legs: 4", "    Cat", "        sound: meow", "    Dog", "        sound: bark", "        colour: brown");
-  const r2 = merge(BASE, BASE.replace("sound: bark", "sound: woof"), reordered, "Zoo");
+  const r2 = merge(BASE, BASE.replace("sound: bark", "sound: woof"), reordered);
   check("fallback: an edit it cannot replay (a reordering) fails the replay guard", !!r2.fallback);
   const mapped = BASE + "\n    ... more to come";
-  const r3 = merge(BASE, BASE, mapped, "Zoo");
+  const r3 = merge(BASE, BASE, mapped);
   check("fallback: a '...' line is nothing it models, so it hands back to git", !!r3.fallback);
   // two edits each fine alone, wrong together: theirs renames A to the name
   // ours gave a new Concept. Each node's number is right; the file is not.
   const two = aot("P", "    A", "        x: 1");
-  const r4 = merge(two, two + "\n    B\n        y: 2", two.replace("    A", "    B"), "Zoo");
+  const r4 = merge(two, two + "\n    B\n        y: 2", two.replace("    A", "    B"));
   check("fallback: a merge that would bring an error neither side had — one name, two Concepts",
     /^the merge would bring an error neither side had — give all but one 'B' a distinguishing qualifier, or merge them — Concept 'B' defined 2 times/.test(r4.fallback || ""));
   // the numbers catch what the text does not: ours links Dog to Owner by an
   // attribute's name, theirs renames Owner — the link would quietly break
   const linked = aot("Owner", "    name: Ann", "Pet", "    Dog", "        sound: bark");
-  const r5 = merge(linked, linked + "\n        dog owner: Ann", linked.replace("Owner", "Keeper"), "Zoo");
+  const r5 = merge(linked, linked + "\n        dog owner: Ann", linked.replace("Owner", "Keeper"));
   check("fallback: a rename that would cut the other side's link fails the arithmetic", r5.fallback === "'Dog' did not merge to what both sides say");
 }
 
@@ -132,79 +132,79 @@ const BASE = aot(
 const GRID = aot("Order|price|qty", "A    |10   |1", "B    |20   |2");
 {
   const loose = aot("Order|price|qty", "A|10|1", "B|20|2"); // never aligned: compared aligned
-  const r = merge(loose, loose.replace("A|10|1", "A|11|1"), loose.replace("B|20|2", "B|20|5"), "Zoo");
+  const r = merge(loose, loose.replace("A|10|1", "A|11|1"), loose.replace("B|20|2", "B|20|5"));
   check("merge: an unaligned table is compared as drawn, and merged cell by cell",
     r.clean && r.text === aot("Order|price|qty", "A    |11   |1", "B    |20   |5"));
-  const gone = merge(GRID, GRID.replace("A    |10   |1", "A    |11   |1"), GRID.replace("\nB    |20   |2", ""), "Zoo");
+  const gone = merge(GRID, GRID.replace("A    |10   |1", "A    |11   |1"), GRID.replace("\nB    |20   |2", ""));
   check("merge: a row removed on one side, another row changed on the other",
     gone.clean && gone.text === aot("Order|price|qty", "A    |11   |1"));
-  const renamed = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("A    |10   |1", "A2   |10   |1"), "Zoo");
+  const renamed = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("A    |10   |1", "A2   |10   |1"));
   check("merge: a row renamed on one side, another row changed on the other",
     renamed.clean && renamed.text === aot("Order|price|qty", "A2   |10   |1", "B    |20   |9"));
-  const concept = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("Order|price|qty", "Purchase|price|qty"), "Zoo");
+  const concept = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("Order|price|qty", "Purchase|price|qty"));
   check("merge: the table's Concept renamed in its header, a cell changed on the other side",
     concept.clean && concept.text === aot("Purchase|price|qty", "A       |10   |1", "B       |20   |9"));
-  const bound = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("Order|price|qty", "Order|price|qty >=1"), "Zoo");
+  const bound = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("Order|price|qty", "Order|price|qty >=1"));
   check("merge: a column's header changed on one side, a cell on the other",
     bound.clean && bound.text === aot("Order|price|qty >=1", "A    |10   |1", "B    |20   |9"));
-  const column = merge(GRID, GRID, aot("Order|price|qty|note", "A    |10   |1  |x", "B    |20   |2  |"), "Zoo");
+  const column = merge(GRID, GRID, aot("Order|price|qty|note", "A    |10   |1  |x", "B    |20   |2  |"));
   check("fallback: a column added is an edit it hands back to git", /a column of 'Order' was added or removed/.test(column.fallback || ""));
   const lined = aot("Order", "    price", "    - A", "        price: 10", "        qty: 1", "    - B", "        price: 20");
-  const underRow = merge(aot("Order|price", "A    |10", "B    |20"), aot("Order|price", "A    |10", "B    |20"), lined, "Zoo");
+  const underRow = merge(aot("Order|price", "A    |10", "B    |20"), aot("Order|price", "A    |10", "B    |20"), lined);
   check("fallback: an attribute written as a line under what the other side has as a row", /written as a line under the row 'A'/.test(underRow.fallback || ""));
-  const split = merge(GRID, GRID, GRID.replace("A    |10   |1", "A    |10   |1\n    note: x"), "Zoo");
+  const split = merge(GRID, GRID, GRID.replace("A    |10   |1", "A    |10   |1\n    note: x"));
   check("fallback: a line between two rows ends the table, and the rest reads as another", /'B' is a table the other side has no place for/.test(split.fallback || ""));
   // what stands under a table is the Concept's, so it merges as the Concept's
-  const under = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID + "\n    note: x", "Zoo");
+  const under = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID + "\n    note: x");
   check("merge: a line added under a table, a cell changed on the other side",
     under.clean && under.text === aot("Order|price|qty", "A    |10   |1", "B    |20   |9", "    note: x"));
   check("merge: and that line is the Concept's, never the last row's",
-    lint(under.text, "Zoo").nodes.find((n) => n.name === "note").parent.name === "Order");
-  const underBoth = merge(GRID + "\n    a: 1", GRID + "\n    a: 1\n    b: 2", GRID + "\n    a: 1\n    c: 3", "Zoo");
+    lint(under.text).nodes.find((n) => n.name === "note").parent.name === "Order");
+  const underBoth = merge(GRID + "\n    a: 1", GRID + "\n    a: 1\n    b: 2", GRID + "\n    a: 1\n    c: 3");
   check("merge: a line added under a table on each side, both land",
     underBoth.clean && underBoth.text === aot(GRID, "    a: 1", "    b: 2", "    c: 3"));
-  const underRowAdded = merge(GRID, GRID + "\nC    |30   |3", GRID + "\n    note: x", "Zoo");
+  const underRowAdded = merge(GRID, GRID + "\nC    |30   |3", GRID + "\n    note: x");
   check("merge: a row added on one side, a line under the table on the other",
     underRowAdded.clean && underRowAdded.text === aot(GRID, "C    |30   |3", "    note: x"));
-  const underSub = merge(GRID, GRID, GRID + "\n    Sub\n        x: 1", "Zoo");
+  const underSub = merge(GRID, GRID, GRID + "\n    Sub\n        x: 1");
   check("merge: a sub-Concept added under a table lands below its rows", underSub.clean && underSub.text === aot(GRID, "    Sub", "        x: 1"));
   const defaulted = aot("Order|price|tax: 1", "A    |10   |", "B    |20   |");
-  const underDefault = merge(defaulted, defaulted, defaulted + "\n    note: x", "Zoo");
+  const underDefault = merge(defaulted, defaulted, defaulted + "\n    note: x");
   check("merge: a column's default in the header is not where a new line goes", underDefault.clean && underDefault.text === aot(defaulted, "    note: x"));
-  const underTwoWays = merge(GRID + "\n    a: 1", GRID + "\n    a: 2", GRID + "\n    a: 3", "Zoo");
+  const underTwoWays = merge(GRID + "\n    a: 1", GRID + "\n    a: 2", GRID + "\n    a: 3");
   check("conflict: a line under a table changed two ways is marked on that line, the table untouched",
     !underTwoWays.clean && underTwoWays.text === aot(GRID, MARK_OURS, "    a: 2", MARK_MID, "    a: 3", MARK_THEIRS));
-  const cell = merge(GRID, GRID.replace("A    |10   |1", "A    |11   |1"), GRID.replace("A    |10   |1", "A    |12   |1"), "Zoo");
+  const cell = merge(GRID, GRID.replace("A    |10   |1", "A    |11   |1"), GRID.replace("A    |10   |1", "A    |12   |1"));
   check("conflict: one cell changed two ways is marked on its row, theirs as theirs wrote it",
     !cell.clean && /'price' of 'A' was changed two ways/.test(cell.conflicts[0].message) && cell.conflicts[0].line === 2
     && cell.text === aot("Order|price|qty", MARK_OURS, "A    |11   |1", MARK_MID, "A    |12   |1", MARK_THEIRS, "B    |20   |2"));
-  const both = merge(GRID, GRID.replace("A    |10   |1", "A    |11   |3"), GRID.replace("A    |10   |1", "A    |12   |4"), "Zoo");
+  const both = merge(GRID, GRID.replace("A    |10   |1", "A    |11   |3"), GRID.replace("A    |10   |1", "A    |12   |4"));
   check("conflict: two cells of one row each changed two ways share one mark, which names both",
     both.conflicts.length === 1 && both.conflicts[0].message === "'price' of 'A' was changed two ways; 'qty' of 'A' was changed two ways"
     && both.text.split("\n").filter((l) => l === MARK_OURS).length === 1);
-  const emptied = merge(GRID, GRID.replace("A    |10   |1", "A    |11   |1"), GRID.replace("B    |20   |2", "B    |20   |"), "Zoo");
+  const emptied = merge(GRID, GRID.replace("A    |10   |1", "A    |11   |1"), GRID.replace("B    |20   |2", "B    |20   |"));
   check("merge: a cell emptied on one side, another cell changed on the other",
     emptied.clean && emptied.text === aot("Order|price|qty", "A    |11   |1", "B    |20   |"));
-  const top = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("Order|price|qty\n", "Order|price|qty\nZ    |5    |1\n"), "Zoo");
+  const top = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("Order|price|qty\n", "Order|price|qty\nZ    |5    |1\n"));
   check("fallback: a row added above every other row has no row to follow, so it is git's",
     top.fallback === "theirs: nowhere to put the row 'Z'");
   const asLines = aot("Order", "    price", "    qty", "    - A", "        price: 10", "        qty: 1", "    - B", "        price: 20", "        qty: 2");
-  const flip = merge(GRID, asLines, GRID.replace("B    |20   |2", "B    |20   |9"), "Zoo");
+  const flip = merge(GRID, asLines, GRID.replace("B    |20   |2", "B    |20   |9"));
   check("fallback: a table turned into lines on one side, a cell changed on the other", flip.fallback === "ours: an edit this merge cannot replay");
   const short = aot("Order|price|qty", "A    |10   |1", "B    |20");
-  const filled = merge(short, short.replace("A    |10   |1", "A    |11   |1"), short.replace("B    |20", "B    |20   |7"), "Zoo");
+  const filled = merge(short, short.replace("A    |10   |1", "A    |11   |1"), short.replace("B    |20", "B    |20   |7"));
   check("merge: a row written short of the header gains the cell the other side filled",
     filled.clean && filled.text === aot("Order|price|qty", "A    |11   |1", "B    |20   |7"));
   // a divider under the header stays where it stands, as every table edit
   // in the editor keeps it (1.13)
   const ruled = aot("Order|price|qty", "-----|-----|---", "A    |10   |1", "B    |20   |2");
-  const kept = merge(ruled, ruled.replace("A    |10   |1", "A    |11   |1"), ruled.replace("B    |20   |2", "B    |20   |9"), "Zoo");
+  const kept = merge(ruled, ruled.replace("A    |10   |1", "A    |11   |1"), ruled.replace("B    |20   |2", "B    |20   |9"));
   check("merge: a table with a divider merges cell by cell, the divider kept",
     kept.clean && kept.text === aot("Order|price|qty", "-----+-----+---", "A    |11   |1", "B    |20   |9"));
   // a row removed on one side takes the rows naming it as their parent
   const tree = aot("Order|parent (order)|price", "A    |              |10", "A1   |A             |1", "B    |              |20");
   const pruned = merge(tree, tree.replace("B    |              |20", "B    |              |21"),
-    aot("Order|parent (order)|price", "B    |              |20"), "Zoo");
+    aot("Order|parent (order)|price", "B    |              |20"));
   check("merge: a row removed on one side goes with the rows naming it, the other side's edit kept",
     pruned.clean && pruned.text === aot("Order|parent (order)|price", "B    |              |21"));
 }
@@ -213,18 +213,18 @@ const GRID = aot("Order|price|qty", "A    |10   |1", "B    |20   |2");
 const REX = aot("Pet", "    legs: 4", "    Dog", "        sound: bark", "        colour: brown", "        - Rex", "            age: 3", "    Cat", "        sound: meow");
 const NO_DOG = REX.replace("\n    Dog\n        sound: bark\n        colour: brown\n        - Rex\n            age: 3", "");
 {
-  const removed = merge(REX, REX.replace("    Dog", "    Hound"), REX.replace("\n        colour: brown", ""), "Zoo");
+  const removed = merge(REX, REX.replace("    Dog", "    Hound"), REX.replace("\n        colour: brown", ""));
   check("merge: an attribute line removed on one side, its node renamed on the other",
     removed.clean && removed.text === REX.replace("    Dog", "    Hound").replace("\n        colour: brown", ""));
-  const added = merge(REX, REX.replace("sound: meow", "sound: purr"), REX.replace("        colour: brown", "        colour: brown\n        size: big"), "Zoo");
+  const added = merge(REX, REX.replace("sound: meow", "sound: purr"), REX.replace("        colour: brown", "        colour: brown\n        size: big"));
   check("merge: an attribute added on one side lands after the node's own attributes",
     added.clean && added.text === REX.replace("sound: meow", "sound: purr").replace("        colour: brown", "        colour: brown\n        size: big"));
-  const untouched = merge(REX, REX.replace("sound: bark", "sound: woof"), REX.replace("\n    Cat\n        sound: meow", ""), "Zoo");
+  const untouched = merge(REX, REX.replace("sound: bark", "sound: woof"), REX.replace("\n    Cat\n        sound: meow", ""));
   check("merge: a node one side removed and the other left alone is removed",
     untouched.clean && untouched.text === REX.replace("sound: bark", "sound: woof").replace("\n    Cat\n        sound: meow", ""));
-  const both = merge(REX, NO_DOG, REX.replace("\n        - Rex\n            age: 3", ""), "Zoo");
+  const both = merge(REX, NO_DOG, REX.replace("\n        - Rex\n            age: 3", ""));
   check("merge: a node one side removed and the other removed something under is simply removed", both.clean && both.text === NO_DOG);
-  const kept = merge(REX, REX.replace("sound: meow", "sound: purr"), REX.replace("\n    Cat\n        sound: meow", ""), "Zoo");
+  const kept = merge(REX, REX.replace("sound: meow", "sound: purr"), REX.replace("\n    Cat\n        sound: meow", ""));
   check("conflict: removed by theirs and changed by ours keeps ours' block between the markers",
     !kept.clean && /'Cat' was removed by theirs and changed by ours/.test(kept.conflicts[0].message)
     && kept.text.includes([MARK_OURS, "    Cat", "        sound: purr", MARK_MID, MARK_THEIRS].join("\n")));
@@ -233,7 +233,7 @@ const NO_DOG = REX.replace("\n    Dog\n        sound: bark\n        colour: brow
     ["changed something under it", REX.replace("age: 3", "age: 4"), "            age: 4"],
     ["added something under it", REX.replace("            age: 3", "            age: 3\n        - Fido"), "        - Fido"],
   ]) {
-    const r = merge(REX, NO_DOG, theirs, "Zoo");
+    const r = merge(REX, NO_DOG, theirs);
     check(`conflict: removed by ours while theirs ${what} — theirs' block is marked`,
       !r.clean && /'Dog' was removed by ours and changed by theirs/.test(r.conflicts[0].message) && r.text.includes(carried)
       && r.text.includes(MARK_OURS + "\n" + MARK_MID));
@@ -242,9 +242,9 @@ const NO_DOG = REX.replace("\n    Dog\n        sound: bark\n        colour: brow
 
 // --- the same node added on both sides ----------------------------------------
 {
-  const twice = merge(REX, REX + "\n    Bird\n        sound: tweet", REX + "\n    Bird\n        sound: tweet", "Zoo");
+  const twice = merge(REX, REX + "\n    Bird\n        sound: tweet", REX + "\n    Bird\n        sound: tweet");
   check("merge: one node added alike on both sides lands once", twice.clean && twice.text === REX + "\n    Bird\n        sound: tweet");
-  const twoWays = merge(REX, REX + "\n    Bird\n        sound: tweet", REX + "\n    Bird\n        sound: chirp", "Zoo");
+  const twoWays = merge(REX, REX + "\n    Bird\n        sound: tweet", REX + "\n    Bird\n        sound: chirp");
   check("conflict: one node added two ways is marked on its block",
     !twoWays.clean && /'Bird' was added two ways/.test(twoWays.conflicts[0].message)
     && twoWays.text.endsWith([MARK_OURS, "    Bird", "        sound: tweet", MARK_MID, "    Bird", "        sound: chirp", MARK_THEIRS].join("\n")));
@@ -252,8 +252,8 @@ const NO_DOG = REX.replace("\n    Dog\n        sound: bark\n        colour: brow
 
 // every clean result above verifies as a file
 {
-  const r = merge(BASE, BASE.replace("    Dog", "    Hound"), BASE.replace("sound: bark", "sound: woof"), "Zoo");
-  check("merge: what it writes verifies", lint(r.text, "Zoo").errors.length === 0);
+  const r = merge(BASE, BASE.replace("    Dog", "    Hound"), BASE.replace("sound: bark", "sound: woof"));
+  check("merge: what it writes verifies", lint(r.text).errors.length === 0);
 }
 
 // --- the driver end to end, when git is here ----------------------------------
@@ -369,7 +369,7 @@ function commandLine() {
     fs.writeFileSync(path.join(dir, "zoo.aot"), BASE.replace("    Dog", "    Hound") + "\n");
     const rev = node("--diff-rev", "HEAD", "zoo.aot");
     check("--diff-rev: a rename since the revision is one finding",
-      rev.status === 0 && /renamed: zoo < Pet < Dog -> 'Hound'/.test(rev.stdout) && /1 node changed/.test(rev.stdout));
+      rev.status === 0 && /renamed: Pet < Dog -> 'Hound'/.test(rev.stdout) && /1 node changed/.test(rev.stdout));
     const bad = node("--diff-rev", "no-such-rev", "zoo.aot");
     check("--diff-rev: a revision git does not know is said, and exits 2", bad.status === 2 && /git could not show no-such-rev:zoo\.aot/.test(bad.stderr));
     check("--diff-rev: without its revision and file says how", node("--diff-rev").status === 2);

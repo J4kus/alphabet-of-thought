@@ -60,7 +60,7 @@ const row = (label, ms) => console.log(`${label.padEnd(46)}${ms.toFixed(1).padSt
 
 const text = synthetic(ROWS);
 console.log(`synthetic file: ${ROWS} rows x 30 columns, a 280-attribute Concept beside it`);
-const parsed = time(() => lint(text, "bench"));
+const parsed = time(() => lint(text));
 row("lint (parse, chi primes, rules)", parsed.ms);
 const { root, nodes } = parsed.out;
 
@@ -81,6 +81,6 @@ const hover = time(() => { for (const n of sample) godel.profile(root, nodes, n,
 row(`profile (hover) x ${sample.length}`, hover.ms);
 row("  ... per hover", hover.ms / sample.length);
 
-const other = lint(synthetic(Math.max(10, Math.floor(ROWS / 10))), "bench twin");
+const other = lint(synthetic(Math.max(10, Math.floor(ROWS / 10))));
 const docs = [{ file: "bench.aot", root, nodes }, { file: "bench twin.aot", root: other.root, nodes: other.nodes }];
 row("twins (rule 17, two files pooled)", time(() => godel.twins(docs, "bench.aot")).ms);

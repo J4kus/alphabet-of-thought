@@ -30,8 +30,9 @@ const gates = require("./src/gates");
 const { unlistedValues } = require("./src/crosslinks");
 const { walkAot, repoRootOf } = gates;
 
+// The top of the tree has no name, so no name finds it.
 function find(root, nodes, name) {
-  const match = [root, ...nodes].find((n) => n.name === name);
+  const match = nodes.find((n) => n.name === name);
   if (!match) {
     console.error(`no idea named '${name}' in the file`);
     process.exit(2);
@@ -41,7 +42,7 @@ function find(root, nodes, name) {
 
 function pathOf(node) {
   const parts = [];
-  for (; node; node = node.parent) parts.push(node.name);
+  for (; node && node.parent; node = node.parent) parts.push(node.name);
   return parts.join(" < ");
 }
 
@@ -105,14 +106,10 @@ function main() {
       process.exit(2);
     }
     const read = () => {
-      const raw = files.map((f) => ({
-        file: f,
-        text: readFile(f),
-        rootName: path.basename(f).replace(/\.[^.]*$/, ""),
-      }));
+      const raw = files.map((f) => ({ file: f, text: readFile(f) }));
       // the repository's own units before any file is read, as in the editor
       gates.defineUnitsFrom(raw);
-      return raw.map((e) => ({ ...e, ...lint(e.text, e.rootName) }));
+      return raw.map((e) => ({ ...e, ...lint(e.text) }));
     };
 
     let entries = read();
@@ -122,7 +119,7 @@ function main() {
         ...entries.map((e) => derive.conceptRegistry(e.root, e.nodes)));
       let written = 0;
       for (const e of entries) {
-        const ops = repo.reconcileFile(e.file, all, e.text.split(/\r?\n/), e.rootName, registry, e.root);
+        const ops = repo.reconcileFile(e.file, all, e.text.split(/\r?\n/), registry, e.root);
         if (!ops.length) continue;
         const eol = /\r\n/.test(e.text) ? "\r\n" : "\n";
         fs.writeFileSync(e.file, repo.applyOps(e.text.split(/\r?\n/), ops).join(eol));
@@ -197,7 +194,6 @@ function main() {
       process.exit(2);
     }
     const shown = pathName || oursPath;
-    const rootName = path.basename(shown).replace(/\.[^.]*$/, "");
     const oursText = readFile(oursPath), baseText = readFile(basePath), theirsText = readFile(theirsPath);
     const eol = /\r\n/.test(oursText) ? "\r\n" : "\n";
     const semantic = require("./src/merge");
@@ -206,13 +202,13 @@ function main() {
       fs.writeFileSync(oursPath, line.text);
       // compared without their line numbers: an error a side had that the
       // merge only moved is still that side's
-      const had = new Set([...lint(oursText, rootName).errors, ...lint(theirsText, rootName).errors].map(semantic.errorKind));
-      for (const e of lint(line.text, rootName).errors) {
+      const had = new Set([...lint(oursText).errors, ...lint(theirsText).errors].map(semantic.errorKind));
+      for (const e of lint(line.text).errors) {
         if (!had.has(semantic.errorKind(e))) console.error(`${shown}:${e.line}: the merge brought an error neither side had — ${e.message}`);
       }
       process.exit(0);
     }
-    const result = semantic.merge(baseText, oursText, theirsText, rootName);
+    const result = semantic.merge(baseText, oursText, theirsText);
     if (!result.fallback) {
       fs.writeFileSync(oursPath, result.text.replace(/\n/g, eol));
       if (result.clean) {
@@ -252,8 +248,7 @@ function main() {
       console.error(`git could not show ${rev}:${rel} — ${old.error}`);
       process.exit(2);
     }
-    const name = path.basename(file).replace(/\.[^.]*$/, "");
-    printDiff(`${rev}:${rel} -> ${file}`, lint(old.text, name), lint(readFile(file), name), file);
+    printDiff(`${rev}:${rel} -> ${file}`, lint(old.text), lint(readFile(file)), file);
     return;
   }
   if ((d = args.indexOf("--diff")) !== -1) {
@@ -261,10 +256,7 @@ function main() {
       console.error("usage: node verify.js --diff old.aot new.aot");
       process.exit(2);
     }
-    const lintFile = (f) => {
-      const name = path.basename(f).replace(/\.[^.]*$/, "");
-      return lint(readFile(f), name);
-    };
+    const lintFile = (f) => lint(readFile(f));
     printDiff(`${args[d + 1]} -> ${args[d + 2]}`, lintFile(args[d + 1]), lintFile(args[d + 2]), args[d + 2]);
     return;
   }
@@ -280,7 +272,6 @@ function main() {
     console.error("usage: node verify.js <file.aot> [flags] — the file name must come first");
     process.exit(2);
   }
-  const rootName = path.basename(file).replace(/\.[^.]*$/, "");
   const text = readFile(file);
   // the units the repository writes itself are every file's, as in the editor:
   // read off each file of the repository this one sits in, or off this one alone;
@@ -290,9 +281,9 @@ function main() {
   gates.defineUnitsFrom([...peers.map((f) => {
     let t = "";
     try { t = fs.readFileSync(f, "utf8"); } catch { /* an unreadable peer says no units */ }
-    return { text: t, rootName: path.basename(f).replace(/\.[^.]*$/, "") };
-  }), { text, rootName }]);
-  const { root, nodes, errors, warnings, subsumption, deepErrors, depWarnings } = gates.judge(text, rootName);
+    return { text: t };
+  }), { text }]);
+  const { root, nodes, errors, warnings, subsumption, deepErrors, depWarnings } = gates.judge(text);
 
   let i;
   if ((i = args.indexOf("--ask")) !== -1) {
@@ -309,6 +300,11 @@ function main() {
     const g = gcd(x.chi, y.chi);
     const genus = [root, ...nodes].find((n) => n.chi === g);
     console.log(`gcd(chi(${x.name}), chi(${y.name})) = ${g}`);
+    // the top of the tree is no idea: two lines that meet only there share no kind
+    if (genus === root) {
+      console.log(`=> '${x.name}' and '${y.name}' share no kind: they meet only at the file's top level`);
+      return;
+    }
     console.log(`=> the genus of '${x.name}' and '${y.name}' is '${genus.name}'`);
     console.log(`   (${pathOf(genus)})`);
     return;
@@ -316,7 +312,7 @@ function main() {
   if ((i = args.indexOf("--number")) !== -1) {
     const x = find(root, nodes, args[i + 1]);
     const chain = [];
-    for (let n = x; n; n = n.parent) chain.unshift(n);
+    for (let n = x; n && n.parent; n = n.parent) chain.unshift(n);
     console.log(`chi(${x.name}) = ${chain.map((n) => n.prime).join(" * ")} = ${x.chi}`);
     console.log(`   (${pathOf(x)})`);
     return;
@@ -456,11 +452,14 @@ function main() {
   for (const u of unlistedValues(text, root, nodes)) console.log(`${file}:${u.line}: warning: ${u.message}`);
   const v = errors.length + deepErrors.length;
   const largest = nodes.length ? `, largest prime ${nodes[nodes.length - 1].prime}` : "";
-  console.log(`\n${nodes.length} nodes, ${nodes.length} edges${largest}, violations V = ${v}`);
+  // an edge joins a line to its parent; a top-level line has none, since the
+  // file is no idea
+  const edges = nodes.length - root.children.length;
+  console.log(`\n${nodes.length} nodes, ${edges} edges${largest}, violations V = ${v}`);
   console.log(`subsumption: ${subsumption.edges} derived is-a edges, hierarchy ${subsumption.consistent ? "consistent" : "inconsistent"}`);
   console.log(`V = 0: ${v === 0 ? "true — the file verifies" : "FALSE"}`);
   // "verifies" is about the structure, and a reader must not take it for the numbers
-  const { formulas, rules } = gates.uncalculated(nodes, text.split(/\r?\n/), rootName);
+  const { formulas, rules } = gates.uncalculated(nodes, text.split(/\r?\n/));
   if (formulas || rules) {
     const count = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
     console.log(`${[formulas ? count(formulas, "formula") : "", rules ? count(rules, "rule") : ""].filter(Boolean).join(" and ")} not calculated here — run check.js`);

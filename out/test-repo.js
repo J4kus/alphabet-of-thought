@@ -20,8 +20,7 @@ const aot = (...lines) => lines.join("\n");
 // A repo as { file: text }. Every helper below takes one, so a test reads as
 // the two or three files it is really about.
 const build = (files) => Object.entries(files).map(([file, text]) => {
-  const rootName = file.replace(/\.[^.]*$/, "");
-  return { file, text, rootName, ...lint(text, rootName) };
+  return { file, text, ...lint(text) };
 });
 const indexOf = (files) => repo.occurrences(build(files));
 
@@ -32,7 +31,7 @@ function reconciled(files, file) {
   const entry = entries.find((e) => e.file === file);
   const registry = mergeRegistries(...entries.map((e) => conceptRegistry(e.root, e.nodes)));
   const lines = entry.text.split(/\r?\n/);
-  const ops = repo.reconcileFile(file, all, lines, entry.rootName, registry);
+  const ops = repo.reconcileFile(file, all, lines, registry);
   return { ops, text: repo.applyOps(lines, ops).join("\n") };
 }
 
@@ -235,7 +234,7 @@ const JAKUS = {
     ));
   // being the Concept's own child is the whole point: it is what the next
   // pass finds, and finding it is what keeps one note one note
-  const written = lint(table.text, "close").nodes
+  const written = lint(table.text).nodes
     .find((n) => n.kind === KIND.CONCEPT && n.name === "Jakus");
   check("the note is the table Concept's own Map child, not the last row's",
     !!written && !!written.cell
@@ -332,7 +331,7 @@ const JAKUS = {
 // ---------------------------------------------------------------------------
 {
   const text = aot("Team", "    Jakus", "        - One", "        ... 4 more in bank.aot:2, payroll.aot:9");
-  const { root, nodes } = lint(text, "close");
+  const { root, nodes } = lint(text);
   const spans = repo.noteSpans(text.split(/\r?\n/), root, nodes);
   check("every file:line in a maintained line becomes a span", spans.length === 2);
   check("a span carries the file and the line it opens",
@@ -342,10 +341,10 @@ const JAKUS = {
     text.split(/\r?\n/)[spans[0].line - 1].slice(spans[0].startCol, spans[0].endCol) === "bank.aot:2");
   check("a hand-written Map yields no spans",
     repo.noteSpans(["... still to do"], ...Object.values(
-      (({ root: r, nodes: n }) => ({ root: r, nodes: n }))(lint("... still to do", "x")))).length === 0);
+      (({ root: r, nodes: n }) => ({ root: r, nodes: n }))(lint("... still to do")))).length === 0);
   // a file name may hold spaces — the README's own `bank recon.aot:14`
   const spaced = aot("Team", "    Jakus", "        - One", "        ... 6 more in bank recon.aot:14, monthly close.aot:3, vat.aot:2, …");
-  const p = lint(spaced, "close");
+  const p = lint(spaced);
   const s2 = repo.noteSpans(spaced.split(/\r?\n/), p.root, p.nodes);
   const raw = spaced.split(/\r?\n/)[3];
   check("noteSpans: a file name with spaces is one span, and the trailing … is none",
@@ -375,11 +374,11 @@ const JAKUS = {
 {
   const text = aot("Team", "    Jakus", "        role: analyst");
   const peer = aot("Team", "    Jakus", "        role: bookkeeper");
-  const alone = lint(text, "a");
+  const alone = lint(text);
   check("a file linted on its own is judged on its own terms", alone.errors.length === 0);
 
-  const other = lint(peer, "b");
-  const inRepo = lint(text, "a", undefined, {
+  const other = lint(peer);
+  const inRepo = lint(text, undefined, {
     file: "a.aot",
     others: [{ file: "b.aot", text: peer, root: other.root, nodes: other.nodes }],
   });
@@ -389,12 +388,12 @@ const JAKUS = {
     inRepo.errors.some((e) => (e.related || []).some((r) => r.file === "b.aot")));
 
   // a split extension still costs nothing, repo or no repo
-  const split = lint(JAKUS["monthly close.aot"], "monthly close", undefined, {
+  const split = lint(JAKUS["monthly close.aot"], undefined, {
     file: "monthly close.aot",
     others: [{
       file: "bank recon.aot",
       text: JAKUS["bank recon.aot"],
-      ...lint(JAKUS["bank recon.aot"], "bank recon"),
+      ...lint(JAKUS["bank recon.aot"]),
     }],
   });
   check("a split extension leaves V exactly where it was", split.errors.length === 0);
@@ -430,7 +429,7 @@ const JAKUS = {
     "b.aot": aot("Rule", "    note: a == b", "    Rule|tag", "    Second|x == y"),
   };
   const { text } = reconciled(files, "a.aot");
-  const back = lint(text, "a");
+  const back = lint(text);
   const note = back.nodes.find((n) => n.name === "note" && n.kind === 1);
   check("reconcile: a peer's value holding a literal '=' is written in escaped, and reads as itself",
     /    note: a == b/.test(text) && note && note.value === "a = b" && note.formula === undefined);
@@ -443,11 +442,10 @@ const JAKUS = {
 {
   const opsFor = (files, file) => {
     const entries = Object.entries(files).map(([f, text]) => {
-      const rootName = f.replace(/\.[^.]*$/, "");
-      return { file: f, text, rootName, ...lint(text, rootName) };
+      return { file: f, text, ...lint(text) };
     });
     const mine = entries.find((e) => e.file === file);
-    return { mine, ops: repo.reconcileFile(file, repo.occurrences(entries), mine.text.split("\n"), mine.rootName, undefined, mine.root) };
+    return { mine, ops: repo.reconcileFile(file, repo.occurrences(entries), mine.text.split("\n"), undefined, mine.root) };
   };
   const span = (op) => {
     if (op.type === "block") return [op.from, op.to];
@@ -471,7 +469,7 @@ const JAKUS = {
   for (const [name, peer] of shapes) {
     const { mine, ops } = opsFor({ "a.aot": here, "b.aot": peer }, "a.aot");
     const written = repo.applyOps(mine.text.split("\n"), ops);
-    const back = lint(written.join("\n"), "a");
+    const back = lint(written.join("\n"));
     check(`reconcile: ${name} — no ops overlap`, !overlap(ops));
     check(`reconcile: ${name} — the result is a file with no error in it`, back.errors.length === 0);
     check(`reconcile: ${name} — no row is written twice`,
@@ -485,7 +483,7 @@ const JAKUS = {
   const fromTable = opsFor({ "a.aot": lineHere, "b.aot": aot("Trip|note", "Bus|late", "") }, "a.aot");
   const lineWritten = repo.applyOps(fromTable.mine.text.split("\n"), fromTable.ops).join("\n");
   check("reconcile: a line-form Example still takes a value line",
-    /- Bus\n\s+cost: 10\n\s+note: late/.test(lineWritten) && lint(lineWritten, "a").errors.length === 0);
+    /- Bus\n\s+cost: 10\n\s+note: late/.test(lineWritten) && lint(lineWritten).errors.length === 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -497,7 +495,7 @@ const JAKUS = {
     const entries = build(files);
     const mine = entries.find((e) => e.file === file);
     const others = entries.filter((e) => e !== mine);
-    return lint(mine.text, mine.rootName, undefined, { file, others }).warnings
+    return lint(mine.text, undefined, { file, others }).warnings
       .filter((w) => /has 1 sub-Concept/.test(w.message)).length;
   };
   const car = aot("Vehicle", "    wheels", "    Car", "        doors");

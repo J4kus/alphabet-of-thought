@@ -5,9 +5,9 @@
 `verify.js` is the extension's referee without the editor: it wraps the same `src/` modules, applies the same gates and filters, and prints every finding with its `file:line`. The whole-file check ends in a verdict and an exit code, which makes `V = 0` scriptable — in CI, in a git hook, or as the acceptance test in an LLM loop. It judges **what is in front of it** and nothing else — a file whose derivations are [parked](formulas.md#parking-the-derivations) is judged on the values it carries, and the store is never read. One thing comes from beside it: the [units a repository writes itself](formulas.md#units-are-concepts) are every file's, so it first reads them off the other `.aot` files of the file's repository, as the editor does, parsing only a file with a line that could open a Concept called `Unit`:
 
 ```
-$ node verify.js examples/thought.aot
-127 nodes, 127 edges, largest prime 719, violations V = 0
-subsumption: 13 derived is-a edges, hierarchy consistent
+$ node verify.js examples/science.aot
+106 nodes, 102 edges, largest prime 577, violations V = 0
+subsumption: 0 derived is-a edges, hierarchy consistent
 V = 0: true — the file verifies
 $ echo $?
 0

@@ -286,7 +286,7 @@ The extrinsic pair informs the intrinsic one. What a subject is for, and who wor
 
 ##### Go deep: one rationale, as far as it goes
 
-Take the rationale your question lives in and expand it, level by level, until you reach what you don't know, and write `...` there. A KPI tree that has to add up is a Motivation question; a schema to settle before anything is built is a Graph one. Depth is where the checks bite hardest: every level adds siblings that need a differentia, Examples that must be filed under the right kind, and columns that might be derivable. Expanding Motivation from *Grow Revenue* through *Win Enterprise Deals* to *Shorten Legal Review*, you reach a measure nobody owns, and that is the `...`: the file now says where your knowledge stops, and the checks hold everything above it.
+Take the rationale your question lives in and expand it, level by level, until you reach what you don't know, and write `...` there. A KPI tree that has to add up is a Motivation question; a schema to settle before anything is built is a Graph one. Depth is where the checks bite hardest: every level adds siblings that need a differentia, Examples that must be filed under the right kind, and links that must not lead back to where they began. Expanding Motivation from *Grow Revenue* through *Win Enterprise Deals* to *Shorten Legal Review*, you reach a measure nobody owns, and that is the `...`: the file now says where your knowledge stops, and the checks hold everything above it.
 
 ##### Go across: rebalance the rationales
 
@@ -340,7 +340,7 @@ Every measurement carries both a `target` value and an `actual` value, because a
 
 Focus: **what the system is made of.**
 
-Data modelling: which entities exist, where records reside, and what depends on what. The Graph rationale even encodes normalisation reasoning (Armstrong's axioms) as tree shapes, so you can use it to design a schema before touching a database — the linter's [dependency inference](docs/checks.md#armstrongs-axioms-dependency-inference) tells you when a column is derivable.
+Data modelling: which entities exist, where records reside, and what depends on what, so you can design a schema before touching a database. An attribute named after a Concept, such as `customer` on `Order`, links to it, and the linter follows the links through one another (Transitivity, one of Armstrong's axioms). A chain that leads back to where it began is an [error](docs/checks.md#armstrongs-axioms-dependency-inference), so two Concepts can't link to each other. A direct link that a chain already makes is a warning. The linter doesn't look for columns that another column fixes, which normalisation would derive instead of storing: `node verify.js --fd` lists those when you ask.
 
 #### Function
 

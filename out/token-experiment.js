@@ -215,7 +215,7 @@ console.log("\nTHE REFERENCE MODEL — examples/alphabet of thought.aot\n");
   const { lint, KIND } = require("../src/linter");
   const file = path.join(__dirname, "..", "examples", "alphabet of thought.aot");
   const text = fs.readFileSync(file, "utf8");
-  const { nodes } = lint(text, "alphabet of thought");
+  const { nodes } = lint(text);
   const valued = nodes.filter((n) => n.kind === KIND.DEFAULT && n.value).length;
   const t = tokens(text);
   console.log(`  ${text.split(/\r?\n/).length} lines, ${nodes.length} ideas (${valued} carrying a value)`);

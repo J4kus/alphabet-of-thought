@@ -15,7 +15,7 @@ function check(name, ok) {
 
 const aot = (...lines) => lines.join("\n");
 const parsed = (text) => {
-  const { root, nodes } = lint(text, "Sheet");
+  const { root, nodes } = lint(text);
   return { root, nodes, lines: text.split(/\r?\n/) };
 };
 
@@ -121,11 +121,11 @@ const parsed = (text) => {
   const integer = nodes.find((n) => n.name === "Integer");
   const person = nodes.find((n) => n.name === "Person");
 
-  const line = addExample(root, nodes, lines, integer, "5", "Sheet");
+  const line = addExample(root, nodes, lines, integer, "5");
   check("addExample: a line-form Concept gains a '- value' after its last Example",
     line && line.to < line.from && line.from === 5 && line.block[0] === "    - 5");
 
-  const row = addExample(root, nodes, lines, person, "James", "Sheet");
+  const row = addExample(root, nodes, lines, person, "James");
   check("addExample: a Concept written as a table gains a row instead",
     row && row.changed && row.block.some((l) => /^\s*James\s*\|\s*$/.test(l)));
   check("addExample: the new row keeps the table's own columns",
@@ -228,7 +228,7 @@ const parsed = (text) => {
   const flip = (text, name) => {
     const { root, nodes, lines } = parsed(text);
     const concept = [root, ...nodes].find((n) => n && n.kind === KIND.CONCEPT && n.name === name);
-    const edit = flipForm(lines, concept, "Sheet");
+    const edit = flipForm(lines, concept);
     if (!edit) return null;
     const out = lines.slice();
     out.splice(edit.from, edit.to - edit.from + 1, ...edit.block);
@@ -375,7 +375,7 @@ const parsed = (text) => {
   const dotsTable = flip(dotsRows, "Person");
   check("flipForm: an Example's `...` is its cell in a `...` column, and `...` among the Examples a line among the rows",
     dotsTable.text === aot("Person|age|...", "Ann   |30 |...", "...", "Bob   |40 |... still checking", "    ..."));
-  const dotsParsed = lint(dotsTable.text, "T");
+  const dotsParsed = lint(dotsTable.text);
   check("flipForm: the table says what the lines said — a `...` under each row's Example, two under the Concept",
     dotsParsed.errors.length === 0
     && dotsParsed.nodes.filter((n) => n.kind === KIND.MAP).map((n) => `${n.parent.name}:${n.name}`).join(",") === "Ann:,Person:,Bob:still checking,Person:");
@@ -463,7 +463,7 @@ const parsed = (text) => {
   const swallowed = flip(aot("Person", "    - Ann", "        age: 3", "Dog|legs", "Rex|4"), "Person");
   check("flipForm: a table right after the Concept is kept apart from the grid by a blank line",
     swallowed.text === aot("Person|age", "Ann   |3", "", "Dog|legs", "Rex|4")
-    && lint(swallowed.text, "Sheet").nodes.filter((n) => n.kind === KIND.CONCEPT).map((n) => n.name).join(",") === "Person,Dog");
+    && lint(swallowed.text).nodes.filter((n) => n.kind === KIND.CONCEPT).map((n) => n.name).join(",") === "Person,Dog");
 
   // a row with no name keeps its values on the way out of the grid
   check("flipForm: a row with an empty name cell comes back as a '- ' waiting for its name, values and all",
@@ -521,7 +521,7 @@ const parsed = (text) => {
   ));
   const known = [gRoot, ...gNodes].find((n) => n.name === "Known For");
   check("gridOfConcept: a standalone table is found from the Concept its header names",
-    (gridOfConcept(gLines, known, "Sheet") || {}).start === 0);
+    (gridOfConcept(gLines, known) || {}).start === 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -534,7 +534,7 @@ const parsed = (text) => {
     const p = parsed(text);
     const concept = p.nodes.find((n) => n.kind === KIND.CONCEPT && n.name === name);
     const idea = ideaAt(p.lines, p.nodes, concept, pos);
-    const edit = flipForm(p.lines, concept, "Sheet");
+    const edit = flipForm(p.lines, concept);
     const out = p.lines.slice();
     out.splice(edit.from, edit.to - edit.from + 1, ...edit.block);
     const q = parsed(out.join("\n"));
@@ -590,13 +590,13 @@ const parsed = (text) => {
   const p2 = parsed(there.lines.join("\n"));
   const thing2 = p2.nodes.find((n) => n.name === "Thing");
   const idea2 = ideaAt(p2.lines, p2.nodes, thing2, { line: 1, character: 6 }); // A's empty age cell
-  const edit2 = flipForm(p2.lines, thing2, "Sheet");
+  const edit2 = flipForm(p2.lines, thing2);
   const mid = p2.lines.slice();
   mid.splice(edit2.from, edit2.to - edit2.from + 1, ...edit2.block);
   const p3 = parsed(mid.join("\n"));
   const thing3 = p3.nodes.find((n) => n.name === "Thing");
   const idea3 = ideaAt(p3.lines, p3.nodes, thing3, positionOf(p3.lines, p3.root, p3.nodes, idea2, edit2.from));
-  const edit3 = flipForm(p3.lines, thing3, "Sheet");
+  const edit3 = flipForm(p3.lines, thing3);
   const fin = p3.lines.slice();
   fin.splice(edit3.from, edit3.to - edit3.from + 1, ...edit3.block);
   const p4 = parsed(fin.join("\n"));
@@ -619,11 +619,11 @@ const parsed = (text) => {
   const { applyOps } = require("../src/repo");
   const { hoists } = require("../src/godel");
   const run = (lines, parentLine, attr, value, mode) => {
-    const { root, nodes } = lint(lines.join("\n"), "Zoo");
-    const ops = hoistOps(lines, root, nodes, parentLine, attr, value, "Zoo", mode);
+    const { root, nodes } = lint(lines.join("\n"));
+    const ops = hoistOps(lines, root, nodes, parentLine, attr, value, mode);
     return ops && applyOps(lines, ops);
   };
-  const quiet = (lines) => { const r = lint(lines.join("\n"), "Zoo"); return !r.errors.length && !hoists(r.root, r.nodes).length; };
+  const quiet = (lines) => { const r = lint(lines.join("\n")); return !r.errors.length && !hoists(r.root, r.nodes).length; };
   const vehicles = ["Vehicle", "    Car", "        wheels: 4", "        doors: 3", "    Van", "        wheels: 4", "        doors: 5"];
   const moved = run(vehicles, 1, "wheels", "4");
   check("hoistOps: the fact goes onto the parent once, off every child, and the warning goes",
@@ -633,7 +633,7 @@ const parsed = (text) => {
   check("hoistOps: a table column holding it in every row is dropped, the fact under the table, which stays flush",
     lifted && lifted.join("\n") === ["Payment|amount", "P1     |10", "P2     |20", "P3     |30", "    currency: EUR"].join("\n") && quiet(lifted));
   check("hoistOps: and the fact is the Concept's",
-    lint(lifted.join("\n"), "Zoo").nodes.find((n) => n.name === "currency" && !n.cell).parent.name === "Payment");
+    lint(lifted.join("\n")).nodes.find((n) => n.name === "currency" && !n.cell).parent.name === "Payment");
   const withLines = run([...table, "    note: monthly", "After"], 1, "currency", "EUR");
   check("hoistOps: the fact joins the lines already under the table",
     withLines.join("\n") === ["Payment|amount", "P1     |10", "P2     |20", "P3     |30", "    note: monthly", "    currency: EUR", "After"].join("\n") && quiet(withLines));
@@ -654,7 +654,7 @@ const parsed = (text) => {
     noColumn.join("\n") === ["Vehicle|colour", "Paint  |red", "    wheels: 4", "    Car", "    Van"].join("\n"));
   const deadCell = run(["Order|tax: 0.1|price", "A    |0.2    |1", "B    |0.3    |2", "C    |0.4    |3"], 1, "tax", "", "bare");
   check("hoistOps: 'keep just the attribute' on a default in a header takes off the value, and the columns after it stay",
-    deadCell[0] === "Order|tax|price" && !lint(deadCell.join("\n"), "Zoo").errors.length);
+    deadCell[0] === "Order|tax|price" && !lint(deadCell.join("\n")).errors.length);
   const deadLast = run(["Order|price|tax: 0.1", "A    |1    |0.2", "B    |2    |0.3", "C    |3    |0.4"], 1, "tax", "", "bare");
   check("hoistOps: and in the last column it stops at the end of the line", deadLast[0] === "Order|price|tax");
   // a Concept with a line of its own, the table beneath it, stays so
@@ -678,13 +678,13 @@ const parsed = (text) => {
   // no fact about the Example above, so it is never offered for lifting there
   const family = ["Family", "    - Parent", "        - Child One", "            age: 10", "        - Child Two", "            age: 10",
     "        - Child Three", "            age: 10"];
-  const fam = lint(family.join("\n"), "Zoo");
+  const fam = lint(family.join("\n"));
   check("hoists: a value every sub-Example states stays theirs — an Example lends nothing, so nothing moves onto it",
     !hoists(fam.root, fam.nodes).some((h) => h.parent.name === "Parent"));
   // a fact moved up keeps its '=' as written: the model's value is written
   // back the way the file must hold it, never as a derivation
   const escaped = run(["Box", "    - A", "        note: a == b", "    - B", "        note: a == b", "    - C", "        note: a == b"], 1, "note", "a = b");
-  const reread = escaped && lint(escaped.join("\n"), "Zoo").nodes.find((n) => n.name === "note" && n.parent.name === "Box");
+  const reread = escaped && lint(escaped.join("\n")).nodes.find((n) => n.name === "note" && n.parent.name === "Box");
   check("hoistOps: a fact holding a literal '=' lands escaped, and reads as itself",
     escaped && escaped[1] === "    note: a == b" && reread && reread.value === "a = b" && reread.formula === undefined);
   const nested = ["Payment|parent (payment)|currency|amount", "P1     |                |EUR     |10", "P1a    |P1              |EUR     |5",
@@ -718,7 +718,7 @@ const parsed = (text) => {
     "    - Kite",
     "        currency: GBP",
   ];
-  const { root, nodes } = lint(lines.join("\n"), "Shop");
+  const { root, nodes } = lint(lines.join("\n"));
   const order = nodes.find((n) => n.name === "Order");
   const scope = conceptScope(order);
   check("type default: a Concept's scope (what @Order reads) reads it too",
@@ -741,7 +741,7 @@ const parsed = (text) => {
   check("type default: no rule lifts a value read from a type's default",
     !godel.hoists(root, nodes).some((h) => h.attr === "currency"));
 
-  const header = lint(["Order|price|tax rate: 0.2", "Acme |100  |", "Bolt |50   |0.1"].join("\n"), "Shop");
+  const header = lint(["Order|price|tax rate: 0.2", "Acme |100  |", "Bolt |50   |0.1"].join("\n"));
   const hscope = conceptScope(header.nodes.find((n) => n.name === "Order"));
   check("header default: an empty cell inherits the column's default the header states; a cell's own value wins",
     hscope.cellAt("tax rate", 0) === "0.2" && hscope.cellAt("tax rate", 1) === "0.1");
@@ -752,7 +752,7 @@ const parsed = (text) => {
 {
   const { resolve } = require("../src/crosslinks");
   const lines = ["Rule", "    - x = y", "Check", "    rule", "    - First", "        rule: x == y", "    Check|rule", "    Second|x == y"];
-  const { root, nodes } = lint(lines.join("\n"), "Zoo");
+  const { root, nodes } = lint(lines.join("\n"));
   const links = resolve(lines.join("\n"), root, nodes).filter((l) => l.connection === "default-is-a-Example");
   const span = (l) => lines[l.line - 1].slice(l.startCol, l.endCol);
   check("links: a value holding a literal '=' links across its whole written text, in line form and in a cell",
@@ -765,7 +765,7 @@ const parsed = (text) => {
 {
   const { resolve } = require("../src/crosslinks");
   const lines = ["Thing  |parent (thing)|age", "Child 1|Parent        |10", "Parent |              |", "Stray  |Nobody        |"];
-  const { root, nodes } = lint(lines.join("\n"), "Zoo");
+  const { root, nodes } = lint(lines.join("\n"));
   const links = resolve(lines.join("\n"), root, nodes);
   const span = (l) => lines[l.line - 1].slice(l.startCol, l.endCol);
   const cell = links.find((l) => l.connection === "parent-is-a-Example");
@@ -781,7 +781,7 @@ const parsed = (text) => {
 {
   const { resolve } = require("../src/crosslinks");
   const lines = ["Person", "Legal Entity (Company)", "Human (Natural Person)", "Firm (Legal Company Body)", "Auto (Car)", "Car"];
-  const { root, nodes } = lint(lines.join("\n"), "Zoo");
+  const { root, nodes } = lint(lines.join("\n"));
   const links = resolve(lines.join("\n"), root, nodes);
   const span = (l) => lines[l.line - 1].slice(l.startCol, l.endCol);
   const on = (line) => links.filter((l) => l.line === line).map((l) => `${l.connection}:${span(l)}->${l.target.name}`);
@@ -800,9 +800,9 @@ const parsed = (text) => {
   const { flipForm } = require("../src/derive");
   for (const name of ["Trip", "1. Trip", "Éclair", "3D Print", "日本語"]) {
     const lines = [`${name}|cost`, "Bus|10", "Rail|20"];
-    const parsed = lint(lines.join("\n"), "Model");
+    const parsed = lint(lines.join("\n"));
     const concept = parsed.nodes.find((n) => n.kind === KIND.CONCEPT);
-    const edit = flipForm(lines, concept, "Model");
+    const edit = flipForm(lines, concept);
     const out = edit.block.join("\n");
     check(`flip: '${name}' keeps every value`,
       edit.form === "lines" && /cost: 10/.test(out) && /cost: 20/.test(out) && out.startsWith(name));
@@ -815,16 +815,16 @@ const parsed = (text) => {
 {
   const { flipForm, hoistOps } = require("../src/derive");
   const lines = ["Trip|cost", "Bus |10", "... Rail|20", "Air |30"];
-  const parsed = lint(lines.join("\n"), "Model");
+  const parsed = lint(lines.join("\n"));
   const concept = parsed.nodes.find((n) => n.kind === KIND.CONCEPT);
   const grid = conceptScope(concept).grid();
   check("'...' row: the Example is gone from the model, and from @Concept", grid.slice(1).map((r) => r[0]).join() === "Bus,Air");
   // the flip writes it as a line, and nothing is lost
-  const flipped = flipForm(lines, concept, "Model");
+  const flipped = flipForm(lines, concept);
   const out = flipped.block.join("\n");
   check("'...' row: the flip keeps it, in its place among the Examples",
     flipped.form === "lines" && /- Bus\n\s+cost: 10\n\s+\.\.\. Rail\|20\n\s+- Air/.test(out));
-  const back = lint(out, "Model");
+  const back = lint(out);
   check("'...' row: what the flip wrote reads with no error", back.errors.length === 0);
 }
 
@@ -834,9 +834,9 @@ const parsed = (text) => {
 {
   const { flipBlockers } = require("../src/derive");
   const blockers = (...lines) => {
-    const parsed = lint(lines.join("\n"), "Model");
+    const parsed = lint(lines.join("\n"));
     const concept = parsed.nodes.find((n) => n.kind === KIND.CONCEPT);
-    return flipBlockers(lines, concept, "Model");
+    return flipBlockers(lines, concept);
   };
   const repeated = blockers("Order", "    - A1", "        tag: red", "        tag: blue");
   check("flip stops: an attribute with two values on one Example, on both its lines",
@@ -871,7 +871,7 @@ const parsed = (text) => {
       lines.push(`        - Entry ${k} ${e}`, `            field ${(k * 7 + e) % COLS}: v${e}`);
     }
   }
-  const { nodes } = tree(lines.join("\n"), "Books");
+  const { nodes } = tree(lines.join("\n"));
   const ledger = nodes.find((n) => n.name === "Ledger");
   const began = Date.now();
   const grid = conceptScope(ledger).grid();

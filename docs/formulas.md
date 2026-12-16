@@ -496,6 +496,7 @@ aot.files/Ledger.formulas
 
 - A value on the Concept itself is two segments (`@Invoice@tax rate`).
 - An Example nested inside another adds a segment, outermost first.
+- A value with no Concept above it has an empty first segment: `@@count` at the file's top level, `@@count@Graph` under a top-level `- Graph`. The file's name is no Concept, and no address holds it.
 - A Concept's own derivation is filed under the Concept alone (`@Sales`).
 - A bare `=` line comes off **whole**, and is filed by where it stood and what it wrote, `@=Sales@Region: =load_all()`. It comes home on the line above the Concept that stood directly beneath it — normally the first table it wrote; one it did not write is marked `^` (`@=^Notes`), so its rows are never tinted as the line's. A line with no Concept beneath it has nowhere to come home to, so it stays in the file, and the park key says so.
 

@@ -22,8 +22,8 @@ const { conceptRegistry } = require("../src/derive");
 
 // The registry a text offers, exactly as the editor and the CLI build it:
 // one scope kind over the parsed tree, tables and line form alike.
-const regOf = (lines, rootName) => {
-  const { root, nodes } = lint(lines.join("\n"), rootName);
+const regOf = (lines) => {
+  const { root, nodes } = lint(lines.join("\n"));
   return mergeRegistries(conceptRegistry(root, nodes));
 };
 
@@ -55,10 +55,10 @@ function check(name, ok) {
   check("nesting: a row opening with a pipe has an empty name cell, whatever closes it",
     blockAt(["|Otter |size|", "|Ollie |5   |"], 0).rows[0].cells.join(",") === ",Otter,size,");
   check("nesting: tablesOf hands out the grid and where its parent column is",
-    (() => { const t = tablesOf(nested, "Zoo")[0]; return t.parentCol === 1 && t.header[1] === "parent (thing)" && t.rows[1][1] === "Parent" && t.rows[3][1] === ""; })());
+    (() => { const t = tablesOf(nested)[0]; return t.parentCol === 1 && t.header[1] === "parent (thing)" && t.rows[1][1] === "Parent" && t.rows[3][1] === ""; })());
 
   const treeOf = (lines) => {
-    const { root } = lint(lines.join("\n"), "Zoo");
+    const { root } = lint(lines.join("\n"));
     const walk = (n) => n.children.filter((c) => c.kind === 0).map((c) => `${c.name}(${walk(c)})`).join(" ");
     return walk(root.children[0]);
   };
@@ -137,7 +137,7 @@ function check(name, ok) {
   check("dividers: a '+' divider reads back as one, and draws the same",
     render(blockAt(["Thing|age", "-----+---", "A    |1"], 0)).join("\n") === ["Thing|age", "-----+---", "A    |1"].join("\n"));
   check("dividers: the linter reads past one without ending the table",
-    lint(["Thing|age", "-----|---", "A    |1", "-----|---", "B    |2"].join("\n"), "Zoo").nodes
+    lint(["Thing|age", "-----|---", "A    |1", "-----|---", "B    |2"].join("\n")).nodes
       .filter((n) => n.kind === 0 && n.parent.name === "Thing").map((n) => n.name).join(",") === "A,B");
   const grouped = ["Thing|age", "Zeta |3", "Alpha|5", "-----|---", "Mid  |1", "Beta |2"];
   check("dividers: a sort stays within the group the cursor stands in",
@@ -147,11 +147,11 @@ function check(name, ok) {
   check("dividers: deleting a divider takes only the divider",
     (() => { const x = blockAt(grouped, 0); deleteRow(x, 3, 0); return render(x).length === 5 && !render(x).some((l) => l.startsWith("-")); })());
   check("dividers: tablesOf says which rows a divider stands before",
-    tablesOf(["Thing|age", "-----|---", "A    |1", "-----|---", "B    |2"], "Zoo")[0].breaks.join(",") === "0,1");
+    tablesOf(["Thing|age", "-----|---", "A    |1", "-----|---", "B    |2"])[0].breaks.join(",") === "0,1");
   check("dividers: updateTable keeps them before the same rows",
     (() => {
       const lines = ["Thing|age", "A    |1", "-----|---", "B    |2"];
-      const u = updateTable(lines, "Thing", ["Thing", "age"], [["A", "1"], ["B", "2"], ["C", "3"]], "Zoo");
+      const u = updateTable(lines, "Thing", ["Thing", "age"], [["A", "1"], ["B", "2"], ["C", "3"]]);
       return u.block.join("\n") === ["Thing|age", "A    |1", "-----+---", "B    |2", "C    |3"].join("\n");
     })());
 }
@@ -767,15 +767,18 @@ const fresh = () => blockAt(doc, 2);
     "",
     "Organisation|full name",
   ];
-  const ts = tablesOf(sheet, "spreadsheet");
+  const ts = tablesOf(sheet);
   check("tablesOf: names each table by its first header cell (the Concept)",
     ts.length === 2 && ts[0].name === "Order" && ts[1].name === "Refund");
   check("tablesOf: grid is header plus data rows",
     ts[0].header.join(",") === "Order,country" && ts[0].rows[1].join(",") === "Bolt,Germany");
   check("tablesOf: an assumed lone header is skipped (still being typed)",
     !ts.some((t) => t.name === "Organisation"));
-  check("tablesOf: a table whose first cell names no Concept falls back to the root",
-    tablesOf(["name|size", "Solo|1"], "zoo")[0].name === "zoo");
+  // the file's name is no Concept, so it names no table either
+  check("tablesOf: a top-level table whose first cell names no Concept has no name, and is left out",
+    tablesOf(["name|size", "Solo|1"]).length === 0);
+  check("tablesOf: one under a line takes that line's name",
+    (tablesOf(["Shop", "    name|size", "    Solo|1"])[0] || {}).name === "Shop");
 
   check("cleanName: strips markers, values and aliases",
     cleanName("Refund (Return)") === "Refund" && cleanName("- Acme: x") === "Acme");
@@ -798,7 +801,7 @@ const fresh = () => blockAt(doc, 2);
     ins.changed && ins.to < ins.from && ins.from === 1
     && ins.block.length === 2 && ins.block[0] === "    Person|" && ins.block[1] === "    John  |");
   check("updateTable: an unknown Concept is null",
-    updateTable(["Order"], "Ghost", ["a"], [], "root") === null);
+    updateTable(["Order"], "Ghost", ["a"], []) === null);
 }
 
 // ---------------------------------------------------------------------------
@@ -848,7 +851,7 @@ const fresh = () => blockAt(doc, 2);
   check("no wrapping: drawing it again changes nothing",
     render(blockAt(drawn, 1)).join("\n") === drawn.join("\n"));
 
-  const grids = tablesOf(["Note", ...drawn], "Sheet");
+  const grids = tablesOf(["Note", ...drawn]);
   check("tablesOf: every row answers on its own line",
     grids.length === 1
     && JSON.stringify(grids[0].rows) === JSON.stringify([["A", "a rather long note", "3"], ["B", "short", "4"]])
@@ -890,7 +893,7 @@ const fresh = () => blockAt(doc, 2);
     texts("A|=f(@a|b|c").join(" ¶ ") === "A ¶ =f(@a ¶ b ¶ c");
   check("cells: a pipe outside the brackets still divides, and a plain cell is untouched",
     texts("A|=a() | b()|it's|x").join(" ¶ ") === "A ¶ =a() ¶ b() ¶ it's ¶ x");
-  const parsed = lint(["Box|n|label", 'A  |1|=",".join(["x|y"])'].join("\n"), "t");
+  const parsed = lint(["Box|n|label", 'A  |1|=",".join(["x|y"])'].join("\n"));
   check("lint: a row holding a pipe in its Python parses with no extra cell",
     parsed.errors.length === 0);
 }
@@ -1011,7 +1014,7 @@ const fresh = () => blockAt(doc, 2);
     && t.headerTerm("(draft)", true).name === "(draft)" && t.columnTerm("cost (zar) >=1") === "cost" && t.columnAlias("cost (zar)") === "zar"
     && t.cleanName("(draft)") === "(draft)" && t.cleanName("Trip (way): EUR") === "Trip");
   for (const name of ["1. Trip", "Éclair", "3D Print", "日本語"]) {
-    const [found] = t.tablesOf([`${name}|cost`, "Bus|10"], "Model");
+    const [found] = t.tablesOf([`${name}|cost`, "Bus|10"]);
     check(`tablesOf: '${name}' names its own table`, found && found.name === name && found.nameLine === 1);
   }
 }
@@ -1047,7 +1050,7 @@ const fresh = () => blockAt(doc, 2);
   check("'...': drawn back exactly as written", t.render(block).join("\n") === lines.join("\n"));
   check("'...': re-aligning changes nothing", t.align(lines.join("\n")).length === 0);
   check("'...': not a divider", t.breaksOf(block).length === 0);
-  const [found] = t.tablesOf(lines, "Model");
+  const [found] = t.tablesOf(lines);
   check("'...': tablesOf holds the rows without it, and says where it stood",
     found.rows.map((r) => r[0]).join() === "Bus,Air" && found.rowLines.join() === "2,4" && found.notes[0].before === 1);
   const moved = t.blockAt(lines, 0);
@@ -1061,7 +1064,7 @@ const fresh = () => blockAt(doc, 2);
   check("'...': one before the first row stands outside it", before.start === 1);
   const shallow = t.blockAt(["    Pet|age", "    Rex|3", "... rest", "    Other|x"], 1);
   check("'...': one shallower than the rows ends the table", shallow.end === 1);
-  const up = t.updateTable(lines, "Trip", ["Trip", "cost"], [["Bus", "11"], ["Air", "31"]], "Model");
+  const up = t.updateTable(lines, "Trip", ["Trip", "cost"], [["Bus", "11"], ["Air", "31"]]);
   check("'...': a table rewritten from a grid keeps it between the same rows",
     up.block.join("\n") === ["Trip|cost", "Bus |11", "... Rail|20", "Air |31"].join("\n"));
 }

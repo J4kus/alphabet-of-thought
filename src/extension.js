@@ -175,8 +175,6 @@ function synonymWarnings(doc, root, nodes) {
       if (n.kind === KIND.CONCEPT && n.name) concepts.push({ name: n.name, line: n.line, file, alias: n.alias });
     }
   };
-  // the root is the file name, and it carries no line to squiggle: renaming
-  // a file is not a Quick Fix, so the roots stay out of the comparison
   add(nodes, here);
   if (underWorkspace(doc)) {
     for (const other of repoOthers(doc)) add(other.nodes, other.file);
@@ -290,7 +288,9 @@ function isInside(dir, file) {
   return !!rel && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
-const docRootName = (doc) => path.basename(doc.fileName || "").replace(/\.[^.]*$/, "");
+// The file's name without its extension: what its own Python is called in
+// aot.files. Storage only — the file's name is no Concept and means nothing.
+const fileStem = (doc) => path.basename(doc.fileName || "").replace(/\.[^.]*$/, "");
 
 // Whether a document's line is a table row, read with the lines above it: an
 // Example's name may hold a colon under its table (table.isRowAt). Only the
@@ -340,9 +340,8 @@ function forgetAot(fsPath) {
 function reindexAot(fsPath, text) {
   goneFiles.delete(fileKey(fsPath)); // read from disk, or saved: it is there
   try {
-    const rootName = path.basename(fsPath).replace(/\.[^.]*$/, "");
     // the tree is all the index holds: its findings are each file's own reading
-    const { root, nodes } = parseTree(text, rootName);
+    const { root, nodes } = parseTree(text);
     const concepts = derive.conceptRegistry(root, nodes);
     fileOfRoot.set(root, fsPath);
     workspaceIndex.set(fileKey(fsPath), { fsPath, text, root, nodes, concepts });
@@ -361,8 +360,8 @@ function reindexAot(fsPath, text) {
 // `parsed` (optional) is the caller's already-linted { root, nodes }, so the
 // paths that just parsed do not parse the document twice.
 // One parse per document version, shared by everything that needs the tree.
-// The tree lint() returns depends only on the text and the root name — the
-// accepted words and the repo option feed the *findings*, never the nodes —
+// The tree lint() returns depends only on the text — the accepted words and
+// the repo option feed the *findings*, never the nodes —
 // so there is no reason for one keystroke to parse the same text several
 // times, which is what it used to do: the semantic tokens parsed it twice,
 // the cursor's recompute twice more on every line change, a save four times,
@@ -381,12 +380,12 @@ function seedParse(doc, root, nodes) {
 }
 
 function parsedDoc(doc) {
-  if (typeof doc.version !== "number") return parseTree(doc.getText(), docRootName(doc));
+  if (typeof doc.version !== "number") return parseTree(doc.getText());
   const key = doc.uri.toString();
   const hit = parsedByDoc.get(key);
   if (hit && hit.version === doc.version) return hit;
   // the tree alone (linter.tree): nothing here reads a finding
-  const { root, nodes } = parseTree(doc.getText(), docRootName(doc));
+  const { root, nodes } = parseTree(doc.getText());
   const entry = { version: doc.version, root, nodes };
   parsedByDoc.set(key, entry);
   return entry;
@@ -607,12 +606,11 @@ function refreshUnits(doc) {
 
 function analyse(doc) {
   refreshUnits(doc);
-  const rootName = path.basename(doc.fileName).replace(/\.[^.]*$/, "");
   const accepted = acceptedWords();
   // the repo option is read before the lint so this file's own entry, which
   // the lint is about to refresh, can never be mistaken for one of its peers
   const repoOption = repoOptionFor(doc);
-  const linted = lint(doc.getText(), rootName, accepted, repoOption);
+  const linted = lint(doc.getText(), accepted, repoOption);
   const { errors, warnings } = linted;
   // the tree a lint returns is the tree a plain lint returns — the accepted
   // words and the repo option feed the findings, never the nodes — so this
@@ -643,7 +641,7 @@ function analyse(doc) {
   // the derivations and the constraints are Python: code, not prose, so
   // spelling leaves them alone. What they find when they run is Python's
   // own business, in a collection of its own (pythonFindings) — never in V
-  const pythonSpans = codeSpans(doc.getText().split(/\r?\n/), root, nodes, rootName);
+  const pythonSpans = codeSpans(doc.getText().split(/\r?\n/), root, nodes);
   const inPython = (h) => pythonSpans.some((s) => s.line === h.line && h.startCol >= s.startCol && h.endCol <= s.endCol);
   // spelling is advisory prose-hygiene, independent of the tree's verdict:
   // words longer than four characters that no English dialect (nor the
@@ -697,10 +695,10 @@ function analyse(doc) {
 // Every span of Python in a document — each derivation from its '=' to its
 // end (a value's, a cell's, a Concept's) and each constraint's bound — for
 // the colouring, and to keep spelling out of code.
-function codeSpans(lines, root, nodes, rootName) {
+function codeSpans(lines, root, nodes) {
   const spans = [];
   try {
-    for (const h of python.hostsOf(nodes, lines, rootName)) {
+    for (const h of python.hostsOf(nodes, lines)) {
       spans.push({ line: h.line, startCol: h.startCol, endCol: h.endCol });
     }
   } catch { /* an unparseable grid colours nothing */ }
@@ -723,7 +721,7 @@ function decorate(editor, decorationTypes) {
     // dotted underline for links to an Example — or to the default a value
     // names, which is a value too — solid for links to a Concept
     const isConcept = link.target.kind !== KIND.INDIVIDUAL && !link.asValue;
-    const where = link.target.line ? `line ${link.target.line}` : "the file name";
+    const where = `line ${link.target.line}`;
     (isConcept ? concepts : individuals).push({
       range: linkRange(link),
       hoverMessage: link.asValue
@@ -758,7 +756,6 @@ function shortSpans(doc) {
   try {
     const { nodes } = parsedDoc(doc);
     const lines = linesOf(doc);
-    const rootName = docRootName(doc);
     // cellEnd: where the text of the table cell holding the number ends. Outside a
     // table there is none.
     const add = (line, start, end, cellEnd) => {
@@ -799,7 +796,7 @@ function shortSpans(doc) {
       }
     }
     // and a parked formula's value is still its number
-    for (const s of park.parkedSpans(lines, nodes, rootName, parkedFormulas(doc))) {
+    for (const s of park.parkedSpans(lines, nodes, parkedFormulas(doc))) {
       if (!s.constraint) add(s.line - 1, s.startCol, s.endCol, table.isRowAt(lines, s.line - 1) ? s.endCol : undefined);
     }
   } catch { /* an unparseable file shows what it holds */ }
@@ -883,7 +880,7 @@ function parkedMarks(doc) {
   let spans;
   try {
     const nodes = (analysis && analysis.nodes) || parsedDoc(doc).nodes;
-    spans = park.parkedSpans(lines, nodes, docRootName(doc), parked);
+    spans = park.parkedSpans(lines, nodes, parked);
   } catch { return []; } // an unparseable file marks nothing rather than guessing
   const store = path.basename(parkPath(doc));
   return spans.map((s) => {
@@ -1074,7 +1071,7 @@ function refresh(diagnostics, decorationTypes, doc) {
 
 // What resolving reads, kept for each version of the text.
 const referenceCtx = (doc) => once(doc, "referenceCtx", () => ({
-  lines: linesOf(doc), registry: formulaRegistry(doc), rootName: docRootName(doc),
+  lines: linesOf(doc), registry: formulaRegistry(doc),
   index: pyHostIndex(doc, pythonHostsIn(doc)),
 }), calcStamp());
 
@@ -1342,8 +1339,7 @@ const referenceCompletion = {
       ({ columns, rows } = table.referenceNames(block));
       hasContext = true;
     } else {
-      const rootName = path.basename(doc.fileName).replace(/\.[^.]*$/, "");
-      const { nodes } = lint(doc.getText(), rootName);
+      const { nodes } = lint(doc.getText());
       const refs = derive.referencesAt(nodes, position.line + 1);
       if (refs) { columns = refs.columns; rows = refs.rows; hasContext = true; }
     }
@@ -1755,7 +1751,7 @@ function holdsSame(target, f) {
 // What a picture with no name is called: the place it is pasted, as a picture a
 // formula writes is (python.outputStem) — its Concept, the attribute, the Example.
 function placeName(doc, pos, ext) {
-  let parts = [docRootName(doc), "picture"];
+  let parts = ["picture"];
   try {
     const { root, nodes } = parsedDoc(doc);
     const text = doc.lineAt(pos.line).text;
@@ -1776,9 +1772,9 @@ function placeName(doc, pos, ext) {
         : scaffoldParent(doc, pos.line, pos.character, root, nodes);
       const up = (kind) => { for (let n = here; n; n = n.parent) if (n.kind === kind && n.name) return n.name; return ""; };
       const named = here && (here.kind === KIND.ATTRIBUTE || here.kind === KIND.DEFAULT) && here.name;
-      parts = [up(KIND.CONCEPT) || docRootName(doc), named || "picture", up(KIND.INDIVIDUAL)];
+      parts = [up(KIND.CONCEPT), named || "picture", up(KIND.INDIVIDUAL)];
     }
-  } catch { /* the file's own name, for one that cannot be read */ }
+  } catch { /* 'picture', for one that cannot be read */ }
   return `${python.outputStem(parts.filter(Boolean).join("@"))}.${ext}`;
 }
 
@@ -2314,10 +2310,9 @@ function renameRecords(doc, analysis, registry) {
     return once(doc, "renameRecords", () => recordsWith(analysis, referenceCtx(doc), pythonHostsIn(doc)), calcStamp());
   }
   const lines = doc.getText().split(/\r?\n/);
-  const rootName = docRootName(doc);
   let hosts;
-  try { hosts = python.hostsOf(analysis.nodes, lines, rootName); } catch { return []; }
-  return recordsWith(analysis, { lines, registry, rootName, index: pyHostIndex(doc, hosts) }, hosts);
+  try { hosts = python.hostsOf(analysis.nodes, lines); } catch { return []; }
+  return recordsWith(analysis, { lines, registry, index: pyHostIndex(doc, hosts) }, hosts);
 }
 
 // The names the formulas and rules of a tree hold, resolved in `ctx`.
@@ -2594,7 +2589,7 @@ function trackTypedRename(event) {
   try {
     // the tree as it was is usually at hand: the last version's own reading
     const hit = parsedByDoc.get(key);
-    parsed = hit && typeof doc.version === "number" && hit.version === doc.version - 1 ? hit : parseTree(before, docRootName(doc));
+    parsed = hit && typeof doc.version === "number" && hit.version === doc.version - 1 ? hit : parseTree(before);
   } catch { return; }
   const pre = textDoc(doc.fileName, before);
   for (const node of parsed.nodes) {
@@ -2617,7 +2612,7 @@ function closeTypedRename(doc) {
   if (!s) return null;
   typedRenames.delete(key);
   let now;
-  try { now = lint(doc.getText(), docRootName(doc)); } catch { return null; }
+  try { now = lint(doc.getText()); } catch { return null; }
   // the name now standing where the old one stood — a different name, not
   // just a different case (names resolve case-insensitively)
   const node = now.nodes.find((n) => n.line - 1 === s.line && typedRenameable(n) && nameStartOf(doc, n) === s.start);
@@ -2700,7 +2695,7 @@ function textDoc(fsPath, text) {
 // file — and, when `swapIn` is given ({ file, root, nodes }), against that
 // file read as `swapIn` has it rather than as the index does.
 function textAnalysis(fsPath, text, swapIn) {
-  const { root, nodes } = lint(text, path.basename(fsPath).replace(/\.[^.]*$/, ""));
+  const { root, nodes } = lint(text);
   const here = fileKey(fsPath);
   const entries = [];
   for (const [key, v] of workspaceIndex) {
@@ -3405,8 +3400,7 @@ async function addExample(value, conceptName) {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.languageId !== "aot") return;
   const doc = editor.document;
-  const rootName = path.basename(doc.fileName).replace(/\.[^.]*$/, "");
-  const { root, nodes } = lint(doc.getText(), rootName);
+  const { root, nodes } = lint(doc.getText());
   const key = conceptName.toLowerCase();
   const concept = [root, ...nodes].find((n) => n && n.kind === KIND.CONCEPT
     && (n.name.toLowerCase() === key || (n.alias && n.alias.toLowerCase() === key)));
@@ -3416,7 +3410,7 @@ async function addExample(value, conceptName) {
   }
   const lines = doc.getText().split(/\r?\n/);
   const edit = derive.addExample(
-    root, nodes, lines, concept, value, rootName, formulaRegistry(doc, { root, nodes }));
+    root, nodes, lines, concept, value, formulaRegistry(doc, { root, nodes }));
   if (!edit) {
     vscode.window.showWarningMessage(`AOT: could not find where to list '${value}' under '${conceptName}'.`);
     return;
@@ -3484,37 +3478,6 @@ function opsToTextEdits(doc, ops) {
     }
   }
   return out;
-}
-
-// The `...` a Concept's first subtype brings with it. A parent with one
-// sub-Concept "simply is" that subtype (the lone-subtype warning), and that is
-// rarely what was meant the moment the first one is typed: the others are still
-// to come. So when a burst of typing ends — the cursor leaves what it was
-// writing in, or the file is saved — a parent whose one subtype was written in
-// that burst, with no `...` of its own and no other file giving it a second
-// one, gets a `...` line after the subtype's lines, saying the division goes
-// on. Typing two or three subtypes before moving on adds nothing. Once per
-// parent a session: a `...` deleted stays deleted, and an undo brings back what
-// it undid.
-const openedParents = new Set(); // `${uri}\0${parent name}`
-function openMarkerOps(doc, edited) {
-  if (!edited || !edited.size || doc.languageId !== "aot") return [];
-  let linted;
-  try { linted = lint(doc.getText(), docRootName(doc), acceptedWords(), repoOptionFor(doc)); } catch { return []; }
-  const lines = doc.getText().split(/\r?\n/);
-  const ops = [];
-  for (const w of linted.warnings) {
-    if (!w.loneSubtype) continue;
-    const parent = linted.nodes.find((n) => n.line === w.line && n.kind === KIND.CONCEPT);
-    const sub = parent && parent.children.find((c) => c.kind === KIND.CONCEPT);
-    if (!sub || !edited.has(sub.line - 1)) continue;
-    const key = `${doc.uri.toString()}\0${parent.name.toLowerCase()}`;
-    if (openedParents.has(key)) continue;
-    openedParents.add(key);
-    const indent = (lines[sub.line - 1] || "").match(/^ */)[0];
-    ops.push({ type: "insert", afterLine: derive.lastLineOf(sub), text: `${indent}...` });
-  }
-  return ops;
 }
 
 // AOT: Set Up Git Merge for .aot Files. git merges an .aot by meaning with
@@ -3588,9 +3551,8 @@ async function hoistValue(parentLine, attr, value, mode) {
   const editor = vscode.window.activeTextEditor;
   const doc = editor && editor.document;
   if (!doc || doc.languageId !== "aot") return;
-  const rootName = docRootName(doc);
-  const { root, nodes } = lint(doc.getText(), rootName);
-  const ops = derive.hoistOps(doc.getText().split(/\r?\n/), root, nodes, parentLine, attr, value, rootName, mode);
+  const { root, nodes } = lint(doc.getText());
+  const ops = derive.hoistOps(doc.getText().split(/\r?\n/), root, nodes, parentLine, attr, value, mode);
   if (!ops || !ops.length) {
     vscode.window.setStatusBarMessage("AOT: nothing to move — the file changed since the warning was found.", 4000);
     return;
@@ -3606,12 +3568,11 @@ async function hoistValue(parentLine, attr, value, mode) {
 function reconcileOpsFor(doc) {
   if (!underWorkspace(doc) || !autoReconcile()) return [];
   try {
-    const rootName = docRootName(doc);
     const text = doc.getText();
-    const { root, nodes } = lint(text, rootName);
+    const { root, nodes } = lint(text);
     const all = repo.occurrences([...repoOthers(doc), { file: doc.fileName, text, root, nodes }]);
     return repo.reconcileFile(
-      doc.fileName, all, text.split(/\r?\n/), rootName, formulaRegistry(doc, { root, nodes }), root);
+      doc.fileName, all, text.split(/\r?\n/), formulaRegistry(doc, { root, nodes }), root);
   } catch { return []; }
 }
 
@@ -3633,9 +3594,8 @@ async function reconcileAcrossFiles() {
     ...entries.map((e) => derive.conceptRegistry(e.root, e.nodes)));
   let changed = 0;
   for (const entry of entries) {
-    const rootName = path.basename(entry.file).replace(/\.[^.]*$/, "");
     const ops = repo.reconcileFile(
-      entry.file, all, entry.text.split(/\r?\n/), rootName, registry, entry.root);
+      entry.file, all, entry.text.split(/\r?\n/), registry, entry.root);
     if (!ops.length) continue;
     // a file gone since it was indexed is skipped, never the end of the sweep
     let doc;
@@ -3701,7 +3661,7 @@ async function setValueEverywhere(conceptName, attr, value) {
 function alignTables(editor) {
   const doc = editor.document;
   if (doc.languageId !== "aot") return;
-  const edits = table.align(doc.getText(), formulaRegistry(doc), docRootName(doc));
+  const edits = table.align(doc.getText(), formulaRegistry(doc));
   if (!edits.length) return;
   return editor.edit((b) => {
     for (const e of edits) b.replace(lineEditRange(doc, e), lineEditText(doc, e));
@@ -3775,10 +3735,9 @@ function applyLineEdits(lines, edits) {
 // Replace the whole document with `lines`, re-aligned, in one undoable edit.
 function rewriteDocument(editor, lines) {
   const doc = editor.document;
-  const rootName = docRootName(doc);
   let text = lines.join("\n");
   try {
-    const aligned = table.align(text, formulaRegistry(doc), rootName);
+    const aligned = table.align(text, formulaRegistry(doc));
     if (aligned.length) text = applyLineEdits(text.split("\n"), aligned).join("\n");
   } catch { /* an unalignable document is rewritten as it stands */ }
   const last = doc.lineCount - 1;
@@ -3804,12 +3763,11 @@ async function parkFormulas(editor, store) {
   // the values are written (the run above), the tables drawn, and only then
   // do the derivations leave
   await alignTables(editor);
-  const rootName = docRootName(doc);
   const lines = doc.getText().split(/\r?\n/);
   let tree;
-  try { tree = lint(doc.getText(), rootName); }
+  try { tree = lint(doc.getText()); }
   catch { return vscode.window.showWarningMessage("AOT: the file does not parse — fix it before parking its formulas."); }
-  const { lines: parkedLines, parked, stayed } = park.park(lines, tree.nodes, rootName, generatedConcepts(doc));
+  const { lines: parkedLines, parked, stayed } = park.park(lines, tree.nodes, generatedConcepts(doc));
   // a bare `=` line comes home above the Concept that stood beneath it:
   // one with none beneath it has nowhere to come home to, so it stays
   if (stayed && stayed.length) {
@@ -3852,12 +3810,11 @@ async function unparkFormulas(editor, store) {
   let parked;
   try { parked = park.parse(fs.readFileSync(store, "utf8")); }
   catch (e) { return vscode.window.showErrorMessage(`AOT: could not read ${path.basename(store)} — ${e.message}`); }
-  const rootName = docRootName(doc);
   let tree;
-  try { tree = lint(doc.getText(), rootName); }
+  try { tree = lint(doc.getText()); }
   catch { return vscode.window.showWarningMessage("AOT: the file does not parse — fix it before putting its formulas back."); }
   const lines = doc.getText().split(/\r?\n/);
-  const { lines: back, missing } = park.unpark(lines, tree.nodes, rootName, parked);
+  const { lines: back, missing } = park.unpark(lines, tree.nodes, parked);
   const beforeText = doc.getText();
   await rewriteDocument(editor, back);
   // the store is a file on disk like any other: what comes home from it that
@@ -3971,14 +3928,14 @@ function pyHostIndex(doc, hosts) {
 }
 
 // The constraints a file's store still holds, by the declaration they bound.
-const parkedConstraintsOf = (doc, nodes) => park.parkedConstraints(nodes, docRootName(doc), parkedFormulas(doc));
+const parkedConstraintsOf = (doc, nodes) => park.parkedConstraints(nodes, parkedFormulas(doc));
 
 // --- the repository's Python -------------------------------------------------
 // A derivation reaches the file's sidecar, aot.files/<file>.py, by its names
 // alone, and any other Python file of the repository by naming it as a
 // module — `=finance.revenue(@Sales)` — or by path, aot.use("tools/x.py").
 
-const sidecarPath = (doc) => path.join(aotFilesDir(doc), docRootName(doc) + ".py");
+const sidecarPath = (doc) => path.join(aotFilesDir(doc), fileStem(doc) + ".py");
 
 // Every Python file of the repository a derivation may reach, walked once and
 // kept until a Python file is created, deleted or saved. A virtual
@@ -4174,24 +4131,24 @@ const codeKey = (kind, text) => crypto.createHash("sha256").update(kind + "\0" +
 // Every piece of Python a text carries: code key -> { kind, text, line } —
 // each derivation, each bound written on a declaration, and each bound the
 // file's store still holds (a parked constraint is checked on every run).
-function codeItemsOf(text, rootName, parkedEntries) {
+function codeItemsOf(text, parkedEntries) {
   const out = new Map();
   let parsed;
-  try { parsed = lint(text, rootName); } catch { return out; }
+  try { parsed = lint(text); } catch { return out; }
   const add = (kind, code, line) => {
     if (!String(code).trim()) return;
     const k = codeKey(kind, code);
     if (!out.has(k)) out.set(k, { kind, text: String(code).trim(), line });
   };
   try {
-    for (const h of python.hostsOf(parsed.nodes, text.split(/\r?\n/), rootName)) add("derivation", h.source, h.line);
+    for (const h of python.hostsOf(parsed.nodes, text.split(/\r?\n/))) add("derivation", h.source, h.line);
   } catch { /* an unparseable grid carries no derivation it can run */ }
   for (const n of parsed.nodes) {
     if (n.kind === KIND.ATTRIBUTE && n.constraints) for (const c of n.constraints) add("bound", c.op + c.formula, n.line);
   }
   if (parkedEntries && parkedEntries.length) {
     try {
-      for (const [decl, chain] of park.parkedConstraints(parsed.nodes, rootName, parkedEntries)) {
+      for (const [decl, chain] of park.parkedConstraints(parsed.nodes, parkedEntries)) {
         for (const c of chain) add("bound", c.op + c.formula, decl.line);
       }
     } catch { /* a store that names nothing holds nothing */ }
@@ -4214,12 +4171,11 @@ async function approveCode(file, keys) {
 // text, line }] } — own the writer's (written here, or run here before this
 // was asked), asked the ones from outside, not yet allowed.
 function codeConsent(doc) {
-  const rootName = docRootName(doc);
   const parked = parkedFormulas(doc);
-  const now = codeItemsOf(doc.getText(), rootName, parked);
+  const now = codeItemsOf(doc.getText(), parked);
   let diskText = "";
   try { diskText = fs.readFileSync(doc.fileName, "utf8"); } catch { /* never saved */ }
-  const disk = codeItemsOf(diskText, rootName, parked);
+  const disk = codeItemsOf(diskText, parked);
   const allowed = approvedCodeOf(doc.fileName);
   const brought = externalCode.get(fileKey(doc.fileName)) || new Set();
   // a derivation that ran here before this was asked is the writer's already
@@ -4237,11 +4193,10 @@ function codeConsent(doc) {
 // Whatever an edit the editor makes brings in from somewhere else: the
 // pieces of Python it adds are marked as arrived, not written.
 function markBroughtIn(doc, beforeText) {
-  const rootName = docRootName(doc);
-  const before = codeItemsOf(beforeText, rootName, null);
+  const before = codeItemsOf(beforeText, null);
   const key = fileKey(doc.fileName || "");
   const set = externalCode.get(key) || new Set();
-  for (const k of codeItemsOf(doc.getText(), rootName, null).keys()) if (!before.has(k)) set.add(k);
+  for (const k of codeItemsOf(doc.getText(), null).keys()) if (!before.has(k)) set.add(k);
   externalCode.set(key, set);
 }
 
@@ -4252,7 +4207,7 @@ function markBroughtIn(doc, beforeText) {
 const diskCode = new Map();
 function rememberDiskCode(doc) {
   if (!doc || !doc.fileName || doc.languageId !== "aot") return;
-  try { diskCode.set(fileKey(doc.fileName), new Set(codeItemsOf(doc.getText(), docRootName(doc), parkedFormulas(doc)).keys())); } catch { /* a file that does not parse holds nothing */ }
+  try { diskCode.set(fileKey(doc.fileName), new Set(codeItemsOf(doc.getText(), parkedFormulas(doc)).keys())); } catch { /* a file that does not parse holds nothing */ }
 }
 
 // A save the will-save step never saw. VS Code gives every will-save listener
@@ -4269,7 +4224,7 @@ function approveSavedHere(doc) {
   if (!known) return;
   const brought = externalCode.get(fileKey(doc.fileName)) || new Set();
   let now;
-  try { now = codeItemsOf(doc.getText(), docRootName(doc), parkedFormulas(doc)); } catch { return; }
+  try { now = codeItemsOf(doc.getText(), parkedFormulas(doc)); } catch { return; }
   const own = [...now.keys()].filter((k) => !known.has(k) && !brought.has(k));
   if (own.length) approveCode(doc.fileName, own);
 }
@@ -5049,7 +5004,7 @@ function pythonHostsIn(doc) {
   return once(doc, "hosts", () => {
     try {
       const { nodes } = parsedDoc(doc);
-      return python.hostsOf(nodes, linesOf(doc), docRootName(doc));
+      return python.hostsOf(nodes, linesOf(doc));
     } catch { return []; }
   }, calcStamp());
 }
@@ -5060,7 +5015,7 @@ function constraintChecksIn(doc) {
   return once(doc, "checks", () => {
     try {
       const { nodes } = parsedDoc(doc);
-      const parked = park.parkedConstraints(nodes, docRootName(doc), store);
+      const parked = park.parkedConstraints(nodes, store);
       return python.constraintChecks(nodes, linesOf(doc), parked);
     } catch { return []; }
   }, calcStamp());
@@ -5088,7 +5043,7 @@ function calcHostsOf(doc) {
   const store = parkedFormulas(doc);
   return once(doc, "calcHosts", () => {
     const { nodes } = parsedDoc(doc);
-    return python.calcHosts(nodes, linesOf(doc), docRootName(doc), park.parkedConstraints(nodes, docRootName(doc), store));
+    return python.calcHosts(nodes, linesOf(doc), park.parkedConstraints(nodes, store));
   }, calcStamp());
 }
 
@@ -5099,13 +5054,12 @@ function calcHostsOf(doc) {
 // seen whether or not anything said so.
 function calcPlan(doc) {
   const base = once(doc, "plan", () => {
-    const rootName = docRootName(doc);
     const { root, nodes } = parsedDoc(doc);
     const lines = linesOf(doc);
     const hosts = calcHostsOf(doc);
     let registry;
     try { registry = formulaRegistry(doc); } catch { registry = undefined; }
-    const ctx = { lines, registry, rootName, index: pyHostIndex(doc, hosts) };
+    const ctx = { lines, registry, index: pyHostIndex(doc, hosts) };
     const byAddress = new Map(hosts.map((h) => [h.address, h]));
     const resolved = new Map(hosts.map((h) => {
       try { return [h.address, python.resolveHost(h, ctx)]; }
@@ -5113,7 +5067,7 @@ function calcPlan(doc) {
     }));
     const depsOf = (a) => (resolved.get(a) || { deps: [] }).deps;
     const { order, cycles } = python.orderDerivations(hosts, depsOf);
-    return { rootName, root, nodes, lines, hosts, ctx, byAddress, resolved, depsOf, order, cycles };
+    return { root, nodes, lines, hosts, ctx, byAddress, resolved, depsOf, order, cycles };
   }, calcStamp());
   // one reading of the code for each formula as written: a column of five
   // thousand cells with one definition names the same files five thousand times
@@ -5211,7 +5165,7 @@ async function runPass(target, opts, show) {
   }
 
   const plan = calcPlan(doc);
-  const { rootName, root, hosts, byAddress, resolved, depsOf, order, cycles, runHashes } = plan;
+  const { root, hosts, byAddress, resolved, depsOf, order, cycles, runHashes } = plan;
   const status = statusOf(doc);
   // every outcome keeps the moment it happened, which the hover shows
   const mark = (a, s) => status.set(a, Object.assign({ at: new Date() }, s));
@@ -5298,7 +5252,7 @@ async function runPass(target, opts, show) {
     try { sideMtime = fs.statSync(side).mtimeMs; } catch { /* no sidecar */ }
     const tree = s.treeVersion === planVersion && typeof planVersion === "number" ? {} : { tree: pyTree(root) };
     return s.request(Object.assign({
-      op: "open", file: doc.fileName, root: rootName, aotFiles: aotFilesDir(doc),
+      op: "open", file: doc.fileName, aotFiles: aotFilesDir(doc),
       sidecar: sideMtime === null ? null : side, sidecarMtime: sideMtime,
       repo: aotRoot(doc), pyFiles: index, approved: approvals(),
       units: units.definedUnits(),
@@ -5829,7 +5783,7 @@ function pythonWrite(doc, hosts, results, status) {
   // lines as they now stand — a table written above moves everything below
   const generators = hosts.filter((h) => h.kind === "generator" && results.has(h.address));
   for (const h of generators) {
-    const w = python.writeGenerated(lines, h, results.get(h.address).grids, docRootName(doc));
+    const w = python.writeGenerated(lines, h, results.get(h.address).grids);
     lines = w.lines;
     if (w.errors.length) {
       status.set(h.address, Object.assign({}, status.get(h.address), {
@@ -6524,7 +6478,7 @@ async function createPythonFunction(uri, name) {
   const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri);
   if (!doc || !/^[A-Za-z_]\w*$/.test(name || "")) return;
   const before = fs.existsSync(sidecarPath(doc)) ? fileDigest(sidecarPath(doc)) : null;
-  let text = sidecarText(doc) || SIDECAR_HEADER(docRootName(doc));
+  let text = sidecarText(doc) || SIDECAR_HEADER(fileStem(doc));
   if (!new RegExp(`^def\\s+${name}\\s*\\(`, "m").test(text)) {
     text = text.replace(/\s*$/, "\n") + `\n\ndef ${name}():\n    """What ${name} computes."""\n    raise NotImplementedError("write ${name} in aot.files/${path.basename(sidecarPath(doc))}")\n`;
     writeSidecar(doc, text);
@@ -6546,7 +6500,7 @@ async function movePythonToSidecar(uri, line) {
   if (!doc) return;
   const h = pythonHostsIn(doc).find((x) => x.line - 1 === line);
   if (!h) return;
-  const ctx = { lines: doc.getText().split(/\r?\n/), registry: formulaRegistry(doc), rootName: docRootName(doc), index: pyHostIndex(doc, pythonHostsIn(doc)) };
+  const ctx = { lines: doc.getText().split(/\r?\n/), registry: formulaRegistry(doc), index: pyHostIndex(doc, pythonHostsIn(doc)) };
   const r = python.resolveHost(h, ctx);
   if (r.errors.length) return vscode.window.showWarningMessage(`AOT: fix the reference first — ${r.errors[0]}`);
   const defs = sidecarDefs(doc);
@@ -6569,7 +6523,7 @@ async function movePythonToSidecar(uri, line) {
   }
   body += h.source.slice(last);
   const before = fs.existsSync(sidecarPath(doc)) ? fileDigest(sidecarPath(doc)) : null;
-  const text = (sidecarText(doc) || SIDECAR_HEADER(docRootName(doc))).replace(/\s*$/, "\n")
+  const text = (sidecarText(doc) || SIDECAR_HEADER(fileStem(doc))).replace(/\s*$/, "\n")
     + `\n\ndef ${name}(${[...params.values()].join(", ")}):\n    return ${body}\n`;
   writeSidecar(doc, text);
   await reconsentAfterWrite(sidecarPath(doc), before);
@@ -6633,9 +6587,8 @@ let flipDiagnostics = null; // the "aot-flip" collection: why a flip stopped
 async function toggleTableForm(editor) {
   const doc = editor.document;
   if (doc.languageId !== "aot") return;
-  const rootName = docRootName(doc);
   let tree;
-  try { tree = lint(doc.getText(), rootName); }
+  try { tree = lint(doc.getText()); }
   catch { return vscode.window.showWarningMessage("AOT: the file does not parse — fix it before flipping a Concept's form."); }
   const lines = doc.getText().split(/\r?\n/);
   const concept = conceptAtCursor(tree.root, tree.nodes, lines, editor.selection.active.line);
@@ -6645,7 +6598,7 @@ async function toggleTableForm(editor) {
   }
   // a shape a table has no place for stops the flip before it loses anything,
   // and says so on the lines that need the change; the next edit clears it
-  const blocked = derive.flipBlockers(lines, concept, rootName);
+  const blocked = derive.flipBlockers(lines, concept);
   if (flipDiagnostics) {
     flipDiagnostics.set(doc.uri, blocked.map((b) => {
       const at = b.line - 1;
@@ -6658,7 +6611,7 @@ async function toggleTableForm(editor) {
     vscode.window.setStatusBarMessage(`AOT: '${concept.name}' stays as it is — see the Problems panel for what to change first.`, 6000);
     return;
   }
-  const edit = derive.flipForm(lines, concept, rootName);
+  const edit = derive.flipForm(lines, concept);
   if (!edit) {
     return vscode.window.showWarningMessage(`AOT: '${concept.name}' has no line of its own to flip.`);
   }
@@ -6675,7 +6628,7 @@ async function toggleTableForm(editor) {
   let landed = null;
   try {
     const text = editor.document.getText();
-    const after = lint(text, rootName);
+    const after = lint(text);
     landed = derive.positionOf(text.split(/\r?\n/), after.root, after.nodes, idea, edit.from);
   } catch { /* the Concept's first line, below */ }
   const at = landed ? landed.line : Math.min(edit.from, editor.document.lineCount - 1);
@@ -6695,8 +6648,7 @@ async function toggleTableForm(editor) {
 async function copyFormulaToSiblings(editor) {
   const doc = editor.document;
   if (doc.languageId !== "aot") return;
-  const rootName = path.basename(doc.fileName).replace(/\.[^.]*$/, "");
-  const { root, nodes } = lint(doc.getText(), rootName);
+  const { root, nodes } = lint(doc.getText());
   const lines = doc.getText().split(/\r?\n/);
   const ops = derive.copyToSiblings(root, nodes, lines, editor.selection.active.line);
   if (!ops) return;
@@ -9302,7 +9254,7 @@ function parkedSpansOf(doc) {
     const store = parkedFormulas(doc);
     if (store && store.length) {
       const { nodes } = parsedDoc(doc);
-      spans = park.parkedSpans(doc.getText().split(/\r?\n/), nodes, docRootName(doc), store);
+      spans = park.parkedSpans(doc.getText().split(/\r?\n/), nodes, store);
     }
   } catch { spans = []; }
   parkedSpansByDoc.set(key, { version: doc.version, spans });
@@ -9709,20 +9661,6 @@ function activate(context) {
     const state = holdState.get(doc.uri.toString());
     if (!state) return;
     holdState.delete(doc.uri.toString());
-    // a first subtype written in the burst brings its `...` before what waited
-    // shows, so the lone-subtype warning never flashes up (openMarkerOps)
-    const marks = savingDocs.has(doc.uri.toString()) ? [] : openMarkerOps(doc, state.edited);
-    if (marks.length) {
-      const edit = new vscode.WorkspaceEdit();
-      edit.set(doc.uri, opsToTextEdits(doc, marks));
-      ownEdits++;
-      Promise.resolve(vscode.workspace.applyEdit(edit)).finally(() => {
-        ownEdits--;
-        refresh(diagnostics, decorationTypes, doc);
-        updateHoldStatus();
-      });
-      return;
-    }
     refresh(diagnostics, decorationTypes, doc);
     updateHoldStatus();
   };
@@ -9958,7 +9896,6 @@ function activate(context) {
     // and renumbers `N. ` Examples. It computes nothing.
     vscode.languages.registerDocumentFormattingEditProvider({ language: "aot" }, {
       provideDocumentFormattingEdits(doc) {
-        const rootName = path.basename(doc.fileName).replace(/\.[^.]*$/, "");
         const reg = formulaRegistry(doc);
         const renumber = renumberEdits(doc);
         const renumbered = new Set(renumber.map((e) => e.line));
@@ -9967,7 +9904,7 @@ function activate(context) {
           return false;
         };
         return [
-          ...table.align(doc.getText(), reg, rootName).filter((e) => !overlaps(e)),
+          ...table.align(doc.getText(), reg).filter((e) => !overlaps(e)),
           ...renumber,
         ].map((e) => vscode.TextEdit.replace(lineEditRange(doc, e), lineEditText(doc, e)));
       },
@@ -10152,9 +10089,6 @@ function activate(context) {
       // the Python written here since the last save is the writer's own —
       // taken now, before this save's own edits (a reconcile) land
       aotWillSave(doc);
-      // a first subtype written since the burst began brings its `...` on save
-      const burst = holdState.get(doc.uri.toString());
-      const marks = burst ? openMarkerOps(doc, burst.edited) : [];
       event.waitUntil(Promise.resolve().then(() => {
         const renumber = renumberEdits(doc);
         // reconcile last and only where the renumber is not already
@@ -10172,7 +10106,6 @@ function activate(context) {
         return [
           ...renumber.map((e) => vscode.TextEdit.replace(lineEditRange(doc, e), lineEditText(doc, e))),
           ...opsToTextEdits(doc, reconcileOpsFor(doc).filter(free)),
-          ...opsToTextEdits(doc, marks.filter(free)),
         ];
       }));
     }),

@@ -48,16 +48,16 @@ for (const rows of SIZES) {
   const lines = text.split("\n");
   let parsed;
   const t = {
-    parse: time(() => { parsed = lint(text, "Bench"); }),
+    parse: time(() => { parsed = lint(text); }),
   };
   t.audit = time(() => audit(parsed.root, parsed.nodes));
   t.clash = time(() => godel.clashes(parsed.root, parsed.nodes));
   t.hoists = time(() => godel.hoists(parsed.root, parsed.nodes));
   t.links = time(() => crosslinks.resolve(text, parsed.root, parsed.nodes));
-  t.forms = time(() => { python.hostsOf(parsed.nodes, lines, "Bench"); derive.derivationSpans(parsed.root, parsed.nodes, lines); });
+  t.forms = time(() => { python.hostsOf(parsed.nodes, lines); derive.derivationSpans(parsed.root, parsed.nodes, lines); });
   t.spell = time(() => spelling.check(text, new Set()));
   const total = Object.values(t).reduce((a, b) => a + b, 0);
-  const calc = time(() => python.calcHosts(parsed.nodes, lines, "Bench"));
+  const calc = time(() => python.calcHosts(parsed.nodes, lines));
   const fd = rows <= MAX_FD_OBJECTS ? `${time(() => armstrong.findings(parsed.root, parsed.nodes)).toFixed(0)} ms` : `not run past ${MAX_FD_OBJECTS}`;
   console.log(`${String(rows).padStart(7)} | ${ms(t.parse)} ${ms(t.audit)} ${ms(t.clash)} ${ms(t.hoists)} ${ms(t.links)} ${ms(t.forms)} ${ms(t.spell)} | ${ms(total)} | ${ms(calc)} | ${fd}`);
 }

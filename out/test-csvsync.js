@@ -100,7 +100,7 @@ const over = (csv, aot = A) => csvOverrides(csv, aot);
     "Cog |4",
     "Nut |9",
   ].join("\n");
-  const { root, nodes } = lint(text, "Shop");
+  const { root, nodes } = lint(text);
   const lines = text.split("\n");
   const order = nodes.find((n) => n.name === "Order" && n.kind === KIND.CONCEPT);
   const part = nodes.find((n) => n.name === "Part" && n.kind === KIND.CONCEPT);
@@ -123,7 +123,7 @@ const over = (csv, aot = A) => csvOverrides(csv, aot);
   check("deleteExamples: a row goes alone, case aside", applyOps(lines, row.ops).slice(7).join("\n") === ["Part|qty", "Cog |4"].join("\n"));
 
   const tree = ["Thing|parent (thing)", "Parent|", "Kid|Parent"];
-  const t = lint(tree.join("\n"), "Shop");
+  const t = lint(tree.join("\n"));
   const thing = t.nodes.find((n) => n.name === "Thing");
   const keep = deleteExamples(tree, t.root, t.nodes, thing, ["Parent"]);
   check("deleteExamples: an Example whose sub-Example stays is kept, and said",

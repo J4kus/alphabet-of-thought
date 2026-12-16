@@ -92,8 +92,8 @@ function startSession(exe, cwd) {
 
 // What a Concept's own formula wrote, against what it gives now: one message for
 // the first difference, or null when they agree.
-function tableDiffers(lines, h, rootName, grid) {
-  const written = derive.gridOfConcept(lines, h.node, rootName);
+function tableDiffers(lines, h, grid) {
+  const written = derive.gridOfConcept(lines, h.node);
   if (!written) return `the table isn't written yet`;
   if (written.rows.length !== grid.rows.length) {
     return `'${h.node.name}' holds ${written.rows.length} row${written.rows.length === 1 ? "" : "s"} here, and its formula gives ${grid.rows.length}`;
@@ -115,8 +115,8 @@ async function calculate(e, others, root, exe) {
   const aotFiles = path.join(root, "aot.files");
   let stored = [];
   try { stored = park.parse(fs.readFileSync(path.join(aotFiles, `${path.basename(e.file).replace(/\.aot$/i, "")}.formulas`), "utf8")); } catch { /* no store */ }
-  const parked = park.parkedConstraints(e.nodes, e.rootName, stored);
-  const hosts = python.calcHosts(e.nodes, lines, e.rootName, parked);
+  const parked = park.parkedConstraints(e.nodes, stored);
+  const hosts = python.calcHosts(e.nodes, lines, parked);
   const checks = python.constraintChecks(e.nodes, lines, parked);
   if (!hosts.length && !checks.length) return;
   if (!exe) {
@@ -124,7 +124,7 @@ async function calculate(e, others, root, exe) {
     process.exit(2);
   }
   const registry = table.mergeRegistries(...others.map((o) => derive.conceptRegistry(o.root, o.nodes)), derive.conceptRegistry(e.root, e.nodes));
-  const ctx = { lines, registry, rootName: e.rootName, index: python.hostIndex(hosts, undefined, e.nodes, lines) };
+  const ctx = { lines, registry, index: python.hostIndex(hosts, undefined, e.nodes, lines) };
   const byAddress = new Map(hosts.map((h) => [h.address, h]));
   const resolved = new Map(hosts.map((h) => {
     try { return [h.address, python.resolveHost(h, ctx)]; }
@@ -149,12 +149,13 @@ async function calculate(e, others, root, exe) {
     const approved = {};
     // running this is the consent, for the Python files as for the formulas
     for (const f of files) approved[f] = crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
-    const sidecar = path.join(aotFiles, `${e.rootName}.py`);
+    // the file's own Python is named after the file: storage, not a Concept
+    const sidecar = path.join(aotFiles, `${path.basename(e.file).replace(/\.[^.]*$/, "")}.py`);
     let sidecarMtime = null;
     try { sidecarMtime = fs.statSync(sidecar).mtimeMs; } catch { /* no sidecar */ }
     try {
       await session.request({
-        op: "open", file: e.file, root: e.rootName, aotFiles,
+        op: "open", file: e.file, aotFiles,
         sidecar: sidecarMtime === null ? null : sidecar, sidecarMtime,
         repo: root, pyFiles: files, approved, tree: python.treeOf(e.root),
         units: units.definedUnits(),
@@ -178,7 +179,7 @@ async function calculate(e, others, root, exe) {
       if (h.kind === "generator" || out.file) return; // it ran: nothing here to compare
       if (h.kind === "concept" && out.kindOf) return; // a kind: its rows are the Concept's above, nothing written to compare
       if (h.kind === "concept") {
-        const differs = tableDiffers(lines, h, e.rootName, out.grid);
+        const differs = tableDiffers(lines, h, out.grid);
         if (differs === `the table isn't written yet`) tally.unwritten++;
         else if (differs) {
           tally.stale++;
@@ -323,11 +324,11 @@ async function main() {
       console.error(`could not read '${file}' — ${err.message}`);
       process.exit(2);
     }
-    return { file, text, rootName: path.basename(file).replace(/\.[^.]*$/, "") };
+    return { file, text };
   });
   // the repository's own units before any file is judged, as in the editor
   gates.defineUnitsFrom(read);
-  const entries = read.map((e) => ({ ...e, ...gates.judge(e.text, e.rootName) }));
+  const entries = read.map((e) => ({ ...e, ...gates.judge(e.text) }));
   const all = repo.occurrences(entries);
   const exe = findPython(explicit, root);
   let warned = false;

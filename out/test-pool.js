@@ -374,7 +374,7 @@ async function realRuntime() {
     const s = new python.Session(spawn, { python: interpreter, runtime, cwd: aotFiles, timeoutMs: 30000 }).start();
     started.push(s);
     await s.request({ op: "hello" }, 30000);
-    await s.request({ op: "open", file: path.join(dir, "Pool.aot"), root: "Pool", aotFiles, sidecar: side, sidecarMtime: fs.statSync(side).mtimeMs, repo: dir, pyFiles: [side], approved: { [side]: digest }, tree: null, units: [] });
+    await s.request({ op: "open", file: path.join(dir, "Pool.aot"), aotFiles, sidecar: side, sidecarMtime: fs.statSync(side).mtimeMs, repo: dir, pyFiles: [side], approved: { [side]: digest }, tree: null, units: [] });
     return s;
   };
   try {

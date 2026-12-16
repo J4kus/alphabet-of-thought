@@ -309,7 +309,7 @@ document: ▮                   a.pdf and b.pdf   document: aot.files/a.pdf
                                                 document: aot.files/b.pdf
 ```
 
-- **A file keeps its name.** A picture that has none is named after the place it is pasted, as a formula's picture is: Concept, attribute, Example. A `|`, or an `=` after a space, is written `-`.
+- **A file keeps its name.** A picture that has none is named after the place it is pasted, as a formula's picture is: Concept, attribute, Example. With no Concept above it, the name starts at the attribute: `picture.png` at the file's top level. A `|`, or an `=` after a space, is written `-`.
 - **Nothing in `aot.files` is written over.** The same file again is linked to the copy already there, and another of its name becomes `Acme Q3 (2).pdf`. A file already in `aot.files` is only linked.
 - **Several files** take a line each, or in a table a row each from the cursor's cell down.
 - **Text wins.** Cells copied from Excel are [a table](#cells-you-paste) and text copied from a document is text, whatever picture comes with them. A folder pastes as VS Code pastes it.

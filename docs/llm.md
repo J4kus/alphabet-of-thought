@@ -30,7 +30,7 @@ Paste this into `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md` or y
 
 ```text
 This repo's models are Alphabet of Thought files (.aot). Indent 4 spaces, never tabs.
-The file name is the root, so never repeat it as a line.
+The file name means nothing: start with the subject's own line.
 Capitalised line = a kind of thing. lowercase line = a column. "- Name" = a row.
 "column: value" = a cell. A first character that is no lowercase letter (2026, %, #) counts
 as a capital, so write a column "year 2026", not "2026".
@@ -64,8 +64,8 @@ These are the rules an LLM must follow, in brief, when a model is about ideas mo
 
 ```
 You are writing Alphabet of Thought (.aot): an indented plain-text tree. Indent exactly 4 spaces
-per level; never use tabs. The file name is the root Concept — never repeat it as
-a line. Four kinds of line only:
+per level; never use tabs. The file name means nothing — start with the subject's
+own line. Four kinds of line only:
   Capitalised name            = Concept (a kind; child Concept is-a parent, never has-a)
   lowercase name              = attribute (a property the parent has); a name that
                                 starts with a digit or a symbol is a Concept

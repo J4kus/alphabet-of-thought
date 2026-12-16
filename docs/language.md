@@ -43,7 +43,7 @@ Read it like this:
 ## Quick start
 
 1. **Install the extension.** Search for **alphabet of thought** in VS Code's Extensions view, or run `code --install-extension Jakus.alphabet-of-thought`. To build the current source instead, `python install.py` packages it, installs it and tells you to reload the window. You get syntax colouring, the linter, crosslinks, and the table editor.
-2. **Create a file.** Name it after the subject: `Human.aot`, `Sales.aot`. The **file name is the root Concept** — do not repeat it as the first line; the file's top-level lines are already its children.
+2. **Create a file.** Name it as you like: `Human.aot`, `Sales.aot`. The **file name means nothing**: it is no Concept, and no link, formula or check reads it. Start with the subject's own line, `Human`, and write what it holds under it.
 3. **Pick a real subject.** Take something your organisation explains in documents and an AI agent keeps getting wrong — a product's terms, your team's metrics, a domain model, a process with a known bottleneck — and pick the matching [rationale](../README.md#the-four-rationales) as a skeleton.
 4. **Write indented plain text using only four kinds of line** (see the [language reference](#language-reference)). Start with natural Concepts and build up from facts, or normalise an existing data structure and derive relations from it. Either way, the move is the same: generate the facts first, then branch out.
 5. **Fix squiggles until `V = 0`.** The places where you can't decide on a parent are the places where you didn't actually know what you meant — which is the point. (The same check runs from the terminal: `node verify.js <file.aot>`. `node check.js` also calculates every formula and rule.)
@@ -68,11 +68,11 @@ Read it like this:
   - A script with no capitals (Japanese, Arabic, Hebrew) has no lowercase letters, so an attribute cannot be named in one alone.
 - **Write in any language.** The colours follow. The extension's own messages stay in English, and its only dictionaries are English, so `Ctrl+.` turns spelling checks off (see [Settings](settings.md)).
 - Every non-blank line is a node in the tree. A line's parent is the nearest line above it that is indented one level less.
-- The **file name is the root Concept**. `Human.aot` begins directly with `full name`, `age`, and so on — never with a `Human` line.
+- The **file name means nothing.** It is no Concept, and nothing links to it. `Human.aot` may start with a `Human` line, and a top-level line has no parent.
 
 ### One parent per idea: the parent–child chain
 
-Every idea in Alphabet of Thought has exactly one parent. A parent may have many children; a child never has two parents. The chain runs from the general (the file name) to the specific, until it terminates. An idea never means something different depending on which path you took to reach it.
+Every idea in Alphabet of Thought has exactly one parent, except a top-level line, which has none. A parent may have many children; a child never has two parents. The chain runs from the general (a top-level line) to the specific, until it terminates. An idea never means something different depending on which path you took to reach it.
 
 The restriction is deliberate. The parent–child chain **is a type system** — not *like* one. Each Concept is a type, each sub-Concept a subtype, each Example a value inhabiting it, and the linter checks membership by divisibility of the characteristic numbers exactly as a type checker checks a term against its type. Because the primitives are this precise, you are not limited to Alphabet of Thought's own taxonomy: you can literally build the type system you want — a programming language's, a taxonomy's, a schema's — as a tree in Alphabet of Thought and have it mechanically checked. One parent per idea forces you to decide what an idea *is* before you can write it down, and that explicit commitment is one other people can share: everyone who opens the file extends the same tree instead of rebuilding a private version in their head. What a thing relates to, as opposed to what it *is*, is modelled with [crosslinks](#crosslinks).
 

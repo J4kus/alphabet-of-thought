@@ -34,7 +34,7 @@ const sales = [
   "        amount: 40",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(sales, "Sales");
+  const { root, nodes, errors } = lint(sales);
   check("sales fixture parses clean", errors.length === 0);
   const { holds } = inferFDs(root, nodes);
   const has = (x, y) => holds.some((h) => h.x === x && h.y === y);
@@ -71,7 +71,7 @@ const twins = [
   "        qty: 2",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(twins, "Cat");
+  const { root, nodes, errors } = lint(twins);
   check("twins fixture parses clean", errors.length === 0);
   const fd = findings(root, nodes);
   check(
@@ -106,7 +106,7 @@ const confirmed = [
   "        name: Gadget",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(confirmed, "Inv");
+  const { root, nodes, errors } = lint(confirmed);
   check("confirmed fixture parses clean", errors.length === 0);
   const { findings: f2, MIN_CONFIDENCE } = require("../src/armstrong");
   const fd = f2(root, nodes);
@@ -121,7 +121,7 @@ const confirmed = [
 // flagged 'incomplete' and stays off the editor squiggle.
 const partial = confirmed + "\n    - ...";
 {
-  const { root, nodes, errors } = lint(partial, "Inv");
+  const { root, nodes, errors } = lint(partial);
   check("partial fixture parses clean", errors.length === 0);
   const fd = findings(root, nodes);
   const eq = fd.find((f) => f.message.includes("sku") && f.message.includes("name"));
@@ -140,7 +140,7 @@ const deps = [
   "    a y",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(deps, "Graph");
+  const { root, nodes, errors } = lint(deps);
   check("deps fixture parses clean", errors.length === 0);
   const Z = node(root, nodes, "Z");
   const { direct, transitive } = dependsOf(root, nodes, Z);
@@ -170,7 +170,7 @@ const chained = [
   "    partner loop a",
 ].join("\n");
 {
-  const { root, nodes } = lint(chained, "World");
+  const { root, nodes } = lint(chained);
   const show = (c) => c.path.map((n) => n.name).join(">") + (c.cycle ? " cycle" : "");
   const fromTrip = chains(root, nodes, node(root, nodes, "Trip")).map(show);
   check("Trip has two chains, one per crosslinked attribute", fromTrip.length === 2);
@@ -192,7 +192,7 @@ const chained = [
     "Recurring Tree",   // name contains 'Tree' — a kind of Tree, not a dependency
     "Auto (Vehicle)",   // aliased to a general context — still not a dependency
     "Vehicle",
-  ].join("\n"), "World");
+  ].join("\n"));
   check("a name-contained Concept declares no dependency",
     chains(kinds.root, kinds.nodes, node(kinds.root, kinds.nodes, "Recurring Tree")).length === 0);
   check("a Concept alias declares no dependency",
@@ -212,7 +212,7 @@ const valued = [
   "    human: Socrates",
 ].join("\n");
 {
-  const { root, nodes } = lint(valued, "World");
+  const { root, nodes } = lint(valued);
   const { edges } = dependencyGraph(root, nodes);
   const census = node(root, nodes, "Census");
   const out = edges.get(census) || [];
@@ -234,7 +234,7 @@ const valued = [
     "Loop B",
     "    partner loop a", // line 4 — on the cycle
   ].join("\n");
-  const { root, nodes } = lint(looped, "World");
+  const { root, nodes } = lint(looped);
   const ax = axioms(root, nodes);
   check("mutual dependency: one error per edge on the loop (2, not 4)", ax.errors.length === 2);
   check("cycle errors sit on the declaring attribute lines",
@@ -253,7 +253,7 @@ const valued = [
     "Gamma",
     "    next alpha",
   ].join("\n");
-  const { root, nodes } = lint(threeCycle, "World");
+  const { root, nodes } = lint(threeCycle);
   const ax = axioms(root, nodes);
   check("a longer loop (A > B > C > A) is caught too, one error per edge", ax.errors.length === 3);
 }
@@ -263,7 +263,7 @@ const valued = [
     "    parent node", // an attribute of one's own kind: recursion, not a loop
     "    label",
   ].join("\n");
-  const { root, nodes } = lint(recursive, "World");
+  const { root, nodes } = lint(recursive);
   const ax = axioms(root, nodes);
   check("direct self-reference stays legitimate recursion (Reflexivity: X -> X asserts nothing)",
     ax.errors.length === 0 && ax.warnings.length === 0);
@@ -276,7 +276,7 @@ const valued = [
     "Node",
     "    label",
   ].join("\n");
-  const { root, nodes } = lint(parallel, "World");
+  const { root, nodes } = lint(parallel);
   const ax = axioms(root, nodes);
   check("two slots of one type (parallel edges) never imply each other",
     ax.errors.length === 0 && ax.warnings.length === 0);
@@ -291,7 +291,7 @@ const valued = [
     "Gamma",
     "    size",
   ].join("\n");
-  const { root, nodes } = lint(redundant, "World");
+  const { root, nodes } = lint(redundant);
   const ax = axioms(root, nodes);
   check("a transitively implied direct edge warns once, on its declaring line",
     ax.warnings.length === 1 && ax.warnings[0].line === 3);
@@ -300,7 +300,7 @@ const valued = [
       && ax.warnings[0].message.includes("Alpha ─beta→ Beta ─gamma→ Gamma"));
   check("redundancy is a warning, not an error", ax.errors.length === 0);
   // the negative: remove the intermediate hop and the redundancy is gone
-  const direct = lint(redundant.replace("Beta\n    gamma", "Beta\n    size"), "World");
+  const direct = lint(redundant.replace("Beta\n    gamma", "Beta\n    size"));
   const ax2 = axioms(direct.root, direct.nodes);
   check("without the implying chain the direct edge is not redundant", ax2.warnings.length === 0);
 }
@@ -316,7 +316,7 @@ const valued = [
     "    share",  // line 6 — redundant: implied via shares outstanding
     "    shares outstanding", // line 7 — on the cycle
   ].join("\n");
-  const { root, nodes } = lint(sheet, "Market");
+  const { root, nodes } = lint(sheet);
   const ax = axioms(root, nodes);
   check("spreadsheet shape: the mutual dependency errors on lines 4 and 7",
     ax.errors.length === 2 && ax.errors.some((e) => e.line === 4) && ax.errors.some((e) => e.line === 7));
@@ -333,7 +333,7 @@ const valued = [
 // between their Concepts: two Concepts whose Examples take turns are no loop.
 {
   const errorLines = (...lines) => {
-    const { root, nodes } = lint(lines.join("\n"), "World");
+    const { root, nodes } = lint(lines.join("\n"));
     return axioms(root, nodes).errors.map((e) => e.line).sort((a, b) => a - b).join(",");
   };
   const turns = (first) => [
@@ -354,7 +354,7 @@ const valued = [
   check("the same steps with a loop in them are: one error per value crossing between the Concepts",
     errorLines(...turns(" modeller: check")) === "8,11" && errorLines(...turns(" judge: value")) === "4,11");
   {
-    const { root, nodes } = lint(turns(" judge: value").join("\n"), "World");
+    const { root, nodes } = lint(turns(" judge: value").join("\n"));
     const e = axioms(root, nodes).errors.find((x) => x.line === 4);
     check("a loop of values names the Examples along it, and links to the lines that carry it",
       e.message.includes("'frame' rests on itself (frame ─starts after judge→ value ─starts after modeller→ grow ─starts after modeller→ frame)")
@@ -372,7 +372,7 @@ const valued = [
     for (let i = 0; i < n; i++) (i % 2 ? odd : even).push(`    - n${i}`, `        after ${i % 2 ? "even" : "odd"}: n${(i + n - 1) % n}`);
     return [...odd, ...even].join("\n");
   };
-  const long = lint(ring(3000), "World");
+  const long = lint(ring(3000));
   const ax = axioms(long.root, long.nodes);
   check("a loop through 3,000 Examples is told by its first steps and its last",
     ax.errors.length === 3000 && ax.errors.every((e) => e.message.length < 600 && e.related.length === 7 && e.message.includes(" … ")));
@@ -401,7 +401,7 @@ const covered = [
   "        symbol: Y",
 ].join("\n");
 {
-  const { root, nodes, errors } = lint(covered, "Sales");
+  const { root, nodes, errors } = lint(covered);
   check("cover fixture parses clean", errors.length === 0);
   const fd = findings(root, nodes);
   const eq = fd.find((f) => f.message.includes("currency") && f.message.includes("symbol") && /equivalent|one-to-one/.test(f.message));
@@ -414,7 +414,7 @@ const covered = [
   check("the implied finding carries its witnessing chain",
     Array.isArray(implied.implied) && implied.implied.length === 3 && implied.implied[0] === "country");
   // the negative: without the equivalence there is no chain, nothing implied
-  const flat = lint(covered.split("\n").filter((l) => !l.includes("symbol")).join("\n"), "Sales");
+  const flat = lint(covered.split("\n").filter((l) => !l.includes("symbol")).join("\n"));
   const flatFd = findings(flat.root, flat.nodes);
   check("without a covering chain no finding is implied", flatFd.every((f) => !f.implied));
 }

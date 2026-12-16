@@ -59,8 +59,8 @@ function check(name, ok, detail) {
   const kept = names.map(([from]) => filepaste.linkTo(filepaste.storedName(from)));
   check("storedName: each reads back as one value, with no formula and no cell divided",
     kept.every((p) => {
-      const line = lint(`Thing\n    - A\n        file: ${p}`, "M").nodes.find((n) => n.kind === KIND.DEFAULT);
-      const cell = lint(`Thing|file\nA|${p}`, "M").nodes.find((n) => n.kind === KIND.DEFAULT);
+      const line = lint(`Thing\n    - A\n        file: ${p}`).nodes.find((n) => n.kind === KIND.DEFAULT);
+      const cell = lint(`Thing|file\nA|${p}`).nodes.find((n) => n.kind === KIND.DEFAULT);
       return line && line.value === p && cell && cell.value === p;
     }), kept);
   const found = (lines) => urls.findFiles(lines, (t) => (kept.includes(t) ? t : null)).map((f) => f.path);
@@ -102,7 +102,7 @@ function check(name, ok, detail) {
   ];
   for (const [name, got, want] of cases) check(`place: ${name}`, got === want, got);
   // what it writes on an empty line is a value, of the Example it stands under
-  const model = lint(["Otter", "    - Ollie", put("        ▮", png)].join("\n"), "M");
+  const model = lint(["Otter", "    - Ollie", put("        ▮", png)].join("\n"));
   const value = model.nodes.find((n) => n.kind === KIND.DEFAULT);
   check("place: on an empty line under an Example, it is that Example's value", value && value.name === "picture" && value.value === png && value.parent.name === "Ollie" && !model.errors.length);
 }

@@ -48,7 +48,7 @@ Some words you need throughout:
 
 - **Four Space Level.** Each level is exactly four spaces. A tab in the indentation, a name or a value is an error; a tab inside a formula is the formula's own.
 - **Nearest Parent.** A line's parent is the nearest line above it, one level less indented.
-- **File Name Root.** The file's name is its root Concept, so `Human.aot` never starts with a `Human` line. Its top lines are the root's children.
+- **Top Level.** A top-level line has no parent. The file's name means nothing: no link, formula or check reads it, so `Human.aot` may start with a `Human` line.
 - **First Character.** A lowercase letter of any alphabet opens an attribute. Any other character opens a Concept, on a line and in a table's first cell: `2026`, `3D Print`, `% Margin`, `€ Price`, `(Draft)`, `名前`. The marks `- `, `...` and `=` are no names. Write a column as `year 2026`, since a column is an attribute.
 - **Unicode Case.** Upper and lower case come from Unicode: `Éclair` is a Concept, and `één: 1` an attribute and its value.
 - **Caseless Script.** A script with no capitals (Japanese, Arabic, Hebrew) names Concepts alone: `名前: 太郎` is a Concept and its default.
@@ -236,7 +236,6 @@ Tests: `out/test-units.js` (hierarchy, conversion, formats, the repository's uni
 | 3 | **No Depth Jump** | A line more than one level deeper than the line above |
 | 4 | **Well Formed Example** | `-Apple`: a dash with no space after it |
 | 5 | **No Empty Value** | `weight:` with nothing after the colon, on a line, a Concept's default or a header's. `weight` alone is fine |
-| 6 | **File Name Not Repeated** | A top-level line repeating the file's name |
 | 7 | **Map Holds Maps** | A `...` line with any child that isn't one |
 | 8 | **No And In Concept** | The word `and` in a Concept's name: two kinds under one name. `Andrew` is fine |
 | 12 | **Well Placed Formula** | A definition that doesn't read as Python (`note = some words`), a derived default, an empty `=` on a Concept or attribute, a lone `=`, or a bound with no attribute (`==("a", "b")`) |
@@ -337,13 +336,14 @@ Bird
 
 | # | Rule | Severity | What triggers it |
 |---|---|---|---|
-| 21 | **Dependency Cycle** | Error | A Concept resting on itself through other Concepts, one error on each attribute of the loop. A value an Example states is followed to the Example it names, so a loop counts only where it comes back to the Example it began at: a step of one Concept may follow a step of another that follows an earlier step of the first |
-| 11 | **Redundant Dependency** | Warning | A direct dependency that a chain through another Concept already implies. Two attributes of one type (`from node`, `to node`) never imply each other |
+| 21 | **Dependency Cycle** | Error | A Concept resting on itself through other Concepts, one error on each attribute of the loop. Two Concepts naming each other are a loop: `department` on `Employee` and `head employee` on `Department`. A value an Example states is followed to the Example it names, so a loop counts only where it comes back to the Example it began at: a step of one Concept may follow a step of another that follows an earlier step of the first. A head of Sales who works in Sales is a loop: `Ann ─department→ Sales ─head employee→ Ann`. A `...` doesn't excuse it |
+| 11 | **Redundant Dependency** | Warning | A direct dependency that a chain through another Concept already implies. It goes by type: `delivery address` on `Order` is flagged when `Order ─customer→ Customer ─address→ Address`, though it may hold a different address. Two attributes of one type (`from node`, `to node`) never imply each other |
 
-- **Own Kind Recursion.** An attribute of a Concept's own kind (`parent measurement` on `Measurement`) is fine, never flagged. Examples of one Concept may name each other round.
-- **Attribute Edges Only.** Only an attribute typed by a Concept, or a value naming another Concept's Example, is a dependency. A name that contains or aliases another Concept names a kind.
-- **Inferred Dependency.** Where the Examples fix one column by another, three Examples and two repeats behind it, `verify.js --fd` lists it. The editor never does. **Inference Limit:** it stops at 5,000 rows, and says so.
-- **Six Axioms.** Armstrong's axioms: Reflexivity drops self-edges, and Transitivity builds the chains, the cycles, the redundancy and a minimal cover. Augmentation, Union, Decomposition and Pseudotransitivity hold by construction, since every edge is one attribute.
+- **Own Kind Recursion.** An attribute of a Concept's own kind (`parent measurement` on `Measurement`) is fine, never flagged. Examples of one Concept may name each other round, as a status workflow does.
+- **Attribute Edges Only.** Only an attribute typed by a Concept is a dependency, or a value of such an attribute naming one of that Concept's Examples (`department: Sales`). The value of an attribute no Concept types (`works in: Sales`) links nothing. A name that contains or aliases another Concept names a kind.
+- **Inferred Dependency.** Where the Examples fix one column by another, `verify.js --fd` lists it, with at least three Examples behind it, confirmed at two repeated values and tagged otherwise. It reads every row. Neither the editor nor `check.js` reports it, and it never counts in `V`.
+- **One Attribute Per Side.** A dependency runs from one attribute to one. A column that only two others fix together, as country and postcode fix a city, is never found.
+- **Two Axioms.** Of Armstrong's axioms, Reflexivity leaves a link to a Concept's own kind out of the graph, and Transitivity builds the chains, finds the cycles and the redundant links, and prunes `--fd` to a minimal cover. Augmentation is not used, nor are the rules derived from the axioms (Union, Decomposition, Pseudotransitivity): each needs a set of attributes on one side.
 
 Tests: `out/test-linter.js`, `out/test-fca.js`, `out/test-godel.js`, `out/test-armstrong.js`, `out/test-tidy.js`, `out/test-synonyms.js`, `out/test-hold.js`, `out/test-messages.js`. `examples/lint.aot` and `examples/warning.aot` break these rules on purpose.
 
@@ -590,7 +590,7 @@ Tests: `out/test-recalc.js`, `out/test-pool.js`, `out/test-python.js`, `out/test
 - **Changed Module.** A module changed on disk is imported again on the next calculation. **Nested Import:** one it imports isn't followed; `Ctrl+Alt+F9` takes it in.
 - **Always There.** `math`, `statistics`, `re`, `json`, `random`, `itertools`, `functools`, `Path`, `date`, `datetime`, `timedelta`, `Decimal`, `Counter`, `defaultdict`. **Background Libraries:** `pd` and `np`, once formulas are on. **Lazy Libraries:** `plt` (no window opens), `sns`, `stats`, `Image`, `requests` and `relativedelta`, the first time they're used.
 - **Missing Library.** A missing library fails on its line alone, naming what installs it. **Without Pandas:** `@Order` is a list of dicts, and a column a list with `sum`, `mean`, `min`, `max` and `count`.
-- **Formula Api.** `aot.concept(name)`, `aot.examples(name)`, `aot.frame(name)`, `aot.image(value)`, `aot.text(value)`, `aot.quantity(5, "km")`, `aot.grid(header, rows)`, `aot.use(path)`, `aot.tree`, `aot.file`, `aot.root`, `aot.files`; and on a quantity `.value`, `.unit`, `.to("mi")`.
+- **Formula Api.** `aot.concept(name)`, `aot.examples(name)`, `aot.frame(name)`, `aot.image(value)`, `aot.text(value)`, `aot.quantity(5, "km")`, `aot.grid(header, rows)`, `aot.use(path)`, `aot.tree`, `aot.file`, `aot.files`; and on a quantity `.value`, `.unit`, `.to("mi")`.
 - **No Input**, **No Exit.** `input()` and `exit()` are refused.
 - **Function Link.** A function a Python file here defines is underlined, and `Ctrl`+click opens it. **Function Hover:** its signature, docstring and file. **Function Stub:** a lightbulb writes one the sidecar lacks. **Move To Sidecar:** a lightbulb moves a formula there as a function, each reference a parameter. **Calculate Lightbulb:** Calculate now.
 - **Own Write Allowed.** What the editor wrote for you (a stub, a moved formula) runs without asking. **Environment Report:** *Show Python Environment* lists the interpreter, its libraries and its guards.
@@ -829,10 +829,9 @@ Tests: `out/test-derive.js` (*flipForm*), `out/test-livealign.js`, `out/test-tab
       recipe: 4. Serve    <- becomes 3. Serve
   ```
 
-- **First Subtype Map.** A Concept's first sub-Concept gets a `...` under its parent once the cursor leaves, so the lone-subtype warning doesn't show while you write. It stays until you delete it.
 - **Auto Close**, **Surround.** Brackets and double quotes close as you type and surround a selection. An apostrophe is a letter of a name, never paired. **Editor Defaults:** a `.aot` opens with four-space tabs, VS Code's word list off and suggestions in values on.
 
-Tests: `out/test-lineform.js`, `out/test-derive.js` (*renumber*), `out/test-extension.js` (*free text, first subtype*).
+Tests: `out/test-lineform.js`, `out/test-derive.js` (*renumber*), `out/test-extension.js` (*free text*).
 
 ## Find your way
 
@@ -1241,7 +1240,7 @@ The [change log](../CHANGELOG.md) has every detail.
 | A broken rule as an error | until 1.6 | A warning |
 | A measurement with no target as a warning | until 1.16 | Nothing. Hold it to its target with a formula |
 | The 200-row limit on row checks | until 1.15 | None |
-| Columns determined by another as a warning (`aot.dependencyFindings`) | until 1.16 | `verify.js --fd` |
+| Columns determined by another as a warning (`aot.dependencyFindings`), worked out in files of up to 5,000 rows | until 1.16 | `verify.js --fd`, over every row |
 | Drift, gaps and overlaps as hints | until 1.2 | Errors |
 | Two Examples with the same name and values as a clash | until 1.16 | One name names one Example (error 10). A clash is between Concepts |
 | Lone-child warnings waiting 600 ms | until 1.13 | Every new finding elsewhere waits while you write |
@@ -1261,6 +1260,7 @@ The [change log](../CHANGELOG.md) has every detail.
 | `Tab` off a table walking an Example's values | 1.12–1.13 | `Tab` indents the line |
 | A script without capitals read by the shape of its lines | 1.13.x–1.16 | Its lines name Concepts |
 | A parked formula naming nothing kept in its store | 1.11–1.16 | Deleted when the rest come home |
+| The file's name as the root Concept: linked to, typing attributes, reached by `@`, naming a top-level table, a top-level value's address and picture, `aot.root`, and error 6 for a top-level line repeating it | until 1.16 | It means nothing. A file may start with a line of its own name, a value at the top level is `@@count`, and a picture pasted there is `picture.png` |
 
 ## How it is tested
 
@@ -1268,7 +1268,7 @@ The [change log](../CHANGELOG.md) has every detail.
 
 | Script | Holds |
 |---|---|
-| `out/test-linter.js` | Reading the notation, and rules 1–12, 24–26 |
+| `out/test-linter.js` | Reading the notation, and rules 1–5, 7–12, 24–26 |
 | `out/test-table.js`, `out/test-cells.js`, `out/test-livealign.js`, `out/test-lineform.js` | Tables, cell selection, drawing, and table keys on lines |
 | `out/test-derive.js`, `out/test-park.js`, `out/test-recalc.js`, `out/test-pool.js`, `out/test-totals.js`, `out/test-units.js` | Formulas and rules, parking, calculating, several at once, totals, numbers and units |
 | `out/test-python.js`, `out/test-uv.js` | The real Python and uv, when they are there |

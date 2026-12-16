@@ -77,7 +77,7 @@ const diag = (line, message, severity = 1) => ({ range: { start: { line } }, mes
     "Stone",           // 6
     "    - Pebble",    // 7
   ].join("\n");
-  const { root, nodes } = lint(text, "Zoo");
+  const { root, nodes } = lint(text);
   const fam = familyOf(root, nodes, 3); // typing 'Child'
   check("familyOf: a child's family is its parent's subtree, the parent's own line aside",
     fam && fam.name === "Parent" && fam.from === 3 && fam.to === 4);
@@ -87,7 +87,7 @@ const diag = (line, message, severity = 1) => ({ range: { start: { line } }, mes
   const top = familyOf(root, nodes, 6);
   check("familyOf: at the top of the file, the node's own subtree",
     top && top.name === "Stone" && top.from === 6 && top.to === 7);
-  check("familyOf: a blank line belongs to the node above it", familyOf(root, nodes, 3).name === familyOf(lint(text + "\n", "Zoo").root, lint(text + "\n", "Zoo").nodes, 3).name);
+  check("familyOf: a blank line belongs to the node above it", familyOf(root, nodes, 3).name === familyOf(lint(text + "\n").root, lint(text + "\n").nodes, 3).name);
   check("familyOf: nothing above the first node", familyOf(root, nodes, 0) === null);
 }
 

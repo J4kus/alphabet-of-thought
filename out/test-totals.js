@@ -32,20 +32,20 @@ function pythonHere() {
 
 // A whole file, calculated as the editor and check.js do: every result by address,
 // { text } as it would be written or { error } in plain words.
-async function calc(session, rootName, text) {
+async function calc(session, text) {
   const lines = text.split("\n");
-  const { root, nodes, errors } = lint(text, rootName);
+  const { root, nodes, errors } = lint(text);
   if (errors.length) return { lintErrors: errors.map((e) => e.message), out: new Map() };
-  const hosts = python.calcHosts(nodes, lines, rootName);
+  const hosts = python.calcHosts(nodes, lines);
   const registry = table.mergeRegistries(derive.conceptRegistry(root, nodes));
-  const ctx = { lines, registry, rootName, index: python.hostIndex(hosts, undefined, nodes, lines) };
+  const ctx = { lines, registry, index: python.hostIndex(hosts, undefined, nodes, lines) };
   const resolved = new Map(hosts.map((h) => {
     try { return [h.address, python.resolveHost(h, ctx)]; }
     catch (e) { return [h.address, { code: "", targets: [], deps: [], errors: [e.message] }]; }
   }));
   const { order } = python.orderDerivations(hosts, (a) => (resolved.get(a) || { deps: [] }).deps);
   await session.request({ op: "reset" });
-  await session.request({ op: "open", root: rootName, aotFiles: os.tmpdir(), tree: python.treeOf(root), sidecar: null, sidecarMtime: null, units: units.definedUnits() });
+  await session.request({ op: "open", aotFiles: os.tmpdir(), tree: python.treeOf(root), sidecar: null, sidecarMtime: null, units: units.definedUnits() });
   const out = new Map();
   for (const a of order) {
     const h = hosts.find((x) => x.address === a);
@@ -75,7 +75,7 @@ async function engine(interpreter) {
 
   // --- a column on a line its Concept owns ------------------------------------------
   {
-    const r = await calc(session, "T", [
+    const r = await calc(session, [
       "Order|price|qty|note",
       "A    |$10  |2  |x",
       "B    |$20  |   |n/a",
@@ -105,7 +105,7 @@ async function engine(interpreter) {
     gives("total: but it counts", r, "@Order@words", "2");
   }
   {
-    const r = await calc(session, "T", [
+    const r = await calc(session, [
       "Deal",
       "    net",
       "    floor: 3",
@@ -133,7 +133,7 @@ async function engine(interpreter) {
     gives("total: average of values", r, "@Summary@several", "6");
   }
   {
-    const r = await calc(session, "T", [
+    const r = await calc(session, [
       "Case",
       "    a: =sum([1, 2, 3])",
       "    b: =sum(x * 2 for x in [1, 2])",
@@ -152,7 +152,7 @@ async function engine(interpreter) {
 
   // --- ranges by name -----------------------------------------------------------------
   {
-    const r = await calc(session, "T", [
+    const r = await calc(session, [
       "Ledger |jan|feb|mar|q1 =sum(@jan:@mar)|back|mean",
       "Revenue|10 |20 |30 |                  |=sum(@mar:@jan)|=average(@jan:@mar)",
       "Cost   |4  |5  |   |                  |               |",
@@ -175,7 +175,7 @@ async function engine(interpreter) {
     check("range: both ends are names a rename follows", JSON.stringify(names) === JSON.stringify(["jan", "mar"]), names);
   }
   {
-    const r = await calc(session, "T", [
+    const r = await calc(session, [
       "Ledger |jan|feb|sum|mar",
       "Revenue|10 |20 |=sum(@jan:@mar)|30",
     ].join("\n"));
@@ -191,23 +191,23 @@ async function engine(interpreter) {
       "Margin =@Revenue-@Cost|||99 =@Revenue@mar|",
       "Share =@Margin/@Revenue|||   |",
     ].join("\n");
-    const r = await calc(session, "T", text);
+    const r = await calc(session, text);
     gives("row: a formula in the name cell defines every cell of the row", r, "@Ledger@jan@Margin", "6");
     gives("row: in it a row's name is that row's cell in the same column", r, "@Ledger@feb@Margin", "15");
     gives("row: a cell's own formula is the nearer word", r, "@Ledger@mar@Margin", "30");
     gives("row: then the row's, before the column's: the quarter's margin is the two quarters apart", r, "@Ledger@q1@Margin", "45");
     gives("row: a column's definition still fills the rows that define nothing", r, "@Ledger@q1@Revenue", "60");
     gives("row: one defined row reads another, each cell live", r, "@Ledger@jan@Share", "0.6");
-    const linted = lint(text, "T");
+    const linted = lint(text);
     const margin = linted.nodes.find((n) => n.name === "Margin");
     check("row: the Example is named by what stands before the formula", !!margin && margin.rowFormula === "@Revenue-@Cost" && linted.errors.length === 0, linted.errors.map((e) => e.message));
-    const plain = lint(["Law|note", "E =mc squared|x", "Zero|y"].join("\n"), "T");
+    const plain = lint(["Law|note", "E =mc squared|x", "Zero|y"].join("\n"));
     check("row: a name that merely holds an '=' stays a name", plain.nodes.some((n) => n.name === "E =mc squared" && n.rowFormula === undefined));
-    const blockers = derive.flipBlockers(text.split("\n"), linted.nodes.find((n) => n.name === "Ledger"), "T");
+    const blockers = derive.flipBlockers(text.split("\n"), linted.nodes.find((n) => n.name === "Ledger"));
     check("row: the flip to lines stops on a defined row and says why",
       blockers.length === 2 && /^write the formula in each cell of 'Margin' before flipping — one formula defines its whole row/.test(blockers[0].message), blockers);
-    const free = lint(["Ledger|jan", "Revenue|10"].join("\n"), "T");
-    check("row: a table with none flips as before", derive.flipBlockers(["Ledger|jan", "Revenue|10"], free.nodes.find((n) => n.name === "Ledger"), "T").length === 0);
+    const free = lint(["Ledger|jan", "Revenue|10"].join("\n"));
+    check("row: a table with none flips as before", derive.flipBlockers(["Ledger|jan", "Revenue|10"], free.nodes.find((n) => n.name === "Ledger")).length === 0);
   }
 
   // --- a table grouped by a column ---------------------------------------------------------
@@ -225,7 +225,7 @@ async function engine(interpreter) {
       "    eu: =@By Region@total@EU",
       "    most: =max(@By Region@orders)",
     ].join("\n");
-    const r = await calc(session, "T", text);
+    const r = await calc(session, text);
     const grouped = r.out.get("@By Region");
     const grid = grouped && grouped.grid;
     check("grouped: one row for each value of the key, in the order first seen, a blank among them",
@@ -240,16 +240,16 @@ async function engine(interpreter) {
       r.hosts.filter((h) => /^@By Region@/.test(h.address)).length === 0 && !!host, r.hosts.map((h) => h.address));
     // written, the header keeps what it says
     const lines = text.split("\n");
-    const linted = lint(text, "T");
+    const linted = lint(text);
     const written = python.writeGrid(lines, linted.nodes.find((n) => n.name === "By Region"), grid);
     const header = written.find((l) => /^By Region/.test(l));
     check("grouped: the header keeps its formulas and aliases when the rows are written",
       /^By Region =@Order by @region\s*\|total \(\$\) =sum\(@price\)\s*\|orders =count\(\)\s*\|units =sum\(@qty\)\s*\|share =/.test(header) && written.some((l) => /^EU\s*\|\$40\s*\|2\s*\|1\s*\|0\.6/.test(l)), written);
     // calculated again over its own rows: still one formula, and nothing a rule checks
-    const again = await calc(session, "T", written.join("\n"));
+    const again = await calc(session, written.join("\n"));
     check("grouped: over its written rows it calculates the same, and its header formulas hold no cell to a rule",
       !again.lintErrors && again.hosts.filter((h) => /^@By Region@/.test(h.address)).length === 0 && JSON.stringify((again.out.get("@By Region").grid || {}).rows) === JSON.stringify(grid.rows), again.lintErrors || again.out.get("@By Region"));
-    const none = await calc(session, "T", ["Order|region|price", "A|EU|$10", "", "By Kind =@Order by @colour|total =sum(@price)"].join("\n"));
+    const none = await calc(session, ["Order|region|price", "A|EU|$10", "", "By Kind =@Order by @colour|total =sum(@price)"].join("\n"));
     gives("grouped: a key that is no column says so", none, "@By Kind", /name a column of 'Order' to group by — @colour names none of them/);
   }
 
@@ -270,7 +270,7 @@ async function engine(interpreter) {
       "    names: =\", \".join(@Big Order.index)",
       "    both: =count(@Home Order@price)",
     ].join("\n");
-    const r = await calc(session, "T", text);
+    const r = await calc(session, text);
     const kind = r.out.get("@Big Order");
     check("kind: a Concept's formula saying yes or no for each row above is those rows", !!kind && !!kind.kindOf && kind.kindOf.shown === 2 && kind.kindOf.of === 4 && kind.grid === undefined, kind || r.lintErrors);
     gives("kind: @Big Order reads its rows", r, "@Summary@big", "2");
@@ -278,7 +278,7 @@ async function engine(interpreter) {
     gives("kind: by the names the rows have", r, "@Summary@names", "B, C");
     gives("kind: a blank says no, and text compares as text", r, "@Summary@both", "2");
     gives("kind: the Concept's own totals still read every row", r, "@Order@total", "$5,500");
-    const linted = lint(text, "T");
+    const linted = lint(text);
     check("kind: a Concept a formula defines is no lone subtype, and two of them are no siblings to tell apart",
       linted.errors.length === 0 && !linted.warnings.some((w) => /sub-Concept|differentia/.test(w.message)), [...linted.errors, ...linted.warnings].map((w) => w.message.slice(0, 90)));
   }
@@ -305,9 +305,9 @@ async function engine(interpreter) {
       "        far: 5 km =@Length test@length",
       "        near: mm =@Length test@length",
     ].join("\n");
-    const parsed = lint(text, "U");
+    const parsed = lint(text);
     units.defineUnits(require("../src/crosslinks").unitsFromTree(parsed.root, parsed.nodes));
-    const r = await calc(session, "U", text);
+    const r = await calc(session, text);
     const at = (name) => (r.hosts || []).find((h) => h.node && h.node.name === name);
     const address = (name) => (at(name) || {}).address;
     gives("unit: 'length mm' is written in mm, though its value said m", r, address("length mm"), "1,000 mm");
