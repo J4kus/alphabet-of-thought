@@ -256,7 +256,7 @@
 - Graph
 
 
-    command count: 102 =len(@Command)
+    command count: 104 =len(@Command)
     setting count: 26 =len(@Extension Setting)
     extension id: Jakus.alphabet-of-thought
     package version: 1.16.3, its work still under Unreleased in the change log
@@ -277,10 +277,10 @@
         Row Divider      |`-----+---`                      |a group of rows, as a blank line groups lines
         Parent Column    |`parent (thing)`                 |the row each row sits under: a tree in a flat grid
         Note Column      |`...` as a header cell           |what each row leaves out, as a Map under it would say
-        Saved Filter Line|`... showing region == EU`       |the rows a table shows; a view, and no Map
-        Derivation       |`20 ==@price*0.2`                |Python computing the value in front of it
-        Bound            |`age >=18`                       |Python every value of the attribute is held to
-        Bare Formula Line|`==load_all()`                   |Python writing several Concepts; no idea of the model
+        Saved Filter Line|`... showing region = EU`        |the rows a table shows; a view, and no Map
+        Derivation       |`20 =@price*0.2`                 |Python computing the value in front of it
+        Rule             |`status =("draft", "sent")`      |Python every value of the attribute is held to
+        Bare Formula Line|`=load_all()`                    |Python writing several Concepts; no idea of the model
         Literal Pipe     |`¦`                              |a pipe inside a cell, as a paste from a spreadsheet bends one
         Line Break Mark  |`↵`                              |a line break inside one cell
 
@@ -304,8 +304,10 @@
         Source Module               |implements
         src/extension.js            |the editor: every provider, command, key, notice and status bar item, the calculation's editor half, copy and paste, and the watchers
         src/linter.js               |reading the notation, the characteristic numbers, and the syntactic and arithmetic checks
-        src/subsumption.js          |the subsumption reasoner, error rules 13 to 16
-        src/fca.js                  |the formal concept analysis audit, error rules 17 to 19, and verify.js --suggest
+        src/subsumption.js          |the subsumption reasoner, error rules 13 to 16, why each finding holds, and where a Concept belongs by its facts for verify.js --where
+        src/fca.js                  |the formal concept analysis audit, error rules 17 to 19, why a drift holds, and verify.js --suggest
+        src/refile.js               |moving a misfiled Concept or a drifting Example where its facts say: the lightbulb on rules 13 and 17, File Every Concept Under Its Kind and verify.js --refile
+        src/facts.js                |what holds for each Example, for verify.js --facts: its kinds, and every value in force with its source, formula and rules
         src/godel.js                |Gödel numbers: the clash, warnings 15 to 17, the registry, a node's content for the hover, the queries and the rename-aware diff
         src/armstrong.js            |dependency inference, the declared dependency graph and its chains, error rule 21 and warning 11
         src/tidy.js                 |the Tidy Data checks, error rules 28 to 30
@@ -421,6 +423,7 @@
         Keep Two Concept Names Apart                         |pallet          |aot.acceptDistinct            |no key
         Set Up Git Merge for .aot Files                      |pallet          |aot.setUpGitMerge             |no key
         Move a Value Every Child States Up to Its Parent     |pallet          |aot.hoistValue                |no key
+        File Every Concept Under Its Kind                    |pallet          |aot.fileUnderKinds            |no key
         Copy File at Cursor into aot.files                   |pallet          |aot.copyFileIntoRepo          |no key
         Turn Spelling Checks On or Off                       |pallet          |aot.toggleSpelling            |no key
         Show Findings Waiting While You Write                |pallet          |aot.showHeldFindings          |no key
@@ -450,6 +453,7 @@
         hidden                                               |                |                              |
         the word added to aot.acceptedWords                  |hidden          |aot.acceptWord                |the Quick Fix on a spelling hint or a plural warning
         a Map on one of them, or under their parent          |hidden          |aot.markOpen                  |the Quick Fix on identical Examples
+        the Concept or Example moved under its kind          |hidden          |aot.moveUnder                 |the Quick Fix on a misfiled Concept or a drifting Example
         every use of a name typed over, updated              |hidden          |aot.applyTypedRename          |the rename notice and the declaration's lightbulb
         a stub of the function in the sidecar                |hidden          |aot.createPythonFunction      |the lightbulb on a call the sidecar lacks
         the formula moved into the sidecar as a function     |hidden          |aot.movePythonToSidecar       |the lightbulb on a formula
@@ -612,29 +616,31 @@
         Conversion        |`@a.to("mi")`                      |the quantity in another unit
 
 - Function
-    feature count: 687 =len(@Digitise Enterprise Knowledge)
+    feature count: 695 =len(@Digitise Enterprise Knowledge)
     Digitise Enterprise Knowledge
         Read Plain Text Notation
             achieves: every line read as the one idea it states
             state: Typing Pause
             actor: Typing Pause
-            Read Indented Line|reads
-            Four Space Level  |each level of nesting as exactly four spaces; a tab in the indentation, a name or a value is an error, and one in a formula the formula's own
-            Nearest Parent    |a line's parent as the nearest line above it indented one level less
-            Top Level         |a top-level line as one with no parent; the file's name means nothing, so `Human.aot` may start with `Human`
-            Unicode Case      |capitals and lowercase from Unicode, so `Éclair` is a Concept and `één: 1` an attribute with its value
-            Caseless Script   |a script with no capitals, as Japanese or Arabic, as Concepts alone: `名前: 太郎` is a Concept and its default
-            First Character   |any first character but a lowercase letter as a Concept, on a line or in a table's first cell: `2026`, `% Margin`, `€ Price`, `(Draft)`
-            Number Prefix     |`1. ` or `1.1 ` in front of a name as presentation, the name read without it everywhere
-            Number Kept Whole |`- 35` and `3 Body Problem` with their names whole: a number without its dot is no prefix
-            Comment Mark      |`...` as the comment mark, so Ctrl+/ takes a line out of the model as a Map and puts it back
-            Doubled Equals    |a doubled equals sign in a value as one, any run read one shorter, while the line keeps what was typed
-            Any Language      |names and values in any language; the extension's messages and its dictionaries stay English
+            Read Indented Line  |reads
+            Four Space Level    |each level of nesting as exactly four spaces; a tab in the indentation, a name or a value is an error, and one in a formula the formula's own
+            Nearest Parent      |a line's parent as the nearest line above it indented one level less
+            Top Level           |a top-level line as one with no parent; the file's name means nothing, so `Human.aot` may start with `Human`
+            Unicode Case        |capitals and lowercase from Unicode, so `Éclair` is a Concept and `één: 1` an attribute with its value
+            Caseless Script     |a script with no capitals, as Japanese or Arabic, as Concepts alone: `名前: 太郎` is a Concept and its default
+            First Character     |any first character but a lowercase letter as a Concept, on a line or in a table's first cell: `2026`, `% Margin`, `€ Price`, `(Draft)`
+            Number Prefix       |`1. ` or `1.1 ` in front of a name as presentation, the name read without it everywhere
+            Number Kept Whole   |`- 35` and `3 Body Problem` with their names whole: a number without its dot is no prefix
+            Comment Mark        |`...` as the comment mark, so Ctrl+/ takes a line out of the model as a Map and puts it back
+            Equals Opens Formula|an equals sign at the start of a value or after a space opens its formula; one inside a word, or between backticks, is text
+            Inert Equals        |data the editor writes holds `≡` where an equals sign would open a formula, as a pipe it holds is `¦`
+            Any Language        |names and values in any language; the extension's messages and its dictionaries stay English
                 source module: src/linter.js
 
             Read Table Grid    |means
             Dividing Pipe      |a pipe between each pair of cells and none at either end, so a table is as wide as its content
             Header Row         |the first row: its first cell names the Concept, the rest declare its attributes
+            Header Case        |as a header is typed, the first cell's first letter a capital and each column's name lowercase; a default, a rule and an alias stay as typed
             Data Row           |each later row as an Example named by its first cell, each further cell its value for the column
             Empty Cell         |an empty cell asserts nothing
             Closing Pipe       |`Alice¦` closing the rows of a table with no attributes
@@ -729,7 +735,7 @@
             Error Squiggle       |a red squiggle counted in V; a file verifies when V is 0                                                                                            |src/extension.js
             Warning Squiggle     |a yellow squiggle in the Problems panel, never counted in V                                                                                         |src/extension.js
             Hint Dots            |spelling and Example hints on their span and on hover, never in the Problems panel                                                                  |src/extension.js
-            Fix First            |every message saying how to fix it, then why, as `<fix> — <why>`                                                                                    |src/linter.js
+            Problem First        |every message saying what is wrong, then what to do, in a sentence or two of plain words                                                            |src/linter.js
             Both Places          |a finding naming two places squiggled at both, each pointing at the other under Related                                                             |src/linter.js
             Related Link         |the other Concept, the rest of a loop, the broken rule or the failed formula under Related, the first also a link on the finding's own line         |src/extension.js
             Twenty Alike         |twenty or more findings sharing a rule and a fix as one, ending `and 24 more like it`, ten under Related; every count stays true                    |src/extension.js
@@ -756,11 +762,11 @@
             No Empty Value         |5          |`name:` with nothing after the colon, on a line, a Concept's default or a header's
             Map Holds Maps         |7          |a `...` Map with any child that is not a Map
             No And In Concept      |8          |the word `and` in a Concept's name, two kinds under one name
-            Well Placed Formula    |12         |a definition that does not read as Python, a derived default, an empty formula on a Concept or attribute, a lone equals sign, or a bound with no attribute
+            Well Placed Formula    |12         |a derived default, an empty formula on a Concept or attribute, or a lone equals sign; a definition that is no Python fails when calculated
             Number Has One Value   |26         |one attribute set to two different numbers on one node; several texts stay allowed
             Unit Readable          |27         |a factor, offset or exponent that is no plain number, a factor or exponent of 0, a format with no `#`, a mark of more than one word, no one word to answer to, or two units answering to one word
-            Header Concept Named   |           |a table's first header cell empty or lowercase
-            Column Lowercase       |           |a column opening with anything but a lowercase letter, as `Size` or `2026`
+            Header Concept Named   |           |a table's first header cell empty; a lowercase one names the Concept
+            Column Lowercase       |           |a column opening with no letter at all, as `2026`; a capital is no error
             Row Name Written       |           |a row whose first cell is empty
             Row Fits Header        |           |a row with more cells than the header names
             One Default Per Concept|           |a default on the Concept's line and another in its table's header
@@ -781,18 +787,21 @@
             Spelling Fix         |           |hint    |each suggestion a Replace with Quick Fix, a lone one preferred so Ctrl+. then Enter applies it, and Accept adding the word to aot.acceptedWords                                                                                  |src/extension.js
             Spelling Switch      |           |        |Ctrl+. anywhere in a .aot offering to turn the spelling checks off, or on again, for writing in another language                                                                                                                 |src/extension.js
 
-            Check Kind Hierarchy|rule number|severity|questions                                                                                                                   |source module
-            Misfiling           |13         |error   |a Concept whose one most specific genus by its facts is filed elsewhere                                                     |src/subsumption.js
-            Multiple Kinds      |14         |error   |a Concept whose facts satisfy two genera, neither under the other                                                           |src/subsumption.js
-            Equivalence         |15         |error   |two Concepts, neither above the other, with identical definitions                                                           |src/subsumption.js
-            Is A Cycle          |16         |error   |a loop of mutual is-a in the derived order                                                                                  |src/subsumption.js
-            Eight Sub Concepts  |4          |warning |more than eight sub-Concepts under one node                                                                                 |src/linter.js
-            Lone Sub Concept    |5          |warning |a Concept with exactly one sub-Concept, excused by a Map, by being a unit, by a formula's kind or by another file's subtype |src/linter.js
-            Lone Sub Example    |6          |warning |an Example with exactly one sub-Example                                                                                     |src/linter.js
-            Differentia         |7          |warning |sibling sub-Concepts with identical slots, told apart by position alone                                                     |src/linter.js
-            Open Concept        |           |        |a Concept with a Map child is open, and excused from these checks                                                           |src/subsumption.js
-            Two Attribute Genus |           |        |a genus resting on at least two declared attribute names, since one shared word is coincidence                              |src/subsumption.js
-            Prime Ancestry      |           |        |each line given a prime and its ancestry as the product of primes, so is-a is divisibility and the nearest common kind a gcd|src/linter.js
+            Check Kind Hierarchy|rule number|severity|questions                                                                                                                                                                                              |source module
+            Misfiling           |13         |error   |a Concept whose one most specific genus by its facts is filed elsewhere                                                                                                                                |src/subsumption.js
+            Multiple Kinds      |14         |error   |a Concept whose facts satisfy two genera, neither under the other                                                                                                                                      |src/subsumption.js
+            Equivalence         |15         |error   |two Concepts, neither above the other, with identical definitions                                                                                                                                      |src/subsumption.js
+            Is A Cycle          |16         |error   |a loop of mutual is-a in the derived order                                                                                                                                                             |src/subsumption.js
+            Eight Sub Concepts  |4          |warning |more than eight sub-Concepts under one node                                                                                                                                                            |src/linter.js
+            Lone Sub Concept    |5          |warning |a Concept with exactly one sub-Concept, excused by a Map, by being a unit, by a formula's kind or by another file's subtype                                                                            |src/linter.js
+            Lone Sub Example    |6          |warning |an Example with exactly one sub-Example                                                                                                                                                                |src/linter.js
+            Differentia         |7          |warning |sibling sub-Concepts with identical slots, told apart by position alone                                                                                                                                |src/linter.js
+            Open Concept        |           |        |a Concept with a Map child is open, and excused from these checks                                                                                                                                      |src/subsumption.js
+            Two Attribute Genus |           |        |a genus resting on at least two declared attribute names, since one shared word is coincidence                                                                                                         |src/subsumption.js
+            Prime Ancestry      |           |        |each line given a prime and its ancestry as the product of primes, so is-a is divisibility and the nearest common kind a gcd                                                                           |src/linter.js
+            Move Under Kind     |           |        |the lightbulb on a misfiling moves the Concept under the kind its facts name, last under it and above the ... lines that end it, re-indented, as one edit                                              |src/refile.js
+            File Under Kinds    |           |        |AOT: File Every Concept Under Its Kind moves every misfiled Concept, reading the file again after each, so a flat list of Concepts becomes the tree their facts describe                               |src/refile.js
+            Justification       |           |        |each finding of the reasoner, and drift, lists under it the kind's definition, each fact with the line that gives it: stated there, inherited, typed by a Concept, a value's kind or a word of the name|src/subsumption.js
 
             Check Example Placement|rule number|severity|finds                                                                                                                                                                                                                                                                            |source module
             Drift                  |17         |error   |an Example carrying every attribute another Concept's Examples share, filed elsewhere; both sides must assert something explicitly, and a Map on either excuses it                                                                                                               |src/fca.js
@@ -805,10 +814,11 @@
             Unlisted Example       |           |hint    |a value naming no Example of the Concept that types its attribute, with Add as an Example on the lightbulb, which lists it where the Concept is written                                                                                                                          |src/crosslinks.js
             Open Vocabulary        |           |        |a Concept listing no Examples holding no value to a list, a number never missing a list of names, and a truth value nominating nothing                                                                                                                                           |src/crosslinks.js
             Any Length             |           |        |the row checks on a file of any length, each row hashed once                                                                                                                                                                                                                     |src/fca.js
+            Move To Its Concept    |           |        |the lightbulb on drift moves the Example in the form its new Concept is written in: a row of its table, which gains a column for a value it lacks, or a - line after the last Example                                                                                            |src/refile.js
 
             Check Table Shape      |rule number|spots                                                                                                  |source module
             Parent Cell Names A Row|25         |a parent cell naming no row, its own row, or a circle of rows                                          |src/linter.js
-            One Parent Column      |25         |a second parent column, or one carrying a default or a bound                                           |src/linter.js
+            One Parent Column      |25         |a parent column carrying a default or a formula; a second one is an ordinary column                    |src/linter.js
             One Note Column        |25         |a second `...` column                                                                                  |src/linter.js
             Column Is A Variable   |28         |two or more columns named after values of one variable: numbers, dates, or Examples of one Concept     |src/tidy.js
             One Variable Per Column|29         |a column name joining two with `and`, `&` or `/`, or five filled cells each joining a word and a number|src/tidy.js
@@ -830,38 +840,38 @@
             Write Formula Text
                 achieves: a formula written where its value stands, reaching any value by name
                 Place Formula          |written                                                                                  |computes
-                On A Value             |`total: ==load()`                                                                        |the value in front of it
-                In A Cell              |`20 ==@price*0.2` in a cell                                                              |the cell's value; several in a row stand side by side, and a pipe inside brackets or strings is Python's
-                On A Concept Line      |`Sales ==by_month(@raw)`                                                                 |the Concept's table from a DataFrame, a list of dicts or `aot.grid(header, rows)`, its line becoming the header, the name column as wide as the formula until it is parked
-                On A Bare Line         |`==load_all()`                                                                           |several Concepts at once, from a dict or a list of grids, each as its Concept's table
-                On An Attribute        |`vat ==@price*0.2`                                                                       |every value of the attribute without a formula of its own
-                On A Header            |`Order¦price¦vat ==@price*0.2`                                                           |every cell of the column, each holding its value alone
-                In A Row Name          |`Margin ==@Revenue-@Cost`                                                                |every cell of the row, a row's name standing for its cell in the same column
-                Kind By Formula        |`Big Order ==@price > $1,000`                                                            |those rows of the Concept, read where they stand, `1 of 2 rows` on its line, no lone subtype
-                Grouped Table          |`By Region ==@Order by @region`                                                          |one row per value in the order first seen, each header formula worked out over a group's rows
+                On A Value             |`total: =load()`                                                                         |the value in front of it
+                In A Cell              |`20 =@price*0.2` in a cell                                                               |the cell's value; several in a row stand side by side, and a pipe inside brackets or strings is Python's
+                On A Concept Line      |`Sales =by_month(@raw)`                                                                  |the Concept's table from a DataFrame, a list of dicts or `aot.grid(header, rows)`, its line becoming the header, the name column as wide as the formula until it is parked
+                On A Bare Line         |`=load_all()`                                                                            |several Concepts at once, from a dict or a list of grids, each as its Concept's table
+                On An Attribute        |`vat =@price*0.2`                                                                        |every value of the attribute without a formula of its own
+                On A Header            |`Order¦price¦vat =@price*0.2`                                                            |every cell of the column, each holding its value alone
+                In A Row Name          |`Margin =@Revenue-@Cost`                                                                 |every cell of the row, a row's name standing for its cell in the same column
+                Kind By Formula        |`Big Order =@price > $1,000`                                                             |those rows of the Concept, read where they stand, `1 of 2 rows` on its line, no lone subtype
+                Grouped Table          |`By Region =@Order by @region`                                                           |one row per value in the order first seen, each header formula worked out over a group's rows
                 One Expression         |one line, one expression                                                                 |statements, loops and definitions live in a Python file
                 Pipe In Concept Formula|a pipe outside every bracket                                                             |a divider of the header, so it is wrapped in brackets
                 Old Formula Text       |a formula of the removed spreadsheet language                                            |text until it runs, when Python says on its line what it makes of it
                 Formula On Its Own Line|a Concept formula a header cell cannot hold, as one whose quote would swallow the divider|its own line kept, with the table beneath it
                     source module: src/python.js
 
-                Resolve Reference Path|reference                                 |arrives as
-                Same Row              |`@price`, `@basket size`                  |the same Example's or row's value, the longest name matching, case aside, an alias too, typed strictly
-                Named Sibling         |`@price@Acme`, `@Acme@price`              |a sibling Example's value in either order, or a sub-Example's
-                Other Concept Cell    |`@Order@price@Acme`                       |another Concept's cell, in any .aot of the workspace; this file's own names win
-                Concept Own Value     |`@Measurement@alias`                      |the value a Concept, or a kind above it, states on a line of its own
-                Whole Concept         |`@Order`                                  |a DataFrame of its Examples, sub-Examples depth-first and the rows of the kinds beneath, with `parent` and `kind` columns where needed
-                Concept Column        |`@Order@price`                            |a Series; `@Order["price"]` is the column even where the Concept states a value of its own
-                Sibling Record        |`@Acme`                                   |a dict of its values
-                Live Result           |`@raw`, `@Sales`                          |another formula's live result, run first when stale
-                Computed Read         |a reference to a computed cell            |every digit the formula computed, never the cell's text
-                Kind Above            |a name the Example is silent on           |the value of the nearest kind above that states it, the longest name winning
-                Local First           |`@Integer@is prime`                       |the local reading first, a Concept when that names nothing or goes further
-                Number Name           |`@35`                                     |the Example named `35`, never a column position
-                Text At Sign          |an at sign in a string or a comment       |text; one straight after an operand is Python's matrix operator
-                Owner Line Column     |`total price: ==sum(@price)` under a table|the whole column, on a line the Concept owns
-                Row Range             |`@jan:@mar`                               |this row's cells from one column to the other, both ends in, the formula's own cell out
-                Column Range          |`@Revenue:@Cost`                          |this column's cells from one row to the other
+                Resolve Reference Path|reference                                |arrives as
+                Same Row              |`@price`, `@basket size`                 |the same Example's or row's value, the longest name matching, case aside, an alias too, typed strictly
+                Named Sibling         |`@price@Acme`, `@Acme@price`             |a sibling Example's value in either order, or a sub-Example's
+                Other Concept Cell    |`@Order@price@Acme`                      |another Concept's cell, in any .aot of the workspace; this file's own names win
+                Concept Own Value     |`@Measurement@alias`                     |the value a Concept, or a kind above it, states on a line of its own
+                Whole Concept         |`@Order`                                 |a DataFrame of its Examples, sub-Examples depth-first and the rows of the kinds beneath, with `parent` and `kind` columns where needed
+                Concept Column        |`@Order@price`                           |a Series; `@Order["price"]` is the column even where the Concept states a value of its own
+                Sibling Record        |`@Acme`                                  |a dict of its values
+                Live Result           |`@raw`, `@Sales`                         |another formula's live result, run first when stale
+                Computed Read         |a reference to a computed cell           |every digit the formula computed, never the cell's text
+                Kind Above            |a name the Example is silent on          |the value of the nearest kind above that states it, the longest name winning
+                Local First           |`@Integer@is prime`                      |the local reading first, a Concept when that names nothing or goes further
+                Number Name           |`@35`                                    |the Example named `35`, never a column position
+                Text At Sign          |an at sign in a string or a comment      |text; one straight after an operand is Python's matrix operator
+                Owner Line Column     |`total price: =sum(@price)` under a table|the whole column, on a line the Concept owns
+                Row Range             |`@jan:@mar`                              |this row's cells from one column to the other, both ends in, the formula's own cell out
+                Column Range          |`@Revenue:@Cost`                         |this column's cells from one row to the other
                     source module: src/python.js
 
                 Total Table Column  |total syntax                                     |totals
@@ -874,22 +884,20 @@
                 Nearest Formula Wins|a cell's own formula, its row's, its column's    |the nearest of them fills a cell more than one could fill
                     source module: src/aot_runtime.py
 
-            Hold Value To Rule    |declared as                                     |holds
-            Attribute Bound       |`age >=18`                                      |every value the attribute takes: its Concept's Examples, its table's cells and the whole subtree; a nearer declaration shadows
-            Header Bound          |`Order¦qty >=1`                                 |every cell of the column
-            Chained Bound         |`age >=18 <=65`                                 |the attribute both ways
-            Python Bound          |`cap <=@price*1.5`, `start <=date(2026, 12, 31)`|anything Python can say, its references resolved per value, dates compared as dates
-            Allowed Values        |`status ==("draft", "sent", "paid")`            |membership: a tuple, list or set fills nothing in
-            Collection Order      |`>=(1, 9)`                                      |a value meeting any member
-            Definition            |`vat ==@price*0.2`                              |the one value it computes, written into every value without a formula of its own; a differing own formula is a warning
-            Unit In Rule          |`distance (km) <=500`                           |a plain number in the column's unit; anywhere else the unit is written, as in `distance <=500 km`
-            Breach Warning        |`age: 15` under `age >=18`                      |a warning on the value under the source `formula`, standing until edited or calculated again; never in V
-            Broken Bound          |a bound that cannot compute                     |one error, on the clause that wrote it
-            Empty Value Free      |an empty value                                  |held to nothing
-            Value Bound Ignored   |`age: 25 >=18`                                  |the value `25 >=18`: values never carry bounds
-            Prose Name            |`speed > none noted`                            |a plain name, since the right side does not read as Python; `age >= 18 years` is a bound
-            File Rule             |a rule in one file                              |the rows of that file alone; its text is never compared across files
-            Checked On Calculation|every bound of a file                           |checked in one round trip when the file calculates, only where a value or an input changed, never on a keystroke
+            Hold Value To Rule         |declared as                                     |holds
+            Attribute Rule             |`status =("draft", "sent")`                     |every value the attribute takes: its Concept's Examples, its table's cells and the whole subtree; a nearer declaration shadows an outer one
+            Header Rule                |`Order¦qty =(1, 2, 3)`                          |every cell of the column
+            Python Rule                |`discount =(5%, 10%, @max discount)`            |anything Python can say, its references resolved per value, so each row reads its own
+            Allowed Values             |`status =("draft", "sent", "paid")`             |membership: a tuple, list or set fills nothing in
+            Definition                 |`vat =@price*0.2`                               |the one value it computes, written into every value without a formula of its own; a differing own formula is a warning
+            Unit In Rule               |`discount (%) =10`                              |one plain number in the column's unit; a list writes its units, as in `distance (km) =(100 km, 500 km)`
+            Breach Warning             |`status: void` under `status =("draft", "sent")`|a warning on the value under the source `formula`, standing until edited or calculated again; never in V
+            Broken Bound               |a bound that cannot compute                     |one error, on the clause that wrote it
+            Empty Value Free           |an empty value                                  |held to nothing
+            Comparison Is Name         |`age >=18`                                      |an attribute named `age >=18`: a comparison makes no rule, and a limit is a list of the values allowed
+            Whatever Follows The Equals|`note = some words`                             |the rule, Python or not; one that is no Python fails when the file calculates, saying why
+            File Rule                  |a rule in one file                              |the rows of that file alone; its text is never compared across files
+            Checked On Calculation     |every rule of a file                            |checked in one round trip when the file calculates, only where a value or an input changed, never on a keystroke
                 source module: src/derive.js
 
             Compute Unit Quantity   |formula                                                                                                                       |gives
@@ -911,9 +919,9 @@
             Unit Kept               |`.sum()`, `.mean()`, `.median()`, `.min()`, `.max()`, `.std()`, `.cumsum()`, sorting, filtering, `merge`, `groupby(...).sum()`|the unit kept
             Group Spread            |`groupby(...).std()`                                                                                                          |an error rather than a number
             Plain Float             |`float(@a)`, `math.sqrt(@a)`                                                                                                  |an error asking for `.value`
-            Result In Attribute Unit|`length mm: 1 m ==@length`                                                                                                    |`1,000 mm`: a line's result in the unit its attribute names, else in the unit its value is written in
+            Result In Attribute Unit|`length mm: 1 m =@length`                                                                                                     |`1,000 mm`: a line's result in the unit its attribute names, else in the unit its value is written in
             Result In Cell Unit     |`150 mi` under `twice (km)`                                                                                                   |kept in miles; a plain number takes the cell's unit, and a result of the wrong kind is an error
-            Result By Format        |`price (CHF): ==@cost`                                                                                                        |`CHF 1,200` on a line, by the unit's format; a cell holds the number alone so a spreadsheet can sum it
+            Result By Format        |`price (CHF): =@cost`                                                                                                         |`CHF 1,200` on a line, by the unit's format; a cell holds the number alone so a spreadsheet can sum it
                 source module: src/aot_runtime.py
 
             Schedule Calculation  |moment          |runs
@@ -1070,9 +1078,9 @@
             Example Address    |`@Invoice@vat@INV-1`                     |a value of an Example, a table row and a dashed line alike
             Concept Address    |`@Invoice@tax rate`, `@Sales`            |a Concept's own value, or its own formula
             Nested Address     |one segment per Example, outermost first |an Example inside another
-            Bare Line Address  |`@=Sales@Region: ==load_all()`           |a bare line filed whole by where it stood and what it wrote, coming home above the first Concept beneath it; `^` marks one it did not write
+            Bare Line Address  |`@=Sales@Region: =load_all()`            |a bare line filed whole by where it stood and what it wrote, coming home above the first Concept beneath it; `^` marks one it did not write
             Bare Line Stays    |a bare line with no Concept beneath it   |kept in the file, the key saying so
-            Constraint Address |`@Person@age: >=18`                      |a constraint under its declaration's address, the declaration narrowed to its name
+            Constraint Address |`@Order@status: ==("draft", "sent")`     |a constraint under its declaration's address, the declaration narrowed to its name
             Parked Rule Checked|a parked constraint                      |still checked by the editor and by check.js, not by verify.js; a parked definition still defines
             Value Only Cell    |a cell holding only a formula            |parked, leaving its computed value
             Nothing Invented   |an address that names nothing now        |deleted with the store when the rest come home, the status bar saying how many and which
@@ -1137,63 +1145,64 @@
             Paste Spreadsheet Table   |cells copied in Excel, Google Sheets or LibreOffice, pasted outside a table|a table at once, the first row its header, and nothing in it read as a formula, a bound or a default                 |src/cellpaste.js
             Paste As Text             |Insert Plain Text, or Paste As                                             |the text, rather than a table                                                                                        |src/extension.js
 
-            Reshape Table Grid |key                                                      |reshapes                                                                                                                 |actor
-            Move Column        |Alt+Left, Alt+Right                                      |the column, header and all, or every column the selection touches                                                        |
-            Move Row           |Alt+Up, Alt+Down                                         |the row or every selected row, hopping a divider into the next group, the selection following                            |
-            Insert Column      |Alt+Shift+Right                                          |an empty column to the right of the cursor's, as many as the selection spans                                             |
-            Delete Column      |Alt+Shift+Left                                           |the cursor's column; the name column is never moved, copied or deleted by a column key                                   |
-            Insert Row Below   |Alt+Shift+Down                                           |an empty row below, as many as the selection spans                                                                       |
-            Delete Row         |Alt+Shift+Up                                             |the row and every row whose parents lead back to it; one Ctrl+Z brings the branch back                                   |
-            Copy Row           |Ctrl+Alt+Up, Ctrl+Alt+Down                               |the whole row above or below, its parent cell kept so it lands as a sibling                                              |
-            Copy Column        |Ctrl+Alt+Left, Ctrl+Alt+Right                            |the whole column, header and every value, beside it                                                                      |
-            Copy Cell          |Ctrl+Alt+Shift+arrow                                     |the cell into its neighbour, following it; down past the last row it appends one, and sideways it never grows the table  |
-            Cut Cell           |Cut Cell Up, Down, Left or Right                         |the cell into its neighbour, emptying it, from four palette commands with no key                                         |
-            Insert Cells       |Ctrl+Shift+=, Ctrl+Numpad Plus                           |whole rows above or whole columns to the left; otherwise a list to shift down or right, or insert an entire row or column|
-            Delete Cells       |Ctrl+-, Ctrl+Numpad Minus                                |the same, shifting up or left; a shift that would push a value past the last column does nothing and says why            |
-            Fill Down          |Ctrl+D                                                   |the cell above into the cursor's, or the first selected row into the rest                                                |
-            Fill Right         |Ctrl+R                                                   |the cell to the left into the cursor's, or the first selected column into the rest                                       |
-            Formula From Above |Ctrl+'                                                   |the formula of the cell above, without a value until the file calculates                                                 |
-            Value From Above   |Ctrl+Shift+'                                             |the value of the cell above, its formula left behind                                                                     |
-            Formula Down Column|Copy Formula Down the Column                             |the cell's formula to every row of its column, also from the lightbulb                                                   |
-            Formula Across Row |Copy Formula Across the Row                              |the cell's formula along its row, also from the lightbulb                                                                |
-            Define Column      |Define the Column by Its Formula                         |a formula every row shares moved onto the header, each cell keeping its value; offered by the lightbulb                  |
-            Nest Row           |Nest Row Under the Row Above                             |the row above's name in the parent cell, the column added second when there is none                                      |
-            Lift Row           |Lift Row Out of Its Parent Row                           |the parent's parent in the parent cell, or an empty cell                                                                 |
-            Indent Whole Table |Ctrl+A until the table is selected, then Tab or Shift+Tab|the table and the lines under it that are its Concept's, one level in or out, kept selected                              |
-            Fill Carries Text  |any fill or copy                                         |text as written, a formula arriving alone; the header and the name column are never a source                             |
-            Refile Table       |Ctrl+], Ctrl+[                                           |VS Code's own indent and outdent, filing a whole table under another parent                                              |
-            Tab Never Moves Row|Tab in a table                                           |the cells alone, since a table nests only through its parent column                                                      |
+            Reshape Table Grid |key                                                      |reshapes                                                                                                                                               |actor
+            Move Column        |Alt+Left, Alt+Right                                      |the column, header and all, or every column the selection touches                                                                                      |
+            Trade Name Column  |Alt+Left on the second column, Alt+Right on the first    |the two trade places: the other column names the Concept and the rows, each header cell cased for what it now is; not with a parent column or a formula|
+            Move Row           |Alt+Up, Alt+Down                                         |the row or every selected row, hopping a divider into the next group, the selection following                                                          |
+            Insert Column      |Alt+Shift+Right                                          |an empty column to the right of the cursor's, as many as the selection spans                                                                           |
+            Delete Column      |Alt+Shift+Left                                           |the cursor's column; the name column is never moved, copied or deleted by a column key                                                                 |
+            Insert Row Below   |Alt+Shift+Down                                           |an empty row below, as many as the selection spans                                                                                                     |
+            Delete Row         |Alt+Shift+Up                                             |the row and every row whose parents lead back to it; one Ctrl+Z brings the branch back                                                                 |
+            Copy Row           |Ctrl+Alt+Up, Ctrl+Alt+Down                               |the whole row above or below, its parent cell kept so it lands as a sibling                                                                            |
+            Copy Column        |Ctrl+Alt+Left, Ctrl+Alt+Right                            |the whole column, header and every value, beside it                                                                                                    |
+            Copy Cell          |Ctrl+Alt+Shift+arrow                                     |the cell into its neighbour, following it; down past the last row it appends one, and sideways it never grows the table                                |
+            Cut Cell           |Cut Cell Up, Down, Left or Right                         |the cell into its neighbour, emptying it, from four palette commands with no key                                                                       |
+            Insert Cells       |Ctrl+Shift+=, Ctrl+Numpad Plus                           |whole rows above or whole columns to the left; otherwise a list to shift down or right, or insert an entire row or column                              |
+            Delete Cells       |Ctrl+-, Ctrl+Numpad Minus                                |the same, shifting up or left; a shift that would push a value past the last column does nothing and says why                                          |
+            Fill Down          |Ctrl+D                                                   |the cell above into the cursor's, or the first selected row into the rest                                                                              |
+            Fill Right         |Ctrl+R                                                   |the cell to the left into the cursor's, or the first selected column into the rest                                                                     |
+            Formula From Above |Ctrl+'                                                   |the formula of the cell above, without a value until the file calculates                                                                               |
+            Value From Above   |Ctrl+Shift+'                                             |the value of the cell above, its formula left behind                                                                                                   |
+            Formula Down Column|Copy Formula Down the Column                             |the cell's formula to every row of its column, also from the lightbulb                                                                                 |
+            Formula Across Row |Copy Formula Across the Row                              |the cell's formula along its row, also from the lightbulb                                                                                              |
+            Define Column      |Define the Column by Its Formula                         |a formula every row shares moved onto the header, each cell keeping its value; offered by the lightbulb                                                |
+            Nest Row           |Nest Row Under the Row Above                             |the row above's name in the parent cell, the column added second when there is none                                                                    |
+            Lift Row           |Lift Row Out of Its Parent Row                           |the parent's parent in the parent cell, or an empty cell                                                                                               |
+            Indent Whole Table |Ctrl+A until the table is selected, then Tab or Shift+Tab|the table and the lines under it that are its Concept's, one level in or out, kept selected                                                            |
+            Fill Carries Text  |any fill or copy                                         |text as written, a formula arriving alone; the header and the name column are never a source                                                           |
+            Refile Table       |Ctrl+], Ctrl+[                                           |VS Code's own indent and outdent, filing a whole table under another parent                                                                            |
+            Tab Never Moves Row|Tab in a table                                           |the cells alone, since a table nests only through its parent column                                                                                    |
                 state: Key Press
                 source module: src/table.js
 
-            Arrange Table View |key                                                |arranges                                                                                                                                                           |source module
-            Sort Rows          |Ctrl+Alt+S                                         |the cursor's group of rows by its column, the header safe, by name on the name column                                                                              |src/table.js
-            Number Order       |Ctrl+Alt+S                                         |as numbers when every filled cell reads as one, currency, `%`, units and commas aside; otherwise as text, `Item 2` before `Item 10`                                |src/table.js
-            Blanks Last        |Ctrl+Alt+S                                         |blank cells last, whichever way                                                                                                                                    |src/table.js
-            Several Column Sort|Ctrl+Alt+S with columns selected                   |by each column left to right, ties by the next                                                                                                                     |src/table.js
-            Reverse Sort       |Ctrl+Alt+S again                                   |the other way, every column of it                                                                                                                                  |src/table.js
-            Sort Report        |after a sort                                       |`sorted by region, price` in the status bar                                                                                                                        |src/extension.js
-            Sort Every Group   |Ctrl+Alt+S on the header                           |every group of the table, each within itself                                                                                                                       |src/table.js
-            Sort Keeps Parents |any sort                                           |a child sorted above its parent still naming it                                                                                                                    |src/table.js
-            Sort Free Text     |Ctrl+Alt+S in line form                            |the Examples under the Concept by the attribute on the cursor's line                                                                                               |src/lineform.js
-            Fold Table         |the arrow beside a header                          |the whole table folded to its header line                                                                                                                          |src/extension.js
-            Fold Group         |the arrow beside a divider                         |its group folded, to the next divider or the table's end                                                                                                           |src/extension.js
-            Fold Tree          |the arrow beside a Concept or an Example           |it folded to its line                                                                                                                                              |src/extension.js
-            Filter Column      |Ctrl+Shift+L                                       |the column's values with how many rows hold each, the cell's ticked; Enter shows only the rows holding what is ticked                                              |src/filters.js
-            Filter Condition   |a condition typed in the list                      |`>1000`, `<=5`, `!= Acme`, `contains acme`, `blank`, `not blank`, numbers and dates compared as such                                                               |src/filters.js
-            Narrow By Column   |Ctrl+Shift+L on a second column                    |the rows passing every column's condition                                                                                                                          |src/filters.js
-            Show Every Row     |Ctrl+Shift+L on the header, or a click on the count|every row again                                                                                                                                                    |src/extension.js
-            Filter Count       |while filtered                                     |`12 of 5,000 rows` in the status bar                                                                                                                               |src/extension.js
-            Saved Filter       |while filtered                                     |one `... showing region == EU, US; price > 1000` line under the table, applied on open and after a pull, followed when edited by hand, every row shown when deleted|src/filters.js
-            Filter Is A View   |while filtered                                     |hidden rows as folds: every formula reads every row, no check is excused, and selections, sums and profiles leave them out                                         |src/extension.js
-            Edit Keeps Filter  |an edit while filtered                             |a changed row in view until the next filter, as in Excel                                                                                                           |src/extension.js
-            One Filter Per File|a saved filter                                     |the first `... showing` line and the table above it                                                                                                                |src/filters.js
+            Arrange Table View |key                                                |arranges                                                                                                                                                          |source module
+            Sort Rows          |Ctrl+Alt+S                                         |the cursor's group of rows by its column, the header safe, by name on the name column                                                                             |src/table.js
+            Number Order       |Ctrl+Alt+S                                         |as numbers when every filled cell reads as one, currency, `%`, units and commas aside; otherwise as text, `Item 2` before `Item 10`                               |src/table.js
+            Blanks Last        |Ctrl+Alt+S                                         |blank cells last, whichever way                                                                                                                                   |src/table.js
+            Several Column Sort|Ctrl+Alt+S with columns selected                   |by each column left to right, ties by the next                                                                                                                    |src/table.js
+            Reverse Sort       |Ctrl+Alt+S again                                   |the other way, every column of it                                                                                                                                 |src/table.js
+            Sort Report        |after a sort                                       |`sorted by region, price` in the status bar                                                                                                                       |src/extension.js
+            Sort Every Group   |Ctrl+Alt+S on the header                           |every group of the table, each within itself                                                                                                                      |src/table.js
+            Sort Keeps Parents |any sort                                           |a child sorted above its parent still naming it                                                                                                                   |src/table.js
+            Sort Free Text     |Ctrl+Alt+S in line form                            |the Examples under the Concept by the attribute on the cursor's line                                                                                              |src/lineform.js
+            Fold Table         |the arrow beside a header                          |the whole table folded to its header line                                                                                                                         |src/extension.js
+            Fold Group         |the arrow beside a divider                         |its group folded, to the next divider or the table's end                                                                                                          |src/extension.js
+            Fold Tree          |the arrow beside a Concept or an Example           |it folded to its line                                                                                                                                             |src/extension.js
+            Filter Column      |Ctrl+Shift+L                                       |the column's values with how many rows hold each, the cell's ticked; Enter shows only the rows holding what is ticked                                             |src/filters.js
+            Filter Condition   |a condition typed in the list                      |`>1000`, `<=5`, `!= Acme`, `contains acme`, `blank`, `not blank`, numbers and dates compared as such                                                              |src/filters.js
+            Narrow By Column   |Ctrl+Shift+L on a second column                    |the rows passing every column's condition                                                                                                                         |src/filters.js
+            Show Every Row     |Ctrl+Shift+L on the header, or a click on the count|every row again                                                                                                                                                   |src/extension.js
+            Filter Count       |while filtered                                     |`12 of 5,000 rows` in the status bar                                                                                                                              |src/extension.js
+            Saved Filter       |while filtered                                     |one `... showing region = EU, US; price > 1000` line under the table, applied on open and after a pull, followed when edited by hand, every row shown when deleted|src/filters.js
+            Filter Is A View   |while filtered                                     |hidden rows as folds: every formula reads every row, no check is excused, and selections, sums and profiles leave them out                                        |src/extension.js
+            Edit Keeps Filter  |an edit while filtered                             |a changed row in view until the next filter, as in Excel                                                                                                          |src/extension.js
+            One Filter Per File|a saved filter                                     |the first `... showing` line and the table above it                                                                                                               |src/filters.js
 
             Summarise Table Column|key                                    |summarises
             Selection Sum         |selecting cells                        |`Sum $1,350 · Average $450 · Count 3` in the status bar, read from the text and running nothing
             Mixed Units           |cells in different units               |their count and `mixed units`, since `$100 + €200` is no total
             Hidden Rows Out       |rows a filter hides                    |left out of the sum
-            Auto Sum              |Alt+=                                  |the column's total as a formula one level under the table, `total price: ==sum(@price)`, a line for each selected column, the cursor going to one already there
+            Auto Sum              |Alt+=                                  |the column's total as a formula one level under the table, `total price: =sum(@price)`, a line for each selected column, the cursor going to one already there
             Free Text Sum         |Alt+= in line form                     |the total under the Concept, as in a table
             Summarise Column      |Summarise Column, or a click on the sum|Sum, Average, Count, Min, Max or Median, written the same way
             Column Profile        |hovering a header or a declaration line|cells, blanks, distinct values and the commonest, and for numbers the minimum, maximum, sum and average, worked out on hover and kept nowhere
@@ -1431,24 +1440,28 @@
             Workspace Reconcile  |`--workspace [dir] --reconcile`|the agreement written in first, additive and idempotent
             Workspace Twins      |`--workspace [dir]`            |one content under two names, never changing the exit code
             Registry Write       |`--workspace [dir] --primes`   |`aot.files/godel.tsv` extended and written
+            Refile               |`--refile`                     |every misfiled Concept moved under its kind, the file written, then checked; a second run changes nothing
                 source module: verify.js
 
-            Query Model Arithmetic|flag                   |answers
-            Ask                   |`--ask X Y`            |whether X is a Y, by the divisibility of characteristic numbers
-            Genus                 |`--genus X Y`          |the nearest common kind, by gcd
-            Number                |`--number X`           |the characteristic number as a prime product, with its ancestry
-            Godel Number          |`--godel X`            |the Gödel factorisation with a legend prime by prime, the exact integer and its digit count
-            Clashes               |`--clashes`            |both strengths of content clash, the weaker of which the editor never shows
-            Overrides             |`--overrides`          |every node overriding an inherited default
-            Find                  |`--find "a: v" ["b" …]`|every idea whose content satisfies the terms, by one divisibility test
-            Common                |`--common X Y`         |every attribute both carry at the same value
-            Near                  |`--near X [k]`         |the k nearest ideas by content distance, with the slots that differ
-            Dependencies          |`--fd`                 |every inferred functional dependency with its confidence, covariations, provisional ones and those implied; nothing else reports them
-            Depends               |`--depends X`          |a Concept's dependencies, direct and transitive, then every chain, each hop with its attribute and line
-            Suggest               |`--suggest`            |the FCA audit, and the Concepts the Examples confirm
-            Diff                  |`--diff old new`       |added, removed and changed nodes per attribute, renames and moves recognised
-            Diff Revision         |`--diff-rev REV file`  |the same against the file at a git revision
-            Errors First          |`--fd`, `--suggest`    |the file's errors, then the report
+            Query Model Arithmetic|flag                       |answers
+            Ask                   |`--ask X Y`                |whether X is a Y, by the divisibility of characteristic numbers
+            Genus                 |`--genus X Y`              |the nearest common kind, by gcd
+            Number                |`--number X`               |the characteristic number as a prime product, with its ancestry
+            Godel Number          |`--godel X`                |the Gödel factorisation with a legend prime by prime, the exact integer and its digit count
+            Clashes               |`--clashes`                |both strengths of content clash, the weaker of which the editor never shows
+            Overrides             |`--overrides`              |every node overriding an inherited default
+            Find                  |`--find "a: v" ["b" …]`    |every idea whose content satisfies the terms, by one divisibility test
+            Common                |`--common X Y`             |every attribute both carry at the same value
+            Near                  |`--near X [k]`             |the k nearest ideas by content distance, with the slots that differ
+            Dependencies          |`--fd`                     |every inferred functional dependency with its confidence, covariations, provisional ones and those implied; nothing else reports them
+            Depends               |`--depends X`              |a Concept's dependencies, direct and transitive, then every chain, each hop with its attribute and line
+            Where                 |`--where X`                |where X belongs by its facts: its kind and why, the Concepts that belong under it, and the Examples that fit it
+            Where New             |`--where ["Name"] "fact" …`|the same for a Concept not written yet, read as if it were, and nothing written
+            Facts                 |`--facts [X]`              |each Example's kinds, and every value in force with where it came from and the formula and rules over it
+            Suggest               |`--suggest`                |the FCA audit, and the Concepts the Examples confirm
+            Diff                  |`--diff old new`           |added, removed and changed nodes per attribute, renames and moves recognised
+            Diff Revision         |`--diff-rev REV file`      |the same against the file at a git revision
+            Errors First          |`--fd`, `--suggest`        |the file's errors, then the report
                 source module: verify.js
 
             Calculate Every Formula|flag                                                      |check reports

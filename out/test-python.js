@@ -50,7 +50,7 @@ function check(name, ok) {
     "    Sales =df[df.a | df.b][:10]",
     "        Sales|month  |units",
     "        Q1   |2026-01|1,204",
-    "    Run Command: code ==x",
+    "    Run Command: code a=x",
     "    Plain",
     "    rows =f()",
     "    Empty =",
@@ -65,21 +65,21 @@ function check(name, ok) {
   check("Concept line: the merge-form grid under it fills the same Concept",
     sales && sales.children.some((c) => c.kind === KIND.INDIVIDUAL && c.name === "Q1"));
   const run = r.nodes.find((n) => n.name === "Run Command");
-  check("Concept line: a Concept's default is its text, a doubled '=' one literal '=' — no derivation, no Example",
-    run && run.formula === undefined && run.value === "code =x" && !run.children.length);
+  check("Concept line: a Concept's default is its text, an '=' inside a word part of it — no derivation, no Example",
+    run && run.formula === undefined && run.value === "code a=x" && !run.children.length);
   const derivedDefault = lint("Run Command: code =x").errors;
   check("Concept line: an '=' opening a derivation on a Concept's default is an error — a default is stated",
-    derivedDefault.some((e) => /derives the Concept's default/.test(e.message)));
+    derivedDefault.some((e) => /^A Concept's default can't be a formula\./.test(e.message)));
   check("Concept line: a plain Concept is untouched", r.nodes.some((n) => n.name === "Plain" && n.formula === undefined));
   const rows = r.nodes.find((n) => n.kind === KIND.ATTRIBUTE && n.name === "rows");
   check("'=' on a bare attribute defines it: no error, one equality the attribute's every value is held to",
     !r.errors.some((e) => e.line === 7) && rows && rows.constraints && rows.constraints.length === 1
     && rows.constraints[0].op === "==" && rows.constraints[0].opText === "=" && rows.constraints[0].formula === "f()");
-  const onAttr = r.errors.find((e) => e.line === 9);
-  check("a definition that does not read as Python is an error that says so, and how to make it a value's derivation",
-    onAttr && /does not read as Python/.test(onAttr.message) && /add a colon/.test(onAttr.message) && /note: =some words/.test(onAttr.message));
+  const note = r.nodes.find((n) => n.kind === KIND.ATTRIBUTE && n.name === "note");
+  check("a definition that is no Python is still the attribute's rule: the parse says nothing, and it fails when calculated",
+    !r.errors.some((e) => e.line === 9) && note && note.constraints && note.constraints[0].formula === "some words");
   const empty = r.errors.find((e) => e.line === 8);
-  check("an empty Concept derivation is an error", empty && /nothing after '='/.test(empty.message));
+  check("an empty Concept derivation is an error", empty && /^Nothing after '.+ ='\./.test(empty.message));
   check("table.cleanName: a Concept line files under its name alone", table.cleanName("Sales =by_month(@raw)") === "Sales");
 }
 
@@ -198,7 +198,7 @@ function check(name, ok) {
     && rev.code === "_aot_ref(0).amount.sum() * (1 + _aot_ref(1))");
   check("resolve: a reference to another derivation is a dependency", rev.deps.join() === "@Sales");
   check("resolve: a cell of another Concept is its value", res("@Sales Report@first").targets[0].text === "10");
-  check("resolve: a reference naming nothing says so", /@nobody names nothing/.test(res("@Sales Report@ghost").errors[0]));
+  check("resolve: a reference naming nothing says so", /^Nothing is called '.*nobody'\./.test(res("@Sales Report@ghost").errors[0]));
   const sales = res("@Sales");
   check("resolve: a Concept line reads what its parent holds", sales.targets[0].kind === "object" && sales.deps.join() === "@Sales Report@raw");
 
@@ -240,16 +240,16 @@ function check(name, ok) {
   check("bare =: each table named as the language names a Concept — '_' a space, capitalised",
     res.grids.map((g) => g.name).join() === "Sales report,Region,Budget,Plan" && res.count === 5);
   check("bare =: anything but tables by name is an error saying what to return",
-    /return them by name, \{"Sales": df, …\}/.test((() => { try { python.resultOf(gens[0], { kind: "number", value: 1, summary: "1" }); } catch (e) { return e.message; } return ""; })()));
+    /must return tables by name, as in \{"Sales": df\}/.test((() => { try { python.resultOf(gens[0], { kind: "number", value: 1, summary: "1" }); } catch (e) { return e.message; } return ""; })()));
   check("bare =: one name twice is an error",
     /returned twice/.test((() => { try { python.resultOf(gens[0], { kind: "grids", grids: [grid("A", [], []), grid("a", [], [])] }); } catch (e) { return e.message; } return ""; })()));
   const thrown = (fn) => { try { fn(); } catch (e) { return e.message; } return ""; };
   check("bare =: a table returned without a name is an error saying how to name one",
-    /has no name — name each one/.test(thrown(() => python.resultOf(gens[0], { kind: "grids", grids: [grid(undefined, [], [])] })))
+    /has no name\. Name each one/.test(thrown(() => python.resultOf(gens[0], { kind: "grids", grids: [grid(undefined, [], [])] })))
     && /has no name/.test(thrown(() => python.resultOf(gens[0], { kind: "grids", grids: [grid("__", [], [])] }))));
   check("bare =: what it produced instead is named as well as it can be — its summary, else its kind, else nothing",
-    /produced number$/.test(thrown(() => python.resultOf(gens[0], { kind: "number", value: 1 })))
-    && /produced nothing$/.test(thrown(() => python.resultOf(gens[0]))));
+    /returned number\.$/.test(thrown(() => python.resultOf(gens[0], { kind: "number", value: 1 })))
+    && /returned nothing\.$/.test(thrown(() => python.resultOf(gens[0]))));
   check("bare =: no tables at all writes nothing", python.resultOf(gens[0], { kind: "grids" }).grids.length === 0);
   const lone = ["=", "Thing"];
   check("bare =: a lone '=' is the linter's error, never a run",
@@ -445,7 +445,7 @@ function check(name, ok) {
   const own = at("own");
   check("current Concept: a cell naming itself reads what it holds, and is no cycle",
     own.targets[0].text === "3" && !own.deps.length && !python.orderDerivations(est.hosts, (a) => est.res(a).deps).cycles.length);
-  check("current Concept: a name that is nothing still says so", /@wod names nothing/.test(at("typo").errors[0]));
+  check("current Concept: a name that is nothing still says so", /^Nothing is called 'wod'\./.test(at("typo").errors[0]));
   const [rowRef, colRef] = pvc.names;
   check("current Concept: a rename follows the row to its Example and the column to its header",
     rowRef.kind === "row" && rowRef.text === "meters to cover" && rowRef.nodes[0].name === "meters to cover"
@@ -531,12 +531,12 @@ function check(name, ok) {
   check("longest name: a column and a row of one name, alone, is the column of this row", longest.res("@Prices@price@plain").targets[0].text === "7");
 
   const bound = setup([
-    "Stock|qty >=@Base@qty",
+    "Stock|qty =@Base@qty",
     "Base |2",
     "Other|5",
   ]);
   const held = python.checkItems(python.constraintChecks(bound.r.nodes, bound.lines), bound.ctx);
-  check("current Concept: a constraint's bound names a row of its table too",
+  check("current Concept: a rule names a row of its table too",
     held.length === 2 && held.every((c) => !c.errors.length && c.item.targets[0].text === "2"));
 }
 
@@ -596,7 +596,7 @@ function check(name, ok) {
 {
   const text = [
     "Staff",
-    "    age >=18 <=65",
+    "    age =(30, 15)",
     '    status =("draft", "sent")',
     "    grade =@level*2",
     "    - Ann",
@@ -618,8 +618,8 @@ function check(name, ok) {
   const r = lint(text);
   const checks = python.constraintChecks(r.nodes, lines);
   const on = (line) => checks.filter((c) => c.host.line === line);
-  check("checks: every value a constraint holds, with its chain",
-    on(6).length === 1 && on(6)[0].chain.map((c) => c.op + c.formula).join(" ") === ">=18 <=65" && on(6)[0].value === "30");
+  check("checks: every value a rule holds, with its rule",
+    on(6).length === 1 && on(6)[0].chain.map((c) => c.op + c.formula).join(" ") === "==(30, 15)" && on(6)[0].value === "30");
   check("checks: a value with its own derivation is marked derived",
     on(14).length === 1 && on(14)[0].derived && !on(9)[0].derived);
   check("checks: a column a header defines with '==' holds its empty cells too",
@@ -634,9 +634,8 @@ function check(name, ok) {
   const hosts = python.hostsOf(r.nodes, lines);
   const plan = python.checkItems(checks, { lines, registry: reg, index: python.hostIndex(hosts) });
   const itemOn = (line, op) => plan.find((p) => p.check.host.line === line && p.clause.op === op);
-  check("checks: each clause is one request, its value sent as written",
-    itemOn(6, ">=").item.rel === ">=" && itemOn(6, ">=").item.code === "18" && itemOn(6, ">=").item.value === "30"
-    && itemOn(6, "<=").item.code === "65");
+  check("checks: each rule is one request, its value sent as written",
+    itemOn(6, "==").item.rel === "==" && itemOn(6, "==").item.code === "(30, 15)" && itemOn(6, "==").item.value === "30");
   check("checks: a bound's reference resolves where its value stands",
     itemOn(9, "==").item.code === "_aot_ref(0)*2" && itemOn(9, "==").item.targets[0].text === "3");
   check("checks: an empty value is held to nothing, its definition's being the calculation's",
@@ -646,15 +645,15 @@ function check(name, ok) {
     defined.some((h) => h.line === 17 && h.kind === "cell" && h.source === "4") && defined.some((h) => h.line === 12 && h.kind === "value"));
   check("calculation: a value with a derivation of its own is left to it",
     !defined.some((h) => h.line === 14));
-  const emptyText = "S\n    n >=1\n    - A\n        n:";
+  const emptyText = "S\n    n =(1, 2)\n    - A\n        n:";
   const emptyLines = emptyText.split("\n");
-  check("checks: ...and held to no other bound",
+  check("checks: ...and held to no list of values",
     python.checkItems(python.constraintChecks(lint(emptyText).nodes, emptyLines),
       { lines: emptyLines, registry: undefined, index: python.hostIndex([]) }).length === 0);
-  const bad = python.checkItems(python.constraintChecks(lint("S\n    n >=@nobody\n    - A\n        n: 3").nodes, ["S", "    n >=@nobody", "    - A", "        n: 3"]),
-    { lines: ["S", "    n >=@nobody", "    - A", "        n: 3"], registry: undefined, index: python.hostIndex([]) });
-  check("checks: a bound naming nothing has no request, only its error",
-    bad.length === 1 && bad[0].item === null && /@nobody names nothing/.test(bad[0].errors[0]));
+  const bad = python.checkItems(python.constraintChecks(lint("S\n    n =@nobody\n    - A\n        n: 3").nodes, ["S", "    n =@nobody", "    - A", "        n: 3"]),
+    { lines: ["S", "    n =@nobody", "    - A", "        n: 3"], registry: undefined, index: python.hostIndex([]) });
+  check("checks: a rule naming nothing has no request, only its error",
+    bad.length === 1 && bad[0].item === null && /^Nothing is called 'nobody'\./.test(bad[0].errors[0]));
   const filled = python.writeValue(lines, on(17)[0].host, "4");
   check("checks: a defined value is written into an empty cell", /^    Red \|Ann \|4$/.test(filled[16]));
   const line = python.writeValue(lines, on(12)[0].host, "draft");
@@ -686,19 +685,19 @@ function check(name, ok) {
 {
   const v = (text) => python.resultOf({ kind: "value", value: "", address: "@t@x" }, { kind: "text", text }, 120).text;
   const written = v("x =__import__('os').system('boom')");
-  check("inert: a written value's '=' never opens a derivation — it is escaped as the language escapes one, doubled",
-    written === "x ==__import__('os').system('boom')" && table.splitCell(written).eq === -1 && table.readValue(written) === "x =__import__('os').system('boom')");
-  check("inert: a value opening with '=' is escaped too; a literal '==' gains one more so it reads back as itself; a=b was never a derivation",
-    v("=evil()") === "==evil()" && v("a ==b") === "a ===b" && table.readValue(v("a ==b")) === "a ==b" && v("a=b") === "a=b");
+  check("inert: a written value's '=' never opens a derivation — it is written '≡', as a pipe is written '¦'",
+    written === "x ≡__import__('os').system('boom')" && table.splitCell(written).eq === -1);
+  check("inert: a value opening with '=' is written so too, and so is the first of '=='; a=b was never a derivation",
+    v("=evil()") === "≡evil()" && v("a ==b") === "a ≡=b" && table.splitCell(v("a ==b")).eq === -1 && v("a=b") === "a=b");
   const g = python.gridOf({ kind: "frame", columns: ["n >=__import__('os').getpid()", "plain", "x =f()"], rows: [["1", "=boom()", 2, "k"]] }, "T");
-  check("inert: a column that would read as a bound or a derivation has its operators made full-width",
-    g.header[1] === "n ＞＝__import__('os').getpid()" && g.header[2] === "plain" && g.header[3] === "x ＝f()"
-    && table.splitConstraint(g.header[1]).eq === -1);
-  check("inert: a cell Python wrote can never be a derivation", g.rows[0][1] === "==boom()");
+  check("inert: a column that would read as a rule has its '=' written '≡'; a comparison is a name, left alone",
+    g.header[1] === "n >=__import__('os').getpid()" && g.header[2] === "plain" && g.header[3] === "x ≡f()"
+    && table.splitConstraint(g.header[1]).eq === -1 && table.splitConstraint(g.header[3]).eq === -1);
+  check("inert: a cell Python wrote can never be a derivation", g.rows[0][1] === "≡boom()");
   check("inert: prose with an operator in it is no code, and is left alone", python.inertName("speed > none noted") === "speed > none noted");
   const secret = (text) => { try { v(text); return null; } catch (e) { return e.message; } };
   check("secrets: a private key is refused, and says why",
-    /looks like a private key, so it is not written into the file/.test(secret("-----BEGIN OPENSSH PRIVATE KEY-----\nb3Blbn...")));
+    /looks like a private key, so it is not saved to the file\./.test(secret("-----BEGIN OPENSSH PRIVATE KEY-----\nb3Blbn...")));
   check("secrets: access keys and tokens are refused",
     /AWS access key/.test(secret("AKIAABCDEFGHIJKLMNOP")) && /GitHub token/.test(secret("ghp_" + "a".repeat(36)))
     && /Anthropic API key/.test(secret("sk-ant-api03-" + "b".repeat(30))) && /JWT/.test(secret("eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.SflKxwRJSMeKKF2QT4f")));
@@ -778,7 +777,7 @@ function fakeProcess(onLine) {
   const hung = new python.Session(() => (hungProc = fakeProcess(() => {})), { timeoutMs: 50 }).start();
   let tErr = null;
   try { await hung.request({ op: "eval" }); } catch (e) { tErr = e.message; }
-  check("protocol: a hang times out, and the session is stopped with it", /timed out/.test(tErr) && !hung.alive && hungProc.killed);
+  check("protocol: a hang times out, and the session is stopped with it", /timed out/i.test(tErr) && !hung.alive && hungProc.killed);
 
   // queued behind slow work: a request's clock starts when the one before
   // it is answered — the runtime answers one at a time — so a warm-up
@@ -830,7 +829,7 @@ function results() {
   check("result: a frame on an attribute is its summary", python.resultOf(valueHost, { kind: "frame", summary: "<DataFrame 1,204 rows × 4 cols>" }).text === "<DataFrame 1,204 rows × 4 cols>");
   let refused = null;
   try { python.resultOf({ kind: "concept", address: "@S", node: { name: "S" } }, { kind: "number", value: 3 }); } catch (e) { refused = e.message; }
-  check("result: a Concept derivation must produce a table", /must produce a table/.test(refused));
+  check("result: a Concept derivation must produce a table", /must return a table/.test(refused));
 
   const escaped = python.outputStem("@../../etc/passwd");
   check("security: an output name can never leave aot.files", !/[\\/]/.test(escaped) && !escaped.startsWith("."));
@@ -1099,24 +1098,24 @@ function realRuntime() {
       (await ev("len(_aot_ref(0))", [{ kind: "object", address: "@=3", key: "fleet" }])).value === 2);
     const noTables = await gen("@=5", "42");
     check("runtime: a bare = line returning no tables at all comes back an object, which the editor refuses to write",
-      noTables.kind === "object" && /produced <int/.test((() => {
+      noTables.kind === "object" && /returned <int/.test((() => {
         try { python.resultOf({ kind: "generator", address: "@=5" }, noTables); } catch (e) { return e.message; }
         return "";
       })()));
 
     // the constraints: every bound in one round trip
     const chk = (items) => s.request({ op: "checks", items }).then((r) => numbers(r.results));
-    const [ok18, young, oneOf, notOneOf, defines, wrong, broken] = await chk([
-      { code: "18", targets: [], rel: ">=", value: "30" },
-      { code: "18", targets: [], rel: ">=", value: "15" },
+    const [inList, outList, oneOf, notOneOf, defines, wrong, broken] = await chk([
+      { code: "(18, 30)", targets: [], rel: "==", value: "30" },
+      { code: "(18, 30)", targets: [], rel: "==", value: "15" },
       { code: "('draft', 'sent')", targets: [], rel: "==", value: "draft" },
       { code: "('draft', 'sent')", targets: [], rel: "==", value: "void" },
       { code: "_aot_ref(0) * 2", targets: [{ kind: "value", text: "1,204" }], rel: "==", value: "" },
       { code: "6", targets: [], rel: "==", value: "7" },
-      { code: "1/0", targets: [], rel: "<", value: "1" },
+      { code: "1/0", targets: [], rel: "==", value: "1" },
     ]);
-    check("runtime checks: a value within its bound holds, one outside it does not",
-      ok18.holds === true && young.holds === false && young.bound === "18");
+    check("runtime checks: a number in its rule's list holds, one outside it does not",
+      inList.holds === true && outList.holds === false && outList.bound === "one of 18, 30");
     check("runtime checks: a collection lists the allowed values, and defines nothing",
       oneOf.holds && !notOneOf.holds && !oneOf.define && /one of 'draft', 'sent'/.test(notOneOf.bound));
     check("runtime checks: a '==' naming one value defines it", defines.define && defines.define.value === 2408);
@@ -1124,7 +1123,7 @@ function realRuntime() {
     check("runtime checks: a bound that fails is its own error, not the batch's, and carries no traceback",
       broken.ok === false && /ZeroDivisionError/.test(broken.error) && !broken.traceback);
     check("runtime checks: dates compare as dates",
-      (await chk([{ code: "date(2026, 1, 1)", targets: [], rel: ">=", value: "2026-03-01" }]))[0].holds === true);
+      (await chk([{ code: "date(2026, 3, 1)", targets: [], rel: "==", value: "2026-03-01" }]))[0].holds === true);
     const hasPandas = !!hello.libraries.pandas;
     if (hasPandas) {
       const f = await ev("pd.DataFrame({'m': ['2026-01'], 'units': [1204]})", [], "concept");
@@ -1421,7 +1420,7 @@ function realRuntime() {
       const long = await q.request({ op: "evalBatch", targets: [], items: quick }, undefined, (m) => heard.push(m.k)).then((r) => r, (e) => ({ error: e.message }));
       check("batch: the limit restarts with each formula, so a long batch of quick ones finishes", long.count === 6 && heard.length === 6);
       const hung = await q.request({ op: "evalBatch", targets: [], items: [{ address: "@q@h", code: '__import__("time").sleep(30)', refs: [], host: "value" }] }).then((r) => r, (e) => ({ error: e.message }));
-      check("batch: one hung formula is stopped at the limit", /timed out after 1 s/.test(hung.error || "") && !q.alive);
+      check("batch: one hung formula is stopped at the limit", /timed out after 1 s/i.test(hung.error || "") && !q.alive);
       q.kill();
     }
     // no pandas: a column still totals

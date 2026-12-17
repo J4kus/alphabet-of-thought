@@ -86,7 +86,7 @@ function columnsThatAreValues(all, concepts, byName, out) {
       const [first, ...rest] = values;
       out.push({
         line: first.line, rule: 28, ...spanOf(first),
-        message: `put them in one column, with a second column for what is measured — '${c.name}' has columns named after values (${quoted(values.map((a) => a.name))}): each is a value of one variable, and a column is a variable, so that variable's values are written in the header where its rows should hold them`,
+        message: `Columns ${quoted(values.map((a) => a.name))} are values, not attributes. Put them in one column, with a second column for their numbers.`,
         related: rest.slice(0, 10).map((a) => ({ line: a.line, ...spanOf(a), message: `'${a.name}' is another of them` })),
       });
     }
@@ -112,7 +112,7 @@ function columnsThatAreValues(all, concepts, byName, out) {
       const [first, ...rest] = hits;
       out.push({
         line: first.column.line, rule: 28, ...spanOf(first.column),
-        message: `put them in one column of '${of.name}', one row for each — '${c.name}' has columns named after Examples of '${of.name}' (${quoted(hits.map((h) => h.column.name))}): each is a value of that one variable, and a column is a variable, not a value of one`,
+        message: `Columns ${quoted(hits.map((h) => h.column.name))} are Examples of '${of.name}', not attributes. Use one '${of.name.toLowerCase()}' column, with a row for each.`,
         related: [
           ...rest.slice(0, 6).map((h) => ({ line: h.column.line, ...spanOf(h.column), message: `'${h.column.name}' is another of them` })),
           ...hits.slice(0, 4).map((h) => ({ line: h.example.line, message: `'- ${h.example.name}' is an Example of '${of.name}' here` })),
@@ -155,7 +155,7 @@ function twoVariablesInOne(all, concepts, out) {
         if (!ratio) {
           out.push({
             line: a.line, rule: 29, ...spanOf(a),
-            message: `split '${a.name}' into two attributes, '${(m[1] || m[4]).trim()}' and '${(m[3] || m[6]).trim()}' — its name joins two with '${by}', and a column is one variable: two written as one cannot be sorted, filtered or checked apart`,
+            message: `'${a.name}' is two attributes in one. Split it into '${(m[1] || m[4]).trim()}' and '${(m[3] || m[6]).trim()}'.`,
           });
           continue;
         }
@@ -181,7 +181,7 @@ function twoVariablesInOne(all, concepts, out) {
       const first = (held.get(key) || [])[0];
       out.push({
         line: a.line, rule: 29, ...spanOf(a),
-        message: `split '${a.name}' into two columns, one for the word and one for the number — every one of its ${values.length} values joins the two with '${sep}' (${quoted(values, 3)}), and a column is one variable`,
+        message: `Every '${a.name}' value mixes a word and a number (${quoted(values, 3)}). Split it into two columns: one for the word, one for the number.`,
         related: first && first.line !== a.line ? [{ line: first.line, ...valueSpan(first), message: `'${first.value}' is the first of them` }] : [],
       });
     }
@@ -205,7 +205,7 @@ function severalValuesInOne(nodes, concepts, byName, out) {
     if (parts.length < 2 || !parts.every((p) => listed.has(fold(p)))) continue;
     out.push({
       line: node.line, rule: 30, ...valueSpan(node),
-      message: `write one of them here, and give each of the others a row of its own — '${value}' is ${parts.length} Examples of '${type.name}' in one value (${quoted(parts)}): a cell holds one value, and several in one cannot be counted, linked or checked`,
+      message: `'${value}' names ${parts.length} Examples of '${type.name}' in one value. Keep one here, and give each of the others a row of its own.`,
       related: type.line ? [{ line: type.line, message: `'${type.name}' lists them here` }] : [],
     });
   }

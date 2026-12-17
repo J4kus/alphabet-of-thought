@@ -20,7 +20,7 @@
 // Used by the VS Code extension (extension.js).
 
 const pluralize = require("pluralize");
-const { writtenForm, cells: tableCells, isSeparator, isRowText, pipeBehindColon, splitCell, splitConstraint, readValue, numberless, lineDerivation, defaultColon, isParentColumn, startsLower, startsUpper, aliasOpen } = require("./table");
+const { writtenForm, cells: tableCells, isSeparator, isRowText, pipeBehindColon, splitCell, splitConstraint, numberless, lineDerivation, defaultColon, isParentColumn, startsLower, startsUpper, aliasOpen } = require("./table");
 const { bigPrimes } = require("./primes");
 const { isUnit, parseFormat, ONE_WORD } = require("./units");
 const { readsAsExpression } = require("./pyshape");
@@ -29,7 +29,7 @@ const INDENT = 4;
 
 // Node types as Said-of / Present-in bits: t = 2*S + P
 const INDIVIDUAL = 0, DEFAULT = 1, CONCEPT = 2, ATTRIBUTE = 3, MAP = 4;
-const TYPE_NAME = ["Example", "Default Value", "Concept", "attribute", "Map"];
+
 
 // One home for every finding. parse and verify both report through this,
 // so no check has to know whether it produces an error or a warning until
@@ -38,10 +38,15 @@ const TYPE_NAME = ["Example", "Default Value", "Concept", "attribute", "Map"];
 // underlines the whole line. It may also carry related:
 // [{ file?, line, startCol?, endCol?, message }] — the finding's partner
 // locations (the other half of a duplicate), which the editor renders as
-// clickable related information.
+// clickable related information. A finding the reasoner or the row audit
+// makes also carries why, of the same shape: the lines its verdict rests on,
+// which verify.js and check.js print under it (and which are its related
+// lines too, so the editor shows them).
 //
-// A message says how to fix the finding first, then why it is a finding:
-// `<fix> — <why>`. A rule's label (`drift:`) may stand ahead of the fix.
+// A message says what is wrong, then what to do, in a sentence or two that
+// quote the file's own words: `'one⇥two' contains a tab. Replace it with a
+// space.` No theory: the reasons behind a rule are in docs/checks.md
+// (out/test-messages.js holds every message to this).
 function makeReport() {
   const errors = [], warnings = [];
   return {
@@ -126,19 +131,16 @@ function classify(text) {
   return { kind: CONCEPT, name: text, value, alias };
 }
 
-// The Concept a table's rows are Examples of, said in a finding. A top-level
-// table whose first header cell names none (an error of its own) has only the
-// top of the tree above it, and that has no name to quote.
-const ownerSaid = (owner) => (owner.name ? `'${owner.name}'` : "the Concept the table describes");
 
 // A table's column names an attribute, so its name starts with a lowercase
-// letter, as an attribute's line does; any other first character counts as a
-// capital (table.startsLower). What to do about one that does not, or null.
-function columnCase(name, owner) {
-  if (startsLower(name)) return null;
-  return startsUpper(name)
-    ? `lowercase column '${name}' — it is capitalised, but a table column names an attribute of ${ownerSaid(owner)}, and attributes are lowercase`
-    : `start column '${name}' with a lowercase letter — '${[...name][0]}' counts as a capital, and a table column names an attribute of ${ownerSaid(owner)}, which starts lowercase`;
+// letter, as an attribute's line does. A capital is no finding: the editor
+// lowercases a column's name as it is typed (table.caseHeader), and the column
+// is the attribute either way. A name that opens with no letter at all (`2026`,
+// `% margin`) has no lowercase to take, so it is the one finding here: what to
+// do about it, or null.
+function columnCase(name) {
+  if (startsLower(name) || startsUpper(name)) return null;
+  return `Column '${name}' must start with a lowercase letter. Put a word in front, as in 'year 2026'.`;
 }
 
 // Parse text into a tree, reporting indentation and shape problems to the
@@ -189,7 +191,7 @@ function parse(text, report) {
     // (noTabs, once the line has its nodes)
     const leading = /^[ \t]*/.exec(content)[0];
     if (leading.includes("\t")) {
-      report.error(line, "replace the tab in the indentation with spaces — AOT indents with spaces only, four per level");
+      report.error(line, `Tab used to indent. Use ${INDENT} spaces per level instead.`);
       content = leading.replace(/\t/g, " ".repeat(INDENT)) + content.slice(leading.length);
     }
     const spaces = content.length - content.replace(/^ +/, "").length;
@@ -209,13 +211,14 @@ function parse(text, report) {
     const padded = rowText && (!((tableCells(content)[0] || {}).text)
       || (!!table && Math.floor(spaces / INDENT) >= table.depth));
     if (!padded && spaces % INDENT) {
-      report.error(line, `add or remove spaces to reach a multiple of ${INDENT} — an indent of ${spaces} spaces is not a whole number of levels, and each level of nesting is exactly ${INDENT} spaces (${spaces} mod ${INDENT} = ${spaces % INDENT}, expected 0)`);
+      const under = spaces - (spaces % INDENT);
+      report.error(line, `Indented ${spaces} spaces. Use a multiple of ${INDENT}: ${under} or ${under + INDENT}.`);
     }
     let depth = !padded ? Math.floor(spaces / INDENT)
       : table ? table.depth
       : Math.min(Math.floor(spaces / INDENT), prevDepth + 1);
     if (!padded && depth - prevDepth > 1) {
-      report.error(line, `indent this line to depth ${prevDepth + 1} — depth jump ${prevDepth} -> ${depth}: it is ${depth - prevDepth} levels deeper than the line above, but a child sits exactly one level under its parent, and there is no line at depth ${depth - 1} to be its parent`);
+      report.error(line, `Indented ${depth - prevDepth} levels deeper than the line above. Indent one level (${INDENT} spaces) more at most.`);
       depth = prevDepth + 1;
     }
     let trimmed = content.trim();
@@ -241,12 +244,12 @@ function parse(text, report) {
     // lands as a Concept (python.js writeGenerated). The line itself is no
     // idea of the model's, so it is no node: it is recorded apart, with the
     // node it is filed under, and the tree goes on as though it were not
-    // there. A bound on a line of its own holds nothing — it needs the
-    // attribute it bounds.
-    if (/^=(?!=)/.test(trimmed)) {
+    // there. Whatever follows the `=` is the formula's own, a second `=`
+    // included: one that is no Python fails when the file calculates.
+    if (trimmed.startsWith("=")) {
       const formula = trimmed.slice(1).trim();
       if (!formula) {
-        report.error(line, "write the expression, or remove the line — '=' stands alone, and a derivation on a line of its own is the Python that writes Concepts",
+        report.error(line, "Nothing after '='. Write a formula, or delete the line.",
           { startCol: spaces, endCol: spaces + trimmed.length });
       }
       generators.push({
@@ -255,15 +258,10 @@ function parse(text, report) {
       });
       return;
     }
-    if (trimmed.startsWith("==")) {
-      report.error(line, `put the attribute's name in front of '${trimmed}', as in 'status =("draft", "sent")' — it is a bound with no attribute, and a bound holds the values of the attribute it is written on`,
-        { startCol: spaces, endCol: spaces + trimmed.length });
-      return;
-    }
     // a dash Example needs its space ('- '); rows carry no gutter
     // spaces, so a cell may start right after its '|'
     if (!isRow && marker === "-" && !trimmed.startsWith("- ")) {
-      report.error(line, `add the missing space after the '-' — '${trimmed}' has 0 spaces after '-', expected 1, and an Example begins with a dash then a space ('- ')`);
+      report.error(line, `Missing space after '-'. Write '- ${trimmed.slice(1).trim()}'.`);
       trimmed = "- " + trimmed.slice(1);
     }
     if (isRow) {
@@ -309,13 +307,13 @@ function parse(text, report) {
             const split = splitCell(written);
             cDefaultCol = row[0].col + colon + 1 + (after.length - after.trimStart().length);
             if (!written) {
-              report.error(line, `write the Concept's default, or drop the colon — '${cName}' has 0 characters after ':', expected the Concept's default`,
+              report.error(line, `Nothing after '${cName}'. Write the default, or delete the colon.`,
                 { startCol: row[0].col, endCol: row[0].col + row[0].text.length });
             } else if (split.eq !== -1) {
-              report.error(line, `write the value, or double a literal '=' (==) — '${cName}' derives the Concept's default, and a default is stated, not derived`,
+              report.error(line, "A Concept's default can't be a formula. Write a plain value.",
                 { startCol: cDefaultCol + split.eq, endCol: cDefaultCol + written.length });
             }
-            cDefault = written ? readValue(split.eq !== -1 ? split.value : written) || null : null;
+            cDefault = written ? (split.eq !== -1 ? split.value : written) || null : null;
             cName = cName.slice(0, colon).trim();
           }
         }
@@ -330,27 +328,24 @@ function parse(text, report) {
           && numberless(cName).toLowerCase() === numberless(parent.name).toLowerCase();
         let owner = parent;
         if (!cName) {
-          report.error(line, "write the Concept's name in the table's first header cell — it is empty, expected the Concept the table describes: the first cell names the Concept whose Examples the rows are",
+          report.error(line, "First header cell is empty. Write the Concept the table lists, as in 'Person|age'.",
             row.length ? { startCol: row[0].col, endCol: row[0].col + Math.max(row[0].text.length, 1) } : undefined);
         } else if (sameAsParent) {
           owner = parent; // the table fills in the line it is filed under
           // its default with it — one Concept, one default
           if (cDefault !== null) {
             if (parent.value && String(parent.value).toLowerCase() !== String(cDefault).toLowerCase()) {
-              report.error(line, `keep one default for '${cName}' — it states two defaults: '${parent.value}' on its line (line ${parent.line}) and '${cDefault}' in its table's header`,
+              report.error(line, `'${cName}' has two defaults: '${parent.value}' (line ${parent.line}) and '${cDefault}' (header). Keep one.`,
                 { startCol: row[0].col, endCol: row[0].col + row[0].text.length, related: [{ line: parent.line, message: `'${cName}' says '${parent.value}' here` }] });
             } else if (!parent.value) {
               parent.value = cDefault;
               parent.valueCol = cDefaultCol;
             }
           }
-        } else if (startsLower(cName)) {
-          // (a 'name: value' line whose value holds a pipe never reaches
-          // here: the colon before its first pipe keeps it a line —
-          // table.isRowText)
-          report.error(line, `write the Concept's name in the first header cell, capitalised — the first header cell '${cName}' is lowercase, and it names the Concept the table describes (the old 'name' label was dropped in 1.9)`,
-            { startCol: row[0].col, endCol: row[0].col + row[0].text.length });
         } else {
+          // the first cell names the Concept whatever its case: the editor
+          // capitalises it as it is typed (table.caseHeader), and a name reads
+          // the same in either case
           const concept = {
             line, depth, kind: CONCEPT, name: cName, value: cDefault,
             alias: cAlias, aliasCol: cAliasCol, parent, children: [], nameCol: row[0].col, cell: true,
@@ -366,22 +361,19 @@ function parse(text, report) {
           owner.formulaCol = headDerivation.col;
           owner.formulaEnd = headDerivation.end;
           if (!headDerivation.formula) {
-            report.error(line, `write the expression, or remove the '=' — '${cName} =' has nothing after '=', and a derivation on a Concept is the Python that writes its table`,
+            report.error(line, `Nothing after '${cName} ='. Write a formula, or delete the '='.`,
               { startCol: headDerivation.col, endCol: headDerivation.end });
           }
         }
         table.owner = owner;
         let last = null;
         // `parent (thing)` is no attribute but the table's own structure:
-        // each row's cell under it names the row that row sits under
+        // each row's cell under it names the row that row sits under. The
+        // first such column is that one; a second is a column like any other,
+        // as `parent` naming another Concept is
         const owners = [owner.name, owner.alias];
+        const nests = (name, alias) => isParentColumn(name, alias, owners) && !table.attrs.some((a) => a && a.structural && !a.open);
         const structural = (cell, alias, aliasCol) => {
-          if (table.attrs.some((a) => a && a.structural)) {
-            report.error(line, `remove this column — it is a second '${cell.text}' column, and a table names each row's parent in one column`,
-              { startCol: cell.col, endCol: cell.col + cell.text.length });
-            table.attrs.push(null);
-            return;
-          }
           const col = { structural: true, line, nameCol: cell.col, alias, aliasCol };
           (owner.parentColumns || (owner.parentColumns = [])).push(col);
           table.attrs.push(col);
@@ -393,7 +385,7 @@ function parse(text, report) {
           // is what lets a row carry one at all
           if (cell.text === "...") {
             if (table.attrs.some((a) => a && a.open)) {
-              report.error(line, "remove this column — it is a second '...' column, and a table marks what a row leaves out in one column",
+              report.error(line, "Second '...' column. A table has only one: delete this one.",
                 { startCol: cell.col, endCol: cell.col + cell.text.length });
               table.attrs.push(null);
               continue;
@@ -421,24 +413,24 @@ function parse(text, report) {
               dName = dName.slice(0, open).trim();
             }
             if (!dName) { table.attrs.push(null); continue; }
-            if (isParentColumn(dName, dAlias, owners)) {
-              report.error(line, `drop the ':' and what follows it — '${cell.text}' gives the parent column a default, but the column names the row each row sits under, so a row naming none is a row of ${ownerSaid(owner)} itself`,
+            if (nests(dName, dAlias)) {
+              report.error(line, `The parent column can't have a default. Delete '${cell.text.slice(colon).trim()}'.`,
                 { startCol: cell.col + colon, endCol: cell.col + cell.text.length });
               structural(cell, dAlias, dAliasCol);
               continue;
             }
-            if (columnCase(dName, owner)) {
-              report.error(line, columnCase(dName, owner), { startCol: cell.col, endCol: cell.col + cell.text.length });
+            if (columnCase(dName)) {
+              report.error(line, columnCase(dName), { startCol: cell.col, endCol: cell.col + cell.text.length });
             }
             if (!written) {
-              report.error(line, `write the column's default, or drop the colon to leave '${dName}' a plain column — '${cell.text}' has 0 characters after ':', expected the column's default`,
+              report.error(line, `Nothing after '${cell.text}'. Write a default, or delete the colon.`,
                 { startCol: cell.col, endCol: cell.col + cell.text.length });
             } else if (split.eq !== -1) {
-              report.error(line, `write the value, or put the derivation on the Concept's own line ('${dName}: =…') — '${cell.text}' derives the column's default, and a default in a header is stated, not derived`,
+              report.error(line, `A default in a header can't be a formula. Write a plain value, or move '${dName}: =…' to its own line under the Concept.`,
                 { startCol: valueCol + split.eq, endCol: valueCol + written.length });
             }
             const def = {
-              line, depth, kind: DEFAULT, name: dName, value: readValue(split.eq !== -1 ? split.value : written),
+              line, depth, kind: DEFAULT, name: dName, value: split.eq !== -1 ? split.value : written,
               alias: dAlias, aliasCol: dAliasCol, parent: owner, children: [], nameCol: cell.col, valueCol, header: true,
             };
             owner.children.push(def);
@@ -469,16 +461,16 @@ function parse(text, report) {
             table.attrs.push(null);
             continue;
           }
-          if (isParentColumn(name, alias, owners)) {
+          if (nests(name, alias)) {
             if (constraints) {
-              report.error(line, `drop the '${constraints[0].opText}' and what follows it — '${cell.text}' bounds the parent column, but the column names the row each row sits under, and holds nothing to bound or define`,
+              report.error(line, `The parent column can't have a formula. Delete '${cell.text.slice(constraints[0].opCol - cell.col).trim()}'.`,
                 { startCol: constraints[0].opCol, endCol: cell.col + cell.text.length });
             }
             structural(cell, alias, aliasCol);
             continue;
           }
-          if (columnCase(name, owner)) {
-            report.error(line, columnCase(name, owner), { startCol: cell.col, endCol: cell.col + cell.text.length });
+          if (columnCase(name)) {
+            report.error(line, columnCase(name), { startCol: cell.col, endCol: cell.col + cell.text.length });
           }
           const attr = {
             line, depth, kind: ATTRIBUTE, name, value: null,
@@ -499,7 +491,7 @@ function parse(text, report) {
         // data row: one Example named by the first cell, one Attribute
         // Value per further cell — an empty cell asserts nothing
         if (!row[0].text) {
-          report.error(line, "write the Example's name in the row's first cell — the table row has an empty first cell, and the first column names the Example the row describes",
+          report.error(line, "This row has no name. Write it in the first cell.",
             { startCol: row[0].col, endCol: row[0].col + 1 });
         } else {
           table.lead = spaces;
@@ -507,7 +499,8 @@ function parse(text, report) {
         if (row.length - 1 > table.attrs.length) {
           const first = row[table.attrs.length + 1];
           const lastCell = row[row.length - 1];
-          report.error(line, `remove the extra cells, or add columns to the header — the table row has ${row.length} cells but the header names ${table.attrs.length + 1} columns`,
+          const extra = row.length - 1 - table.attrs.length;
+          report.error(line, `Row has ${row.length} cells; the header has ${table.attrs.length + 1}. Delete the extra ${extra === 1 ? "cell" : "cells"}, or add ${extra === 1 ? "a column" : "columns"} to the header.`,
             { startCol: first.col, endCol: lastCell.col + Math.max(lastCell.text.length, 1) });
         }
         // A table never nests by indentation: a row that sits under another
@@ -560,7 +553,7 @@ function parse(text, report) {
           // the alias text is on the header line, not this one.
           const cellValue = {
             line, depth: depth + 1, kind: DEFAULT, name: attr.name,
-            value: readValue(value), alias: attr.alias, parent: example, children: [],
+            value, alias: attr.alias, parent: example, children: [],
             valueCol: row[c].col, cell: true,
           };
           // a value its own derivation computed: a fact of this row's, never
@@ -575,12 +568,12 @@ function parse(text, report) {
         return;
       }
     }
-    // a bare attribute may carry trailing constraints — `age >=18` bounds
-    // every value the attribute takes (checked by derive.js), several may
-    // chain on the one declaration (`age >=18 <=65`), and `=` defines them:
-    // `vat =@price*0.2` is what every value of vat is. The head must be a
-    // colon-less lowercase term, so `age: 25 >=18` (a value) and Concepts
-    // are left whole.
+    // a bare attribute may carry a rule after an `=`: a formula, `vat
+    // =@price*0.2` being what every value of vat is, or the values it may take,
+    // `status =("draft", "sent")`. Whatever follows the `=` is the rule's, and
+    // one that is no Python fails when the file calculates. The head must be a
+    // colon-less lowercase term, so `total: 30 =sum(@x)` (a value's formula) and
+    // Concepts are left whole.
     let constraints = null;
     {
       const con = splitConstraint(trimmed);
@@ -595,9 +588,7 @@ function parse(text, report) {
     // it comes off the line before the line is classified, so the Concept is
     // named `Sales` everywhere it is read (and a colon inside the Python,
     // `Sales =df[:10]`, never becomes an inline Example). On a bare
-    // attribute an `=` whose Python reads as an expression was a definition
-    // above; one that reaches here does not read as one, so it defines
-    // nothing and says so.
+    // attribute the `=` was its rule above, unless nothing follows it.
     let derivation = null;
     if (!constraints) {
       const d = lineDerivation(trimmed);
@@ -607,17 +598,15 @@ function parse(text, report) {
       }
     }
     const { kind, name, value, alias } = classify(trimmed);
-    if (derivation && kind !== CONCEPT) {
-      report.error(line, derivation.formula
-        ? `write the definition as Python, or add a colon to make it the value's own derivation: '${name}: =${derivation.formula}' — '${name} =${derivation.formula}' does not read as Python, so it defines nothing; on an attribute, '=' defines every value it takes ('${name} =@price*0.2')`
-        : `write the definition, or remove the '=' — '${name} =' has nothing after '=', and on an attribute, '=' defines every value it takes`,
+    if (derivation && kind !== CONCEPT && !derivation.formula) {
+      report.error(line, `Nothing after '${name} ='. Write a formula, or delete the '='.`,
         { startCol: derivation.col, endCol: derivation.end });
-    } else if (derivation && !derivation.formula) {
-      report.error(line, `write the expression, or remove the '=' — '${name} =' has nothing after '=', and a derivation on a Concept is the Python that writes its table`,
+    } else if (derivation && kind === CONCEPT && !derivation.formula) {
+      report.error(line, `Nothing after '${name} ='. Write a formula, or delete the '='.`,
         { startCol: derivation.col, endCol: derivation.end });
     }
     if (value === "") {
-      report.error(line, `add the value, or drop the colon to leave '${name}' as a bare attribute — '${name}:' has 0 characters after ':', expected a value, and a colon assigns a value (as in 'colour: red')`);
+      report.error(line, `Nothing after '${name}:'. Add a value after the colon, or delete the colon.`);
     }
     const parent = tableMap ? table.owner : stack[Math.min(depth, stack.length - 1)];
     const node = { line, depth, kind, name, value, alias: alias || null, parent, children: [] };
@@ -633,29 +622,28 @@ function parse(text, report) {
     // a line-form value may carry an '=' formula exactly as a table cell
     // does: `total: 30 =sum($price)` computes. Only the value part enters
     // the model; the formula is presentation, audited and coloured by the
-    // editor (derive.js), invisible to the arithmetic. The split comes
-    // first and the escape comes off after, so `a \= b` is read as the one
-    // value 'a = b' rather than split into a derivation of 'a'.
+    // editor (derive.js), invisible to the arithmetic. An `=` after a space
+    // always opens it: `note: a = b` is the value 'a' and the formula 'b'.
     if (kind === DEFAULT && value) {
       const split = splitCell(value);
       if (split.eq !== -1) {
         node.formula = value.slice(split.eq + split.op.length).trim();
         node.op = split.op;
       }
-      node.value = readValue(split.value);
+      node.value = split.value;
     }
     // A capitalised line with a colon states the Concept's default, read as
-    // any value is (a doubled '=' is one). A default is stated, not derived,
-    // so far: an '=' that would open a derivation here is an error rather
-    // than a guess, which leaves the spelling free for a later release.
+    // any value is. A default is stated, not calculated, so far: an '=' that
+    // would open a formula here is an error rather than a guess, which leaves
+    // the spelling free for a later release.
     if (kind === CONCEPT && value) {
       const split = splitCell(value);
       if (split.eq !== -1) {
         const at = raw.indexOf(value, raw.indexOf(":") + 1);
-        report.error(line, `write the value, or double a literal '=' (==) — '${name}: ${value}' derives the Concept's default, and a default is stated, not derived`,
+        report.error(line, "A Concept's default can't be a formula. Write a plain value.",
           at === -1 ? undefined : { startCol: at + split.eq, endCol: at + value.length });
       }
-      node.value = readValue(split.eq !== -1 ? split.value : value);
+      node.value = split.eq !== -1 ? split.value : value;
     }
     parent.children.push(node);
     nodes.push(node);
@@ -677,14 +665,13 @@ function parse(text, report) {
 // tab-separated lines into the table they are. A formula is Python, and its
 // text is its own business.
 const shownTabs = (text) => String(text).replace(/\t/g, "⇥");
-const NAMED_KIND = ["Example", "", "Concept", "attribute"];
 function noTabs(lines, nodes, report) {
   for (const node of nodes) {
     let what = null, inValue = false;
     if (node.kind !== MAP && String(node.name || "").includes("\t")) {
-      what = `${NAMED_KIND[node.kind] || "attribute"} '${shownTabs(node.name)}'`;
+      what = shownTabs(node.name);
     } else if ((node.kind === DEFAULT || node.kind === CONCEPT) && node.value != null && String(node.value).includes("\t")) {
-      what = `the value '${shownTabs(node.value)}' of '${node.name}'`;
+      what = shownTabs(node.value);
       inValue = true;
     }
     if (what === null) continue;
@@ -694,7 +681,7 @@ function noTabs(lines, nodes, report) {
       : node.valueCol !== undefined ? node.valueCol : Math.max(lead, raw.indexOf(":") + 1);
     const at = raw.indexOf("\t", from);
     const span = at === -1 ? {} : { startCol: at, endCol: raw.slice(at).match(/^\t+/)[0].length + at };
-    report.error(node.line, `replace the tab with a space — ${what} holds a tab, which shows as blank space here and splits it in two wherever a tab divides cells, as in a spreadsheet`,
+    report.error(node.line, `'${what}' contains a tab. Replace it with a space.`,
       { ...span, tabs: true });
   }
 }
@@ -723,8 +710,8 @@ function refile(table, report) {
     for (let j = i + 1; j < rows.length && !target; j++) if (keyOf(rows[j].name) === key) target = rows[j];
     if (target) { want.set(row, target); return; }
     report.error(row.line, keyOf(row.name) === key
-      ? `name the row it sits under, or empty the cell to make it a row of ${ownerSaid(table.owner)} itself — '${row.name}' names itself as its parent, and a row cannot sit under itself`
-      : `name one of the table's rows, or empty the cell to make '${row.name}' a row of ${ownerSaid(table.owner)} itself — '${row.name}' names '${cell.text}' as its parent, but no row of this table is called '${cell.text}', and a parent cell names the row this one sits under`,
+      ? `'${row.name}' is its own parent. Name a different row, or empty the cell.`
+      : `No row is called '${cell.text}'. Name an existing row, or empty the cell.`,
     spanOf(row));
   });
   // a circle of parents has no top, so no row in it has a place in the tree
@@ -738,7 +725,7 @@ function refile(table, report) {
     const round = [...loop, p].map((r) => `'${r.name}'`).join(" → ");
     for (const r of loop) {
       cyclic.add(r);
-      report.error(r.line, `empty one of these parent cells to break the circle — '${r.name}' sits under a row that sits under it: the parent cells go round in a circle (${round}), so none of these rows has a place in the tree`,
+      report.error(r.line, `Parents go in a circle: ${round}. Empty one of these parent cells.`,
         { ...spanOf(r), related: loop.filter((o) => o !== r).map((o) => ({ line: o.line, message: `'${o.name}' names '${o.parentCell.text}'` })) });
     }
   }
@@ -785,7 +772,7 @@ function verify(root, nodes, report, accepted) {
     if (node.kind === MAP) {
       const content = realChildren(node);
       if (content.length) {
-        report.error(node.line, `move those lines out from under it, or remove the '...' — Map '... ${node.name}' has ${content.length} non-Map children, expected 0, and a '...' Map marks what is missing or still to come, so it cannot hold real content`);
+        report.error(node.line, `Nothing can go under a '...' line. Move ${content.length === 1 ? "the line" : `the ${content.length} lines`} under it out, or delete the '...'.`);
       }
     }
   }
@@ -793,7 +780,7 @@ function verify(root, nodes, report, accepted) {
   // A Concept names one kind; 'and' joins two
   for (const node of nodes) {
     if (node.kind === CONCEPT && /\band\b/i.test(node.name)) {
-      report.error(node.line, `split '${node.name}' into two Concepts — Concept '${node.name}' contains 'and', and 'and' names two kinds at once, but a Concept must name exactly one (2 kinds under 1 prime, expected 1)`);
+      report.error(node.line, `'${node.name}' names two things. Split it into two Concepts.`);
     }
   }
 
@@ -802,9 +789,10 @@ function verify(root, nodes, report, accepted) {
   // 'FOO' and '2. Foo' are all one name here.
   const concepts = nodes.filter((n) => n.kind === CONCEPT);
   eachDuplicate(groupBy(concepts, (n) => numberless(n.name).toLowerCase()), (dup, where, defs, others) => {
-    const caseNote = new Set(defs.map((d) => numberless(d.name))).size > 1
-      ? " (names differ only in case — references resolve case-insensitively, so they are one name)" : "";
-    report.error(dup.line, `give all but one '${dup.name}' a distinguishing qualifier, or merge them — Concept '${dup.name}' defined ${defs.length} times (lines ${where})${caseNote}: one name must mean one kind, but this name labels ${defs.length} different ones (${defs.length} definitions for one term, expected 1)`,
+    const spellings = [...new Set(defs.map((d) => numberless(d.name)))];
+    const caseNote = spellings.length > 1 ? ` (${spellings.map((n) => `'${n}'`).join(" and ")} count as one name)` : "";
+    const times = defs.length === 2 ? "twice" : `${defs.length} times`;
+    report.error(dup.line, `'${dup.name}' is defined ${times}${caseNote}. Merge them, or rename ${defs.length === 2 ? "one" : "all but one"}.`,
       { related: others.map((o) => ({ line: o.line, message: `'${o.name}' also defined here` })) });
   });
 
@@ -819,17 +807,17 @@ function verify(root, nodes, report, accepted) {
   for (const node of aliased) {
     const low = node.alias.toLowerCase();
     if (low === node.name.toLowerCase()) {
-      report.error(node.line, `drop the alias, or make it a genuinely different name — alias '(${node.alias})' on '${node.name}' repeats the Concept's own name, and an alias is a second name, so this one renames nothing`);
+      report.error(node.line, `The alias '(${node.alias})' is the same as the name. Delete it, or use a different word.`);
       continue;
     }
     const other = conceptByName.get(low);
     if (other && other !== node) {
-      report.error(node.line, `merge '${node.name}' and '${node.alias}', or if '${node.name}' is a kind of '${node.alias}' file it under '${node.alias}' instead — alias '(${node.alias})' on '${node.name}' is the name of another Concept (line ${other.line}), and an alias is a second name for the *same* idea, so this makes them one duplicated identity`,
+      report.error(node.line, `'${node.alias}' is already a Concept (line ${other.line}), so it can't be an alias of '${node.name}'. If '${node.name}' is a kind of '${node.alias}', move it under '${node.alias}'; if they're the same, merge them.`,
         { related: [{ line: other.line, message: `'${other.name}' is the Concept the alias names` }] });
     }
   }
   eachDuplicate(groupBy(aliased, (n) => n.alias.toLowerCase()), (dup, where, group, others) => {
-    report.error(dup.line, `rename one alias — alias '(${dup.alias})' on '${dup.name}' is also the alias of '${others[0].name}' (lines ${where}), and an identifier must resolve to exactly one target`,
+    report.error(dup.line, `'${dup.name}' and '${others[0].name}' both use the alias '(${dup.alias})'. Change one.`,
       { related: others.map((o) => ({ line: o.line, message: `alias '(${o.alias})' on '${o.name}'` })) });
   });
 
@@ -868,13 +856,13 @@ function verify(root, nodes, report, accepted) {
         // the file's top level is no Concept, but it is above everything in the file
         const top = "at the file's top level";
         const where = theirs === mine ? (mine === root ? `twice ${top}` : `twice under '${mine.name}'`)
-          : theirs === root ? `under '${mine.name}' and ${top}, which is above everything in the file`
-          : mine === root ? `${top} and under '${theirs.name}': the top level is above everything in the file`
-          : above(theirs, mine) ? `under '${mine.name}' and under '${theirs.name}', which '${mine.name}' is a kind of`
-          : `under '${mine.name}' and under '${theirs.name}', a kind of '${mine.name}'`;
-        const spelled = first.name !== dup.name ? ` (spelled '- ${first.name}' there: case and numbering set no two names apart)` : "";
+          : theirs === root ? `under '${mine.name}' and again ${top}, which is above it`
+          : mine === root ? `${top} and again under '${theirs.name}'`
+          : above(theirs, mine) ? `under '${mine.name}' and again under '${theirs.name}', which is above it`
+          : `under '${mine.name}' and again under '${theirs.name}', a kind of '${mine.name}'`;
+        const spelled = first.name !== dup.name ? ` (written '- ${first.name}' there)` : "";
         const cell = dup.nameCol !== undefined ? { startCol: dup.nameCol, endCol: dup.nameCol + dup.name.length } : {};
-        report.error(dup.line, `rename one, or keep just one — Example '- ${dup.name}' is written ${where}${spelled}: one name is one Example of a Concept and of every Concept above it, so nothing can say which of them is meant`,
+        report.error(dup.line, `'- ${dup.name}' is listed ${where}${spelled}. Delete one, or rename one.`,
           { ...cell, related: others.slice(0, 10).map((o) => ({ line: o.line, message: `'- ${o.name}' is also written here, ${under(conceptOf(o))}` })) });
       }
     }
@@ -888,7 +876,8 @@ function verify(root, nodes, report, accepted) {
     const byContent = groupBy(realChildren(node).filter((c) => c.kind !== INDIVIDUAL), (c) =>
       `${c.kind} ${c.name.toLowerCase()} ${String(c.value).toLowerCase()} ${(c.alias || "").toLowerCase()}`);
     eachDuplicate(byContent, (d, where, group, others) => {
-      report.error(d.line, `give each '${d.name}' a different value, or keep just one — ${TYPE_NAME[d.kind]} '${d.name}' repeated ${under(node)} with the same value (lines ${where}): two identical siblings add nothing and blur the meaning`,
+      const said = d.value != null && String(d.value) !== "" ? `${d.name}: ${d.value}` : d.name;
+      report.error(d.line, `'${said}' is written ${group.length === 2 ? "twice" : `${group.length} times`} ${under(node)}. Delete ${group.length === 2 ? "one" : "all but one"}.`,
         { related: others.map((o) => ({ line: o.line, message: `'${o.name}' repeated here` })) });
     });
   }
@@ -912,8 +901,8 @@ function verify(root, nodes, report, accepted) {
       if (numbers.length < 2 || said.size < 2) continue;
       const shown = [...new Set(numbers.map((c) => `'${c.value}'`))].join(" and ");
       for (const c of numbers) {
-        const who = node === root ? `'${c.name}' is set to ${shown} at the file's top level` : `'${node.name}' sets '${c.name}' to ${shown}`;
-        report.error(c.line, `keep the one that is right — ${who} (lines ${numbers.map((o) => o.line).join(", ")}), and a number has one value`,
+        const who = node === root ? `'${c.name}' at the file's top level` : `'${c.name}' on '${node.name}'`;
+        report.error(c.line, `${who} is both ${shown}. Keep the right one.`,
           { related: numbers.filter((o) => o !== c).map((o) => ({ line: o.line, message: `'${o.name}' is '${o.value}' here` })) });
       }
     }
@@ -931,7 +920,7 @@ function verify(root, nodes, report, accepted) {
     for (let p = node.parent; p && p.kind === INDIVIDUAL; p = p.parent) {
       if (numberless(p.name).trim().toLowerCase() !== key) continue;
       const cell = node.nameCol !== undefined ? { startCol: node.nameCol, endCol: node.nameCol + node.name.length } : {};
-      report.error(node.line, `rename one of them — Example '- ${node.name}' has the same name as the Example it sits under ('- ${p.name}', line ${p.line}), and one name cannot be both the whole and its part`,
+      report.error(node.line, `'- ${node.name}' sits under another '- ${p.name}' (line ${p.line}). Rename one.`,
         { ...cell, related: [{ line: p.line, message: `'- ${p.name}' is the Example it sits under` }] });
       break;
     }
@@ -968,9 +957,15 @@ function verify(root, nodes, report, accepted) {
     if (accepted && (accepted.has(written.toLowerCase()) || accepted.has(last.toLowerCase()))) return false;
     return pluralize.isPlural(last) && !pluralize.isSingular(last);
   };
+  // the name with its last word singular, as the finding suggests it
+  const singularOf = (name) => {
+    const words = name.split(/\s+/);
+    const last = possessive(words.pop());
+    return [...words, pluralize.singular(last)].join(" ");
+  };
   for (const node of nodes) {
     if (node.kind === CONCEPT && looksPlural(node.name)) {
-      report.warn(node.line, `use the singular form (e.g. 'Person', not 'People') — Concept '${node.name}' appears plural, and a Concept names one kind, not a set of them`);
+      report.warn(node.line, `'${node.name}' looks plural. Concept names are singular: write '${singularOf(node.name)}'.`);
     }
   }
 
@@ -989,7 +984,7 @@ function verify(root, nodes, report, accepted) {
     // the rows already there, not a division of the kind: it is no subtype here
     const subConcepts = kids.filter((c) => c.kind === CONCEPT && c.formula === undefined).length;
     if (subConcepts > 8) {
-      report.warn(node.line, `gather related sub-Concepts under an in-between kind — '${node.name}' has ${subConcepts} sub-Concepts, more than the eight a reader can take in at a glance (Examples and attributes may be any number)`);
+      report.warn(node.line, `'${node.name}' has ${subConcepts} sub-Concepts; the limit is 8. Group related ones under a new in-between Concept.`);
     }
     if (node.children.some((c) => c.kind === MAP && !/^showing\b/i.test(c.name))) continue;
     // a repository's own kind of unit has the built-in kinds (Length, Mass …)
@@ -998,11 +993,11 @@ function verify(root, nodes, report, accepted) {
       // `loneSubtype` lets the repo pass drop it when another file's copy of
       // the Concept writes a different subtype (repo.loneSubtypeExcused)
       const sub = kids.find((c) => c.kind === CONCEPT && c.formula === undefined);
-      report.warn(node.line, `add a sibling subtype, or merge the two — '${node.name}' has 1 sub-Concept, expected 0 or more than one: a single subtype divides nothing (the parent simply is that subtype)`,
+      report.warn(node.line, `'${node.name}' has only one sub-Concept, '${sub.name}'. Add a second one, or merge '${sub.name}' into '${node.name}'.`,
         { loneSubtype: { concept: node.name, sub: sub.name } });
     }
     if (node.kind === INDIVIDUAL && kids.filter((c) => c.kind === INDIVIDUAL).length === 1) {
-      report.warn(node.line, `add another sub-Example, or merge the two — '${node.name}' has 1 sub-Example, expected 0 or more than one: a single sub-Example breaks nothing down (the parent simply is that sub-Example)`);
+      report.warn(node.line, `'${node.name}' has only one Example under it. Add another, or merge the two.`);
     }
   }
 
@@ -1038,7 +1033,9 @@ function verify(root, nodes, report, accepted) {
     // no attributes (empty signature): the `...` is implied, differentia still to come
     const bySlots = groupBy(subConcepts, (c) => slotSignature(c) || null);
     eachDuplicate(bySlots, (c, where, group, others) => {
-      report.warn(c.line, `give each a differentia (a distinguishing attribute or value), or add a '...' Map ${under(node)} if those differences are still to come — '${c.name}' shares its slots with a sibling ${under(node)} (lines ${where}): same attributes and values, so only their order tells them apart`,
+      const more = others.length > 1 ? ` (and ${others.length - 1} more)` : "";
+      const add = node === root ? "add '...' at the file's top level" : `add '...' under '${node.name}'`;
+      report.warn(c.line, `'${c.name}' and '${others[0].name}'${more} have the same attributes, so nothing tells them apart. Give one an attribute the other lacks, or ${add} if that's still to come.`,
         { related: others.map((o) => ({ line: o.line, message: `'${o.name}' shares the same slots` })) });
     });
   }
@@ -1122,7 +1119,7 @@ function identicalRows(all, report) {
       for (const r of group) {
         const others = group.filter((o) => o !== r);
         const where = r.nameCol !== undefined ? { startCol: r.nameCol, endCol: r.nameCol + r.name.length } : {};
-        report.warn(r.line, `give one a value that tells them apart, or add '...' to one if they differ in something this file doesn't say — '${r.name}' and '${others[0].name}'${others.length > 1 ? ` (and ${others.length - 1} more)` : ""} carry the same ${shared.length} values (${listed}), so nothing written here tells them apart`,
+        report.warn(r.line, `'${r.name}' and '${others[0].name}'${others.length > 1 ? ` (and ${others.length - 1} more)` : ""} have the same values (${listed}). If one is a copy, delete it. If not, change a value, or add '...' to one.`,
           { ...where, identicalRows: true, related: others.slice(0, 5).map((o) => ({ line: o.line, message: `'${o.name}' carries the same values` })) });
       }
     }
@@ -1154,11 +1151,11 @@ function unitDefinitions(nodes, report) {
       const value = String(v.value).trim().replace(/,/g, "");
       const key = v.name.toLowerCase();
       if (!UNIT_NUMBER.test(value)) {
-        report.error(v.line, `write the ${key} as a plain number, as in '${key}: ${key === "factor" ? "1000" : key === "offset" ? "-32" : "2"}' or '${key}: 5/9' — the ${key} of '${c.name}' is '${v.value}', and a unit's ${key} is a number its values are calculated with`, at(v));
+        report.error(v.line, `'${key}' must be a number, not '${v.value}'. Write e.g. '${key}: ${key === "factor" ? "1000" : key === "offset" ? "-32" : "2"}' or '${key}: 5/9'.`, at(v));
       } else if (key !== "offset" && /^-?0+(?:\.0+)?(?:\/|$)/.test(value)) {
         report.error(v.line, key === "factor"
-          ? `write what one '${c.name}' is worth, or drop the line — a factor of 0 makes every value in '${c.name}' worth nothing`
-          : `write the scale's rate, or drop the line — an exponent of 0 makes every value in '${c.name}' the same`, at(v));
+          ? `'factor: 0' makes every '${c.name}' value zero. Write what one '${c.name}' is worth, or delete the line.`
+          : `'exponent: 0' makes every '${c.name}' value the same. Write the scale's rate, or delete the line.`, at(v));
       }
     }
     const format = own("format");
@@ -1168,12 +1165,12 @@ function unitDefinitions(nodes, report) {
       if (!value.includes("#")) {
         // a unit by what it is worth: its format must say where the number goes
         if (factor || offset || exponent) {
-          report.error(format.line, `put a '#' where the number goes, as in 'CHF #' or '# km' — the format of '${c.name}' is '${value}', which says nothing of where its number stands`, at(format));
+          report.error(format.line, `The format '${value}' has no '#'. Add '#' where the number goes, as in 'CHF #' or '# km'.`, at(format));
         }
       } else {
         const { prefix, suffix } = parseFormat(value, c.name);
         if (suffix && !ONE_WORD.test(suffix)) {
-          report.error(format.line, `write the mark behind the number as one word, as in '# ${oneWordLike(suffix, c.name)}' — a value's unit is the one word after its number, so '5 ${suffix}' would read as text`, at(format));
+          report.error(format.line, `The unit after the number must be one word, and '${suffix}' isn't. Write e.g. '# ${oneWordLike(suffix, c.name)}'.`, at(format));
         }
         mark = suffix || prefix;
       }
@@ -1182,12 +1179,12 @@ function unitDefinitions(nodes, report) {
     const name = numberless(c.name).trim();
     const words = [name, c.alias || "", mark].filter((w) => w && ONE_WORD.test(w));
     if (!words.length && (factor || offset || exponent)) {
-      report.error(c.line, `give it a one-word alias, as in '${name} (${oneWordLike(name.split(/\s+/).map((w) => w[0]).join("").toLowerCase(), "km")})' — a value's unit is the one word after its number, so '5 ${name}' would read as text`);
+      report.error(c.line, `A unit must be one word after the number, and '${name}' isn't. Add a one-word alias, as in '${name} (${oneWordLike(name.split(/\s+/).map((w) => w[0]).join("").toLowerCase(), "km")})'.`);
     }
     for (const w of new Set(words.map((x) => x.toLowerCase()))) {
       const other = said.get(w);
       if (other && other !== c) {
-        report.error(c.line, `rename one, or give it another alias — '${c.name}' and '${other.name}' both answer to '${w}' (case sets no two units apart), so a value written in it has two readings`,
+        report.error(c.line, `'${c.name}' and '${other.name}' both answer to '${w}', so '5 ${w}' is unclear. Rename one, or change its alias.`,
           { related: [{ line: other.line, message: `'${other.name}' answers to '${w}' too` }] });
       } else if (!other) said.set(w, c);
     }
@@ -1228,7 +1225,7 @@ function lint(text, accepted, repo) {
   // an error, counted in V, so primes only cache a hierarchy it has cleared.
   const { subsume } = require("./subsumption");
   const sub = subsume(root, nodes);
-  for (const { line, message, related } of sub.findings) report.error(line, message, { related });
+  for (const { line, message, related, why } of sub.findings) report.error(line, message, { related, why });
   // Armstrong's axioms over the declared dependency graph (also a lazy
   // require — armstrong.js reads KIND from this module too). Structural like
   // the subsumption pass, so not gated on V = 0: a dependency cycle is an

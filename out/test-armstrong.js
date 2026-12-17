@@ -44,7 +44,7 @@ const sales = [
   const fd = findings(root, nodes);
   check(
     "finding: 'currency' is derivable from 'country'",
-    fd.some((f) => /determines 'currency'/.test(f.message) && f.message.includes("country")),
+    fd.some((f) => /'currency' always follows from 'country'/.test(f.message)),
   );
 }
 
@@ -76,10 +76,10 @@ const twins = [
   const fd = findings(root, nodes);
   check(
     "finding: 'code' and 'label' vary one-to-one",
-    fd.some((f) => /vary one-to-one/.test(f.message) && f.message.includes("code") && f.message.includes("label")),
+    fd.some((f) => /always change together/.test(f.message) && f.message.includes("code") && f.message.includes("label")),
   );
   // reported once, not twice (code<->label and label<->code collapse)
-  const oneToOne = fd.filter((f) => /vary one-to-one/.test(f.message) && f.message.includes("code"));
+  const oneToOne = fd.filter((f) => /always change together/.test(f.message) && f.message.includes("code"));
   check("equivalence reported once, not twice", oneToOne.length === 1);
   // code/label is a pure bijection (A/B/C/D, no value repeats): covariation,
   // confidence 0, kept off the editor.
@@ -240,7 +240,7 @@ const valued = [
   check("cycle errors sit on the declaring attribute lines",
     ax.errors.some((e) => e.line === 2) && ax.errors.some((e) => e.line === 4));
   check("cycle error names the witnessing chain hover-style",
-    ax.errors.some((e) => /^dependency cycle:/.test(e.message)
+    ax.errors.some((e) => / leads back to itself: /.test(e.message)
       && e.message.includes("Loop A ─partner loop b→ Loop B ─partner loop a→ Loop A")));
   check("a cycle edge is never also warned redundant", ax.warnings.length === 0);
 }
@@ -296,7 +296,7 @@ const valued = [
   check("a transitively implied direct edge warns once, on its declaring line",
     ax.warnings.length === 1 && ax.warnings[0].line === 3);
   check("the warning names the implying chain",
-    /^redundant dependency:/.test(ax.warnings[0].message)
+    / repeats what .* already gives\./.test(ax.warnings[0].message)
       && ax.warnings[0].message.includes("Alpha ─beta→ Beta ─gamma→ Gamma"));
   check("redundancy is a warning, not an error", ax.errors.length === 0);
   // the negative: remove the intermediate hop and the redundancy is gone
@@ -357,7 +357,7 @@ const valued = [
     const { root, nodes } = lint(turns(" judge: value").join("\n"));
     const e = axioms(root, nodes).errors.find((x) => x.line === 4);
     check("a loop of values names the Examples along it, and links to the lines that carry it",
-      e.message.includes("'frame' rests on itself (frame ─starts after judge→ value ─starts after modeller→ grow ─starts after modeller→ frame)")
+      e.message.includes("'frame' leads back to itself: frame ─starts after judge→ value ─starts after modeller→ grow ─starts after modeller→ frame.")
         && e.related.map((r) => r.line).join() === "11,6");
   }
   check("Examples of one Concept may name each other round (a status workflow)",
@@ -404,10 +404,10 @@ const covered = [
   const { root, nodes, errors } = lint(covered);
   check("cover fixture parses clean", errors.length === 0);
   const fd = findings(root, nodes);
-  const eq = fd.find((f) => f.message.includes("currency") && f.message.includes("symbol") && /equivalent|one-to-one/.test(f.message));
+  const eq = fd.find((f) => f.message.includes("currency") && f.message.includes("symbol") && /say the same thing on every row|always change together/.test(f.message));
   check("currency <-> symbol equivalence found and immune to the cover", !!eq && !eq.implied);
-  const toCurrency = fd.find((f) => /determines 'currency'/.test(f.message));
-  const toSymbol = fd.find((f) => /determines 'symbol'/.test(f.message));
+  const toCurrency = fd.find((f) => /^'currency' always follows from /.test(f.message));
+  const toSymbol = fd.find((f) => /^'symbol' always follows from /.test(f.message));
   check("exactly one of country's two consequences is tagged implied",
     !!toCurrency && !!toSymbol && !!toCurrency.implied !== !!toSymbol.implied);
   const implied = toCurrency.implied ? toCurrency : toSymbol;

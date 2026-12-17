@@ -258,5 +258,24 @@ is("caret: a formula typed over one", keys(["Order|price|vat", "Acme |100  |20 [
   check("steady: the character taken along is a whole one", wide.text === "x😀" && wide.toCh === 5, wide);
 }
 
+// the header is drawn as the editor writes it, as it is typed: a capital typed
+// in a column's name is lowercase at once, and the first cell's first letter a
+// capital, the caret staying where it was
+{
+  const header = ["person|age", "Ann   |30"];
+  const capital = drawnAfter(header, 0, 10, "X");
+  check("case: a capital typed in a column's name is drawn lowercase, the caret after it",
+    capital && capital.lines[0] === "Person|agex" && capital.caret === 11, capital);
+  const first = drawnAfter(["otter|size", "Ollie|5"], 0, 5, "s");
+  check("case: a key typed in the first cell gives the Concept its capital",
+    first && first.lines[0] === "Otters|size" && first.caret === 6, first);
+  const kept = drawnAfter(["Order|price: EUR|vat =@Price*0.2", "Acme |10        |"], 0, 5, "s");
+  check("case: a default, a formula and what they hold stay as typed",
+    kept && kept.lines[0].startsWith("Orders|price: EUR|vat =@Price*0.2"), kept);
+  const row = drawnAfter(["Person|age", "Ann   |30"], 1, 3, "e");
+  check("case: a row typed in leaves the header as it was, and its own name as typed",
+    row && row.lines[0] === "Person|age" && row.lines[1] === "Anne  |30", row);
+}
+
 console.log(failures ? `\n${failures} failed` : "\nall passed");
 process.exit(failures ? 1 : 0);

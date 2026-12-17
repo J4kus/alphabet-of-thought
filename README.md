@@ -27,17 +27,22 @@ Customer
     - Kite
         segment: Retail
 
-Contract |customer|annual value|discount <=@max discount|net =@annual value*(1-@discount)
-Acme 2026|Acme    |$100,000    |30%                     |$70,000
-Kite 2026|Kite    |$100,000    |15%                     |$85,000
-    max discount: 35%
+Contract
+    discount =(10%, 15%, @max discount)
+    net =@annual value*(1-@discount)
+    Enterprise Contract|customer|annual value|discount|net
+    Acme 2026          |Acme    |$100,000    |30%     |$70,000
+        max discount: 30%
+    Standard Contract|customer|annual value|discount|net
+    Kite 2026        |Kite    |$20,000     |15%     |$17,000
+        max discount: 20%
 ```
 
 There are four kinds of line. A capitalised line is a **Concept**, a kind of thing. A lowercase line is an **attribute**. `- Acme` is an **Example**, one real customer, and so is each table row. `segment: Enterprise` is a **value**.
 
 - **A definition is written once.** `net` and the discount rule sit on `Contract`, and its two sub-kinds follow them.
 - **A relation is a name.** `customer` is named after `Customer`, so its values are that Concept's Examples.
-- **A rule says what a value may be.** `segment` is one of two words, and a discount stays under its limit.
+- **A rule says what a value may be.** `segment` is one of two words, and a discount is 10%, 15% or its kind's own limit.
 - **An assumption is set once.** Each kind of contract has its own `max discount`, and every row under it reads it. A row can override it, and `verify.js --overrides` lists every row that does.
 - **It stays open.** It's text that git can diff and merge, and a table copies into Excel and back.
 
@@ -52,18 +57,18 @@ Ask an agent to add a contract, and you might get this back. The mistakes are pl
 
 ```text
 $ node check.js Company.aot
-Company.aot:18: error: add it as an Example of 'Customer', or use one already listed — 'Wren' is not an Example of Concept 'Customer': its Examples are Acme, Kite
+Company.aot:19: error: 'Wren' is not listed under 'Customer' (Acme, Kite). Pick one of those, or add 'Wren' to 'Customer'.
 check.js runs the formulas in these files and any Python they name, with your permissions.
-Company.aot:18: error: change the value, or the formula — '$99,999' is written here, and its formula gives '$35,000'
-Company.aot:18: error: change the value, or the bound — '30%' breaks 'discount <=@max discount': it is not <= 0.2
+Company.aot:19: error: '$99,999' is written here, but its formula gives '$35,000'. Change the value, or the formula.
+Company.aot:19: error: '30%' breaks the rule 'discount =(10%, 15%, @max discount)': it is not one of 0.1, 0.15, 0.2. Change the value, or the rule.
 
 1 file: violations V = 0, 0 contradictions between files, 1 value naming no row
-formulas: 5 calculated, 0 failed, 1 differ from what is written, 0 not written yet
-rules: 8 values checked, 1 broken, 0 could not be checked
+formulas: 3 calculated, 0 failed, 1 differ from what is written, 0 not written yet
+rules: 6 values checked, 1 broken, 0 could not be checked
 3 problems
 ```
 
-That's a customer nobody listed, a net figure that isn't what its definition gives, and a discount above that kind's limit. It exits with code `1`. In the editor the same findings appear as you go.
+That's a customer nobody listed, a net figure that isn't what its definition gives, and a discount that kind doesn't give. It exits with code `1`. In the editor the same findings appear as you go.
 
 If the agent writes `max discount: 25%` for Standard Contract in a file of its own, both files go red, each naming the other, until you choose.
 
@@ -88,7 +93,7 @@ A claim in chat can't be checked. A claim in the file can.
 3. **Keep your assumptions in their own file.** Write the values in `assumptions.aot`, tell the agent not to edit it, and repeat them in the model. If one changes in the model, both files go red.
 4. **Let it loop on the check, then read the diff.** `node check.js` exits `1` on any problem. It runs the code in the files, so it's for files you trust. An edited rule or formula still passes, so `git diff` is where you see it.
 
-[The LLM guide](docs/llm.md) has the rules to paste into `AGENTS.md`, `CLAUDE.md` or your editor's rules file.
+Give it [the language](docs/language.md) to read first.
 
 ## Try it in five minutes
 
@@ -109,19 +114,19 @@ node check.js "path/to/Company.aot"
 
 ## Start from what you already have
 
-- **A document or a policy:** give it to your agent with [the rules](docs/llm.md), and have it write the Concepts, rules and Examples. You read the diff.
+- **A document or a policy:** give it to your agent, and have it write the Concepts, rules and Examples. You read the diff.
 - **A data file:** `Sale =pd.read_csv("/path/to/sales.csv")` writes the rows into the file, and each run replaces them. For a big one, `raw: =pd.read_csv("/path/to/big.csv")` holds a live frame, and the file only says how big it is.
 
-## Four questions about any subject
+## One square, for an idea and for a subject
 
-Alphabet of Thought has four [rationales](#the-four-rationales), each answering one question about a subject:
+The four kinds of line and the four [rationales](#the-four-rationales) fill the same square. Locally, in one idea, it holds the kinds of line. Globally, across a subject, it holds the rationales.
 
 | | Ends | Means |
 |---|---|---|
-| **Extrinsic:** from outside | Motivation: why, and for whom | Factor: who acts, in what order |
-| **Intrinsic:** in itself | Function: what it does, and on which types | Graph: what it's made of |
+| **External** | **Example** `Acme 2026` · **Motivation**: why, and for whom | **Concept** `Contract` · **Factor**: who acts, in what order |
+| **Internal** | **value** `30%` · **Function**: what it does, and on which types | **attribute** `discount` · **Graph**: what it's made of |
 
-Motivation and Factor inform Function and Graph, which gives [two ways to work](#two-ways-to-work): deep into one rationale, or across all four, [rebalancing each against its neighbours](#go-across-rebalance-the-rationales).
+Internal and external are Aristotle's *present in*, and ends and means his *said of* ([why](#two-ways-to-work)). Both are worked in the same two ways. Go deep: start with the Examples, or with Motivation, and stay there as long as you can. Go across: step to a neighbour, the values or the Concepts, or Function or Factor, and back again, each way its own check. Or go on to the attributes, or Graph, and from there come back, or stop.
 
 ## It calculates too
 
@@ -161,7 +166,6 @@ A model is reviewed as a diff, line by line. In CI, `node verify.js` runs no cod
 | [The checks](docs/checks.md) | Every rule, errors and warnings, two names for one idea, Gödel numbering, dependency inference |
 | [Settings](docs/settings.md) | Every setting |
 | [The command line](docs/cli.md) | `verify.js` and its queries, `check.js`, [merging with git](docs/cli.md#merging-with-git) |
-| [Using an LLM](docs/llm.md) | The workflow, assumptions in their own file, the rules to paste |
 | [Working in a team](docs/team.md) | Review, governance, the conformance examples |
 | [Why](#why-alphabet-of-thought), below | The idea behind it, a KPI-tree case study, incompleteness, the four rationales, design principles from Aristotle and Leibniz |
 | [Repository layout](docs/repository.md) | Every file, and how to build from source |
@@ -243,20 +247,20 @@ The practical consequence is the working style Alphabet of Thought is built for:
 
 ### The four rationales
 
-Alphabet of Thought is for anyone who has to put what an organisation knows into a form others can work from, an AI agent included. You can use it purely for your own thoughts, but Alphabet of Thought ships four rationales for the four kinds of model knowledge work keeps producing anyway, usually scattered across slides and spreadsheets. They are built on Aristotle's four causes — his complete answer to *why a thing is and how it comes to be* (*Physics* II.3, 194b17–20) — combined with the *Categories*, the *Prior Analytics*, and Kipling's six serving-men. **The four causes complete every explanation**: final (motivation), material (graph), formal (function), efficient (factor).
+Alphabet of Thought is for anyone who has to put what an organisation knows into a form others can work from, an AI agent included. You can use it purely for your own thoughts, but Alphabet of Thought ships four rationales for the four kinds of model knowledge work keeps producing anyway, usually scattered across slides and spreadsheets. They are built on Aristotle's four causes — his complete answer to *why a thing is and how it comes to be* (*Physics* II.3, 194b17–20) — combined with the *Categories*, the *Prior Analytics*, and Kipling's six serving-men. **The four causes complete every explanation**: final (motivation), efficient (factor), formal (function), material (graph).
 
 | Cause | Aristotle's phrase | Native question | Rationale | Said of | Not said of |
 |-------|--------------------|-----------------|-----------|---------|-------------|
 | **Final** | for the sake of which | Why, and for whom | **Motivation** | Party (Who) | Measurement (How much) |
-| **Material** | that out of which | made of What | **Graph** | Entity (Where: the boundary that fixes where the record resides in reality) | Record (What) |
-| **Formal** | the form, the arrangement of parts | What it is, How it is achieved | **Function** | Objective (How) | Class (Which) |
 | **Efficient** | the agent and the means | by Whom, in what order | **Factor** | Worker (Agent) | Time (When) |
+| **Formal** | the form, the arrangement of parts | What it is, How it is achieved | **Function** | Objective (How) | Class (Which) |
+| **Material** | that out of which | made of What | **Graph** | Entity (Where: the boundary that fixes where the record resides in reality) | Record (What) |
 
 Each rationale's names are always modelled as Examples (not said of, not present in). The "Said of" column names the only Concepts allowed inside that rationale — Stakeholders, Entities, Objectives, and Worker Pools can never be Examples or Attribute Values, while measurements, records, classes, and times can only be Examples or Attribute Values. A table is the exception: it can keep the stakeholder or the agent in a column, as `End Condition|stakeholder` and `Agent State|agent` do, so that every end condition, or every state, stands in one place.
 
 The rationales can — and are encouraged to — link to one another: a Factor's states may name a Motivation's end condition, a Graph's entity may type a Function's argument, and every such crosslink makes the model more connected and more checkable. What no rationale may do is *terminate* in another: each remains a complete tree of its own, its cause fully answered in its own terms, never reduced to a pointer into its neighbour. A complete explanation holds all four in balance — linked freely, each still standing on its own.
 
-See [`examples/thought.aot`](examples/thought.aot) for one subject — thinking itself — modelled through all four rationales, and [`examples/rationale balance.aot`](examples/rationale%20balance.aot) for one whose rationales [link](#go-across-rebalance-the-rationales).
+See [`examples/thought.aot`](examples/thought.aot) for one subject — thinking itself — modelled through all four rationales, and [`examples/rationale balance.aot`](examples/rationale%20balance.aot) for one whose rationales [link](#go-across-each-way-along-each-side).
 
 #### The model is unbalanced until all four are used
 
@@ -265,9 +269,9 @@ The four causes are Aristotle's *complete* answer to why a thing is: drop one an
 | Missing rationale | How the imbalance shows |
 |---|---|
 | **Motivation** | Objectives with no *why* above them and measurements with no one who benefits. The tree grows detail nobody can prioritise, because nothing says what it is worth. |
-| **Graph** | Records masquerading as Concepts. Attributes multiply on ideas that should have been Examples of an entity, and the same fact ends up written in three places with nothing to reconcile it. |
-| **Function** | The *how* hides inside factor steps: the order of work stands in for the arrangement of work, so you cannot tell which capability a step realises, or what would break if it were removed. |
 | **Factor** | Everything reads as simultaneous and unowned. No agent, no order, no contention — so no bottleneck is visible and no schedule can be derived. |
+| **Function** | The *how* hides inside factor steps: the order of work stands in for the arrangement of work, so you cannot tell which capability a step realises, or what would break if it were removed. |
+| **Graph** | Records masquerading as Concepts. Attributes multiply on ideas that should have been Examples of an entity, and the same fact ends up written in three places with nothing to reconcile it. |
 
 A file using one rationale can still reach `V = 0`. That is not a loophole: consistency is what the linter checks, and coverage is [something you declare, not something you are caught lacking](#incompleteness-is-a-feature). **Balance is the reader's check, not the linter's** — and it is the one worth making a habit. If you cannot produce all four for a subject, you do not yet understand it; the rationale you cannot write is exactly the part you have been assuming.
 
@@ -275,33 +279,41 @@ The counsel of perfection is not "finish all four before you write anything". It
 
 #### Two ways to work
 
-The four causes fall into two pairs. Matter and form are **intrinsic**: they are in the thing, and make it what it is. The agent and the end are **extrinsic**: they act on it from outside (*Metaphysics* Λ.4, 1070b22–23, where some causes are "present in" the thing and others, like the mover, "outside" it). Cross that with the oldest question about anything done, the end it serves or the means it takes, and each rationale has a square of its own:
+**Internal** and **external** are Aristotle's *present in* (*Categories* 2, 1a24–25): what is in something, not as a part, and cannot exist apart from it, as a colour is in a body. A value and an attribute are present in what they describe, so they are internal. A Concept and an Example are present in nothing, so they are external. **Means** and **ends** are his *said of* (1a20–22). A Concept is said of its Examples, and an attribute of its values: they are the means. An Example and a value are said of nothing: they are the ends, the individuals the means are said of. The rationales take the same places through their pairs: Motivation with the Example, Factor with the Concept, Function with the value, and Graph with the attribute.
 
-| | Ends | Means |
+| | Ends: not said of | Means: said of |
 |---|---|---|
-| **Extrinsic:** what acts on the subject from outside | **Motivation** (final cause): why, and for whom | **Factor** (efficient cause): who acts, in what order |
-| **Intrinsic:** what the subject is in itself | **Function** (formal cause): what it does, and on which types | **Graph** (material cause): what it is made of |
+| **External:** not present in | **Example**: one real thing · **Motivation** (final cause): why, and for whom | **Concept**: a kind of thing · **Factor** (efficient cause): who acts, in what order |
+| **Internal:** present in | **value**: what is true of one · **Function** (formal cause): what it does, and on which types | **attribute**: what a kind has · **Graph** (material cause): what it is made of |
 
-The extrinsic pair informs the intrinsic one. What a subject is for, and who works on it, shape what it does and what it is made of. That is why a Function tree with no Motivation above it cannot say what any capability is worth, and a Graph that no Factor ever touches cannot say which records matter. So there are two ways into a subject, and a good model uses both.
+Each side of the square is a link the file already writes, and a table shows all four at once: its first cell is the Concept, its columns are attributes, its rows Examples and its cells values. In the Contract model above, `Contract` is said of `Acme 2026`, and `discount` of `30%`: those are the rows of the square. `30%` is present in `Acme 2026`, and `discount` in `Contract`: those are its columns.
 
-##### Go deep: one rationale, as far as it goes
+The external pair informs the internal one. What a subject is for, and who works on it, shape what it does and what it is made of. That is why a Function tree with no Motivation above it cannot say what any capability is worth, and a Graph that no Factor ever touches cannot say which records matter.
 
-Take the rationale your question lives in and expand it, level by level, until you reach what you don't know, and write `...` there. A KPI tree that has to add up is a Motivation question; a schema to settle before anything is built is a Graph one. Depth is where the checks bite hardest: every level adds siblings that need a differentia, Examples that must be filed under the right kind, and links that must not lead back to where they began. Expanding Motivation from *Grow Revenue* through *Win Enterprise Deals* to *Shorten Legal Review*, you reach a measure nobody owns, and that is the `...`: the file now says where your knowledge stops, and the checks hold everything above it.
+So an idea and a subject are worked in the same two ways, from the same corner. **Go deep** there: write the Examples, or the Motivation, as long as you can. Then **go across**, along the arrows: to the values or Function, or to the Concepts or Factor, and back. Or go on to the attributes or Graph, and from there come back, or stop.
 
-##### Go across: rebalance the rationales
+![One square, mapped twice. In each corner the kind of line sits above the rationale: Example and Motivation in ends and external, where the walk starts; Concept and Factor in means and external; value and Function in ends and internal; attribute and Graph in means and internal. Each side carries two numbered arrows, one each way, eight in all, and neither diagonal is joined.](docs/rationales.png)
 
-Going deep suits a subject you are about to build; going across suits one you are about to decide on. Write a little in all four rationales, then check each one against its two neighbours. Each of the four links between neighbours is a balance: go out along it, come back, and if the two sides disagree, change one of them. That gives four methods, numbered in the order to follow them. Their examples come from getting a bill paid, in [`examples/rationale balance.aot`](examples/rationale%20balance.aot).
+##### Go deep: one corner, as far as it goes
 
-![The four rationales in a square. On the extrinsic row, Motivation holds a stakeholder's end condition, the telos, and Factor holds the states of an agent, a role. On the intrinsic row, Function holds functions and the types they act on, and Graph holds locations and their records. Four numbered double arrows run along the sides, and neither diagonal is joined.](docs/rationales.png)
+Start in the corner both start in, and expand it, level by level, until you reach what you don't know, and write `...` there. In an idea, that is every customer and contract you can name, before you sort them into kinds or say what is true of them. In a subject, it is Motivation: a KPI tree that has to add up. Depth is where the checks bite hardest: every level adds siblings that need a differentia, Examples that must be filed under the right kind, and links that must not lead back to where they began. Expanding Motivation from *Grow Revenue* through *Win Enterprise Deals* to *Shorten Legal Review*, you reach a measure nobody owns, and that is the `...`: the file now says where your knowledge stops, and the checks hold everything above it. Each corner the walk reaches goes deep the same way: a schema to settle before anything is built is deep in Graph.
 
-1. **Optimise the states (Motivation and Factor).** Go out from a stakeholder's end condition, the *telos*, what everything else is for, to the agents and the states each can be in. An agent is a role, not the stakeholder: the customer wants a correct bill, and the payer, a role the customer fills, pays it. Come back by adding the states up: all together, once optimised, they should bring the end condition about. **To rebalance,** optimise a state, add one that is missing, or change an end condition that is out of reach. The bill's states take 47 days against a target of 30, and 29 once optimised.
-2. **Set an achievable end condition (Motivation and Function).** Go out by asking what has to be executed to reach the end condition, and on which types. It usually takes several levels of functions. Come back with what those functions can achieve. **To rebalance,** change an end condition they can't reach. They can collect a bill in 27 days, so a target of 30 stands, and one of 20 would have to change.
-3. **Find the locations (Function and Graph).** Go out by asking where each function's inputs and outputs are kept, which brings the locations to light. Name them on the lowest functions, since the ones under a function inherit what it states. Come back by asking which functions use each location. **To rebalance,** add the location that an input or output lacks, or the function that a location lacks. `Release Approved Bill` has an output, so the Graph needs a `Payer Inbox` to keep it in.
-4. **Follow the waiting records (Graph and Factor).** Go out from the locations to the states their records line up with. Come back with how many records are waiting on each state. **To rebalance,** optimise the state that most are waiting on, or add the location that a state lacks. Three bills wait in the `Approval Queue`, more than anywhere else, so *Approving* is the state to optimise.
+##### Go across: each way along each side
 
-Restoring one balance can upset another. Optimising *Approving* saves 8 days but lets through one more mistake in every 100 bills, which the first balance has to absorb. So go round again, until a whole round changes nothing.
+Going deep fills a corner; going across checks it against its neighbours. Each side of the square is a balance, and it carries two arrows, one each way, each a check of its own: go along it, ask its question, and if the two corners disagree, change one of them. The eight are numbered in the order to follow them, side by side. Each odd arrow leads away from the corner you started in, and the even one after it comes back along the same side. An idea's examples come from the Contract model above, and a subject's from getting a bill paid, in [`examples/rationale balance.aot`](examples/rationale%20balance.aot).
 
-Across the diagonals, Motivation and Graph generally don't link, and neither do Function and Factor.
+1. **External, from ends to means: Example to Concept, Motivation to Factor.** *In an idea,* sort the Examples into kinds: `Acme 2026` is an Enterprise Contract, and `Kite 2026` a Standard one. *In a subject,* go out from a stakeholder's end condition, the *telos*, what everything else is for, to the agents and the states each can be in. An agent is a role, not the stakeholder: the customer wants a correct bill, and the payer, a role the customer fills, pays it.
+2. **External, from means to ends: Concept to Example, Factor to Motivation.** *In an idea,* give each kind its Examples, and move any that isn't of that kind. *In a subject,* add the states up: all together, once optimised, they should bring the end condition about. If they don't, optimise a state, add one that is missing, or change an end condition that is out of reach. The bill's states take 47 days against a target of 30, and 29 once optimised.
+3. **Ends, from external to internal: Example to value, Motivation to Function.** *In an idea,* state what is true of each Example: `Acme 2026` is worth `$100,000`, at a `30%` discount. *In a subject,* ask what has to be executed to reach the end condition, and on which types. It usually takes several levels of functions.
+4. **Ends, from internal to external: value to Example, Function to Motivation.** *In an idea,* see that a value naming a thing names an Example: `Wren` names no customer, so list Wren or correct the value. *In a subject,* come back with what the functions can achieve, and change an end condition they can't reach. They can collect a bill in 27 days, so a target of 30 stands, and one of 20 would have to change.
+5. **Internal, from ends to means: value to attribute, Function to Graph.** *In an idea,* name what each value answers: `30%` is a `discount`. A column named after a value, or a cell holding two, is an [error](docs/checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify). *In a subject,* ask where each function's inputs and outputs are kept, which brings the locations to light, and add the location one lacks. Name them on the lowest functions, since the ones under a function inherit what it states. `Release Approved Bill` has an output, so the Graph needs a `Payer Inbox` to keep it in.
+6. **Internal, from means to ends: attribute to value, Graph to Function.** *In an idea,* hold each value to its attribute's rule and formula: Wren's `30%` breaks `discount =(10%, 15%, @max discount)`, where a Standard Contract's limit is 20%, and its `$99,999` isn't the `net` its formula gives. *In a subject,* ask which functions use each location, and add the function a location lacks.
+7. **Means, from external to internal: Concept to attribute, Factor to Graph.** *In an idea,* write on each kind what every one of its Examples has: `discount`, with its rule, sits on `Contract`, and every contract inherits it. *In a subject,* ask where each state's records wait, and add the location a state lacks.
+8. **Means, from internal to external: attribute to Concept, Graph to Factor.** *In an idea,* name an attribute after the kind its values come from: `customer` after `Customer`, so every value of it must be one of Customer's Examples. *In a subject,* count the records waiting on each state, and optimise the state most are waiting on. Three bills wait in the `Approval Queue`, more than anywhere else, so *Approving* is the state to optimise.
+
+Restoring one balance can upset another. Optimising *Approving* saves 8 days but lets through one more mistake in every 100 bills, which arrow 2 has to absorb. So go round again, until a whole round changes nothing.
+
+Neither diagonal links directly. `Acme 2026` has a `discount` through its Concept, or through the value it states, as "colour is in body and therefore also in an individual body" (*Categories* 5, 2a34–b6, in Ackrill's translation). In a subject, Motivation and Graph generally don't link, and neither do Function and Factor.
 
 In the file, write each link once and in one direction. The states name their end condition, and so do the functions:
 
@@ -324,9 +336,9 @@ In the file, write each link once and in one direction. The states name their en
 
 The rows of `Approve Bill` are the types it acts on, each with what is achievable. `Shift+F12` on the end condition leads back to both links. Written in both directions, a link is a [dependency cycle](docs/checks.md#armstrongs-axioms-dependency-inference), which is an error.
 
-Aristotle describes the first three balances, here in Hardie and Gaye's translation. Motivation and Factor: "Some things cause each other reciprocally", as hard work causes fitness and fitness hard work, "but the one as end, the other as the origin of change" (*Physics* II.3, 195a8–11). His word for that end is *telos*. Motivation and Function: "the 'what' and 'that for the sake of which' are one" (*Physics* II.7, 198a24–26). Function and Graph: "we make the material with a view to the function", and "to each form there corresponds a special matter" (*Physics* II.2, 194b7–9).
+Aristotle describes three of the four sides, here in Hardie and Gaye's translation. Motivation and Factor: "Some things cause each other reciprocally", as hard work causes fitness and fitness hard work, "but the one as end, the other as the origin of change" (*Physics* II.3, 195a8–11). His word for that end is *telos*. Motivation and Function: "the 'what' and 'that for the sake of which' are one" (*Physics* II.7, 198a24–26). Function and Graph: "we make the material with a view to the function", and "to each form there corresponds a special matter" (*Physics* II.2, 194b7–9).
 
-The first two balances can check themselves. In [`examples/rationale balance.aot`](examples/rationale%20balance.aot), one rule fails the check if the target is beyond what the functions can achieve, and another if the optimised states miss it.
+Arrows 2 and 4 can check themselves. In [`examples/rationale balance.aot`](examples/rationale%20balance.aot), one rule fails the check if the target is beyond what the functions can achieve, and another if the optimised states miss it.
 
 #### Motivation
 
@@ -336,11 +348,11 @@ The Motivation rationale describes what you are trying to achieve and who owns i
 
 Every measurement carries both a `target` value and an `actual` value, because a measurement only means something when you can compare the actual against the target. No check knows these words: they are the rationale's own, as any attribute's name is the writer's. To hold a file to the pair, state how the status follows from them, `influence ="Green" if @actual>=@target else "Red"`, and a measurement missing either one has a formula that reads nothing there.
 
-#### Graph
+#### Factor
 
-Focus: **what the system is made of.**
+Focus: **who acts, in what order.**
 
-Data modelling: which entities exist, where records reside, and what depends on what, so you can design a schema before touching a database. An attribute named after a Concept, such as `customer` on `Order`, links to it, and the linter follows the links through one another (Transitivity, one of Armstrong's axioms). A chain that leads back to where it began is an [error](docs/checks.md#armstrongs-axioms-dependency-inference), so two Concepts can't link to each other. A direct link that a chain already makes is a warning. The linter doesn't look for columns that another column fixes, which normalisation would derive instead of storing: `node verify.js --fd` lists those when you ask.
+Who works on what, in what order: the agents, each of them a role, and the states they can be in. That includes concurrency: locks, queues, race conditions, and where the bottleneck is. [`examples/rationale factor.aot`](examples/rationale%20factor.aot) lists ways to optimise a state, with how each one works and what it costs.
 
 #### Function
 
@@ -369,11 +381,11 @@ The questions in a Function tree run in different directions. Ask **How** downwa
 - Test each split with the **Why**, **How**, and **Which** questions above.
 - Attributes may be attached to objectives to describe their arguments and results.
 
-#### Factor
+#### Graph
 
-Focus: **who acts, in what order.**
+Focus: **what the system is made of.**
 
-Who works on what, in what order: the agents, each of them a role, and the states they can be in. That includes concurrency: locks, queues, race conditions, and where the bottleneck is. [`examples/rationale factor.aot`](examples/rationale%20factor.aot) lists ways to optimise a state, with how each one works and what it costs.
+Data modelling: which entities exist, where records reside, and what depends on what, so you can design a schema before touching a database. An attribute named after a Concept, such as `customer` on `Order`, links to it, and the linter follows the links through one another (Transitivity, one of Armstrong's axioms). A chain that leads back to where it began is an [error](docs/checks.md#armstrongs-axioms-dependency-inference), so two Concepts can't link to each other. A direct link that a chain already makes is a warning. The linter doesn't look for columns that another column fixes, which normalisation would derive instead of storing: `node verify.js --fd` lists those when you ask.
 
 ### Design principles
 
@@ -395,7 +407,7 @@ The following principles govern how Alphabet of Thought handles inheritance, inc
 
 - **Plain text holds its shape**: prose hides structure, and diagrams don't scale.
 - **Truth shows in consequences**: a definition is good when it lets two actors work on with the same meaning and verify it.
-- **Content over structure**: prefer Examples, attributes, and values over new Concepts. Keep the Concept tree lean.
+- **Content over structure**: start with Examples, as [the walk](#two-ways-to-work) does, and prefer Examples, attributes, and values over new Concepts. Keep the Concept tree lean.
 - **[Incompleteness is a feature](#incompleteness-is-a-feature)**: the referee checks for contradiction, never for coverage. Write the part you know, mark the part you don't with a `...`, and the file stays green the whole way.
 
 ## License

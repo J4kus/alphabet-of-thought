@@ -44,10 +44,10 @@ Read it like this:
 
 1. **Install the extension.** Search for **alphabet of thought** in VS Code's Extensions view, or run `code --install-extension Jakus.alphabet-of-thought`. To build the current source instead, `python install.py` packages it, installs it and tells you to reload the window. You get syntax colouring, the linter, crosslinks, and the table editor.
 2. **Create a file.** Name it as you like: `Human.aot`, `Sales.aot`. The **file name means nothing**: it is no Concept, and no link, formula or check reads it. Start with the subject's own line, `Human`, and write what it holds under it.
-3. **Pick a real subject.** Take something your organisation explains in documents and an AI agent keeps getting wrong — a product's terms, your team's metrics, a domain model, a process with a known bottleneck — and pick the matching [rationale](../README.md#the-four-rationales) as a skeleton.
-4. **Write indented plain text using only four kinds of line** (see the [language reference](#language-reference)). Start with natural Concepts and build up from facts, or normalise an existing data structure and derive relations from it. Either way, the move is the same: generate the facts first, then branch out.
+3. **Pick a real subject.** Take something your organisation explains in documents and an AI agent keeps getting wrong — a product's terms, your team's metrics, a domain model, a process with a known bottleneck — and lay out its four [rationales](../README.md#the-four-rationales) as a skeleton, starting with Motivation.
+4. **Write indented plain text using only four kinds of line** (see the [language reference](#language-reference)). Start with the Examples, as many as you can, then work round the square, as [Starting a model](#starting-a-model) shows.
 5. **Fix squiggles until `V = 0`.** The places where you can't decide on a parent are the places where you didn't actually know what you meant — which is the point. (The same check runs from the terminal: `node verify.js <file.aot>`. `node check.js` also calculates every formula and rule.)
-6. **Ask an AI to explain what you wrote.** Paste the file into an LLM and ask for an explanation. You may learn something about a subject you thought you knew. (See [Using Alphabet of Thought with an LLM](llm.md).)
+6. **Ask an AI to explain what you wrote.** Paste the file into an LLM and ask for an explanation. You may learn something about a subject you thought you knew.
 
 ## Language reference
 
@@ -87,13 +87,20 @@ Alphabet of Thought agrees with Aristotle that everything you can think falls in
 | **Attribute** | Universal Accident | All lowercase | S | P | `is alive` |
 | **Attribute Value** | Individual Accident | The value after the colon in a lowercase `attribute: value` line | ~S | P | `is alive: No` |
 
+The two columns make a square: said of gives the means, and present in the internal. The four rationales fill the same square for a whole subject, and [Two ways to work](../README.md#two-ways-to-work) says why:
+
+| | Ends: not said of | Means: said of |
+|---|---|---|
+| **External:** not present in | Example · Motivation | Concept · Factor |
+| **Internal:** present in | value · Function | attribute · Graph |
+
 #### Concept — a kind of thing
 
 A Concept defines a class or type of idea. Indenting one Concept under another asserts the child **is a kind of** the parent — a sub-Concept is always an *is-a*, never a *has-a*.
 
 - A Concept name may recur elsewhere only when a distinguishing qualifier prefix makes it unique (see [Univocity](checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify), rule 9).
 - Never put "and" in a Concept name — that is two kinds under one name. Split it into two sibling Concepts.
-- Start two levels of granularity above the detail you need, then prune until every leaf is directly useful. Remove anything that does not serve the model.
+- When you add Concepts, begin two levels of granularity above the detail you need, then prune until every leaf is directly useful. Remove anything that does not serve the model.
 - Prioritise Concepts by relevance; keep the Concept tree lean.
 
 ```aot
@@ -323,14 +330,66 @@ This is a **gap in the model, not a contradiction in it**, so it hints exactly a
 
 ## Starting a model
 
-There are two ways in, and they meet in the middle:
+Work an idea round [the square](#the-four-kinds-of-ideas) the way the README works a subject round the rationales: [go deep, then go across](../README.md#two-ways-to-work). The arrows are numbered as there. Here is the README's Contract model, step by step, and each step verifies:
+
+1. **Go deep in the Examples.** Name every one you can, and stay there as long as you can. A flat list under the subject's own line will do:
+
+   ```aot
+   Company
+       - Acme
+       - Kite
+       - Acme 2026
+       - Kite 2026
+   ```
+
+2. **Go to the Concepts, and back (arrows 1 and 2).** Sort the Examples into kinds, then check that each is of the kind it is filed under:
+
+   ```aot
+   Customer
+       - Acme
+       - Kite
+
+   Contract
+       - Acme 2026
+       - Kite 2026
+   ```
+
+3. **Go to the values, and back (arrows 3 and 4).** Say what is true of each Example. A value is written with a first name for what it answers, and the next step settles that name. Coming back, a value that names a thing must name an Example: `customer: Acme` names one.
+
+   ```aot
+   Contract
+       - Acme 2026
+           customer: Acme
+           annual value: $100,000
+           discount: 30%
+       - Kite 2026
+           customer: Kite
+           annual value: $20,000
+           discount: 15%
+   ```
+
+4. **Go on to the attributes, and back (arrows 5 to 8).** Name what each value answers, write on each kind what every one of its Examples has, and give it a rule. Coming back, each value is held to that rule, and `customer`, named after `Customer`, takes only Customer's Examples. Going round again splits `Contract` in two, since the two kinds allow different discounts:
+
+   ```aot
+   Contract
+       discount =(10%, 15%, @max discount)
+       net =@annual value*(1-@discount)
+       Enterprise Contract|customer|annual value|discount|net
+       Acme 2026          |Acme    |$100,000    |30%     |$70,000
+           max discount: 30%
+       Standard Contract|customer|annual value|discount|net
+       Kite 2026        |Kite    |$20,000     |15%     |$17,000
+           max discount: 20%
+   ```
+
+The Examples come from one of two places, and the two meet in the middle:
 
 - **Normalise an existing structure.** Take a schema, a spreadsheet, or a document you already have, file its rows as Examples, and derive the Concepts and attributes from what the data bears out.
-- **Start axiomatically.** A flat list of Examples: file every Example directly under the file-name root. This is the [content-over-structure](../README.md#pragmatic) rule taken to its limit, and the inverse of normalising. There is no hard part to an axiomatic start, because thinking is never complete — any checklist of the questions a subject must answer will do. Four good ones, in order of sophistication:
+- **Start axiomatically.** A flat list of Examples under the subject's own line, as in step 1. This is the [content-over-structure](../README.md#pragmatic) rule taken to its limit, and the inverse of normalising. There is no hard part to an axiomatic start, because thinking is never complete — any checklist of the questions a subject must answer will do. Four good ones, in order of sophistication:
   - **Your todo list.** Each open item is an Example the model is missing; emptying the list and completing the model are the same act.
   - **Kipling's six serving-men.** *What, Why, When, How, Where, Who* ("I keep six honest serving-men; they taught me all I knew"). Six Examples to start with.
   - **Aristotle's ten categories.** Substance, quantity, quality, relation, place, time, position, having, action, being-acted-upon (*Categories* 4). The widest net for *what can be said of a thing*: each category is one more attribute to ask after.
-  - **The Alphabet of Thought rationales.** Motivation, Graph, Function, Factor. All real knowledge straddles all four; if you cannot produce them all, you do not yet fully understand the subject.
+  - **The Alphabet of Thought rationales.** Motivation, Factor, Function, Graph. All real knowledge straddles all four; if you cannot produce them all, you do not yet fully understand the subject.
 
 Whichever you use, the move is the same: generate the facts first, then branch out from there.
 
@@ -343,7 +402,7 @@ Whichever you use, the move is the same: generate the facts first, then branch o
 | A datatype property | An attribute and its value: `segment: Enterprise` |
 | An object property | An attribute named after a Concept, such as `customer`, whose values are that Concept's Examples: a [crosslink](#crosslinks) |
 | A relation with attributes of its own | A Concept of its own, such as `Employment`, whose attributes name the Concepts it joins |
-| A SHACL constraint | A [rule](formulas.md#constraints) on the attribute: `discount <=@max discount`, `segment =("Enterprise", "Standard")` |
+| A SHACL constraint | A [rule](formulas.md#constraints) on the attribute: `discount =(10%, 15%, @max discount)`, `segment =("Enterprise", "Standard")` |
 | A glossary term | A Concept. [Written in two files](#concepts-across-files), its values have to agree |
 | A SPARQL query | A formula over `@Contract`, or a [`verify.js` query](cli.md) |
 

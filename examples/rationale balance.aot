@@ -1,7 +1,7 @@
 - Motivation
-    End Condition (Telos)  |stakeholder|measured in          |target >=@achievable|achievable                                  |actual                       |when optimised <=@target
-    Paid Within Thirty Days|Finance    |days                 |30                  |27 =max(@Collect Amount Owed@fewest days)   |47 =sum(@Agent State@days)   |29 =sum(@Agent State@optimised days)
-    Billed Right First Time|Customer   |mistakes in 100 bills|3                   |2 =max(@Collect Amount Owed@fewest mistakes)|6 =sum(@Agent State@mistakes)|3 =sum(@Agent State@optimised mistakes)
+    End Condition (Telos)  |stakeholder|measured in          |target|achievable                                  |actual                       |when optimised
+    Paid Within Thirty Days|Finance    |days                 |30    |27 =max(@Collect Amount Owed@fewest days)   |47 =sum(@Agent State@days)   |29 =sum(@Agent State@optimised days)
+    Billed Right First Time|Customer   |mistakes in 100 bills|3     |2 =max(@Collect Amount Owed@fewest mistakes)|6 =sum(@Agent State@mistakes)|3 =sum(@Agent State@optimised mistakes)
 
 - Factor
     Agent State|agent (role)|after (agent state)|days|optimised days|mistakes|optimised mistakes|optimisation                          |waiting

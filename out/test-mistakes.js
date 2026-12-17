@@ -55,28 +55,26 @@ const SALE = lines("Sale|amount", "North|20000", "South|33760");
 // [the mistake, its file(s), what must say so]
 const caught = [
   ["one row, one attribute, two values", one(lines("Customer", "    discount", "    - Acme", "        discount: 10%", "        discount: 15%", "    - Bolt", "        discount: 5%")),
-    /a number has one value/],
+    /is both '10%' and '15%'\. Keep the right one\./],
   ["same customer, different discount, two files, line form",
     { "a.aot": lines("Customer", "    discount", "    - Acme", "        discount: 10%"), "b.aot": lines("Customer", "    discount", "    - Acme", "        discount: 15%") },
-    /'Acme' of 'Customer' sets 'discount' to '10%' here but '15%' in b\.aot/],
+    /'discount' of 'Acme' is '10%' here but '15%' in b\.aot/],
   ["same customer, different discount, two files, table form",
     { "a.aot": lines("Customer|discount", "Acme|10%"), "b.aot": lines("Customer|discount", "Acme|15%") },
-    /'Acme' of 'Customer' sets 'discount' to '10%' here but '15%' in b\.aot/],
+    /'discount' of 'Acme' is '10%' here but '15%' in b\.aot/],
   ["a stale value in front of a formula", one(lines(SALE, "", "Summary", "    total revenue: 60000 =@Sale@amount.sum()")),
-    /'60000' is written here, and its formula gives '53,760'/],
-  ["a rule broken: qty >=1, a row says -5", one(lines("Order|qty >=1", "Acme|-5", "Bolt|3")),
-    /'-5' breaks 'qty >=1'/],
+    /'60000' is written here, but its formula gives '53,760'/],
   ["a value outside an allowed list", one(lines("Order|status =(\"draft\", \"sent\", \"paid\")", "Acme|void", "Bolt|sent")),
-    /'void' breaks 'status =/],
+    /'void' breaks the rule 'status =/],
   ["a value naming a row that doesn't exist", one(lines("Country|code", "France|FR", "Japan|JP", "", "Order|country", "Acme|Narnia", "Bolt|France")),
-    /'Narnia' is not an Example of Concept 'Country'/],
+    /'Narnia' is not listed under 'Country'/],
   ["a formula naming a missing column", one(lines("Order|price|vat", "Acme|100|20 =@prce*0.2", "Bolt|40|8 =@prce*0.2")),
-    /@prce names nothing here/],
+    /Nothing is called 'prce'/],
   ["a broken formula", one(lines("Order|price|vat", "Acme|100|20 =@price/0", "Bolt|40|8 =(((")),
-    /fix this formula — (division by zero|this isn't a formula yet)/],
+    /error: (division by zero|this isn't a formula yet)/],
   ["a row name repeated with different values", one(lines("Customer|discount", "Acme|10%", "Acme|15%", "Bolt|5%")),
-    /Example '- Acme' is written twice under 'Customer'/],
-  ["a row copied", one(lines("Order|price", "Acme|100", "Acme|100")), /Example '- Acme' is written twice under 'Order'/],
+    /'- Acme' is listed twice under 'Customer'/],
+  ["a row copied", one(lines("Order|price", "Acme|100", "Acme|100")), /'- Acme' is listed twice under 'Order'/],
   ["a metric defined twice", one(lines("Revenue", "    definition: gross of refunds", "Finance", "    Revenue", "        definition: net of refunds")),
     /Revenue/],
   ["a row filed under the wrong kind", one(lines("Fish", "    fins", "    water type", "    - Trout", "        fins: 2", "        water type: fresh", "Fowl", "    wings", "    - Hen", "        wings: 2", "    - Goldfish", "        fins: 2", "        water type: fresh")),
@@ -84,7 +82,7 @@ const caught = [
   ["\"and\" in a kind's name", one(lines("Growth and Retention", "    - revenue growth", "        actual: 11%", "        target: 15%")),
     /and/],
   ["an assumption differing across files", { "a.aot": lines("Order", "    tax rate: 0.2", "    - Acme"), "b.aot": lines("Order", "    tax rate: 0.25", "    - Bolt") },
-    /'Order' sets 'tax rate' to '0\.2' here but '0\.25' in b\.aot/],
+    /'tax rate' on 'Order' is '0\.2' here but '0\.25' in b\.aot/],
 ];
 for (const [name, files, re] of caught) {
   const r = checked(files);
@@ -99,7 +97,7 @@ for (const [name, files, re] of caught) {
   try {
     const fd = spawnSync(process.execPath, [VERIFY, "Report.aot", "--fd"], { cwd: dir, encoding: "utf8", timeout: 60000 });
     check("verify --fd: lists it, confirmed",
-      /\[derivable ·conf 4\] dependency: keep whichever reads clearer and derive the other — '(country' and 'currency|currency' and 'country)' are equivalent/.test(fd.stdout)
+      /\[derivable ·conf 4\] '(country' and 'currency|currency' and 'country)' say the same thing on every row/.test(fd.stdout)
       && /\(1 confirmed, 0 with too few repeats, provisional or implied\)/.test(fd.stdout), fd.stdout);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -111,18 +109,18 @@ for (const [name, files, re] of caught) {
   const typed = checked(one(lines(SALE, "", "Summary", "    total: 60000")));
   check("not catchable as written: a typed total with no formula", typed.status === 0, typed.out);
   const stated = checked(one(lines(SALE, "", "Summary", "    total: 60000 =@Sale@amount.sum()")));
-  check("caught once a formula states it: the total", stated.status === 1 && /'60000' is written here, and its formula gives '53,760'/.test(stated.out), stated.out);
-  const bound = checked(one(lines(SALE, "", "Claim", "    stated <=@Sale@amount.sum() >=@Sale@amount.sum()", "    - Q3", "        stated: 60000")));
-  check("caught once a rule states it: the tie-out", bound.status === 1 && /'60000' breaks 'stated/.test(bound.out), bound.out);
+  check("caught once a formula states it: the total", stated.status === 1 && /'60000' is written here, but its formula gives '53,760'/.test(stated.out), stated.out);
+  const bound = checked(one(lines(SALE, "", "Claim", "    stated =@Sale@amount.sum()", "    - Q3", "        stated: 60000")));
+  check("caught once a rule states it: the tie-out", bound.status === 1 && /'60000' is written here, but its formula gives '53,760'/.test(bound.out), bound.out);
   const green = checked(one(lines("Metric", "    - new client count", "        actual: 46", "        target: 60", "        influence: Green")));
   check("not catchable as written: a status of Green against a missed target", green.status === 0, green.out);
   const ruled = checked(one(lines("Metric", "    influence =\"Green\" if @actual>=@target else \"Red\"", "    - new client count", "        actual: 46", "        target: 60", "        influence: Green")));
-  check("caught once a definition states it: the status", ruled.status === 1 && /'Green' is written here, and its formula gives 'Red'/.test(ruled.out), ruled.out);
+  check("caught once a definition states it: the status", ruled.status === 1 && /'Green' is written here, but its formula gives 'Red'/.test(ruled.out), ruled.out);
 }
 
 // verify.js stays the check that runs nothing, and now says so
 {
-  const dir = folder({ "Report.aot": lines("Order|qty >=1", "Acme|-5", "", "Summary", "    n: 2 =len(@Order)", "    m: 3 =open(\"ran.txt\", \"w\").write(\"x\")") });
+  const dir = folder({ "Report.aot": lines("Order|qty =(1, 2, 3)", "Acme|-5", "", "Summary", "    n: 2 =len(@Order)", "    m: 3 =open(\"ran.txt\", \"w\").write(\"x\")") });
   try {
     const r = spawnSync(process.execPath, [VERIFY, "Report.aot"], { cwd: dir, encoding: "utf8", timeout: 60000 });
     check("verify: passes the structure", r.status === 0 && /V = 0: true/.test(r.stdout), r.stdout);
@@ -157,7 +155,7 @@ for (const [name, files, re] of caught) {
     ["@Deal@net.sum() across its kinds", lines("Deal", "    net", "    ... more kinds to come", "    - Direct", "        net: 5", "    Enterprise Deal", "        - Acme", "            net: 70000", "    Standard Deal", "        channel: direct", "        - Kite", "            net: 17000", "Summary", "    total: 87,005 =@Deal@net.sum()"), true],
     ["@discount cap beside a discount column", lines("Deal", "    discount cap: 0.2", "    Deal|discount|ok", "    Acme|0.1|Yes =@discount cap>@discount"), true],
     ["n/a × 2", lines("Deal|p|q", "A|n/a|=@p*2"), /'n\/a' is text, so it can't be multiplied/],
-    [".mean() of a column with text in it", lines("Deal|p", "A|100", "B|n/a", "", "Summary", "    avg: =@Deal@p.mean()"), /fix this formula/],
+    [".mean() of a column with text in it", lines("Deal|p", "A|100", "B|n/a", "", "Summary", "    avg: =@Deal@p.mean()"), /error: unsupported operand/],
     ["1.2M × 2", lines("Deal|p|q", "A|1.2M|=@p*2"), /'1\.2M' is text/],
     ["1.204,50 × 2", lines("Deal|p|q", "A|1.204,50|=@p*2"), /is text/],
     ["15/01/2026 × 2", lines("Deal|p|q", "A|15/01/2026|=@p*2"), /is text/],

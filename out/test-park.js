@@ -114,37 +114,37 @@ const parsed = (lines) => {
 {
   const lines = [
     "Person",
-    "    age (years) >=18 <=65",
+    "    age (years) =@born*2",
     "    status =or(`draft`,`sent`)",
     "    - Socrates",
     "        age: 70",
-    "        note: a == b",
+    "        note: a ≡ b",
   ];
   const { nodes } = parsed(lines);
   const out = park(lines, nodes);
-  check("park: a bare declaration's chained bounds leave its line, alias kept",
+  check("park: a bare declaration's rule leaves its line, alias kept",
     out.lines[1] === "    age (years)" && out.lines[2] === "    status");
-  check("park: each declaration's chain is stored whole, under the declaration's address",
+  check("park: each declaration's rule is stored whole, under the declaration's address, spelled '==' as the store spells it",
     out.parked.length === 2
-    && out.parked[0].address === "@Person@age" && out.parked[0].formula === ">=18 <=65"
+    && out.parked[0].address === "@Person@age" && out.parked[0].formula === "==@born*2"
     && out.parked[1].address === "@Person@status" && out.parked[1].formula === "==or(`draft`,`sent`)");
-  check("park: an escaped '=' is a value, not a derivation",
-    out.lines[5] === "        note: a == b");
+  check("park: a '≡' is a value, not a derivation",
+    out.lines[5] === "        note: a ≡ b");
   const after = parsed(out.lines);
   const back = unpark(out.lines, after.nodes, out.parked);
-  check("unpark: the bounds come home as they were written",
+  check("unpark: the rules come home as they were written",
     back.lines.join("\n") === lines.join("\n") && back.missing.length === 0);
   const held = parkedConstraints(after.nodes, out.parked);
   const age = [...held.keys()].find((n) => n.name === "age");
-  check("parkedConstraints: a parked chain is handed back to its declaration",
-    held.size === 2 && age && held.get(age).length === 2
-    && held.get(age)[0].op === ">=" && held.get(age)[1].formula === "65");
+  check("parkedConstraints: a parked rule is handed back to its declaration",
+    held.size === 2 && age && held.get(age).length === 1
+    && held.get(age)[0].op === "==" && held.get(age)[0].formula === "@born*2");
   const spans = parkedSpans(out.lines, after.nodes, out.parked);
   check("spans: a parked constraint marks the name it was written on",
     spans.length === 2 && spans[0].constraint
     && out.lines[1].slice(spans[0].startCol, spans[0].endCol) === "age (years)");
-  check("isConstraintEntry: an operator opens a constraint, one '=' a derivation",
-    isConstraintEntry(">=1") && isConstraintEntry("==@a") && isConstraintEntry("<2")
+  check("isConstraintEntry: the store's '==' opens a constraint, one '=' a derivation, and a comparison neither",
+    isConstraintEntry("==@a") && !isConstraintEntry(">=1") && !isConstraintEntry("<2")
     && !isConstraintEntry("=@a") && !isConstraintEntry("=1"));
 }
 {
@@ -154,7 +154,7 @@ const parsed = (lines) => {
   // spelling, so it can never read as the derivation of a value filed at
   // the same address — and comes home as '='.
   const lines = [
-    "Invoice|price|vat =@price*0.2|qty >=1",
+    "Invoice|price|vat =@price*0.2|qty =(1, 2, 3)",
     "INV-1  |100  |20 =@price/5   |2",
   ];
   const { nodes } = parsed(lines);
@@ -164,7 +164,7 @@ const parsed = (lines) => {
   check("park: a cell's derivation is addressed by the column's bare name; the column's definition is stored '=='",
     out.parked.some((p) => p.address === "@Invoice@vat@INV-1" && p.formula === "=@price/5")
     && out.parked.some((p) => p.address === "@Invoice@vat" && p.formula === "==@price*0.2")
-    && out.parked.some((p) => p.address === "@Invoice@qty" && p.formula === ">=1"));
+    && out.parked.some((p) => p.address === "@Invoice@qty" && p.formula === "==(1, 2, 3)"));
   const back = unpark(out.lines, parsed(out.lines).nodes, out.parked);
   const norm = (ls) => ls.map((l) => l.split("|").map((c) => c.trim()).join("|")).join("\n");
   check("unpark: the header's constraints and the cell's derivation all come home, the definition as '='",
@@ -172,7 +172,7 @@ const parsed = (lines) => {
 }
 {
   // a renamed declaration keeps its constraint in the store
-  const lines = ["Person", "    age >=18", "    - Ann", "        age: 30"];
+  const lines = ["Person", "    age =(30, 40)", "    - Ann", "        age: 30"];
   const out = park(lines, parsed(lines).nodes);
   const renamed = out.lines.map((l) => l.replace("    age", "    years").replace("        years", "        years"));
   const back = unpark(renamed, parsed(renamed).nodes, out.parked);

@@ -53,11 +53,11 @@ const pairsOf = (found) => new Set(found.map((f) => pairKey(f.name, f.other)));
     && found.some((f) => f.line === 1 && f.other === "Customer" && f.related[0].line === 8)
     && found.some((f) => f.line === 8 && f.other === "Client" && f.related[0].line === 1));
   check("findings: the message says which rule fired",
-    found.every((f) => f.why === "vocabulary" && /two words for one idea/.test(f.message)));
+    found.every((f) => f.why === "vocabulary" && /may mean the same thing\./.test(f.message)));
 
   const stems = findings([at("Governance", 1), at("Government", 4)], new Set());
   check("findings: one word with two endings is found, and says so",
-    stems.length === 2 && stems[0].why === "stem" && /two endings/.test(stems[0].message));
+    stems.length === 2 && stems[0].why === "stem" && /look like one word with two endings\./.test(stems[0].message));
 }
 
 // ---------------------------------------------------------------------------

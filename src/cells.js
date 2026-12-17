@@ -331,7 +331,7 @@ function rectTexts(grid, rect) {
 // --- numbers -------------------------------------------------------------------
 
 // A cell's value as the status bar reads it: its value, never its formula.
-const valueOf = (text) => table.readValue(table.splitCell(String(text == null ? "" : text).trim()).value).trim();
+const valueOf = (text) => table.splitCell(String(text == null ? "" : text).trim()).value.trim();
 
 // A number back in the shape the cells wrote it in: their unit, their brackets.
 function shown(n, sample) {

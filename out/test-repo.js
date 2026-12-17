@@ -132,7 +132,7 @@ const JAKUS = {
   const ours = errorsIn(clash, "a.aot");
   check("one attribute with two values errors", ours.length === 1);
   check("the error names both values and where the other is",
-    /sets 'role' to 'analyst' here but 'bookkeeper' in b\.aot:3/.test(ours[0].message));
+    /^'role' on '.+' is 'analyst' here but 'bookkeeper' in b\.aot:3\./.test(ours[0].message));
   check("it errors on the other side too, pointing back",
     errorsIn(clash, "b.aot").length === 1);
   check("a contradiction is never auto-resolved",
@@ -143,7 +143,7 @@ const JAKUS = {
     "b.aot": aot("Team", "    Jakus"),
   };
   check("one Concept under two kinds errors",
-    /is filed under 'Motivation' here but 'Team'/.test(errorsIn(genus, "a.aot")[0].message));
+    /is under 'Motivation' here but under 'Team'/.test(errorsIn(genus, "a.aot")[0].message));
 
   // silence about the kind is not a second kind
   check("top level beside a filed one is silence, not a clash",
@@ -383,7 +383,7 @@ const JAKUS = {
     others: [{ file: "b.aot", text: peer, root: other.root, nodes: other.nodes }],
   });
   check("given the repo, a contradiction is an error counted in V",
-    inRepo.errors.some((e) => /sets 'role' to 'analyst' here but 'bookkeeper'/.test(e.message)));
+    inRepo.errors.some((e) => /'role' on '.+' is 'analyst' here but 'bookkeeper'/.test(e.message)));
   check("the error carries the other file as related information",
     inRepo.errors.some((e) => (e.related || []).some((r) => r.file === "b.aot")));
 
@@ -416,23 +416,23 @@ const JAKUS = {
   const entries = build({ "a.aot": noted, "b.aot": aot("Animal", "    - Rex") });
   const found = repo.findings("a.aot", repo.occurrences(entries), { autoReconcile: false });
   check("stale note: warned about when auto-reconcile is off",
-    found.warnings.some((w) => w.line === 4 && /no other file lists 'Person' any more/.test(w.message)));
+    found.warnings.some((w) => w.line === 4 && /no other file lists 'Person' now\./.test(w.message)));
   const quiet = repo.findings("a.aot", repo.occurrences(entries), { autoReconcile: true });
   check("stale note: not warned about when a save will remove it", !quiet.warnings.length);
 }
 
-// a value holding a literal '=' crosses files as itself: written back with
-// its '=' doubled, never as the derivation a bare '=' would open
+// a value holding a '≡' crosses files as itself, never as the formula an
+// '=' would open
 {
   const files = {
     "a.aot": aot("Rule", "    note", "    - First"),
-    "b.aot": aot("Rule", "    note: a == b", "    Rule|tag", "    Second|x == y"),
+    "b.aot": aot("Rule", "    note: a ≡ b", "    Rule|tag", "    Second|x ≡ y"),
   };
   const { text } = reconciled(files, "a.aot");
   const back = lint(text);
   const note = back.nodes.find((n) => n.name === "note" && n.kind === 1);
-  check("reconcile: a peer's value holding a literal '=' is written in escaped, and reads as itself",
-    /    note: a == b/.test(text) && note && note.value === "a = b" && note.formula === undefined);
+  check("reconcile: a peer's value holding a '≡' is written in as it is, and reads as itself",
+    /    note: a ≡ b/.test(text) && note && note.value === "a ≡ b" && note.formula === undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -496,7 +496,7 @@ const JAKUS = {
     const mine = entries.find((e) => e.file === file);
     const others = entries.filter((e) => e !== mine);
     return lint(mine.text, undefined, { file, others }).warnings
-      .filter((w) => /has 1 sub-Concept/.test(w.message)).length;
+      .filter((w) => /has only one sub-Concept/.test(w.message)).length;
   };
   const car = aot("Vehicle", "    wheels", "    Car", "        doors");
   check("lone subtype: alone in the repo, it warns", lone({ "a.aot": car }, "a.aot") === 1);
@@ -508,7 +508,7 @@ const JAKUS = {
   const all = repo.occurrences(entries);
   const warnings = entries[0].warnings.slice();
   check("lone subtype: dropExcusedLoneSubtypes clears it for the command line too",
-    warnings.length > 0 && repo.dropExcusedLoneSubtypes(warnings, "a.aot", all).every((w) => !/has 1 sub-Concept/.test(w.message)));
+    warnings.length > 0 && repo.dropExcusedLoneSubtypes(warnings, "a.aot", all).every((w) => !/has only one sub-Concept/.test(w.message)));
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nall passed");

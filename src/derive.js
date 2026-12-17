@@ -4,11 +4,11 @@
 //
 //     Order
 //         total: 30 =sum(r["price"] for r in @Order)   <- a line-form derivation
-//         cap <=100                   <- bounds every 'cap' value beneath
+//         status =("draft", "sent") <- the values every 'status' beneath may take
 //         - A
 //             price: 10
 //             vat: 2 =@price*0.2      <- @name is a sibling attribute
-//             cap: 2                  <- held to 'cap <=100' when Python runs
+//             status: draft           <- held to that rule when Python runs
 //         - B
 //             price: 20
 //             copy: 10 =@price@A      <- @attr@Example reads the named sibling
@@ -17,9 +17,9 @@
 // (longest case-insensitive match, aliases included); `@attr@Example` reads
 // the named sibling Example's value; a name that is a Concept reaches that
 // Concept. References are name-only — a digits lead can name an Example
-// ('- 35'), never a column position. A constraint's references resolve per
-// value, against that value's own Example or row — so `total >=@price` holds
-// each row's total to its own price.
+// ('- 35'), never a column position. A rule's references resolve per value,
+// against that value's own Example or row — so `vat =@price*0.2` gives each
+// row the vat of its own price.
 //
 // Pure: parse once (linter.js), read over the shared tree. Nothing here
 // evaluates anything. Used by the VS Code extension and python.js; requiring
@@ -29,7 +29,7 @@ const { KIND, INDENT } = require("./linter");
 const {
   splitCell, splitConstraint, longestMatch,
   tablesOf, updateTable, writtenValue, render, isRowText, isRowAt,
-  numberless, columnTerm, defaultColon, parentHeader, parentsOf,
+  numberless, columnTerm, defaultColon, parentHeader, parentsOf, caseHeader,
   parentColumnOf: headerParentColumn,
   blockAt, cells, colAt, cellStart, dividers, rowsBetween, withUnit,
 } = require("./table");
@@ -40,12 +40,12 @@ const { typeDefaultOf, unitOf, unitNamed } = require("./crosslinks");
 // a `... still to do` beside it is left exactly as it stands.
 const NOTE_RE = /^\d+ more in /;
 
-// The `==` bound on an attribute declaration — the one that *defines* every
-// value of the attribute rather than bounding it, when what it computes is
-// one value. Answers the bound's source, or null when the declaration
-// carries no `==`. Whether the bound names one value is only known once it
-// runs (`==("draft", "sent")` answers a collection, which lists allowed
-// values rather than naming one), so the run checks; this finds the clause.
+// The rule on an attribute declaration, `=` and what follows — the one that
+// *defines* every value of the attribute, when what it computes is one value.
+// Answers the rule's source, or null when the declaration carries none.
+// Whether the rule names one value is only known once it runs
+// (`=("draft", "sent")` answers a collection, which lists allowed values
+// rather than naming one), so the run checks; this finds the clause.
 function definitionOf(a) {
   const eq = a && a.constraints && a.constraints.find((c) => c.op === "==");
   return eq ? eq.formula : null;
@@ -967,8 +967,8 @@ function toLineForm(lines, concept, grid) {
   // a column the Concept declares outside the grid is declared already: its
   // line stays where it is and the flip does not repeat it. A default line
   // outside (`age: 18`) declares the bare name only — a column whose header
-  // says more (`age >=0`, an alias) still writes its declaration, or the
-  // bound would be lost. The header's own cells are the grid's, not outside.
+  // says more (`age =@born*2`, an alias) still writes its declaration, or the
+  // rule would be lost. The header's own cells are the grid's, not outside.
   const outsideDecl = new Set(concept.children
     .filter((c) => c.kind === KIND.ATTRIBUTE && !c.cell && !c.header)
     .map((c) => c.name.toLowerCase()));
@@ -980,7 +980,12 @@ function toLineForm(lines, concept, grid) {
       || (outsideValue.has(col.name.toLowerCase()) && col.term.toLowerCase() === col.name.toLowerCase()),
   };
   const pcol = grid.parentCol === undefined ? headerParentColumn(grid.header) : grid.parentCol;
-  const columns = grid.header.slice(1).map((cell, k) => {
+  // the header as the editor writes it, so a column a capital opens still
+  // writes an attribute's line, never a Concept's (table.caseHeader)
+  const cased = { rows: [{ sep: false, cells: [...grid.header] }] };
+  caseHeader(cased);
+  const header = cased.rows[0].cells;
+  const columns = header.slice(1).map((cell, k) => {
     const bare = cell.trim();
     const colon = defaultColon(bare);
     return {
@@ -990,9 +995,9 @@ function toLineForm(lines, concept, grid) {
       // back as the line stating that default, `tax rate: 0.2`
       term: bare,
       // what a value line writes before its colon: the name with the
-      // (alias) that crosslinks it, but never the constraint — a bound
-      // belongs to the declaration, not to each value it governs — nor the
-      // column's default
+      // (alias) that crosslinks it, but never the rule — a rule belongs to
+      // the declaration, not to each value it governs — nor the column's
+      // default
       label: (colon !== -1 ? bare.slice(0, colon).trim() : splitConstraint(bare).value.trim()) || bare,
     };
   // the parent column is where a row is filed, and the nesting writes it; the
@@ -1004,7 +1009,7 @@ function toLineForm(lines, concept, grid) {
   // writes that line first and files everything a level under it; a merge
   // form already has its line above, and the grid's own indent is the level
   // its children belong at
-  if (standalone) out.push(grid.indent + (grid.header[0] || "").trim());
+  if (standalone) out.push(grid.indent + (header[0] || "").trim());
   const declIndent = grid.indent + (standalone ? " ".repeat(INDENT) : "");
   // the lines under the table, each with the subtree beneath it — a `...`
   // among them after the rows, where it said what the rows leave out, with
@@ -1077,7 +1082,7 @@ function flipBlockers(lines, concept) {
     walk(concept);
     return rows.filter((r) => r.rowFormula !== undefined).map((r) => ({
       line: r.line,
-      message: `write the formula in each cell of '${r.name}' before flipping — one formula defines its whole row (=${r.rowFormula}), and lines have a place for a value's formula but none for a row's`,
+      message: `Can't flip: '${r.name}' has one formula for the whole row, which lines can't hold. Put the formula in each cell first.`,
     }));
   }
   const out = [];
@@ -1093,11 +1098,10 @@ function flipBlockers(lines, concept) {
     }
     for (const same of byName.values()) {
       if (new Set(same.map((c) => String(c.value))).size < 2) continue;
-      const where = same.map((c) => c.line).join(", ");
       for (const c of same) {
         out.push({
           line: c.line,
-          message: `keep one value for '${c.name}' on '${ex.name}' before flipping — a table row holds one value per column, and this Example gives it ${same.length} (lines ${where})`,
+          message: `Can't flip: '${ex.name}' has ${same.length} values for '${c.name}', and a cell holds one. Keep one first.`,
         });
       }
     }
@@ -1112,7 +1116,7 @@ function flipBlockers(lines, concept) {
     const bound = `${c.name} =(${listed.join(", ")}${listed.length === 1 ? "," : ""})`;
     out.push({
       line: c.line,
-      message: `write '${listed.length ? bound : `${c.name} =(…)`}' on one line before flipping — '${c.name}' lists its values on lines of their own, which a table has no place for`,
+      message: `Can't flip: '${c.name}' lists its values on separate lines. Write them on one line first: '${listed.length ? bound : `${c.name} =(…)`}'.`,
     });
   }
   return out.sort((a, b) => a.line - b.line);

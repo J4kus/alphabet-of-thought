@@ -114,7 +114,7 @@
 
     Game Node (Choice)
         information set
-        chance >0 <=1
+        chance
         named after: what has just happened
         Nature Choose
             drawn mark: Hollow Dot

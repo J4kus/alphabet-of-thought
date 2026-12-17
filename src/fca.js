@@ -14,10 +14,15 @@
 //     exhaustion  sub-Concepts must cover the parent's Examples by
 //                 their attributes, and be distinguishable by them
 //
+// A drift finding carries its justification (`why`): the attributes the
+// kind's Examples all carry, each with the line that gives it to the
+// drifting Example, said as the reasoner says its own (subsumption.factsSaid).
+//
 // Pure: no I/O, no dependencies.
 
 const { KIND } = require("./linter");
 const { index, wordStarts, instantiates } = require("./crosslinks");
+const { factsSaid, counted } = require("./subsumption");
 const { INDIVIDUAL, DEFAULT, CONCEPT, ATTRIBUTE, MAP } = KIND;
 
 function intersect(a, b) {
@@ -89,16 +94,21 @@ function buildContext(root, nodes) {
   const intents = new Map();
   const directs = new Map(); // columns the Example declares itself, not inherited
   const origins = new Map(); // per Example: column key -> nearest declaring node
-  for (const g of objects) {
-    const intent = new Set();
-    const direct = new Set();
-    const origin = new Map();
+  // Every column an Example carries, nearest line first, each heard as
+  // hear(text, owner, line, how, x, y): owner is the node whose lines give it
+  // (the Example, a kind above it, or for a default the Concept typing the
+  // attribute), line the line that says it, and how one of "attribute",
+  // "type" (x: the Concept typing it), "value", "ancestry" (x: the Example
+  // the value names, y: the kind above that Example) or "default" (x: the
+  // attribute the default is read for). Read once for the context, and again
+  // for one Example when a finding asks where its columns come from.
+  const columnsOf = (g, hear) => {
     const valued = new Set();
     const declared = new Map(); // name key -> its nearest declaration
     // a value's columns: the `attribute: value` pair and, when the value
     // names an Example, that Example's ancestry
-    const putValue = (put, child, value, type) => {
-      put(`${child.name}: ${value}`);
+    const putValue = (owner, line, how, child, value, type) => {
+      hear(`${child.name}: ${value}`, owner, line, how, child);
       // A value naming an Example contributes that Example's ancestry as
       // columns, so a deep value groups with the shallower kinds above it.
       // The Examples an attribute ranges over live in one of two places,
@@ -122,28 +132,23 @@ function buildContext(root, nodes) {
         const stop = anchor.toLowerCase();
         for (let a = target.parent; a && a !== root; a = a.parent) {
           if (a.name.toLowerCase() === stop) break;
-          put(`${child.name}: ${a.name}`);
+          if (how === "default") hear(`${child.name}: ${a.name}`, owner, line, how, child);
+          else hear(`${child.name}: ${a.name}`, owner, line, "ancestry", target, a);
         }
       }
     };
     for (let n = g; n; n = n.parent) {
       if (n !== g && n.kind === INDIVIDUAL) continue;
-      const put = (text) => {
-        const k = keyOf(text);
-        intent.add(k);
-        if (n === g) direct.add(k);
-        if (!origin.has(k)) origin.set(k, n);
-      };
       for (const child of attrChildren(n)) {
-        put(child.name);
+        hear(child.name, n, child, "attribute");
         const type = conceptOf(child);
-        if (type) put(type.name);
+        if (type) hear(type.name, n, child, "type", type);
         const nameKey = keyOf(child.name);
         if (!declared.has(nameKey)) declared.set(nameKey, child);
         if (child.kind !== DEFAULT) continue;
         if (valued.has(nameKey)) continue;
         valued.add(nameKey);
-        putValue(put, child, child.value, type);
+        putValue(n, child, "value", child, child.value, type);
       }
     }
     // an attribute nothing valued reads its type's default (`Currency: EUR`
@@ -153,18 +158,40 @@ function buildContext(root, nodes) {
       if (valued.has(nameKey)) continue;
       const type = conceptOf(child);
       if (!type || type.value == null || String(type.value) === "") continue;
-      const put = (text) => {
-        const k = keyOf(text);
-        intent.add(k);
-        if (!origin.has(k)) origin.set(k, type);
-      };
-      putValue(put, child, type.value, type);
+      putValue(type, type, "default", child, type.value, type);
     }
+  };
+  for (const g of objects) {
+    const intent = new Set();
+    const direct = new Set();
+    const origin = new Map();
+    columnsOf(g, (text, owner) => {
+      const k = keyOf(text);
+      intent.add(k);
+      if (owner === g) direct.add(k);
+      if (!origin.has(k)) origin.set(k, owner);
+    });
     intents.set(g, intent);
     directs.set(g, direct);
     origins.set(g, origin);
   }
-  return { objects, intents, directs, origins, display };
+  // Where one Example's columns come from, for a finding's justification:
+  // column key -> { at, owner, how, fact, and type, value and kind, or attr },
+  // the nearest line first, as subsumption.factsSaid says them
+  const sourcesOf = (g) => {
+    const out = new Map();
+    columnsOf(g, (text, owner, at, how, x, y) => {
+      const k = keyOf(text);
+      if (out.has(k)) return;
+      const src = { at, owner, how, fact: text.trim() };
+      if (how === "type") src.type = x;
+      else if (how === "ancestry") { src.value = x; src.kind = y; }
+      else if (how === "default") src.attr = x;
+      out.set(k, src);
+    });
+    return out;
+  };
+  return { objects, intents, directs, origins, display, sourcesOf };
 }
 
 // All formal concepts of the context. Every concept intent is an
@@ -213,7 +240,7 @@ function audit(root, nodes) {
   return auditWith(root, nodes, false);
 }
 function auditWith(root, nodes, withLattice) {
-  const { objects, intents, origins, display } = buildContext(root, nodes);
+  const { objects, intents, origins, display, sourcesOf } = buildContext(root, nodes);
   if (objects.length < 2) {
     return { objects: objects.length, columns: display.size, concepts: 0, confirmed: [], findings: [], tooFew: true };
   }
@@ -344,12 +371,22 @@ function auditWith(root, nodes, withLattice) {
     }
     for (const group of byIntent.values()) {
       const names = group.map((c) => `'${c.name}'`).join(" and ");
-      const move = group.length === 1 ? `move it under ${names}` : `move it under one of ${names}`;
-      const differentia = group.length === 1 ? `give ${names} a differentia` : `give them a differentia`;
+      const either = group.map((c) => `'${c.name}'`).join(" or ");
+      // the justification: what the Examples of the kind all carry, and the
+      // line that gives each of those attributes to this one
+      const facts = factsSaid(infos.get(group[0]).intent, sourcesOf(g), g);
+      const why = [
+        ...group.map((c, at) => ({ line: Math.max(c.line || 1, 1), message: `the Examples of '${c.name}' all carry ${counted(facts.length, "attribute", at > 0)}` })),
+        ...facts,
+      ];
       findings.push({
         line: g.line,
-        related: group.map((c) => ({ line: Math.max(c.line || 1, 1), message: `'${c.name}', whose Examples share those attributes` })),
-        message: `drift: ${move}, or ${differentia} that genuinely excludes it — '- ${g.name}' carries every attribute the Examples of ${names} share, yet it is filed ${g.parent.parent ? `under '${g.parent.name}'` : "at the file's top level"}`,
+        related: why,
+        why,
+        message: `'- ${g.name}' has every attribute the Examples of ${names} share, but it is filed ${g.parent.parent ? `under '${g.parent.name}'` : "at the file's top level"}. Move it under ${either}, or give ${group.length === 1 ? names : "them"} an attribute '${g.name}' lacks.`,
+        // the Example and the Concepts it may go under, for the lightbulb
+        // that moves it (refile.js)
+        move: { node: g, to: group },
       });
     }
   }
@@ -369,7 +406,7 @@ function auditWith(root, nodes, withLattice) {
           findings.push({
             line: subs[j].line,
             related: [{ line: Math.max(subs[i].line || 1, 1), message: `'${subs[i].name}', whose Examples carry the same attributes` }],
-            message: `exhaustion: give each a differentia the other lacks, or merge them — '${subs[i].name}' and '${subs[j].name}' ${p.parent ? `under '${p.name}'` : "at the file's top level"} read as different kinds, but their Examples carry identical attributes`,
+            message: `The Examples of '${subs[i].name}' and '${subs[j].name}' ${p.parent ? `under '${p.name}'` : "at the file's top level"} have the same attributes. Give one an attribute the other lacks, or merge them.`,
           });
         }
       }
@@ -378,14 +415,15 @@ function auditWith(root, nodes, withLattice) {
     const leftovers = pInfo.extent.filter((g) =>
       !subs.some((s) => isSuperset(intents.get(g), infos.get(s).intent)));
     if (leftovers.length) {
-      const covered = pInfo.extent.length - leftovers.length;
-      const who = leftovers.map((g) => `'- ${g.name}' (line ${g.line})`).join(", ");
+      const named = leftovers.slice(0, 3).map((g) => `'- ${g.name}'`);
+      const who = leftovers.length > 3 ? `${named.join(", ")} and ${leftovers.length - 3} more`
+        : named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
+      const one = leftovers.length === 1;
+      const kinds = subs.map((s) => s.name).join(", ");
       findings.push({
         line: Math.max(p.line, 1),
         related: leftovers.slice(0, 10).map((g) => ({ line: g.line, message: `'- ${g.name}' matches no sub-Concept` })),
-        message: p.parent
-          ? `exhaustion: add the kind the division misses, or give the Example the attributes of its kind — '${p.name}' divides into { ${subs.map((s) => s.name).join(", ")} }, but only ${covered} of its ${pInfo.extent.length} Examples match a sub-Concept by attributes: ${who} match${leftovers.length === 1 ? "es" : ""} none`
-          : `exhaustion: add the kind the division misses, or give the Example the attributes of its kind — the file's top level divides into { ${subs.map((s) => s.name).join(", ")} }, but only ${covered} of its ${pInfo.extent.length} Examples match one of them by attributes: ${who} match${leftovers.length === 1 ? "es" : ""} none`,
+        message: `${who} ${one ? "fits" : "fit"} none of the kinds ${p.parent ? `of '${p.name}'` : "at the file's top level"} (${kinds}). Add the missing kind, or give ${one ? "it" : "them"} the attributes of ${one ? "its" : "their"} kind.`,
       });
     }
   }

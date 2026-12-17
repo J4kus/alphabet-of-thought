@@ -35,7 +35,7 @@ A `.aot` with Python in it is **a program**, and it runs with your permissions. 
 Python's own refusals are its audit hooks. They stop the calls that make them, not code written to get round them (ctypes, an extension module), so they guard against the ordinary payload and the honest mistake. Only the operating system's limits hold against anything.
 
 **What a result may write**
-- **Data never becomes code.** A value Python writes has any `=` that would open a derivation doubled (`==`, which a reader sees as the one `=` it is). A column or row name that would read as a bound or a derivation has its operators made full-width. Cells pasted from a spreadsheet are data the same way. So a downloaded table holding `x =os.system(…)`, or a column named `n >=evil()`, stays text.
+- **Data never becomes code.** A value Python writes has any `=` that would open a derivation written `≡`, as a pipe in data is written `¦`. A column or row name gets the same, and a colon in it is made full-width. Cells pasted from a spreadsheet are data the same way. So a downloaded table holding `x =os.system(…)`, or a column named `n =evil()`, stays text.
 - **A result that looks like a credential is not written.** That covers a private key, and AWS, GitHub, Slack, Anthropic, OpenAI-style or Google keys and tokens. What is written into the file is committed and pushed, so such a result is refused with a message saying why.
 
 **What it does not do**

@@ -51,10 +51,10 @@ Before its first run, the last Concept was the line `Sales =by_month(@raw)`. The
   - **Names are read as the language writes a Concept**: `_` as a space and the first letter capitalised, so `{"sales_report": df}` writes `Sales report`.
   - **Nothing is ever deleted.** A Concept it no longer returns stays, and its inlay says `'Old' no longer written`.
   - **`@Sales` elsewhere reads the live table** the line's Python made, and runs after it, as a Concept's own derivation is read, and is right the first time. The rows the line wrote are tinted as Python's.
-  - **The line is no idea of the model's**, so it is no node: the linter reads past it. A lone `=` is an error, and so is a bound with no attribute in front of it (`==("a", "b")`). A pipe on the line is its Python's.
+  - **The line is no idea of the model's**, so it is no node: the linter reads past it. A lone `=` is an error. A pipe on the line is its Python's.
 - **One line, one expression.** Statements, loops and `def`s live in a Python file. That can be **`aot.files/<file>.py`**, the file's *sidecar*, whose public names are in every derivation's scope, or [any other Python file of the repository](#the-repositorys-python). It is ordinary Python, with ordinary tooling.
-- **On a bare attribute** it is a [definition](#constraints), not a value: `vat =@price*0.2` says what every value of `vat` is. A tail that does not read as Python (`note = some words`) defines nothing and is an error; to make it the value's own derivation, add the colon. Not in a `...` Map either.
-- **A value may hold a literal `=`** by doubling it: `note: a == b` is the value `a = b`, not a derivation of `a`. Only an `=` where a derivation could open — at the start of the value or after a space — needs it, and there any run is read one shorter, so `a === b` is the value `a == b`. One inside a word (`a=b`) was never a derivation. The value is read shorter everywhere, while the line keeps what was typed through every rewrite.
+- **On a bare attribute** it is a [definition](#constraints), not a value: `vat =@price*0.2` says what every value of `vat` is. Whatever follows the `=` is the definition: one that is no Python (`note = some words`) fails when the file calculates, and says why. To make it the value's own derivation, add the colon. Not in a `...` Map either.
+- **An `=` at the start of a value or after a space always opens its derivation**, so `note: a = b` is the value `a` and the derivation `b`. An `=` inside a word (`a=b`) is text, and so is one between a pair of backticks: `` note: `a = b` `` is the value, backticks and all. That is how a value shows syntax as it is written. What the editor writes as data, such as a formula's result or a paste, has each `=` that would open a derivation written `≡`, as a pipe in data is written `¦`, so data never becomes code.
 
 ## `@` references
 
@@ -122,10 +122,10 @@ B   |75 mi        |1       |120.7008
 - **On a line, a result lands in the unit its attribute names**, `length mm` or `length (mm)`, whatever unit its value was last written in: `length mm: 1 m =@length` becomes `1,000 mm`. A line writes every result with its unit, so the one it shows is no choice. Where the attribute names none, it lands in the unit the value is written in: `far: 5 m` shows `120 km` as `120,000 m`, and a value holding only a unit a Concept writes chooses it before the first calculation: `far: mi =@distance`.
 - **In a table, a result lands in its cell's unit.** A cell holds a plain number in its column's unit, so a unit written in one is a choice: a cell that says `150 mi` under `twice (km)` stays in miles. A result of the wrong kind is an error, and a plain number takes the unit the cell names.
 - **On a line, a result is written in its unit, by the unit's format**: `length mm: 1,000 mm =@length` and `length (mm): 1,000 mm =@length` alike, and `price (CHF): CHF 1,200` where `Franc (CHF)` says `format: CHF #`. A table's cell holds the number alone in its column's unit, so the table copied into Excel still sums there.
-- **A number written straight in a column's rule is in its unit**: `distance (km) <=500`, `discount (%) <=35`. Anywhere else, write it: `distance <=500 km`.
+- **A rule that is one number written straight is in its column's unit**: `discount (%) =10` is 10%. A list writes each unit, `distance (km) =(100 km, 500 km)`, and so does a rule anywhere else.
 - **An alias names a unit only when a Concept is one.** `age (integer)` is typed by the Concept `Integer`, which is no unit, so `age: 5` stays a plain 5. An alias that names nothing is only another name.
 
-**In a formula or a rule** write them as you would anywhere: `=@price + $5,000`, `=@distance + 5 km`, `=@price*30%`, `=@start + 30 days`, `distance <=500 km`. No spaces inside a unit, so `5 km / rate` divides 5 km by a rate. `7 % 3`, with a space, stays the remainder.
+**In a formula or a rule** write them as you would anywhere: `=@price + $5,000`, `=@distance + 5 km`, `=@price*30%`, `=@start + 30 days`, `distance =(100 km, 500 km)`. No spaces inside a unit, so `5 km / rate` divides 5 km by a rate. `7 % 3`, with a space, stays the remainder.
 
 **A column with units is still a column:** `sum`, `average`, `min`, `max`, `median` and `count` keep the unit ([Totals](#totals)), and so do `.sum()`, `.mean()`, `.median()`, `.min()`, `.max()`, `.std()`, `.cumsum()`, sorting, filtering, `merge` and `groupby(...).sum()` or `.mean()`. `groupby(...).std()` is an error rather than a number. `@a.value` is the plain number and `@a.unit` its unit, `@a.to("mi")` converts, and `aot.quantity(5, "km")` makes one in a Python file. `float(@a)` and `math.sqrt(@a)` ask for `.value`.
 
@@ -165,7 +165,7 @@ With that anywhere in the repository, `5 km + 500 m` is `5.5 km`, `212 °F` is `
 - **`format` is how a value in the unit is written**, `#` standing for the number: `# m` writes `120 m`, `CHF #` writes `CHF 1,200`, `R#` writes `R1,200`, and `CHF #.00` keeps two decimals. It is the Concept's own, so an attribute typed by the Concept, `width (length): 5`, reads and writes `5 m`. A unit worth exactly what the Concept above is worth takes that one's format. Any other unit with none is written with its word: `5 km`.
 - **The word behind a number** is the Concept's name or its alias, where that is one word, with case aside, one or many: `5 km`, `5 Kilometre`, `5 kilometres`. A format's mark names the unit too, so `120 m` is a Length and `CHF 5` is Money. A name of several words needs a one-word alias: `Person Day (PD)`.
 - **Every file of the repository reads them**, wherever they are written: the editor, `verify.js` and `check.js` alike. Hover an alias that names one for what it is worth: *Length ▸ Kilometre (km). 1 km = 1000 m.*
-- **They work wherever a unit does:** in a cell, in a column's alias (`price (CHF)`), in a formula (`=@price + CHF 5`) and in a rule (`price <=CHF 500`).
+- **They work wherever a unit does:** in a cell, in a column's alias (`price (CHF)`), in a formula (`=@price + CHF 5`) and in a rule (`price =(CHF 400, CHF 500)`).
 
 **What to know before relying on it:**
 
@@ -245,17 +245,15 @@ Each header formula is worked out over one group's rows: there a column of `Orde
 
 ## Constraints
 
-**Constraints live on the attribute; derivations live on the value.** A constraint is schema, so it is declared once, on the attribute: a bare line (`age >=18`) or a table header cell (`Order|qty >=1`). **Every value the attribute takes is held to it**: the Concept's Examples, its table's cells, and everything deeper in the subtree. A nearer declaration shadows an outer one. **A rule or a definition governs the file it is written in**: the same Concept's rows in another file are not held to it, and its text is not compared across files.
+**Constraints live on the attribute; derivations live on the value.** A constraint is schema, so it is declared once, on the attribute: a bare line (`status =("draft", "sent")`) or a table header cell (`Order|qty =(1, 2, 3)`). **Every value the attribute takes is held to it**: the Concept's Examples, its table's cells, and everything deeper in the subtree. A nearer declaration shadows an outer one. **A rule or a definition governs the file it is written in**: the same Concept's rows in another file are not held to it, and its text is not compared across files.
 
-- **Bounds chain.** `age >=18 <=65` holds the attribute both ways.
-- **The bound is Python**, for example `cap <=@price*1.5`, `start <=date(2026, 12, 31)` or `status =("draft", "sent")`. Its references resolve *per value*, against that value's own Example or row, so `Order|price|margin >=@price*0.1` holds each row's margin to that row's price.
-- **It is checked when the file calculates**, all of a file's bounds in one round trip, and only those whose value or inputs changed. It is never checked on a keystroke.
-- **A breach is a warning** on the offending value, under the source `formula`, and never counts in `V`. It stands until the value is edited or the next calculation. A bound that cannot compute is one error, on the clause that wrote it.
+- **The rule is Python**, for example `vat =@price*0.2` or `status =("draft", "sent")`. Its references resolve *per value*, against that value's own Example or row, so `Order|price|vat =@price*0.2` gives each row the vat of that row's price, and `discount =(10%, 15%, @max discount)` holds each row to its own kind's limit.
+- **It is checked when the file calculates**, all of a file's rules in one round trip, and only those whose value or inputs changed. It is never checked on a keystroke.
+- **A breach is a warning** on the offending value, under the source `formula`, and never counts in `V`. It stands until the value is edited or the next calculation. A rule that cannot compute is one error, on the clause that wrote it.
 - **An empty value asserts nothing**, so it is held to nothing.
-- **Values never carry bounds.** `age: 25 >=18` is just the value `25 >=18`.
-- **Prose is safe.** `speed > none noted` and `age >= 18 years old` stay plain names, because a bound is believed only when the text after the operator reads as a Python expression, without running it: brackets and strings closed, no two words side by side ([`src/pyshape.js`](../src/pyshape.js)). A number and its unit are one thing, so `age >= 18 years` is a bound.
+- **A comparison is no rule.** `age >=18` is an attribute named `age >=18`, and `age: 25 >=18` the value `25 >=18`. A limit is not a rule of its own: list the values allowed, or calculate a column that says whether each row keeps it, `within limit =@discount <= @max discount`.
 
-**`=` naming one value defines.** A `>=` says a value must be *at least* something. An `=` on the attribute whose bound computes **one value** says what the value **is**, so it derives every value of that attribute, written once where the attribute is declared:
+**`=` naming one value defines.** An `=` on the attribute whose rule computes **one value** says what the value **is**, so it derives every value of that attribute, written once where the attribute is declared:
 
 ```aot
 Order
@@ -279,7 +277,6 @@ Order
                                  — it is not one of 'draft', 'sent', 'paid'
 ```
 
-An ordering against a collection holds when the value meets any of its members: `>=(1, 9)`.
 
 ## The repository's Python
 
@@ -446,7 +443,7 @@ A uv environment is started **isolated** (`-I`): no `PYTHON*` variables, no user
 
 - **Every formula finding has a source of its own** (`formula`), and **none counts in `V`**: a failed formula or a broken bound is a verdict on a calculation, not on the model. With formulas off or in manual calculation, one that is out of date says so, as information.
 - **The status bar adds it all up**: `$(check) 0 problems` or `$(error) 3 problems`, violations and calculation together, with the breakdown in its tooltip and the Problems panel on a click. While formulas are off, paused or out of date it says `formulas not calculated`, so it can't look clean over numbers nobody checked.
-- **A value a formula replaces says so.** When a formula overwrites a number somebody typed, as opposed to one it wrote itself, a warning stays on the cell until you edit it or close the file: `find out where '99,999' came from — its formula gives 35,000, so that is what the cell now says`.
+- **A value a formula replaces says so.** When a formula overwrites a number somebody typed, as opposed to one it wrote itself, a warning stays on the cell until you edit it or close the file: `The cell said '99,999', but its formula gives '35,000', so it says that now. If '99,999' was right, check the formula.`
 - **A formula that calculated says nothing at the end of its line**, as a spreadsheet's cell says nothing. Only what needs you does: `✗ 'units' isn't a known name · 16:04`, `– did not calculate · 16:04`, `ⓘ 'Old' no longer written`.
   - Common errors read plainly (`'su' isn't a known name`, `division by zero`), with Python's own message and traceback in the tooltip.
   - A table row holding several formulas has **one** inlay, naming the first cell in trouble: `✗ net: 'x' isn't a known name · 16:04`. Its tooltip has a line for each cell, and hover on a cell's value says what computed that cell.
@@ -477,20 +474,20 @@ A file that computes holds two things in one place:
 3. The tables re-align, so the columns narrow to their data. One `Ctrl+Z` undoes the lot.
 
 ```aot
-before                                    after Ctrl+Shift+`
-Invoice|price >=0|vat           |        |Invoice|price|vat
-INV-1  |100      |20 =@price*0.2|        |INV-1  |100  |20
-INV-2  |250      |50 =@price*0.2|        |INV-2  |250  |50
+before                                                        after Ctrl+Shift+`
+Invoice|price|vat           |status =("draft", "sent")|        |Invoice|price|vat|status
+INV-1  |100  |20 =@price*0.2|sent                     |        |INV-1  |100  |20 |sent
+INV-2  |250  |50 =@price*0.2|draft                    |        |INV-2  |250  |50 |draft
 ```
 
 ```
 aot.files/Ledger.formulas
-    @Invoice@price: >=0
+    @Invoice@status: ==("draft", "sent")
     @Invoice@vat@INV-1: =@price*0.2
     @Invoice@vat@INV-2: =@price*0.2
 ```
 
-**The parked file still stands on its own.** Every value is present, so it still says exactly what it said. The derivations are done with, since their results are already written in the data. The **constraints are not**: a bound computes nothing that could stand in its place, so taking it out of the file would silently switch it off. So **a parked constraint is still checked**. The editor reads the constraints back out of the store, and each run holds every value to them exactly as when they stood on the declaration: `price: -5` still warns, now as a breach of the *parked* bound. A parked `==` definition still defines. `verify.js` runs no Python, so it checks neither; [`check.js`](cli.md#the-calculating-check) checks a parked bound. Nothing in the cross-file reconcile knows the store exists.
+**The parked file still stands on its own.** Every value is present, so it still says exactly what it said. The derivations are done with, since their results are already written in the data. The **constraints are not**: a rule listing allowed values computes nothing that could stand in its place, so taking it out of the file would silently switch it off. So **a parked constraint is still checked**. The editor reads the constraints back out of the store, and each run holds every value to them exactly as when they stood on the declaration: `status: void` still warns, now as a breach of the *parked* rule. A parked definition still defines. `verify.js` runs no Python, so it checks neither; [`check.js`](cli.md#the-calculating-check) checks a parked rule. Nothing in the cross-file reconcile knows the store exists.
 
 **Each derivation is addressed with the `@` path the language already uses.** `@Invoice@vat@INV-1` is the `vat` of the Example `INV-1` of the Concept `Invoice`. [A table and a `- ` list are one idea in two spellings](tables.md#tables-are-pure-shorthand), so that one address finds the Example whichever way it is written.
 
@@ -509,7 +506,7 @@ aot.files/Ledger.formulas
 
 More about parking:
 
-- **Constraints park with the derivations.** `age >=18`, `status =("draft", "sent")` and `vat =@price*0.2` leave their declarations: a header cell narrows to its column's bare name, and a bare attribute line to its term. Each is filed under the declaration's own address, `@Person@age: >=18`. A stored entry shows which it is by how it opens: a derivation with one `=`, a constraint with its operator. The attribute's name is tinted like a parked value, and its hover names the constraint and says it is still checked.
+- **Constraints park with the derivations.** `status =("draft", "sent")` and `vat =@price*0.2` leave their declarations: a header cell narrows to its column's bare name, and a bare attribute line to its term. Each is filed under the declaration's own address, `@Order@status: ==("draft", "sent")`. A stored entry shows which it is by how it opens: a derivation with one `=`, a constraint with two, the store's own spelling. The attribute's name is tinted like a parked value, and its hover names the constraint and says it is still checked.
 - **A cell holding only a derivation parks too**, and leaves its computed value behind. That is what step 1 is for.
 - **Nothing is ever invented back.** Rename or delete a row while its derivation is parked and that address no longer names anything. When the derivations come home, it is **deleted with the store** rather than guessed at, and nothing asks: the status bar says how many went, and which.
 - **The store's existence is the state.** A file is parked when it has one, and putting the derivations back deletes it. Commit it beside the `.aot`, since it is the only copy of the derivations while they are out. **It may hold Python**, so review a change to it as you would code.
@@ -527,7 +524,7 @@ More about parking:
 | `$B$1` | A default, `tax rate: 20%`, read as `@tax rate` |
 | A formula filled down a column | One formula on the header: `vat =@price*@tax rate` |
 | `XLOOKUP` | `=@Order@price@Acme`, or a pandas merge |
-| Data validation | `status =("draft", "sent", "paid")`, `qty >=1` |
+| Data validation | `status =("draft", "sent", "paid")` |
 | Pivot table | `By Region =@Order by @region\|total =sum(@price)\|orders =count()` |
 | AutoFilter | `Ctrl+Shift+L`, saved as `... showing region = EU` |
 | Master check cell | The status bar's `0 problems` |

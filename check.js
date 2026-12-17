@@ -49,6 +49,9 @@ const tally = {
 };
 const shown = (file) => path.relative(process.cwd(), file) || file;
 const say = (file, line, level, message) => console.log(`${shown(file)}:${line}: ${level}: ${message}`);
+// under a finding, the lines its verdict rests on when it carries them (the
+// reasoner's and the row audit's justification), as verify.js prints them
+const sayWhy = (why) => { for (const w of why || []) console.log(`    line ${w.line}: ${w.message}`); };
 
 // Every Python file a derivation may reach, as the editor walks them. A virtual
 // environment, node_modules, bytecode and hidden folders are not the repository's.
@@ -92,17 +95,20 @@ function startSession(exe, cwd) {
 
 // What a Concept's own formula wrote, against what it gives now: one message for
 // the first difference, or null when they agree.
+// A rule that could not be checked, and why: the why as its own sentence.
+const ruleFailed = (rule, why) => `The rule ${rule} could not be checked: ${/[.!?]$/.test(String(why)) ? why : `${why}.`}`;
+
 function tableDiffers(lines, h, grid) {
   const written = derive.gridOfConcept(lines, h.node);
   if (!written) return `the table isn't written yet`;
   if (written.rows.length !== grid.rows.length) {
-    return `'${h.node.name}' holds ${written.rows.length} row${written.rows.length === 1 ? "" : "s"} here, and its formula gives ${grid.rows.length}`;
+    return `'${h.node.name}' holds ${written.rows.length} row${written.rows.length === 1 ? "" : "s"} here, but its formula gives ${grid.rows.length}`;
   }
   for (let r = 0; r < grid.rows.length; r++) {
     for (let c = 1; c < grid.rows[r].length; c++) {
       const at = table.splitCell(String(written.rows[r][c] || "").trim()).value;
       if (!python.sameResult(at, grid.rows[r][c])) {
-        return `'${h.node.name}' says '${at}' in its row ${grid.rows[r][0]}, and its formula gives '${grid.rows[r][c]}'`;
+        return `'${h.node.name}' says '${at}' in its row ${grid.rows[r][0]}, but its formula gives '${grid.rows[r][c]}'`;
       }
     }
   }
@@ -137,7 +143,7 @@ async function calculate(e, others, root, exe) {
     for (const a of loop) {
       failed.add(a);
       tally.failed++;
-      say(e.file, byAddress.get(a).line, "error", `remove one of these references — circular reference (${[...loop, loop[0]].join(" → ")}): none of these can run first`);
+      say(e.file, byAddress.get(a).line, "error", `Circular: ${[...loop, loop[0]].join(" → ")}. Remove one of these references.`);
     }
   }
 
@@ -162,18 +168,19 @@ async function calculate(e, others, root, exe) {
       });
     } catch (err) {
       tally.failed++;
-      say(e.file, 1, "error", `fix what ${path.basename(sidecar)} does as it loads — it failed: ${err.message}`);
+      say(e.file, 1, "error", `${path.basename(sidecar)} could not load: ${err.message}`);
       return;
     }
 
     const finish = (h, msg) => {
+      // a rule naming what a value may be writes nothing, and is counted with the rules
+      if (msg.many) return;
       tally.formulas++;
-      if (msg.many) return; // a definition naming what a value may be writes nothing
       let out;
       try { out = python.resultOf(h, msg.result, 120); } catch (err) {
         failed.add(h.address);
         tally.failed++;
-        say(e.file, h.line, "error", `fix this formula — ${err.message}`);
+        say(e.file, h.line, "error", err.message);
         return;
       }
       if (h.kind === "generator" || out.file) return; // it ran: nothing here to compare
@@ -183,15 +190,15 @@ async function calculate(e, others, root, exe) {
         if (differs === `the table isn't written yet`) tally.unwritten++;
         else if (differs) {
           tally.stale++;
-          say(e.file, h.line, "error", `recalculate, or change the formula — ${differs}`);
+          say(e.file, h.line, "error", `${differs}. Calculate again, or change the formula.`);
         }
         return;
       }
-      const written = table.readValue(String(h.value || "")).trim();
+      const written = String(h.value || "").trim();
       if (!written || python.onlyAUnit(written)) { tally.unwritten++; return; }
       if (python.sameResult(written, out.text, h.unit)) return;
       tally.stale++;
-      say(e.file, h.line, "error", `change the value, or the formula — '${written}' is written here, and its formula gives '${table.readValue(out.text)}'`);
+      say(e.file, h.line, "error", `'${written}' is written here, but its formula gives '${out.text}'. Change the value, or the formula.`);
     };
     const fail = (h, msg) => {
       // a formula reading one that failed did not fail itself
@@ -199,11 +206,11 @@ async function calculate(e, others, root, exe) {
       failed.add(h.address);
       if (blocker) {
         tally.skipped++;
-        say(e.file, h.line, "error", `fix what it reads — it did not calculate: ${blocker} failed`);
+        say(e.file, h.line, "error", `Not calculated, because ${blocker} failed. Fix that first.`);
         return;
       }
       tally.failed++;
-      say(e.file, h.line, "error", `fix this formula — ${python.plainError(msg.error || "the formula failed")}`);
+      say(e.file, h.line, "error", python.plainError(msg.error || "the formula failed"));
     };
     for (let at = 0; at < order.length; at += BATCH) {
       const targets = [];
@@ -216,14 +223,14 @@ async function calculate(e, others, root, exe) {
         if (r.errors && r.errors.length) {
           failed.add(a);
           tally.failed++;
-          say(e.file, h.line, "error", `fix this reference — ${r.errors[0]}`);
+          say(e.file, h.line, "error", r.errors[0]);
           continue;
         }
         const blocker = r.deps.find((d) => failed.has(d));
         if (blocker) {
           failed.add(a);
           tally.skipped++;
-          say(e.file, h.line, "error", `fix what it reads — it did not calculate: ${blocker} failed`);
+          say(e.file, h.line, "error", `Not calculated, because ${blocker} failed. Fix that first.`);
           continue;
         }
         const refs = r.targets.map((t) => {
@@ -249,10 +256,10 @@ async function calculate(e, others, root, exe) {
         for (const a of order.slice(at + BATCH)) {
           failed.add(a);
           tally.skipped++;
-          say(e.file, byAddress.get(a).line, "error", `fix what stopped the session — it did not calculate: ${err.message}`);
+          say(e.file, byAddress.get(a).line, "error", `Not calculated, because the session stopped: ${err.message}`);
         }
         tally.badRules += checks.length ? 1 : 0;
-        if (checks.length) say(e.file, 1, "error", `fix what stopped the session — the rules were not checked: ${err.message}`);
+        if (checks.length) say(e.file, 1, "error", `The rules were not checked, because the session stopped: ${err.message}`);
         return;
       }
     }
@@ -273,9 +280,9 @@ async function calculate(e, others, root, exe) {
     };
     for (const p of plan) {
       if (!counted.has(p.check)) { counted.add(p.check); tally.values++; }
-      if (p.errors.length) { badBound(p, `fix the bound ${python.boundSaid(p)} — ${p.errors[0]}`); continue; }
+      if (p.errors.length) { badBound(p, ruleFailed(python.boundSaid(p), p.errors[0])); continue; }
       const r = answerOf.get(p);
-      if (!r.ok) { badBound(p, `fix the bound ${python.boundSaid(p)} — it failed: ${python.plainError(r.error)}`); continue; }
+      if (!r.ok) { badBound(p, ruleFailed(python.boundSaid(p), python.plainError(r.error))); continue; }
       if (r.define || r.holds) continue;
       tally.broken++;
       say(e.file, p.check.host.line, "error", python.breachMessage(p, r));
@@ -335,9 +342,10 @@ async function main() {
 
   for (const e of entries.filter((x) => inScope(x.file))) {
     const others = entries.filter((x) => x !== e);
-    for (const { line, message } of [...e.errors, ...e.deepErrors]) {
+    for (const { line, message, why } of [...e.errors, ...e.deepErrors]) {
       tally.violations++;
       say(e.file, line, "error", message);
+      sayWhy(why);
     }
     // a lone subtype another file's copy of the Concept answers is no finding,
     // as in the editor

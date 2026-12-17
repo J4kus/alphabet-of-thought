@@ -140,25 +140,24 @@ Python Edge Case
         Empty Frame =aot.grid(["Empty Frame", "units"], [])|units
     - On A Bare Attribute
         area: where it stands
-        case: rows ==f()
-        expected: an error that counts in V, saying to add a colon so the derivation sits on a value
-        because: a derivation computes a value, and a bare attribute declares none; escaped here so this file still verifies
+        case: `rows =f()`
+        expected: f() defines every value of rows; with no f, an error once run, naming it
+        because: whatever follows the equals sign on a bare attribute is its definition, Python or not; in backticks here so this file still verifies
     - An Empty Concept Derivation
         area: where it stands
-        case: Sales ==
+        case: `Sales =`
         expected: an error that counts in V, saying there is nothing after the equals sign
-    - A Bound Is Python
+    - A Comparison Is A Name
         area: constraints
-        age >=18
-        age: 15
-        expected: once run, a warning on 15 saying it breaks age >=18, it is not >= 18; never in V, and gone once 15 is edited
-        because: a constraint's bound is Python, checked with the derivations and never on a keystroke
-    - A Bound Reads Its Own Row
+        case: `age >=18`, on a bare attribute line
+        expected: an attribute named age >=18; nothing is checked
+        because: >=, <=, > and < make no rule
+    - A Rule Reads Its Own Row
         area: constraints
-        expected: once run, a warning on A's margin of 5, which is under a tenth of its price; B's 20 holds
-        Margin Check|price|margin >=@price*0.1
-        A           |100  |1
-        B           |100  |20
+        expected: once run, a warning on A's discount of 30%, which its own limit of 20% leaves out; B's 30% holds
+        Limit Check|limit|discount =(10%, @limit)
+        A          |20%  |30%
+        B          |30%  |30%
     - Allowed Values Are A Collection
         area: constraints
         status =("draft", "sent")
@@ -168,7 +167,7 @@ Python Edge Case
     - One Value Defines
         area: constraints
         expected: once run, I1's empty vat reads 10 and I2's 99 is corrected to 20; the cells carry the value alone
-        because: a === whose bound computes one value is what the value is, so the run writes it into every value that has no derivation of its own
+        because: a rule that computes one value is what the value is, so the run writes it into every value that has no derivation of its own
         Vat Check|price|vat =@price*0.2
         I1       |50   |10
         I2       |100  |20
@@ -178,38 +177,38 @@ Python Edge Case
         total: 90 =40 + 50
         expected: once run, total keeps its own derivation's 90, with a warning that it is not 100
         because: a value's own derivation is the nearer word, and the definition still checks it
-    - A Bound That Fails
+    - A Rule That Fails
         area: constraints
-        score >=nobody_defines_this
+        score =nobody_defines_this
         score: 3
-        expected: once run, one error on the bound, a NameError; the value is not judged
-    - Prose Is No Bound
+        expected: once run, an error on the rule, a NameError; the value is not judged
+    - Prose After An Equals Sign
         area: constraints
-        case: speed > none noted, on a bare attribute line
-        expected: an attribute named speed > none noted; nothing is checked
-        because: a bound is believed only when what follows the operator reads as a Python expression, and none noted is two words side by side
-    - A Bound Still Open
+        case: `note = some words`, on a bare attribute line
+        expected: the rule some words, which fails once run, saying why
+        because: whatever follows the equals sign is the rule, Python or not
+    - A Rule Still Open
         area: constraints
-        case: cap <=@price*(2, on a bare attribute line
-        expected: an attribute named that whole text, not a bound; close the bracket
-        because: an open bracket is no Python yet
-    - A Parked Bound Still Holds
+        case: `cap =@price*(2`, on a bare attribute line
+        expected: the rule, which fails once run with Python's own syntax error; close the bracket
+        because: what follows the equals sign is the rule's, finished or not
+    - A Parked Rule Still Holds
         area: constraints
-        case: Ctrl+Shift+backtick with age >=18 above
-        expected: the bound leaves the declaration for the store, and each run still warns on 15
+        case: Ctrl+Shift+backtick with the status rule above
+        expected: the rule leaves the declaration for the store, and each run still warns on void
     - Inside A Map
         area: where it stands
-        case: ... ==load()
+        case: `... =load()`
         expected: never a derivation; a Map holds only Maps
-    - An Inline Example Keeps Its Text
+    - A Concept's Default Is Stated
         area: where it stands
-        case: Run Command: code ==x
-        expected: the colon stands first, so the text after it is the name of the Concept's one Example, equals sign and all
+        case: `Run Command: code =x`
+        expected: an error saying a default is stated, not calculated; `code a=x` is text, an equals sign inside a word
     - An Equals Sign In Prose
         area: where it stands
-        case: a == b
-        expected: the value reads with its equals sign
-        because: unescaped, a space then an equals sign starts a derivation
+        case: `a = b`
+        expected: between backticks the value reads with its equals sign
+        because: outside them, a space then an equals sign starts a derivation
     - A Money Value Arrives As A Number
         area: references
         price: $1,204

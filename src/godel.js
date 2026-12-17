@@ -737,14 +737,14 @@ function clashes(root, nodes) {
           findings.push({
             line: self.line,
             kind: "content",
-            message: `clash: give one a differentia (a distinguishing attribute or value), or merge them — '${display(self)}' and '${display(other)}' carry identical attributes and values: nothing in the data tells them apart, so they are one idea written twice (G = ${factorsOf(a.gvec)})`,
+            message: `'${display(self)}' and '${display(other)}' are identical. Merge them, or add something that tells them apart.`,
             related: [{ line: other.line, message: `clashes with '${display(other)}'` }],
           });
         } else if (a.gvec.support === b.gvec.support) {
           findings.push({
             line: self.line,
             kind: "names",
-            message: `clash: check that the values alone are meant to tell them apart — '${display(self)}' and '${display(other)}' have the same attribute names and differ only in their values (same radical)`,
+            message: `'${display(self)}' and '${display(other)}' have the same attributes and differ only in values. Check that is what you mean.`,
             related: [{ line: other.line, message: `clashes with '${display(other)}'` }],
           });
         }
@@ -778,7 +778,7 @@ function overrides(root, nodes) {
       const label = naming.get(aKey) || aKey;
       findings.push({
         line: n.line,
-        message: `override: '${display(n)}' sets '${label}' to '${valueOfCode(aKey, vn, valueCode)}', replacing the '${valueOfCode(aKey, va, valueCode)}' it would otherwise inherit`,
+        message: `'${display(n)}' changes '${label}' from the inherited '${valueOfCode(aKey, va, valueCode)}' to '${valueOfCode(aKey, vn, valueCode)}'.`,
       });
     }
   }
@@ -1126,17 +1126,13 @@ function hoists(root, nodes) {
       const top = !x.parent;
       if (shared) {
         const value = valueOfCode(aKey, vs[0], valueCode);
-        const lines = related.map((r) => r.line).join(", ");
-        const replacing = !own || derived(own) ? ""
-          : top ? ` in place of the '${label(aKey)}: ${own.value}' written there now, which no line keeps,`
-          : ` in place of the '${label(aKey)}: ${own.value}' it says now, which no child keeps,`;
-        const every = kids.every((k) => k.kind === CONCEPT) ? "every kind of" : kids.every((k) => k.kind === INDIVIDUAL) ? "every Example of" : "everything under";
+        const replacing = !own || derived(own) ? "" : `, in place of '${label(aKey)}: ${own.value}',`;
         out.push({
           line: own ? own.line : x.line || related[0].line, kind: "hoist", parent: x, attr: label(aKey), key: aKey, value,
           replaces: own ? own.value : null,
           message: top
-            ? `write '${label(aKey)}: ${value}' once at the file's top level${replacing} and drop it from each line there — every top-level line sets it (lines ${lines}), and a fact that holds for all of them is said once, above them (advisory: not counted in V)`
-            : `write '${label(aKey)}: ${value}' once under '${display(x)}'${replacing} and drop it from each child — every child of '${display(x)}' sets it (lines ${lines}), and a fact that holds for ${every} '${display(x)}' belongs to '${display(x)}' (advisory: not counted in V)`,
+            ? `Every top-level line says '${label(aKey)}: ${value}'. Write it once at the file's top level${replacing} and delete it from those lines.`
+            : `Every child of '${display(x)}' says '${label(aKey)}: ${value}'. Write it once on '${display(x)}'${replacing} and delete it from the children.`,
           related,
         });
         continue;
@@ -1145,8 +1141,8 @@ function hoists(root, nodes) {
         out.push({
           line: own.line, kind: "dead", parent: x, attr: label(aKey), key: aKey, value: own.value,
           message: top
-            ? `keep just '${label(aKey)}', or drop the line — '${label(aKey)}: ${own.value}' at the file's top level is overridden by every top-level line, and a default nothing keeps is in force for nothing in the file (advisory: not counted in V)`
-            : `keep just '${label(aKey)}', or drop the line — '${display(x)}' sets '${label(aKey)}: ${own.value}' but every child overrides it, and a default no child keeps is never in force for anything under '${display(x)}' (advisory: not counted in V)`,
+            ? `Every top-level line overrides '${label(aKey)}: ${own.value}', so it is never used. Change it to just '${label(aKey)}', or delete the line.`
+            : `Every child of '${display(x)}' overrides '${label(aKey)}: ${own.value}', so it is never used. Change it to just '${label(aKey)}', or delete the line.`,
           related,
         });
       }
@@ -1195,7 +1191,7 @@ function twins(docs, file, opts) {
         if (dismissed.has(pairKey(a.name, b.name))) continue;
         out.push({
           line: a.line, name: a.name, other: { file: peer.file, line: b.line, name: b.name },
-          message: `rename one to the other, or give one a differentia (a distinguishing attribute or value) if they are two ideas — '${a.name}' and '${b.name}' (${base(peer.file)}:${b.line}) carry exactly the same attributes and values, and one idea takes one name`,
+          message: `'${a.name}' and '${b.name}' (${base(peer.file)}:${b.line}) are identical. Use one name for both, or add something that tells them apart.`,
           related: [{ file: peer.file, line: b.line, message: `'${b.name}' carries the same content here` }],
         });
       }
@@ -1209,6 +1205,8 @@ module.exports = {
   decode, decodeNumber, gather, assignTables, applyGodel,
   valuation, radical, distance, lcm, valueOfCode, pathOf, isSubstance,
   pool, pairNodes, parseRegistry, formatRegistry, profile, factorisation, hoists, twins, assertsOwnSlot,
+  // what a node has in force, and where each came from (facts.js reads it too)
+  effFeatures,
   // the factorisation itself
   vecOf, vecValuation, vecDivides, vecGcd, vecLcm, vecEqual, vecDistance, eachPrime,
   toBigInt, digits, approx, factorsOf,

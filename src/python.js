@@ -199,13 +199,13 @@ function calcHosts(nodes, lines, parked) {
 }
 
 // --- the constraints ---------------------------------------------------------
-// A constraint's bound is Python too — `age >=18`, `cap <=@price*1.5`,
-// `status ==("draft", "sent")` — checked when the derivations run, against
-// each value it holds, its references resolved in that value's own row or
-// Example. A `==` whose bound is one value *defines* the attribute: the run
-// writes it into every value that carries no derivation of its own, the
-// empty cells of a defined column included. An empty value asserts nothing
-// and is never checked.
+// An attribute's rule is Python too — `vat =@price*0.2`, `status =("draft",
+// "sent")` — checked when the derivations run, against each value it holds, its
+// references resolved in that value's own row or Example. A rule that is one
+// value *defines* the attribute: the run writes it into every value that
+// carries no derivation of its own, the empty cells of a defined column
+// included. One that is a collection names the values it may take. An empty
+// value asserts nothing and is never checked.
 
 // A grid cell's value, as a host the resolver can place: its row and column.
 function cellHostOf(lines, d) {
@@ -292,7 +292,7 @@ function resolveGrouped(host, ctx, resolveAt, grouped) {
       const at = src.lastIndexOf("@" + grouped.key) + 1;
       names.push({ start: at, offset: at, length: grouped.key.length, text: grouped.key, kind: "column", conceptNode: scope.node, attrKey: m.id });
     } else if (fold(grouped.key) !== fold(scope.name)) {
-      errors.push(`name a column of '${scope.name}' to group by — @${grouped.key} names none of them`);
+      errors.push(`'${scope.name}' has no column '${grouped.key}' to group by. Check the name.`);
     }
   }
   const columns = [];
@@ -319,7 +319,7 @@ function resolveGrouped(host, ctx, resolveAt, grouped) {
         // a table a formula makes has no columns to know yet: the name is taken as one
         const word = (/^[\p{L}\p{N}_]+(?: [\p{L}\p{N}_]+)*/u.exec(rest) || [""])[0];
         if (!scope && word) { refs.push({ start: s, length: 1 + word.length, code: `_aot_col(${JSON.stringify(word)})` }); last = s + 1 + word.length; continue; }
-        errors.push(`name a column of '${scope ? scope.name : grouped.of}', or something that exists — @${word || ""} in '${a.name}' names nothing`);
+        errors.push(`'@${word || ""}' in '${a.name}' matches nothing. Use a column of '${scope ? scope.name : grouped.of}'.`);
         continue;
       }
       refs.push({ start: s, length: other.length, code: `_aot_ref(${targets.length})` });
@@ -335,7 +335,7 @@ function resolveGrouped(host, ctx, resolveAt, grouped) {
     for (const p of pieces) { code += f.slice(at, p.start) + p.code; at = p.start + p.length; }
     columns.push({ name: a.name, code: code + f.slice(at) });
   }
-  if (!columns.length) errors.push(`add a column that says what to work out for each group, as in '${host.node.name} =${src.trim()}|total =sum(@price)|rows =count()' — the table has none`);
+  if (!columns.length) errors.push("This summary has nothing to calculate. Add a column to its header, as in 'total =sum(@price)'.");
   deps.delete(host.address);
   return {
     code: "None", targets, deps: [...deps], errors, names,
@@ -344,8 +344,8 @@ function resolveGrouped(host, ctx, resolveAt, grouped) {
   };
 }
 
-// A bound that is a number written straight: on a column with a unit, it is in
-// that unit, `distance (km) <=500`. One that computes anything says its own.
+// A rule that is a number written straight: on a column with a unit, it is in
+// that unit, `discount (%) =(5, 10)`. One that computes anything says its own.
 const BARE_NUMBER = /^\s*[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*$/;
 
 // The requests a run sends for the checks: one per clause with something to
@@ -1218,7 +1218,7 @@ function resolveHost(host, ctx) {
     try { hit = resolveAt(src, start); } catch (e) { errors.push(e.message); }
     if (!hit) {
       const name = (/^@[\p{L}\p{N}_ ]*/u.exec(src.slice(start)) || ["@"])[0].trim();
-      errors.push(`name something that exists — ${name} names nothing here: no attribute, Example or Concept is called that`);
+      errors.push(`Nothing is called '${name.replace(/^@/, "")}'. Check the name after '@'.`);
       continue;
     }
     refs.push({ start, length: hit.length, k: targets.length });
@@ -1417,8 +1417,8 @@ function hostHash(host, r, code, hashes) {
 // same text, or the same number in the same unit to 15 significant digits, a
 // float's noise aside. A plain number under a column with a unit is in that unit.
 function sameResult(written, computed, unit) {
-  const a = String(table.withUnit(table.readValue(String(written == null ? "" : written)).trim(), unit)).trim();
-  const b = String(table.withUnit(table.readValue(String(computed == null ? "" : computed)).trim(), unit)).trim();
+  const a = String(table.withUnit(table.writtenValue(written).trim(), unit)).trim();
+  const b = String(table.withUnit(table.writtenValue(computed).trim(), unit)).trim();
   if (a === b) return true;
   const x = table.writtenForm(a), y = table.writtenForm(b);
   if (!x.number || !y.number || x.unit !== y.unit) return false;
@@ -1434,7 +1434,7 @@ const onlyAUnit = (text) => {
 
 // A bound as its declaration writes it, and what a value that breaks it is told.
 const boundSaid = (p) => `'${p.check.a.name} ${p.clause.opText || p.clause.op}${p.clause.formula}'`;
-const breachMessage = (p, r) => `change the value, or the bound — '${p.check.value}' breaks ${boundSaid(p)}: it is not ${p.clause.op === "==" ? "" : `${p.clause.op} `}${r.bound}`;
+const breachMessage = (p, r) => `'${p.check.value}' breaks the rule ${boundSaid(p)}: it is not ${r.bound}. Change the value, or the rule.`;
 
 // Whether a text carries anything that runs, from its nodes alone.
 const hasFormulas = (nodes, text) => {
@@ -1513,7 +1513,7 @@ class Session {
     proc.stdout.on("data", (chunk) => this.receive(chunk));
     if (proc.stderr) proc.stderr.on("data", (chunk) => { this.stderr = (this.stderr + chunk).slice(-4000); });
     proc.on("error", (e) => this.die(spawnMessage(e, o.python)));
-    proc.on("exit", (code) => this.die(`Python exited (code ${code})${this.stderr ? ` — ${lastLine(this.stderr)}` : ""}`));
+    proc.on("exit", (code) => this.die(`Python exited (code ${code})${this.stderr ? `: ${lastLine(this.stderr)}` : ""}`));
     return this;
   }
 
@@ -1521,7 +1521,7 @@ class Session {
     this.buffer += String(chunk);
     const max = this.options.maxResultBytes || 8e6;
     if (this.buffer.length > max && this.buffer.indexOf("\n") === -1) {
-      return this.die(`a result larger than ${Math.round(max / 1e6)} MB (aot.python.maxResultBytes) — return less, or write it to a file`);
+      return this.die(`The result is larger than ${Math.round(max / 1e6)} MB (aot.python.maxResultBytes). Return less, or write it to a file.`);
     }
     let nl;
     while ((nl = this.buffer.indexOf("\n")) !== -1) {
@@ -1582,7 +1582,7 @@ class Session {
           // a hung expression holds the interpreter: the only way to stop it
           // is to stop the process, and every request in flight goes with it
           this.pending.delete(id);
-          reject(new Error(`timed out after ${Math.round(ms / 1000)} s (aot.python.timeoutMs) — the session was stopped`));
+          reject(new Error(`Timed out after ${Math.round(ms / 1000)} s (aot.python.timeoutMs), so the session was stopped.`));
           this.kill("timed out");
         }, ms);
       };
@@ -1593,7 +1593,7 @@ class Session {
       try {
         this.proc.stdin.write(JSON.stringify(Object.assign({ id }, msg)) + "\n");
       } catch (e) {
-        this.settle(id, null, `could not reach Python — ${e.message}`);
+        this.settle(id, null, `Could not reach Python: ${e.message}`);
       }
     });
     this.tail = answered.then(() => {}, () => {});
@@ -1692,7 +1692,7 @@ function plainError(message) {
   let x;
   if ((x = /^NameError: name '(.+?)' is not defined/.exec(m))) return `'${x[1]}' isn't a known name`;
   // a function that wants a plain number, handed one with a unit
-  if (!/\.value/.test(m) && /'Quantity'/.test(m)) return "use .value for the plain number — this number has a unit, and what reads it wants one without";
+  if (!/\.value/.test(m) && /'Quantity'/.test(m)) return "This number has a unit. Use .value to get the plain number.";
   if (/^ZeroDivisionError\b/.test(m)) return "division by zero";
   if ((x = /^KeyError: ([^]*)$/.exec(m))) return `${x[1]} isn't there`;
   if ((x = /^SyntaxError: ([^(]*)/.exec(m))) return `this isn't a formula yet: ${x[1].trim()}`;
@@ -1737,12 +1737,10 @@ const numberIn = (v) => (v && typeof v === "object" && v.$n !== undefined ? v.$n
 // Code. What Python writes is data — a value read off a downloaded CSV, a
 // column named by somebody's spreadsheet — and data must never become code.
 // A value holding ` =os.system(…)` would read as a derivation on the next
-// run, and a column named `n >=evil()` as a constraint's bound, each written
-// by this editor's own run and so never asked about. So a written value's
-// `=` that would open a derivation is escaped by doubling it, `==` (the
-// language's own escape, table.writtenValue, which a reader never sees), and
-// a name that would read as a bound or a derivation has its operators
-// swapped for their full-width forms.
+// run, and a column named `n =evil()` as an attribute's rule, each written by
+// this editor's own run and so never asked about. So each `=` of a written
+// value or name that would open a formula is written `≡` instead
+// (table.writtenValue, table.inertName), as a pipe in data is written `¦`.
 //
 // A credential. What is written into the file is committed and pushed, and
 // mirrored into aot.files; a private key or an access token read into a
@@ -1771,7 +1769,7 @@ function looksSecret(text) {
 function refuseSecret(text) {
   const what = looksSecret(text);
   if (what) {
-    throw new Error(`the result looks like ${what}, so it is not written into the file, where a commit would carry it — return something else`);
+    throw new Error(`The result looks like ${what}, so it is not saved to the file. Return something else.`);
   }
 }
 
@@ -2029,16 +2027,16 @@ function resultOf(host, result, maxInlineText) {
   const r = result || {};
   if (host.kind === "generator") {
     if (r.kind !== "grids") {
-      throw new Error(`a bare = derivation writes Concepts — return them by name, {"Sales": df, …}, or as a list of aot.grid(header, rows) — this one produced ${r.summary || r.kind || "nothing"}`);
+      throw new Error(`A '=' line on its own must return tables by name, as in {"Sales": df}, or a list of aot.grid(header, rows). This one returned ${r.summary || r.kind || "nothing"}.`);
     }
     const grids = (r.grids || []).map((g) => {
       const name = conceptNameOf(g.name);
-      if (!name) throw new Error('a table the bare = derivation returned has no name — name each one, as in {"Sales": df}');
+      if (!name) throw new Error('A table this line returned has no name. Name each one, as in {"Sales": df}.');
       return { name, grid: gridOf(g, name) };
     });
     const seen = new Set();
     for (const g of grids) {
-      if (seen.has(fold(g.name))) throw new Error(`'${g.name}' is returned twice — one name, one Concept`);
+      if (seen.has(fold(g.name))) throw new Error(`'${g.name}' is returned twice. Return each name once.`);
       seen.add(fold(g.name));
     }
     return { grids, count: grids.reduce((n, g) => n + g.grid.rows.length, 0) };
@@ -2048,7 +2046,7 @@ function resultOf(host, result, maxInlineText) {
     // is written under it; its line says how many they are.
     if (r.kind === "kind") return { kindOf: { shown: r.shown, of: r.of }, count: r.shown };
     if (r.kind !== "frame") {
-      throw new Error(`a Concept's derivation must produce a table (a DataFrame, a list of dicts, or aot.grid(header, rows)) — this one produced ${r.summary || r.kind || "nothing"}`);
+      throw new Error(`A Concept's formula must return a table: a DataFrame, a list of dicts, or aot.grid(header, rows). This one returned ${r.summary || r.kind || "nothing"}.`);
     }
     return { grid: gridOf(r, host.node.name), count: (r.rows || []).length };
   }

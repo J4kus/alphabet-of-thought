@@ -205,7 +205,7 @@ async function engine(interpreter) {
     check("row: a name that merely holds an '=' stays a name", plain.nodes.some((n) => n.name === "E =mc squared" && n.rowFormula === undefined));
     const blockers = derive.flipBlockers(text.split("\n"), linted.nodes.find((n) => n.name === "Ledger"));
     check("row: the flip to lines stops on a defined row and says why",
-      blockers.length === 2 && /^write the formula in each cell of 'Margin' before flipping — one formula defines its whole row/.test(blockers[0].message), blockers);
+      blockers.length === 2 && /^Can't flip: 'Margin' has one formula for the whole row, which lines can't hold\./.test(blockers[0].message), blockers);
     const free = lint(["Ledger|jan", "Revenue|10"].join("\n"));
     check("row: a table with none flips as before", derive.flipBlockers(["Ledger|jan", "Revenue|10"], free.nodes.find((n) => n.name === "Ledger")).length === 0);
   }
@@ -250,7 +250,7 @@ async function engine(interpreter) {
     check("grouped: over its written rows it calculates the same, and its header formulas hold no cell to a rule",
       !again.lintErrors && again.hosts.filter((h) => /^@By Region@/.test(h.address)).length === 0 && JSON.stringify((again.out.get("@By Region").grid || {}).rows) === JSON.stringify(grid.rows), again.lintErrors || again.out.get("@By Region"));
     const none = await calc(session, ["Order|region|price", "A|EU|$10", "", "By Kind =@Order by @colour|total =sum(@price)"].join("\n"));
-    gives("grouped: a key that is no column says so", none, "@By Kind", /name a column of 'Order' to group by — @colour names none of them/);
+    gives("grouped: a key that is no column says so", none, "@By Kind", /^'Order' has no column 'colour' to group by\. Check the name\./);
   }
 
   // --- a kind a formula names -----------------------------------------------------------

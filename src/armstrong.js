@@ -230,19 +230,19 @@ function findings(root, nodes) {
       if (confidence === 0) {
         out.push({
           line: Math.max(lx, ly), kind: "covaries", confidence, incomplete, related: pairOf(h, lx, ly), x: h.x, y: h.y, both: true, support: h.support,
-          message: `dependency: if they are meant to be the same distinction, model it once — '${label(h.x)}' and '${label(h.y)}' covary one-to-one across the Examples (${h.support} pairs, no value repeats): they track each other, but with no Example repeating a value this could be coincidence rather than a real equivalence (advisory: not counted in V)`,
+          message: `'${label(h.x)}' and '${label(h.y)}' always change together. If they mean the same thing, keep one.`,
         });
       } else {
         out.push({
           line: Math.max(lx, ly), kind: "derivable", confidence, incomplete, related: pairOf(h, lx, ly), x: h.x, y: h.y, both: true, support: h.support,
-          message: `dependency: keep whichever reads clearer and derive the other — '${label(h.x)}' and '${label(h.y)}' are equivalent across the Examples (${h.support} agree, ${confidence} repeated value${confidence === 1 ? "" : "s"} confirm${confidence === 1 ? "s" : ""} it, none disagree): they record the same distinction twice, so one is redundant (advisory: not counted in V)`,
+          message: `'${label(h.x)}' and '${label(h.y)}' say the same thing on every row. Keep one, and calculate the other from it.`,
         });
       }
     } else {
       out.push({
         line: ly, kind: "derivable", confidence: h.confirms, incomplete, implied: h.implied, x: h.x, y: h.y, both: false, support: h.support, xLine: lx, yLine: ly,
         related: lx !== ly ? [{ line: lx, message: `'${label(h.x)}' determines it` }] : [],
-        message: `dependency: set '${label(h.y)}' once from '${label(h.x)}' instead of repeating it — '${label(h.y)}' looks derivable: across ${h.support} Examples, every one with the same '${label(h.x)}' also has the same '${label(h.y)}' (${h.confirms} repeated '${label(h.x)}' value${h.confirms === 1 ? "" : "s"} confirm${h.confirms === 1 ? "s" : ""} it), so '${label(h.x)}' determines '${label(h.y)}' (advisory: not counted in V)`,
+        message: `'${label(h.y)}' always follows from '${label(h.x)}'. Set it once for each '${label(h.x)}' instead of on every row.`,
       });
     }
   }
@@ -541,12 +541,12 @@ function axioms(root, nodes) {
         line: edge.line,
         // the other lines that carry the loop
         related: round.filter((e) => e.line && e.line !== edge.line).map((e) => ({ line: e.line, message: `'${e.via}' carries the loop on to '${e.to.name}'` })),
-        message: `dependency cycle: ${say(from.name, chainText(from, round, cut))}`,
+        message: say(from.name, chainText(from, round, cut)),
       });
     }
   };
-  cycles(stated, (name, loop) => `remove or retype one of the attributes that carry the loop — '${name}' rests on itself (${loop}): a dependency chain must ground out, but this one leads back to where it began; the loop derives only '${name} -> ${name}' (Reflexivity, trivially true), so it asserts nothing and no member ever reaches solid ground`);
-  cycles(links, (name, loop) => `change or remove one of the values that carry the loop — '${name}' rests on itself (${loop}): a dependency chain must ground out, but this one leads back to the Example it began at, so none of them comes first`);
+  cycles(stated, (name, loop) => `'${name}' leads back to itself: ${loop}. Remove one of these attributes, or change its type.`);
+  cycles(links, (name, loop) => `'${name}' leads back to itself: ${loop}. Change or remove one of these values.`);
   // a direct edge whose target is still reachable once every parallel direct
   // edge is banned is implied by the witnessing chain. Where two Concepts reach
   // each other, neither is told that the other's chain makes it redundant.
@@ -566,7 +566,7 @@ function axioms(root, nodes) {
         warnings.push({
           line: e.line,
           related: witness.filter((h) => h.line && h.line !== e.line).map((h) => ({ line: h.line, message: `'${h.via}' leads to '${h.to.name}'` })),
-          message: `redundant dependency: drop '${e.via}', or drop an intermediate link if the direct dependency is the one you mean — '${e.via}' makes '${from.name}' rest on '${to.name}' directly, but the chain ${chain} already implies that (Transitivity), so the direct declaration adds nothing`,
+          message: `'${e.via}' on '${from.name}' repeats what ${chain} already gives. Delete '${e.via}', or a step of the longer path if the direct one is what you mean.`,
         });
       }
     }

@@ -977,6 +977,12 @@ v	because	56	an = whose bound computes one value is what the value is, so the ru
 v	because	57	the file holds every digit and the screen the short form, so a total of computed values is never off by what was rounded away
 v	because	58	there is one language behind the equals sign, and it runs when the file calculates
 v	because	59	a value arrives typed, and only a whole number is a number; the dollar sign is its unit and the comma is read away
+v	because	60	>=, <=, > and < make no rule
+v	because	61	a rule that computes one value is what the value is, so the run writes it into every value that has no derivation of its own
+v	because	62	outside them, a space then an equals sign starts a derivation
+v	because	63	what follows the equals sign is the rule's, finished or not
+v	because	64	whatever follows the equals sign is the rule, Python or not
+v	because	65	whatever follows the equals sign on a bare attribute is its definition, Python or not; in backticks here so this file still verifies
 v	begin	2	(
 v	begin	3	...
 v	begin	4	dash
@@ -1099,6 +1105,15 @@ v	case	108	one side renaming Dog, the other changing its sound
 v	case	109	one side setting sound, the other colour
 v	case	110	the result
 v	case	111	the result's Gödel numbers
+v	case	112	Ctrl+Shift+backtick with the status rule above
+v	case	113	`...
+v	case	114	`Run Command: code
+v	case	115	`Sales
+v	case	116	`a
+v	case	117	`age >=18`, on a bare attribute line
+v	case	118	`cap
+v	case	119	`note
+v	case	120	`rows
 v	change log entry	2	1.3.0
 v	characters	2	lowercase
 v	chart	2	aot.files/rationale graph.chart.Example.png
@@ -1395,6 +1410,15 @@ v	expected	225	the whole line moves in a level and back, and Birch is never spli
 v	expected	226	the whole row selected gets an empty row above it; one cell asks how, as Excel does, to shift cells up or left, or the entire row or column; on Birch only Entire row and Entire column are offered; outside a table or a Concept's lines the editor zooms, as before
 v	expected	227	tip calculates CHF 1, and no notice says formulas came from outside this editor
 v	expected	228	total is CHF 10.5, left CHF 4.5, and total effort 3 FTE; the hover says Unit, Money, CHF, written in this repository; these units hold for every file of this repository
+v	expected	229	an attribute named age >=18; nothing is checked
+v	expected	230	an error saying a default is stated, not calculated; `code a=x` is text, an equals sign inside a word
+v	expected	231	between backticks the value reads with its equals sign
+v	expected	232	f() defines every value of rows; with no f, an error once run, naming it
+v	expected	233	once run, a warning on A's discount of 30%, which its own limit of 20% leaves out; B's 30% holds
+v	expected	234	once run, an error on the rule, a NameError; the value is not judged
+v	expected	235	the rule leaves the declaration for the store, and each run still warns on void
+v	expected	236	the rule some words, which fails once run, saying why
+v	expected	237	the rule, which fails once run with Python's own syntax error; close the bracket
 v	exponent	2	1
 v	exponent	3	0.2302585093
 v	extension description	2	alphabet of thought
@@ -1510,6 +1534,10 @@ v	flag	31	any problem
 v	flag	32	any run
 v	flag	33	no path, no .aot, no Python
 v	flag	34	one file
+v	flag	35	`--facts [X]`
+v	flag	36	`--refile`
+v	flag	37	`--where X`
+v	flag	38	`--where ["Name"] "fact" …`
 v	format	2	plain text
 v	format	3	# Rp
 v	format	4	CHF #
@@ -4527,6 +4555,8 @@ v	distance	3	75 mi
 v	enterprise net	2	$70,000
 v	enterprise net	3	$78,000
 v	limit	2	100
+v	limit	3	20%
+v	limit	4	30%
 v	list price	2	$100,000
 v	list price	3	€20,000
 v	list price	4	$10000
@@ -4696,6 +4726,9 @@ v	answers	30	the same against the file at a git revision
 v	answers	31	whether X is a Y, by the divisibility of characteristic numbers
 v	answers	32	a file or a picture pasted, saved in aot.files and linked
 v	answers	33	a spreadsheet's cells pasted as a table, and a copy made here as it was
+v	answers	34	each Example's kinds, and every value in force with where it came from and the formula and rules over it
+v	answers	35	the same for a Concept not written yet, read as if it were, and nothing written
+v	answers	36	where X belongs by its facts: its kind and why, the Concepts that belong under it, and the Examples that fit it
 v	arranges	2	`12 of 5,000 rows` in the status bar
 v	arranges	3	`>1000`, `<=5`, `!= Acme`, `contains acme`, `blank`, `not blank`, numbers and dates compared as such
 v	arranges	4	`sorted by region, price` in the status bar
@@ -4754,6 +4787,7 @@ v	call	10	`aot.quantity(5, "km")`
 v	call	11	`aot.text(value)`
 v	call	12	`aot.tree`, `aot.file`, `aot.root`, `aot.files`
 v	call	13	`aot.use("tools/my helpers.py")`
+v	call	14	`aot.tree`, `aot.file`, `aot.files`
 v	called by	2	Ctrl+C in a table or in Examples written as lines
 v	called by	3	Ctrl+V in a table
 v	called by	4	Ctrl+X in a table or in Examples written as lines
@@ -4844,6 +4878,7 @@ v	cited	9	cells or text copied with a picture beside them, pasted
 v	command count	2	78
 v	command count	3	99
 v	command count	4	102
+v	command count	5	104
 v	command id	2	aot.acceptDistinct
 v	command id	3	aot.addExample
 v	command id	4	aot.copyFileIntoRepo
@@ -4945,6 +4980,8 @@ v	command id	99	aot.indentLine
 v	command id	100	aot.outdentLine
 v	command id	101	aot.table.cellStart
 v	command id	102	aot.table.selectAll
+v	command id	103	aot.fileUnderKinds
+v	command id	104	aot.moveUnder
 v	computes	2	a divider of the header, so it is wrapped in brackets
 v	computes	3	every cell of the column, each holding its value alone
 v	computes	4	every cell of the row, a row's name standing for its cell in the same column
@@ -5124,6 +5161,7 @@ v	extension id	2	Jakus.alphabet-of-thought
 v	feature count	2	713
 v	feature count	3	689
 v	feature count	4	688
+v	feature count	5	695
 v	finds	2	a Concept listing no Examples holding no value to a list, a number never missing a list of names, and a truth value nominating nothing
 v	finds	3	a parent's Examples matching none of its sub-Concepts by attributes
 v	finds	4	a value every child overrides, which the lightbulb reduces to the bare attribute
@@ -5136,6 +5174,7 @@ v	finds	10	two sibling sub-Concepts whose Examples carry identical attributes
 v	finds	11	two unrelated Concepts with equal Gödel numbers, or two Examples sharing their name as well
 v	finds	12	an Example carrying every attribute another Concept's Examples share, filed elsewhere; both sides must assert something explicitly, and a Map on either excuses it
 v	finds	13	two unrelated Concepts with equal Gödel numbers; Examples are told apart by their names, and never clash
+v	finds	14	the lightbulb on drift moves the Example in the form its new Concept is written in: a row of its table, which gains a column for a value it lacks, or a - line after the last Example
 v	flags	2	Ctrl+. anywhere in a .aot offering to turn the spelling checks off, or on again, for writing in another language
 v	flags	3	a Concept whose last word is plural, irregular plurals included; off with the spelling checks
 v	flags	4	a sub-Example named like an Example it sits under
@@ -5914,6 +5953,9 @@ v	questions	9	each line given a prime and its ancestry as the product of primes,
 v	questions	10	more than eight sub-Concepts under one node
 v	questions	11	sibling sub-Concepts with identical slots, told apart by position alone
 v	questions	12	two Concepts, neither above the other, with identical definitions
+v	questions	13	AOT: File Every Concept Under Its Kind moves every misfiled Concept, reading the file again after each, so a flat list of Concepts becomes the tree their facts describe
+v	questions	14	each finding of the reasoner, and drift, lists under it the kind's definition, each fact with the line that gives it: stated there, inherited, typed by a Concept, a value's kind or a word of the name
+v	questions	15	the lightbulb on a misfiling moves the Concept under the kind its facts name, last under it and above the ... lines that end it, re-indented, as one edit
 v	reacts	2	a CSV changed or created folds back
 v	reacts	3	a file changed outside the editor is indexed again and its CSVs written; one deleted is forgotten
 v	reacts	4	a file or folder gone where no watcher can see it
@@ -5935,6 +5977,7 @@ v	reads	11	the file's name as its root Concept, so its top lines are the root's 
 v	reads	12	a script with no capitals, as Japanese or Arabic, as Concepts alone: `名前: 太郎` is a Concept and its default
 v	reads	13	any first character but a lowercase letter as a Concept, on a line or in a table's first cell: `2026`, `% Margin`, `€ Price`, `(Draft)`
 v	reads	14	each level of nesting as exactly four spaces; a tab in the indentation, a name or a value is an error, and one in a formula the formula's own
+v	reads	15	a top-level line as one with no parent; the file's name means nothing, so `Human.aot` may start with `Human`
 v	reference	2	`@35`
 v	reference	3	`@Acme`
 v	reference	4	`@Integer@is prime`
@@ -6016,6 +6059,7 @@ v	returns	10	the Examples as a DataFrame, or a list of dicts without pandas
 v	returns	11	the parsed file, its path, its root Concept and aot.files
 v	returns	12	the plain number of a quantity
 v	returns	13	the quantity in another unit
+v	returns	14	the parsed file, its path and aot.files
 v	rule number	2	1
 v	rule number	3	10
 v	rule number	4	11
@@ -6268,6 +6312,7 @@ v	source module	29	src/uvenv.js
 v	source module	30	syntaxes/aot.tmLanguage.json
 v	source module	31	verify.js
 v	source module	32	src/cellpaste.js
+v	source module	33	src/refile.js
 v	spots	2	a column name joining two with `and`, `&` or `/`, or five filled cells each joining a word and a number
 v	spots	3	a parent cell naming no row, its own row, or a circle of rows
 v	spots	4	a second `...` column
@@ -6425,6 +6470,12 @@ v	traces	6	an attribute of a Concept's own kind as legitimate recursion, never f
 v	traces	7	inferred dependencies stopping at 5,000 rows, and saying so
 v	traces	8	only an attribute typed by a Concept, or a value naming another Concept's Example, as a dependency; containment and aliases are kinds
 v	traces	9	a Concept resting on itself through other Concepts, one error on each attribute carrying the loop; a value an Example states is followed to the Example it names, a loop only where it leads back to the first
+v	traces	10	Reflexivity leaving a link to a Concept's own kind out of the graph, and Transitivity building the chains, the cycles, the redundancy and a minimal cover; Augmentation and the derived rules Union, Decomposition and Pseudotransitivity unused, each needing a set of attributes on one side
+v	traces	11	a Concept resting on itself through other Concepts, one error on each attribute carrying the loop, two Concepts naming each other included; a value an Example states is followed to the Example it names, a loop only where it leads back to the first, as a head of Sales working in Sales does; a Map excusing none of it
+v	traces	12	a column the Examples fix by another, with three Examples behind it and confirmed at two repeats, listed by verify.js --fd alone over every row, never by the editor or check.js and never counted in V
+v	traces	13	a dependency running from one attribute to one, so a column only two others fix together, as country and postcode fix a city, is never found
+v	traces	14	a direct dependency that a chain through another Concept already implies, read by type, so a delivery address on an order is flagged when the order's customer has an address
+v	traces	15	only an attribute typed by a Concept, or a value of one naming that Concept's Example, as a dependency; a value of an untyped attribute linking nothing; containment and aliases are kinds
 v	travels to	2	VS Code's own command for the key
 v	travels to	3	each cursor in its own row, bottom up, so a new row shifts no other
 v	travels to	4	past a divider, which holds no cells
@@ -6487,6 +6538,7 @@ v	verifies	8	the agreement written in first, additive and idempotent
 v	verifies	9	the editor's rules and gates, every finding with its file and line, the nodes, edges and largest prime, the derived is-a edges, a verdict on V, and exit 0 only when the file verifies
 v	verifies	10	the units the other files of its repository write, as the editor reads them
 v	verifies	11	the values it carries; the store is never read
+v	verifies	12	every misfiled Concept moved under its kind, the file written, then checked; a second run changes nothing
 v	visual studio code	2	1.84 or later
 v	waits	2	15 s unless set otherwise
 v	waits	3	3 s, and three redirects at most
@@ -6623,6 +6675,7 @@ v	called	75	Ctrl+C in a table, in Examples written as lines or in a value
 v	called	76	Home while a cell is edited
 v	called	77	Shift+Tab in the spaces in front of a line
 v	called	78	Tab in the spaces in front of a line
+v	called	79	the Quick Fix on a misfiled Concept or a drifting Example
 v	actor count	2	43
 v	actor count	3	42
 v	actor count	4	1

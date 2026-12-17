@@ -19,21 +19,22 @@ const found = (...lines) => {
   return tidy.check(r.root, r.nodes).findings;
 };
 const rule = (n, ...lines) => found(...lines).filter((f) => f.rule === n);
-const FIX_FIRST = /^(?:keep|move|put|split|write)\b[^]*? — /;
+// what each finding is: what is wrong, then what to do, as plain sentences
+const PLAIN = /^['A-Z][^]*\.$/;
 
 // --- 28: a column is a variable ------------------------------------------------
 {
   const years = rule(28, "Sales|2024|2025|2026", "North|10|12|15", "South|7|9|11");
   check("28: columns named after numbers are values in the header",
     years.length === 1 && years[0].line === 1 && years[0].startCol === 6 && years[0].endCol === 10
-    && /'Sales' has columns named after values \('2024', '2025', '2026'\)/.test(years[0].message), years);
+    && /^Columns '2024', '2025', '2026' are values, not attributes\./.test(years[0].message), years);
   check("28: the other columns are places to go", years.length === 1 && years[0].related.length === 2 && years[0].related[0].startCol === 11, years[0] && years[0].related);
   check("28: dates too", rule(28, "Stock|2024-01|2024-02", "Bolt|4|6").length === 1);
   check("28: one such column is no evidence", rule(28, "Sales|2024|note", "North|10|x").length === 0);
 
   const months = rule(28, "Month", "    - jan", "    - feb", "    - mar", "Sales|jan|feb|mar", "North|10|12|15");
   check("28: columns that name Examples of one Concept are that Concept's values",
-    months.length === 1 && /columns named after Examples of 'Month' \('jan', 'feb', 'mar'\)/.test(months[0].message)
+    months.length === 1 && /^Columns 'jan', 'feb', 'mar' are Examples of 'Month', not attributes\. Use one 'month' column/.test(months[0].message)
     && months[0].related.some((r) => r.line === 2), months);
   check("28: the same table is tidy while no Concept lists the months",
     rule(28, "Sales|jan|feb|mar", "North|10|12|15").length === 0);
@@ -49,7 +50,7 @@ const FIX_FIRST = /^(?:keep|move|put|split|write)\b[^]*? — /;
 {
   const and = rule(29, "Person", "    height and weight", "    - Ann");
   check("29: a name joining two with 'and' is two variables",
-    and.length === 1 && and[0].line === 2 && /^split 'height and weight' into two attributes, 'height' and 'weight'/.test(and[0].message), and);
+    and.length === 1 && and[0].line === 2 && /^'height and weight' is two attributes in one\. Split it into 'height' and 'weight'\./.test(and[0].message), and);
   check("29: '&' and '/' join two as well",
     rule(29, "Person|name & age", "Ann|x").length === 1 && rule(29, "Person|input/output", "Ann|x").length === 1);
   check("29: a ratio is one number", rule(29, "Shop|cost/unit", "A|12", "B|9").length === 0);
@@ -57,7 +58,7 @@ const FIX_FIRST = /^(?:keep|move|put|split|write)\b[^]*? — /;
 
   const joined = rule(29, "Case|group", "C1|m_14", "C2|f_25", "C3|m_31", "C4|f_44", "C5|m_52");
   check("29: values that each join a word and a number are two variables in one column",
-    joined.length === 1 && joined[0].line === 1 && /every one of its 5 values joins the two with '_'/.test(joined[0].message)
+    joined.length === 1 && joined[0].line === 1 && /^Every '.+' value mixes a word and a number \(/.test(joined[0].message)
     && joined[0].related.length === 1 && joined[0].related[0].line === 2, joined);
   check("29: four filled cells are too few", rule(29, "Case|group", "C1|m_14", "C2|f_25", "C3|m_31", "C4|f_44").length === 0);
   check("29: a code with one prefix is one variable",
@@ -76,7 +77,7 @@ const FIX_FIRST = /^(?:keep|move|put|split|write)\b[^]*? — /;
   const several = rule(30, ...regions, "Sale|region", "S1|EU, US", "S2|Asia");
   check("30: several Examples of the column's Concept in one cell",
     several.length === 1 && several[0].line === 6 && several[0].startCol === 3 && several[0].endCol === 9
-    && /'EU, US' is 2 Examples of 'Region' in one value/.test(several[0].message)
+    && /^'EU, US' names 2 Examples of 'Region' in one value\./.test(several[0].message)
     && several[0].related[0].line === 1, several);
   check("30: ';', '/', '&' and 'and' part values too",
     ["EU; US", "EU/US", "EU & US", "EU and US"].every((v) => rule(30, ...regions, "Sale|region", `S1|${v}`).length === 1));
@@ -95,8 +96,8 @@ const FIX_FIRST = /^(?:keep|move|put|split|write)\b[^]*? — /;
     ...found("Person|height and weight", "Ann|x"),
     ...found("Region", "    - EU", "    - US", "Sale|region", "S1|EU, US"),
   ];
-  check("every finding opens with its fix, then says why",
-    every.length === 3 && every.every((f) => FIX_FIRST.test(f.message)), every.map((f) => f.message.slice(0, 50)));
+  check("every finding says what is wrong, then what to do",
+    every.length === 3 && every.every((f) => PLAIN.test(f.message) && !f.message.includes(" — ")), every.map((f) => f.message.slice(0, 50)));
   check("a tidy table says nothing",
     found("Sale|region|amount", "S1|EU|10", "S2|US|20", "S3|EU|30").length === 0);
 
@@ -106,7 +107,7 @@ const FIX_FIRST = /^(?:keep|move|put|split|write)\b[^]*? — /;
   // a column that starts with a digit is also no attribute's name, and both are said
   const years = gates.judge(aot("Sales|2024|2025", "North|10|12", "South|7|9"));
   check("columns that are numbers are told both what they are and that a column starts lowercase",
-    years.errors.length === 2 && years.errors.every((e) => /^start column '202[45]' with a lowercase letter — /.test(e.message))
+    years.errors.length === 2 && years.errors.every((e) => /^Column '202[45]' must start with a lowercase letter\./.test(e.message))
     && years.deepErrors.some((f) => f.rule === 28), years.errors.map((e) => e.message));
 }
 

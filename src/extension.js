@@ -27,6 +27,7 @@ const spelling = require("./spelling");
 const synonyms = require("./synonyms");
 const park = require("./park");
 const derive = require("./derive");
+const refile = require("./refile");
 const repo = require("./repo");
 const urls = require("./urls");
 const hold = require("./hold");
@@ -934,7 +935,11 @@ function lineEditText(doc, e) {
 const ROLL_UP_AT = 20;
 function rollUp(diags, doc) {
   const groups = new Map();
-  const keyOf = (d) => `${d.severity}|${d.source || ""}|${String(d.message).split(" — ")[0]}`;
+  // a finding's shape: its message with what it quotes and counts set aside,
+  // so twenty indents of different widths, or a tab in each of twenty names,
+  // are one kind of finding
+  const shapeOf = (message) => String(message).replace(/'[^']*'/g, "'…'").replace(/\d[\d,.]*/g, "#");
+  const keyOf = (d) => `${d.severity}|${d.source || ""}|${shapeOf(d.message)}`;
   for (const d of diags) {
     if (d.severity === vscode.DiagnosticSeverity.Hint) continue;
     const k = keyOf(d);
@@ -946,7 +951,7 @@ function rollUp(diags, doc) {
     const group = d.severity === vscode.DiagnosticSeverity.Hint ? null : groups.get(keyOf(d));
     if (!group || group.length < ROLL_UP_AT) { out.push(d); continue; }
     if (group[0] !== d) continue;
-    const one = new vscode.Diagnostic(d.range, `${d.message} — and ${(group.length - 1).toLocaleString("en-US")} more like it, the first of them under Related`, d.severity);
+    const one = new vscode.Diagnostic(d.range, `${d.message} (Also on ${(group.length - 1).toLocaleString("en-US")} more lines: see Related.)`, d.severity);
     one.source = d.source;
     if (d.code !== undefined) one.code = d.code;
     one.relatedInformation = group.slice(1, 11).map((g) => new vscode.DiagnosticRelatedInformation(new vscode.Location(doc.uri, g.range), g.message));
@@ -1064,7 +1069,7 @@ function refresh(diagnostics, decorationTypes, doc) {
 }
 
 // --- `@` references as links -------------------------------------------------
-// A formula's `@price` and a rule's `<=@max discount` name declarations, and
+// A formula's `@price` and a rule's `=@price*@tax rate` name declarations, and
 // python.resolveHost — the resolution a calculation uses — says which. So each
 // name is a link to the line that declares it: in `@Order@price@Acme`, `Order`
 // goes to the Concept, `price` to its column and `Acme` to its row.
@@ -2829,7 +2834,7 @@ const renameProvider = {
     const analysis = analysisByDoc.get(doc.uri.toString()) || analyse(doc);
     const registry = formulaRegistry(doc, analysis);
     const found = renameContext(doc, position, analysis, registry, renameRecords(doc, analysis, registry));
-    if (!found || !found.node.line) throw new Error("nothing renameable here — put the cursor on a Concept, Example or attribute name");
+    if (!found || !found.node.line) throw new Error("Nothing to rename here. Put the cursor on a name.");
     return { range: found.range, placeholder: found.node.name };
   },
   provideRenameEdits(doc, position, newName) {
@@ -2841,7 +2846,7 @@ const renameProvider = {
     const registry = formulaRegistry(doc, analysis);
     const records = renameRecords(doc, analysis, registry);
     const found = renameContext(doc, position, analysis, registry, records);
-    if (!found || !found.node.line) throw new Error("nothing renameable here — put the cursor on a Concept, Example or attribute name");
+    if (!found || !found.node.line) throw new Error("Nothing to rename here. Put the cursor on a name.");
     // the whole workspace: a Concept's peers in other files, and every
     // reference to it there; other files are edited and left unsaved
     const { here, files } = workspaceRenameSpans(doc, analysis, doc.getText(), found.node);
@@ -3037,8 +3042,8 @@ const inlayProvider = {
 // word: it joins aot.acceptedWords in the user settings, the spelling hints
 // skip it and a Concept ending in it is no longer read as plural. The word
 // is read back out of the message (both formats are this extension's own).
-const ACCEPT_SPELLING = /— '(.+)' is not in the dictionary/;
-const ACCEPT_PLURAL = /— Concept '(.+?)' appears plural/;
+const ACCEPT_SPELLING = /^'(.+)' is not in the dictionary\./;
+const ACCEPT_PLURAL = /^'(.+)' looks plural\. /;
 // A spelling hint also offers to *apply* a correction. The candidates are
 // not in the message: computing them is the expensive half of spelling
 // (spelling.js), so they are fetched for the one word the lightbulb is open
@@ -3047,27 +3052,36 @@ const ACCEPT_PLURAL = /— Concept '(.+?)' appears plural/;
 // the lightbulb on an unlisted value lists it as an Example of the Concept
 // that types its attribute; both names are read back out of the message,
 // which is this extension's own (crosslinks.unlistedValues)
-const UNLISTED_VALUE = /— '(.+)' is not an Example of Concept '(.+?)': its Examples are /;
+const UNLISTED_VALUE = /^'(.+)' is not listed under '(.+?)' \(/;
 // the lightbulb on a synonym warning records that the two names are two
 // ideas, not one, and the pair is never raised again (src/synonyms.js)
-const SYNONYM_PAIR = /— '(.+?)' and '(.+?)' \((?:line \d+|[^)]+)\) are (?:two words for one idea|one word with two endings)/;
+const SYNONYM_PAIR = /^'(.+?)' and '(.+?)' \((?:line \d+|[^)]+)\) (?:may mean the same thing|look like one word with two endings)\./;
 // the same two ways out for one content under two names in two files
 // (godel.twins): rename one to the other, or keep them apart
-const TWIN_PAIR = /— '(.+?)' and '(.+?)' \([^)]+\) carry exactly the same attributes and values/;
+const TWIN_PAIR = /^'(.+?)' and '(.+?)' \([^)]+\) are identical\./;
 // a value every child states belongs on the parent, and a default no child
-// keeps comes off (godel.hoists, derive.hoistOps)
-const HOIST = /^write '(.+?): .*?' once under .* — every child of '(.+?)' sets it \(lines [\d, ]+\)/;
-const DEAD_DEFAULT = /— '(.+?)' sets '(.+?): (.*?)' but every child overrides it/;
+// keeps comes off (godel.hoists, derive.hoistOps). Each reads [1] the parent
+// (none at the file's top level) and [2] the attribute.
+const HOIST = /^Every (?:child of '(.+?)'|top-level line) says '(.+?): .*?'\. Write it once /;
+const DEAD_DEFAULT = /^Every (?:child of '(.+?)'|top-level line) overrides '(.+?): (.*?)', so it is never used\./;
 // The repo-wide findings (src/repo.js). Everything a shared Concept can be
 // made to agree on is already agreed by the time these show — save does it —
 // so each lightbulb here offers the decision a tool may not take for you:
 // which of two values is the right one, and whether two ideas that collided
 // on a word are really the same idea at all.
-const REPO_VALUE_CLASH = /— '(.+?)' sets '(.+?)' to '(.+?)' here but '(.+?)' in /;
-const REPO_GENUS_CLASH = /— '(.+?)' is filed under '.+?' here but '.+?' in /;
-const REPO_STALE_NOTE = /— '.+?' (lists \d+ of its Examples here and the rest live elsewhere|keeps a '\.\.\.' note saying where the rest of its Examples live)/;
-const TAB_FINDING = /^replace the tab with a space — /;
-const IDENTICAL_ROWS = /^give one a value that tells them apart, or add '\.\.\.' to one .* — '(.+?)' and '(.+?)'/;
+// A value clash on a Concept reads "'attr' on 'Concept' is …", which is the
+// one setValueEverywhere can settle; one on an Example reads "'attr' of
+// 'Example' is …", and is settled by hand.
+const REPO_VALUE_CLASH = /^'(.+?)' on '(.+?)' is '(.+?)' here but '(.+?)' in /;
+const REPO_GENUS_CLASH = /^'(.+?)' is under '.+?' here but under '.+?' in /;
+const REPO_STALE_NOTE = /^This '\.\.\.' note (?:is out of date|should read)\b/;
+// a Concept whose facts name another kind (subsumption.js, error 13) and an
+// Example carrying another Concept's attributes (fca.js, error 17): the
+// lightbulb files it there (refile.js)
+const MISFILED = /^'.+' has every attribute of '.+', so it is a kind of /;
+const DRIFTED = /^'- .+' has every attribute the Examples of '/;
+const TAB_FINDING = / contains a tab\. Replace it with a space\.$/;
+const IDENTICAL_ROWS = /^'(.+?)' and '(.+?)'(?: \(and \d+ more\))? have the same values \(/;
 // The run of non-blank lines holding a tab around `line`, outside any table:
 // what a spreadsheet's rows look like pasted in. { from, to }, 0-based.
 function tabbedRun(doc, line) {
@@ -3170,11 +3184,11 @@ const codeActionProvider = {
       try {
         const { root, nodes } = parsedDoc(doc);
         found = godel.hoists(root, nodes).find((h) => h.line === diagnostic.range.start.line + 1
-          && h.kind === (hoist ? "hoist" : "dead") && h.attr === (hoist ? hoist[1] : dead[2]));
+          && h.kind === (hoist ? "hoist" : "dead") && h.attr === (hoist ? hoist[2] : dead[2]));
       } catch { /* an unparseable document offers nothing */ }
       if (!found) continue;
       const parentLine = found.parent.line;
-      const title = hoist ? `Move '${found.attr}: ${found.value}' up to '${hoist[2]}'` : `Keep just '${found.attr}'`;
+      const title = hoist ? `Move '${found.attr}: ${found.value}' up to ${hoist[1] ? `'${hoist[1]}'` : "the file's top level"}` : `Keep just '${found.attr}'`;
       const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
       action.diagnostics = [diagnostic];
       action.isPreferred = !!hoist;
@@ -3183,6 +3197,28 @@ const codeActionProvider = {
         arguments: [parentLine, found.attr, hoist ? found.value : "", hoist ? "hoist" : "bare"],
       };
       actions.push(action);
+    }
+    // a misfiled Concept or a drifting Example: moved under each kind its
+    // facts name, found again on the line the squiggle stands on, so a
+    // squiggle the file no longer bears out offers nothing
+    for (const diagnostic of context.diagnostics || []) {
+      if (diagnostic.source !== "aot") continue;
+      const kind = MISFILED.test(diagnostic.message) ? "concept" : DRIFTED.test(diagnostic.message) ? "example" : null;
+      if (!kind) continue;
+      const line = diagnostic.range.start.line + 1;
+      let offers = [];
+      try {
+        const { root, nodes } = parsedDoc(doc);
+        offers = refile.offersAt(doc.getText().split(/\r?\n/), root, nodes, line, kind);
+      } catch { /* an unparseable document offers nothing */ }
+      for (const { node, target } of offers) {
+        const title = `Move '${node.name}' under '${target.name}'`;
+        const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
+        action.diagnostics = [diagnostic];
+        action.isPreferred = offers.length === 1;
+        action.command = { command: "aot.moveUnder", title, arguments: [doc.uri.toString(), line, kind, target.line, target.name] };
+        actions.push(action);
+      }
     }
     // two rows carrying the same data, meant to: a `...` on this one says it
     // differs in something the file does not say, and one under its parent
@@ -3238,7 +3274,7 @@ const codeActionProvider = {
       if (diagnostic.source !== "aot") continue;
       const clash = REPO_VALUE_CLASH.exec(diagnostic.message);
       if (clash) {
-        const [, concept, attr, ours, theirs] = clash;
+        const [, attr, concept, ours, theirs] = clash;
         // one action per candidate, this file's own first: the value you are
         // looking at is the likelier keeper, and picking either settles it
         // for every file at once
@@ -3560,6 +3596,71 @@ async function hoistValue(parentLine, attr, value, mode) {
   const edit = new vscode.WorkspaceEdit();
   edit.set(doc.uri, opsToTextEdits(doc, ops));
   await vscode.workspace.applyEdit(edit);
+}
+
+// Lines `from..to` (0-based) of the document replaced by `block`, as one edit
+// and one undo: through the editor showing it when there is one, so the
+// selection moves as VS Code moves it, else as a workspace edit.
+async function replaceLines(doc, { from, to, block }) {
+  const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
+  const range = new vscode.Range(from, 0, to, doc.lineAt(to).text.length);
+  const editor = [vscode.window.activeTextEditor, ...(vscode.window.visibleTextEditors || [])]
+    .find((e) => e && e.document && e.document.uri.toString() === doc.uri.toString());
+  if (editor) return editor.edit((b) => b.replace(range, block.join(eol)));
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(doc.uri, range, block.join(eol));
+  return vscode.workspace.applyEdit(edit);
+}
+
+// The lightbulb on a misfiled Concept (error 13) or a drifting Example (error
+// 17): it goes under the kind its facts name (refile.moveConcept,
+// refile.moveExample). The move is worked out again from the file as it
+// stands, so one the file no longer bears out does nothing.
+async function moveUnder(uri, line, kind, targetLine, targetName) {
+  const doc = [vscode.window.activeTextEditor, ...(vscode.window.visibleTextEditors || [])]
+    .map((e) => e && e.document).find((d) => d && d.uri.toString() === uri)
+    || (vscode.workspace.textDocuments || []).find((d) => d.uri.toString() === uri);
+  if (!doc) return;
+  const lines = doc.getText().split(/\r?\n/);
+  let offer = null;
+  try {
+    const { root, nodes } = parsedDoc(doc);
+    offer = refile.offersAt(lines, root, nodes, line, kind)
+      .find((o) => o.target.line === targetLine && o.target.name === targetName);
+  } catch { /* an unparseable document moves nothing */ }
+  if (!offer) {
+    vscode.window.setStatusBarMessage("AOT: nothing to move — the file changed since the error was found.", 4000);
+    return;
+  }
+  const after = refile.applyEdits(lines, offer.edits);
+  await replaceLines(doc, refile.changedSpan(lines, after));
+  // where it landed, read off the file as it now stands
+  let landed = null;
+  try {
+    landed = parseTree(after.join("\n")).nodes.find((n) => n.kind === offer.node.kind && n.name === offer.node.name
+      && n.parent && n.parent.kind === KIND.CONCEPT && n.parent.name === offer.target.name);
+  } catch { /* said without its line */ }
+  vscode.window.setStatusBarMessage(
+    `AOT: '${offer.node.name}' moved under '${offer.target.name}'${landed ? ` (line ${landed.line})` : ""}`, 5000);
+}
+
+// AOT: File Every Concept Under Its Kind — the reasoner's whole answer written
+// into the file: every misfiled Concept with one kind to go to is moved there
+// (refile.fileEveryConcept), as one edit and one undo.
+async function fileUnderKinds() {
+  const editor = vscode.window.activeTextEditor;
+  const doc = editor && editor.document;
+  if (!doc || doc.languageId !== "aot") return;
+  const lines = doc.getText().split(/\r?\n/);
+  const { text, moves } = refile.fileEveryConcept(lines.join("\n"));
+  if (!moves.length) {
+    vscode.window.setStatusBarMessage("AOT: every Concept is filed under the kind its facts name.", 5000);
+    return;
+  }
+  await replaceLines(doc, refile.changedSpan(lines, text.split("\n")));
+  const said = moves.slice(0, 3).map((m) => `'${m.name}' under '${m.to}'`).join(", ");
+  vscode.window.setStatusBarMessage(
+    `AOT: ${moves.length} Concept${moves.length === 1 ? "" : "s"} moved — ${said}${moves.length > 3 ? `, and ${moves.length - 3} more` : ""}`, 8000);
 }
 
 // The reconcile ops for one document, or [] when there is nothing to do —
@@ -5086,10 +5187,10 @@ function calcPlan(doc) {
   return Object.assign({}, base, { runHashes });
 }
 
-// The value a formula last wrote, as a reader reads it, so that a hand changing
+// The value a formula last wrote, as the file holds it, so that a hand changing
 // it is noticed: a value in front of a formula is the formula's.
 const writtenByHand = (h, rec) => (h.kind === "value" || h.kind === "cell")
-  && rec.wrote !== undefined && table.readValue(String(h.value || "")).trim() !== rec.wrote;
+  && rec.wrote !== undefined && String(h.value || "").trim() !== rec.wrote;
 
 // Whether a calculation is out of date. A formula that failed is not, until what
 // it reads or says changes: running it again would only fail again, and a slow
@@ -5172,7 +5273,7 @@ async function runPass(target, opts, show) {
   const srcOf = (a) => python.sourceHash(byAddress.get(a).source);
   for (const loop of cycles) {
     for (const a of loop) {
-      mark(a, { state: "error", source: srcOf(a), message: `circular reference — ${[...loop, loop[0]].join(" → ")}: none of these can run first` });
+      mark(a, { state: "error", source: srcOf(a), message: `Circular: ${[...loop, loop[0]].join(" → ")}. Remove one of these references.` });
     }
   }
 
@@ -5276,7 +5377,7 @@ async function runPass(target, opts, show) {
       // where, and run nothing that might call it
       const where = e.file || side;
       const at = Math.max(0, (e.line || 1) - 1);
-      const d = new vscode.Diagnostic(new vscode.Range(at, 0, at, 400), `fix the error at this line — it failed to load: ${e.message}`, vscode.DiagnosticSeverity.Error);
+      const d = new vscode.Diagnostic(new vscode.Range(at, 0, at, 400), `This line could not load: ${e.message}`, vscode.DiagnosticSeverity.Error);
       d.source = "formula";
       pyDiagnostics.set(vscode.Uri.file(where), [d]);
       vscode.window.showErrorMessage(`AOT: ${relOf(where)} failed to load — ${e.message}`);
@@ -5333,13 +5434,13 @@ async function runPass(target, opts, show) {
     for (const [a, r] of ready) {
       const h = now.get(a);
       if ((h.kind !== "value" && h.kind !== "cell") || r.out.text === undefined) continue;
-      const was = table.readValue(String(h.value || "")).trim();
+      const was = String(h.value || "").trim();
       if (!was || python.onlyAUnit(was) || python.sameResult(was, r.out.text, h.unit)) continue;
       const rec = records[a];
       if (rec && rec.wrote === was) continue;
       if (putBack && putBack.left.get(a) === was) continue; // an undo's doing, not a hand's
-      const wrote = table.readValue(String(r.out.text)).trim();
-      typedOver.set(a, { wrote, message: `find out where '${was}' came from — its formula gives ${wrote}, so that is what the cell now says` });
+      const wrote = String(r.out.text).trim();
+      typedOver.set(a, { wrote, message: `The cell said '${was}', but its formula gives '${wrote}', so it says that now. If '${was}' was right, check the formula.` });
     }
     const before = doc.getText().split(/\r?\n/);
     const written = pythonWrite(doc, [...now.values()], outs, status);
@@ -5364,7 +5465,7 @@ async function runPass(target, opts, show) {
           continue;
         }
         status.delete(a);
-        if (isValue) putBack.left.set(a, table.readValue(String(h.value || "")).trim());
+        if (isValue) putBack.left.set(a, String(h.value || "").trim());
         else wroteConcept = false;
       }
       return;
@@ -5435,7 +5536,7 @@ async function runPass(target, opts, show) {
         source: src, run: runHashes.get(a), at: at.toISOString(), ms: msg.ms, rows,
         ...(out.kindOf ? { of: out.kindOf.of } : {}),
         ...(concepts ? { concepts } : {}),
-        ...(shown !== undefined ? { wrote: table.readValue(String(shown)).trim() } : {}),
+        ...(shown !== undefined ? { wrote: String(shown).trim() } : {}),
       },
     });
     status.set(a, {
@@ -5450,8 +5551,8 @@ async function runPass(target, opts, show) {
     // a formula reading one that failed did not fail itself
     const blocker = (resolved.get(a).deps || []).find((d) => failed.has(d) && d !== a);
     if (blocker) {
-      recordFailure(a, `not run — ${blocker} failed`, true);
-      mark(a, { state: "skipped", source: src, message: `not run — ${blocker} failed` });
+      recordFailure(a, notRun(blocker), true);
+      mark(a, { state: "skipped", source: src, message: notRun(blocker) });
       return;
     }
     const message = python.plainError(msg.error || "the formula failed");
@@ -5523,8 +5624,8 @@ async function runPass(target, opts, show) {
         if (blocker) {
           show.done(a);
           failed.add(a);
-          recordFailure(a, `not run — ${blocker} failed`, true);
-          mark(a, { state: "skipped", source: src, message: `not run — ${blocker} failed` });
+          recordFailure(a, notRun(blocker), true);
+          mark(a, { state: "skipped", source: src, message: notRun(blocker) });
           continue;
         }
         const refs = r.targets.map((t) => {
@@ -5581,7 +5682,7 @@ async function runPass(target, opts, show) {
     }
     for (const a of again) {
       failed.add(a);
-      mark(a, { state: "skipped", source: srcOf(a), message: `not run — ${[...seen.keys()].map(relOf).join(", ")} was not allowed to run` });
+      mark(a, { state: "skipped", source: srcOf(a), message: `Not calculated, because ${[...seen.keys()].map(relOf).join(", ")} was not allowed to run.` });
     }
     return false;
   };
@@ -5702,9 +5803,9 @@ async function checkConstraints(doc, session, allow, entry) {
   for (const p of items) {
     const { check } = p;
     if (!counted.has(check)) { counted.add(check); if (!check.definesOnly) tally.checked++; }
-    if (p.errors.length) { onBound(p, `fix the bound ${said(p)} — ${p.errors[0]}`); continue; }
+    if (p.errors.length) { onBound(p, ruleFailed(said(p), p.errors[0])); continue; }
     const r = p.failure || memo.get(keys.get(p));
-    if (!r.ok) { onBound(p, `fix the bound ${said(p)} — it failed: ${python.plainError(r.error)}`); continue; }
+    if (!r.ok) { onBound(p, ruleFailed(said(p), python.plainError(r.error))); continue; }
     // one value: the attribute is defined by it, and the calculation wrote it
     if (r.define || r.holds) continue;
     tally.broken++;
@@ -5726,17 +5827,16 @@ function checkFindings(doc) {
       start = raw.indexOf(f.needle);
       length = f.needle.length;
     } else if (f.cell !== null) {
-      // the value as written (escapes and all) is what stands on the line,
-      // the value as read is what the finding names
+      // the value as it stands on the line is what the finding names
       const cell = table.cells(raw)[f.cell];
       const written = cell ? table.splitCell(cell.text).value : "";
-      if (cell && table.readValue(written) === f.text) { start = cell.col; length = Math.max(1, written.length); }
+      if (cell && written === f.text) { start = cell.col; length = Math.max(1, written.length); }
     } else {
       const d = python.valueDerivation(raw);
       const colon = raw.indexOf(":");
       const at = d ? d.valueStart : colon === -1 ? -1 : colon + 1 + (raw.slice(colon + 1).length - raw.slice(colon + 1).trimStart().length);
       const value = d ? d.value : raw.slice(at).trim();
-      if (at !== -1 && table.readValue(value) === f.text) { start = at; length = Math.max(1, value.length); }
+      if (at !== -1 && value === f.text) { start = at; length = Math.max(1, value.length); }
     }
     if (start === -1) continue;
     const d = new vscode.Diagnostic(new vscode.Range(f.line, start, f.line, start + length), f.message, f.severity);
@@ -5849,9 +5949,16 @@ function leftAloneMessage(names) {
   const quoted = names.map((n) => `'${n}'`);
   const list = quoted.length === 1 ? quoted[0] : `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`;
   return quoted.length === 1
-    ? `return it from one place only — this line returns ${list}, which has a formula of its own: that one writes its rows, and this line leaves it alone`
-    : `return each from one place only — this line returns ${list}, which have formulas of their own: those write their rows, and this line leaves them alone`;
+    ? `${list} has its own formula, so this line's ${list} is ignored. Return it from one place only.`
+    : `${list} have their own formulas, so what this line returns for them is ignored. Return each from one place only.`;
 }
+
+// What a formula that did not run, because what it reads failed, says: the
+// failure it waits on, and that it is that to fix.
+const notRun = (blocker) => `Not calculated, because ${blocker} failed. Fix that first.`;
+
+// A rule that could not be checked, and why: the why as its own sentence.
+const ruleFailed = (rule, why) => `The rule ${rule} could not be checked: ${/[.!?]$/.test(String(why)) ? why : `${why}.`}`;
 
 // The formula findings for a document, into their own collection: a failed one,
 // a reference naming nothing, a circular reference, a value that broke its
@@ -5872,7 +5979,7 @@ function pythonFindings(doc) {
     for (const loop of cycles) for (const a of loop) cyclic.set(a, loop);
     const hostOf = new Map(hosts.map((x) => [x.address, x]));
     const off = !pythonEnabled();
-    const asKey = off ? "turn on formulas to calculate it" : calcManual() ? "press F9 to calculate it" : null;
+    const asKey = off ? "Turn on formulas (aot.python.enabled) to calculate it." : calcManual() ? "Press F9 to calculate it." : null;
     for (const h of hosts) {
       const range = new vscode.Range(h.line - 1, h.startCol, h.line - 1, h.endCol);
       const src = python.sourceHash(h.source);
@@ -5900,20 +6007,20 @@ function pythonFindings(doc) {
       if (!h.source) continue; // the linter already says a bare '=' is empty
       if (cyclic.has(h.address)) {
         const loop = cyclic.get(h.address);
-        out.push(mk(`remove one of these references — circular reference (${[...loop, loop[0]].join(" → ")}): none of these can run first`, vscode.DiagnosticSeverity.Error,
+        out.push(mk(`Circular: ${[...loop, loop[0]].join(" → ")}. Remove one of these references.`, vscode.DiagnosticSeverity.Error,
           loop.map((a) => ({ host: hostOf.get(a), message: `${a} is in the loop` }))));
         continue;
       }
       if (r.errors && r.errors.length) {
-        out.push(mk(`fix this reference — ${r.errors[0]}`, vscode.DiagnosticSeverity.Error));
+        out.push(mk(r.errors[0], vscode.DiagnosticSeverity.Error));
         continue;
       }
       if (s && s.source === src && s.state === "error") {
-        out.push(mk(`fix this formula — ${s.message}`, vscode.DiagnosticSeverity.Error));
+        out.push(mk(s.message, vscode.DiagnosticSeverity.Error));
         continue;
       }
       if (s && s.source === src && s.state === "skipped") {
-        out.push(mk(`fix what it reads — it did not calculate: ${s.message.replace(/^not run — /, "")}`, vscode.DiagnosticSeverity.Warning, blockers()));
+        out.push(mk(s.message, vscode.DiagnosticSeverity.Warning, blockers()));
         continue;
       }
       // a bare line that returned a Concept whose own derivation writes it
@@ -5930,20 +6037,20 @@ function pythonFindings(doc) {
       // what failed when last calculated still says so after a reload
       if (rec && rec.failed !== undefined && rec.failed === hash && rec.error) {
         out.push(rec.skipped
-          ? mk(`fix what it reads — it did not calculate: ${rec.error.replace(/^not run — /, "")}`, vscode.DiagnosticSeverity.Warning, blockers())
-          : mk(`fix this formula — ${rec.error}`, vscode.DiagnosticSeverity.Error));
+          ? mk(rec.error, vscode.DiagnosticSeverity.Warning, blockers())
+          : mk(rec.error, vscode.DiagnosticSeverity.Error));
         continue;
       }
       if (h.defined) continue; // one definition, many cells: its value speaks for it
       if (!rec) {
-        if (asKey) out.push(mk(`${asKey} — not calculated yet${off ? " (aot.python.enabled is off)" : ""}`, vscode.DiagnosticSeverity.Information));
+        if (asKey) out.push(mk(`Not calculated yet. ${asKey}`, vscode.DiagnosticSeverity.Information));
         continue;
       }
       const why = rec.source !== src ? "edited since it last calculated"
         : rec.run !== hash ? "something it reads changed since it last calculated"
           : putBack ? "undone since it last calculated" : null;
       if (!why) continue;
-      if (asKey) out.push(mk(`${asKey} — ${why}${off ? " (aot.python.enabled is off)" : ""}`, vscode.DiagnosticSeverity.Information));
+      if (asKey) out.push(mk(`${why[0].toUpperCase()}${why.slice(1)}. ${asKey}`, vscode.DiagnosticSeverity.Information));
       const span = pyValueSpan(doc, h);
       if (span) dims.push({ range: span, hoverMessage: `An older result: this formula was ${why}.` });
     }
@@ -5955,7 +6062,7 @@ function pythonFindings(doc) {
     const now = calcPlanHosts(doc);
     for (const [address, r] of replaced) {
       const h = now.get(address);
-      if (!h || table.readValue(String(h.value || "")).trim() !== r.wrote) {
+      if (!h || String(h.value || "").trim() !== r.wrote) {
         replaced.delete(address);
         continue;
       }
@@ -7128,6 +7235,11 @@ async function alignRow(editor, line, caret, version) {
     if (!got) return false;
     if (got.overflow) outOfLine.set(doc.uri.toString(), { line, col: table.colAt(text, caret) });
     edits = rangesOf(doc, livealign.typedEdits(text, got.drawn, line, caret, got.caret));
+  } else {
+    // a long table's header, typed in: cased where it stands, its spacing kept
+    const text = doc.lineAt(line).text;
+    const cased = table.casedHeaderLine(text);
+    if (cased !== text) edits = rangesOf(doc, livealign.typedEdits(text, cased, line, caret, caret));
   }
   return landAligned(editor, edits);
 }
@@ -7161,6 +7273,7 @@ function alignLeftCell(editor) {
   const lines = linesOf(doc);
   const block = table.blockAt(lines, was.line);
   if (!block || table.headerIndex(block) === -1) return;
+  table.caseHeader(block);
   landAligned(editor, blockEdits(doc, lines, block, table.render(block), caretsOf(editor))).catch(() => {});
 }
 
@@ -7194,13 +7307,17 @@ function runTableOp(editor, op) {
   if (!target || target.refused) {
     if (target && target.refused) vscode.window.setStatusBarMessage(`AOT: nothing moved — ${target.refused}`, 5000);
     // the column keys leave the first column alone: it names the Concept
-    // and its Examples, and is no attribute to move, copy or delete
-    if (col === 0 && [tableOps["aot.table.deleteColumn"], tableOps["aot.table.moveColumnRight"], tableOps["aot.table.copyColumnLeft"],
+    // and its Examples, and is no attribute to copy or delete (it moves only
+    // by trading places with the second, table.namesTrade)
+    if (col === 0 && [tableOps["aot.table.deleteColumn"], tableOps["aot.table.copyColumnLeft"],
       tableOps["aot.table.copyColumnRight"]].includes(op)) {
       vscode.window.setStatusBarMessage("AOT: the first column names the Concept and its Examples — it is not an attribute column.", 4000);
     }
     return;
   }
+  // every key draws the header as the editor writes it: the Concept's first
+  // letter a capital, the columns' names lowercase (table.caseHeader)
+  table.caseHeader(block);
   const drawnLines = table.render(block);
   const drawn = { start: block.start, lines: drawnLines, head: table.headerIndex(block), indent: block.indent.length };
   // a sort says what it sorted by, and which way: the rows alone do not
@@ -9298,7 +9415,7 @@ function goToLine(uri, line) {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.uri.toString() !== uri || line >= editor.document.lineCount) return;
   const text = editor.document.lineAt(line).text;
-  const eq = text.search(/\s=(?!=)/);
+  const eq = text.search(/\s=/);
   const ch = eq === -1 ? 0 : eq + 1;
   editor.selection = new vscode.Selection(line, ch, line, ch);
   editor.revealRange(new vscode.Range(line, ch, line, ch));
@@ -9866,6 +9983,10 @@ function activate(context) {
     vscode.commands.registerCommand("aot.renameConcept", renameConcept),
     vscode.commands.registerCommand("aot.acceptDistinct", acceptDistinct),
     vscode.commands.registerCommand("aot.hoistValue", hoistValue),
+    // the lightbulb on a misfiled Concept or a drifting Example, and the
+    // command that files every Concept where its facts say (src/refile.js)
+    vscode.commands.registerCommand("aot.moveUnder", moveUnder),
+    vscode.commands.registerCommand("aot.fileUnderKinds", fileUnderKinds),
     vscode.commands.registerCommand("aot.setUpGitMerge", setUpGitMerge),
     // the Quick Fix that lists an unlisted value as an Example of its Concept
     vscode.commands.registerCommand("aot.addExample", addExample),

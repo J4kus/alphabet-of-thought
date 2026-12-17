@@ -12,7 +12,8 @@ const {
   valueType, copyFormulaDown, copyFormulaAcross, referenceNames,
   copyCell, moveCell, copyRow, copyColumn, headerIndex,
   demoteRow, promoteRow,
-  mergeRegistries, readValue, writtenValue,
+  mergeRegistries, writtenValue, INERT_EQUALS, inertName,
+  caseHeader, casedHeaderLine, moveColumns,
   isRowText, jumpCell, cornerCell, fillDown, fillRight,
   copyFormulaFromAbove, copyValueFromAbove, columnTerm,
   columnDefinition, defineColumn, STORED_OPS,
@@ -285,13 +286,36 @@ const fresh = () => blockAt(doc, 2);
     b.rows[0].cells.join(",") === "name,colour" && b.rows[2].cells.join(",") === "Pebble,grey");
 
   // the first column names the Concept and its Examples — no attribute to
-  // move, delete or copy, and nothing is inserted in front of it
+  // delete or copy, and nothing is inserted in front of it. It moves only by
+  // trading places with the second, which then names the Concept and the rows
   const same = (x) => x.rows.map((r) => r.cells.join(",")).join("/") === fresh().rows.map((r) => r.cells.join(",")).join("/");
   b = fresh();
   check("name column: deleteColumn refuses it and changes nothing", deleteColumn(b, 1, 0) === null && same(b));
-  b = fresh();
-  check("name column: moveColumn neither moves it nor moves onto it",
-    moveColumn(b, 1, 0, 1) === null && moveColumn(b, 1, 1, -1) === null && same(b));
+  const grid = (x) => x.rows.map((r) => (r.sep ? "-" : r.cells.join(","))).join("/");
+  const people = () => ({ indent: "", rows: [{ sep: false, cells: ["Person", "city", "age"] }, { sep: false, cells: ["Ann", "Rome", "30"] }, { sep: true, cells: [] }, { sep: false, cells: ["Bob", "Paris", "40"] }] });
+  b = people();
+  const toLeft = moveColumn(b, 1, 1, -1);
+  check("name column: Alt+Left on the second column trades the two, each header cell cased for what it now is",
+    toLeft && toLeft.col === 0 && toLeft.row === 1 && grid(b) === "City,person,age/Rome,Ann,30/-/Paris,Bob,40");
+  b = people();
+  const toRight = moveColumn(b, 2, 0, 1);
+  check("name column: Alt+Right on the first column trades them too, and the cursor goes with it",
+    toRight && toRight.col === 1 && grid(b) === "City,person,age/Rome,Ann,30/-/Paris,Bob,40");
+  b = people();
+  const spanned = moveColumns(b, { anchor: { row: 1, col: 1 }, active: { row: 1, col: 1 } }, -1);
+  check("name column: a selected cell of the second column trades the same way, and stays selected",
+    spanned && spanned.col === 0 && spanned.range.anchor.col === 0 && grid(b) === "City,person,age/Rome,Ann,30/-/Paris,Bob,40");
+  b = people();
+  check("name column: a selection of more than one column never takes the first along",
+    moveColumns(b, { anchor: { row: 1, col: 1 }, active: { row: 1, col: 2 } }, -1) === null && grid(b) === grid(people()));
+  const refused = (rows) => { const x = { indent: "", rows: rows.map((cells) => ({ sep: false, cells })) }; const r = moveColumn(x, 1, 0, 1); return r && r.refused ? r.refused : null; };
+  check("name column: no trade with a parent column, a formula, or the '...' column — each says why",
+    /parent column/.test(refused([["Place", "city", "parent (place)"], ["Rome", "x", ""]]))
+    && /header cell has a formula/.test(refused([["Order", "vat =@price*0.2"], ["A", "2"]]))
+    && /header cell has a formula/.test(refused([["Sales =rows()", "region"], ["A", "x"]]))
+    && /a cell has a formula/.test(refused([["Order", "vat"], ["A", "2 =1+1"]]))
+    && /a cell has a formula/.test(refused([["Order", "vat"], ["Margin =@a-@b", "2"]]))
+    && /'\.\.\.' column/.test(refused([["Order", "..."], ["A", "later"]])));
   b = fresh();
   check("name column: copyColumn refuses it", copyColumn(b, 1, 0, 1) === null && same(b));
   b = fresh();
@@ -407,100 +431,91 @@ const fresh = () => blockAt(doc, 2);
     JSON.stringify(splitCell("10 =@price+10")) === '{"value":"10","eq":3,"op":"="}'
     && splitCell("=@price*2").value === "" && splitCell("=@price*2").eq === 0
     && splitCell("plain text").eq === -1 && splitCell("plain text").op === null);
-  check("splitCell: values never split on comparison operators (constraints live on attributes)",
-    splitCell("25 >=18").eq === -1 && splitCell("90 <=@price*1.5").eq === -1
-    && splitCell('active =="active"').eq === -1);
+  check("splitCell: a comparison is text, so a value holding one is that value",
+    splitCell("25 >=18").eq === -1 && splitCell("90 <=@price*1.5").eq === -1 && splitCell("a=b").eq === -1);
   check("splitCell: scans left to right, so an in-derivation '==' never splits",
     JSON.stringify(splitCell("10 =(1 if @price == 3 else 0)")) === '{"value":"10","eq":3,"op":"="}');
-  check("splitConstraint: an attribute's trailing bound is recognised",
-    (() => { const c = splitConstraint("age >=18"); return c.value === "age" && c.eq === 4 && c.op === ">=" && c.formula === "18"; })()
-    && splitConstraint("cap <=@price*1.5").op === "<="
-    && splitConstraint('status ="active"').op === "=="
-    && splitConstraint("150 <= 200").op === "<=");
-  check("splitConstraint: prose comparisons stay plain terms",
-    splitConstraint("wind speed > none noted").eq === -1
-    && splitConstraint("age >= 18 years old").eq === -1
+  check("splitConstraint: an attribute's rule opens at its '=', and holds everything after it",
+    (() => { const c = splitConstraint('status ="active"'); return c.value === "status" && c.eq === 7 && c.op === "==" && c.formula === '"active"'; })()
+    && splitConstraint("cap =@price*1.5").formula === "@price*1.5"
     && splitConstraint("plain term").op === null);
-  check("splitConstraint: a number with its unit is a bound",
-    splitConstraint("age >= 18 years").constraints[0].formula.trim() === "18 years"
-    && splitConstraint("speed <=40 km/h").constraints[0].formula === "40 km/h");
-  check("splitConstraint: 'is <word>' phrases stay plain attribute names",
-    splitConstraint("birth date is date").eq === -1
-    && splitConstraint("car is red").eq === -1);
-  check("splitConstraint: a bound is Python — the formula language's backtick text is no bound",
-    splitConstraint("status =`active`").eq === -1);
-  check("splitConstraint: bounds chain on one declaration ('age >=18 <=65')",
+  check("splitConstraint: a comparison is no rule — it stays a plain term",
+    splitConstraint("age >=18").eq === -1 && splitConstraint("cap <=@price*1.5").eq === -1
+    && splitConstraint("wind speed > none noted").eq === -1 && splitConstraint("150 <= 200").eq === -1);
+  check("splitConstraint: one rule, however much follows its '='",
     (() => {
-      const c = splitConstraint("age >=18 <=65");
-      return c.value === "age" && c.constraints.length === 2
-        && c.constraints[0].op === ">=" && c.constraints[0].formula === "18"
-        && c.constraints[1].op === "<=" && c.constraints[1].formula === "65"
-        && c.constraints[1].eq === "age >=18 ".length;
+      const c = splitConstraint("v =@price if @x >= 3 else 0");
+      const d = splitConstraint('status =("a <= b", "sent")');
+      return c.constraints.length === 1 && c.formula === "@price if @x >= 3 else 0"
+        && d.constraints.length === 1 && d.formula === '("a <= b", "sent")';
     })());
-  check("splitConstraint: three bounds chain too",
-    splitConstraint("q >=1 <=5 <9").constraints.length === 3);
-  check("splitConstraint: an operator inside a bound's brackets or strings never splits it",
-    (() => {
-      const c = splitConstraint('status =("a <= b", "sent")');
-      return c.constraints.length === 1 && c.constraints[0].formula === '("a <= b", "sent")';
-    })());
-  check("splitConstraint: an operator quoted inside a reference-bearing bound never splits it",
-    (() => {
-      const c = splitConstraint('n =len(@note.split("a > b"))');
-      const d = splitConstraint('v =@price if "a <= b" else 1');
-      return c.value === "n" && c.constraints.length === 1
-        && d.value === "v" && d.constraints.length === 1;
-    })());
-  check("splitConstraint: a bound still open is no Python yet, so no bound",
-    splitConstraint("v =@price*(2").eq === -1 && splitConstraint("v =@price*(2)").constraints.length === 1);
-  check("splitConstraint: a single bound still answers a one-entry chain",
-    (() => {
-      const c = splitConstraint("age >=18");
-      return c.constraints.length === 1 && c.constraints[0].op === ">=" && c.constraints[0].eq === c.eq;
-    })());
+  check("splitConstraint: whatever follows the '=' is the rule, Python or not — it fails when calculated",
+    splitConstraint("note = some words").formula === "some words" && splitConstraint("v =@price*(2").formula === "@price*(2"
+    && splitConstraint("status =`active`").formula === "`active`");
+  check("splitConstraint: an '=' with nothing after it is no rule, and one inside a word none either",
+    splitConstraint("vat =").eq === -1 && splitConstraint("vat = ").eq === -1 && splitConstraint("a=b").eq === -1);
+  check("splitConstraint: '==' is no escape on a declaration — the rule opens at the first '='",
+    splitConstraint("size ==4").formula === "=4" && splitConstraint("size ==4").value === "size");
   check("valueType: dates, numbers, text",
     valueType("2025-01-01") === "date" && valueType("$1,200") === "number" && valueType("hello") === "text");
 
   check("splitCell: a value's derivation opens at its '='", splitCell("4 =2*2").eq === 2);
-  check("readValue: a value with no '=' to read is itself, and a backslash is only a backslash",
-    readValue("plain") === "plain" && readValue("4") === "4" && readValue("a \\= b") === "a \\= b");
 
-  // 1.13: a literal '=' is doubled — a run of '=' at the start or after a
-  // space reads one shorter; one inside a word is itself
-  check("readValue: a doubled '=' after a space, or at the start, reads as one; a longer run one shorter",
-    readValue("a == b") === "a = b" && readValue("a === b") === "a == b" && readValue("==x") === "=x"
-    && readValue("a==b") === "a==b" && readValue("x == y == z") === "x = y = z");
-  check("splitCell: a doubled '=' never opens a derivation; a lone one after it still does",
-    splitCell("a == b").eq === -1 && splitCell("==x").eq === -1
-    && splitCell("a == b =f()").eq === 7 && splitCell("a == b =f()").value === "a == b");
-  check("writtenValue: what reads back as itself — every run of '=' a derivation could open on, one longer",
-    writtenValue("a = b") === "a == b" && writtenValue("=evil()") === "==evil()" && writtenValue("a == b") === "a === b"
-    && writtenValue("a=b") === "a=b" && writtenValue("") === "" && writtenValue(null) === "");
-  check("writtenValue and readValue are inverses, and nothing written opens a derivation",
+  // there is no escape for an '=': one at the start or after a space opens the
+  // formula, a second one included; one inside a word is itself
+  check("splitCell: a doubled '=' opens a formula like any other",
+    splitCell("a == b").eq === 2 && splitCell("a == b").value === "a" && splitCell("==x").eq === 0
+    && splitCell("a==b").eq === -1);
+  check("splitCell: an '=' between a pair of backticks is text, so syntax can be shown as it is written",
+    splitCell("`20 =@price*0.2`").eq === -1 && splitCell("`vat =@price*0.2` on a header").eq === -1
+    && splitCell("`a = b` =f()").eq === 8 && splitCell("`a = b` =f()").value === "`a = b`");
+  check("splitCell: a backtick with none after it to close it keeps nothing as text",
+    splitCell("it`s =1+1").eq === 5);
+  check("splitConstraint: an '=' between backticks opens no rule either",
+    splitConstraint("note `a = b`").eq === -1 && splitConstraint("vat `x` =@p").formula === "@p");
+  check("writtenValue: an '=' between backticks needs nothing, so it is left as written",
+    writtenValue("`a = b` and c = d") === "`a = b` and c ≡ d");
+  check("writtenValue: each '=' that would open a formula is written '≡', and nothing else changes",
+    INERT_EQUALS === "≡" && writtenValue("a = b") === "a ≡ b" && writtenValue("=evil()") === "≡evil()"
+    && writtenValue("a == b") === "a ≡= b" && writtenValue("a=b") === "a=b" && writtenValue("a\tb") === "a b"
+    && writtenValue("") === "" && writtenValue(null) === "");
+  check("writtenValue: nothing it writes opens a formula, and writing it again changes nothing",
     ["a = b", "=x", "x ==y", "p = q = r", "a=b", "  =lead", "none", "= = ="].every((v) =>
-      readValue(writtenValue(v)) === v && splitCell(writtenValue(v)).eq === -1));
+      splitCell(writtenValue(v)).eq === -1 && writtenValue(writtenValue(v)) === writtenValue(v)));
+  check("inertName: a name that would open a formula is written with '≡', and a colon full-width",
+    inertName("=x()") === "≡x()" && inertName("vat =@price") === "vat ≡@price" && inertName("a: b") === "a： b"
+    && inertName("age >=18") === "age >=18" && splitCell(inertName("n =evil()")).eq === -1);
 
-  // 1.13: '=' on a declaration defines, exactly as '==' did, which still reads
+  // '=' on a declaration defines; the store spells it '==', its own spelling
   check("splitConstraint: '=' on a declaration is the definition, meaning '==', written as typed",
     (() => {
       const c = splitConstraint("vat =@price*0.2");
       return c.value === "vat" && c.constraints.length === 1 && c.constraints[0].op === "=="
         && c.constraints[0].opText === "=" && c.constraints[0].formula === "@price*0.2";
     })());
-  check("splitConstraint: '==' is no operator on a declaration, so it defines nothing",
-    splitConstraint("status ==(\"draft\", \"sent\")").eq === -1 && splitConstraint("size ==4").eq === -1);
-  check("splitConstraint: the store's own spelling reads with the store's operators",
+  check("splitConstraint: the store's own spelling reads with the store's operator",
     (() => {
-      const c = splitConstraint("_ ==@price*0.2 >=0", STORED_OPS);
-      return c.constraints.map((k) => k.opText).join(" ") === "== >=" && c.constraints[0].formula === "@price*0.2";
+      const c = splitConstraint("_ ==@price*0.2", STORED_OPS);
+      return c.constraints.map((k) => k.opText).join(" ") === "==" && c.constraints[0].formula === "@price*0.2";
     })());
-  check("splitConstraint: '=' never reads out of '>=' or '<=', and chains with them",
-    (() => {
-      const c = splitConstraint("vat =@price*0.2 >=0 <=@price");
-      return c.constraints.map((k) => k.opText).join(" ") === "= >= <=" && splitConstraint("age >=18").constraints[0].op === ">=";
-    })());
-  check("splitConstraint: prose after '=' is no definition",
-    splitConstraint("note = some words").eq === -1 && splitConstraint("a=b").eq === -1);
+
+  // the header as the editor writes it: the Concept's first letter a capital,
+  // a column's name lowercase, and nothing else touched
+  {
+    const header = (cells) => { const b = { indent: "", rows: [{ sep: false, cells: [...cells] }, { sep: false, cells: ["A"] }] }; const changed = caseHeader(b); return { changed, cells: b.rows[0].cells.join("|") }; };
+    check("caseHeader: the Concept's first letter capitalised, each column's name lowercased",
+      header(["person", "Age", "Unit Price"]).cells === "Person|age|unit price" && header(["person", "Age"]).changed);
+    check("caseHeader: only the name changes — a default, a rule, a formula and an alias stay as written",
+      header(["currency: eur", "Tax Rate: 0.2", "VAT =@Price*0.2", "Owner (Person)", "parent (person)", "..."]).cells
+        === "Currency: eur|tax rate: 0.2|vat =@Price*0.2|owner (Person)|parent (person)|...");
+    check("caseHeader: a header already as written changes nothing, and a name with no letter first is left alone",
+      !header(["Person", "age", "2026"]).changed && header(["1. trip", "2026", "% Margin"]).cells === "1. trip|2026|% margin");
+    check("caseHeader: a letter whose other case is longer is left alone, so the cell never changes length",
+      header(["ßtraße", "STRAẞE"]).cells.length === "ßtraße|STRAẞE".length);
+    check("casedHeaderLine: the header's text cased where it stands, its spacing kept",
+      casedHeaderLine("  person |Age  |Unit Price") === "  Person |age  |unit price"
+      && casedHeaderLine("Person|age") === "Person|age");
+  }
   {
     const block = blockAt(["Invoice|price|vat", "A      |100  |=@price*0.2", "B      |50   |=@price*0.2"], 0);
     const def = columnDefinition(block, 2);
@@ -556,17 +571,17 @@ const fresh = () => blockAt(doc, 2);
       return edits.some((e) => e.text === "X|2|=@a*2") && !edits.some((e) => /\d =@a\*2/.test(e.text));
     })());
 
-  // a header's constraint is not part of its column's name
+  // a header's rule is not part of its column's name
   const bound = {
     indent: "",
     rows: [
-      { sep: false, cells: ["name", "age >=18", "cap"] },
+      { sep: false, cells: ["name", "age =(25, 15)", "cap"] },
       { sep: true, cells: [] },
       { sep: false, cells: ["A", "25", "90 <=99"] },
       { sep: false, cells: ["B", "15", ""] },
     ],
   };
-  check("tableCtx: a header's constraint is not part of the column's name",
+  check("tableCtx: a header's rule is not part of the column's name",
     (() => {
       const rows = bound.rows.slice(2);
       const ctx = tableCtx(rows, rows[0], bound.rows[0].cells);
@@ -827,12 +842,11 @@ const fresh = () => blockAt(doc, 2);
 // Between 1.8 and 1.12 a header cell could carry `<N>` to cap its column,
 // and longer cells wrapped onto continuation rows. Both are gone: `<10>` is
 // part of a column's name like any other characters, and nothing splits a
-// cell across two lines.
+// cell across two lines. Since comparisons stopped being rules, `<24` is part
+// of the name too.
 {
-  check("splitConstraint: 'desc <24' is the '<' bound it reads as",
-    splitConstraint("desc <24").op === "<" && splitConstraint("desc <24").formula === "24");
-  check("splitConstraint: 'desc <24>' is no constraint — the '>' spoils the bound",
-    splitConstraint("desc <24>").eq === -1);
+  check("splitConstraint: 'desc <24' and 'desc <24>' are names, with no rule in them",
+    splitConstraint("desc <24").eq === -1 && splitConstraint("desc <24>").eq === -1);
 
   const src = [
     "Note",
@@ -922,10 +936,10 @@ const fresh = () => blockAt(doc, 2);
     && columnDefinition(grid("T|a|b", "x||1", "y||2"), 1) === null);
   const plain = grid("T|a", "x|1");
   check("define column: with nothing to define, the edit changes nothing", defineColumn(plain, 1, 1) === null && rowsOf(plain) === "T|a / x|1");
-  const other = grid("T|a >=0|b", "x|=f()|1", "y|=f()|2");
+  const other = grid("T|a (cost)|b", "x|=f()|1", "y|=f()|2");
   defineColumn(other, 1, 1);
-  check("define column: a header's own bound stays, the definition chained after it",
-    other.rows[0].cells[1] === "a >=0 =f()" && other.rows[1].cells[1] === "" && other.rows[2].cells[2] === "2");
+  check("define column: a header's own alias stays, the definition after it",
+    other.rows[0].cells[1] === "a (cost) =f()" && other.rows[1].cells[1] === "" && other.rows[2].cells[2] === "2");
 }
 
 // ---------------------------------------------------------------------------
@@ -994,8 +1008,8 @@ const fresh = () => blockAt(doc, 2);
   fillDown(x, 2, 2);
   check("fillDown: a derivation copied down arrives alone — its value there is the next run's",
     x.rows[2].cells[2] === "=@price*2");
-  check("columnTerm: a header cell's name without its alias or constraint",
-    columnTerm("price (cost) >=0") === "price" && columnTerm("tax rate") === "tax rate");
+  check("columnTerm: a header cell's name without its alias or rule",
+    columnTerm("price (cost) =(1, 2)") === "price" && columnTerm("tax rate") === "tax rate");
 }
 
 // ---------------------------------------------------------------------------
@@ -1011,7 +1025,7 @@ const fresh = () => blockAt(doc, 2);
     !t.isRowText("rule: a | b") && !t.isRowText("ête: a | b") && !t.isRowText("- Ann: x|y") && !t.isRowText("-Ann: x|y"));
   check("aliasOpen: a term's trailing brackets, never the ones it opens with",
     t.aliasOpen("trip (cost)") === 5 && t.aliasOpen("(draft)") === -1 && t.aliasOpen("(a) (b)") === 4 && t.aliasOpen("trip") === -1
-    && t.headerTerm("(draft)", true).name === "(draft)" && t.columnTerm("cost (zar) >=1") === "cost" && t.columnAlias("cost (zar)") === "zar"
+    && t.headerTerm("(draft)", true).name === "(draft)" && t.columnTerm("cost (zar) =@x*2") === "cost" && t.columnAlias("cost (zar)") === "zar"
     && t.cleanName("(draft)") === "(draft)" && t.cleanName("Trip (way): EUR") === "Trip");
   for (const name of ["1. Trip", "Éclair", "3D Print", "日本語"]) {
     const [found] = t.tablesOf([`${name}|cost`, "Bus|10"]);
@@ -1027,11 +1041,11 @@ const fresh = () => blockAt(doc, 2);
   for (const name of ["Rex", "10:30 Standup", "Éclair: x", "a=b", "3D Print", "- dash"]) {
     check(`rowName: '${name}' stays as it is`, t.rowName(name) === name);
   }
-  check("rowName: a formula is inert", t.rowName("=x()") === "＝x()" && t.rowName("x =evil()") === "x ＝evil()");
+  check("rowName: a formula is inert", t.rowName("=x()") === "≡x()" && t.rowName("x =evil()") === "x ≡evil()");
   check("rowName: a lowercase colon stays, since under its header the line is a row", t.rowName("standup: late") === "standup: late");
   check("rowName: '...' would make a Map", t.rowName("... rest") === "… rest");
   check("rowName: all dashes would make a divider", !t.isSeparator(`${t.rowName("---")}|`));
-  check("rowName: empty stays empty, and it reads back as itself", t.rowName("  ") === "" && t.rowName(t.rowName("=x()")) === "＝x()");
+  check("rowName: empty stays empty, and it reads back as itself", t.rowName("  ") === "" && t.rowName(t.rowName("=x()")) === "≡x()");
 }
 
 // ---------------------------------------------------------------------------

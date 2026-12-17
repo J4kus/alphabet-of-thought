@@ -277,7 +277,7 @@ A long table can be made short without changing a row of it.
 A table goes to Excel and comes back by copy and paste. Nothing is written beside your `.aot` for it.
 
 - **`Ctrl+A` then `Ctrl+C` copies a table** as tab-separated cells, which Excel pastes cell for cell. From a highlighted cell `Ctrl+A` selects the table at once; from a caret in a cell, the first press highlights the cell and the second the table.
-- **The header names each column as its attribute is named**: `price (CHF)` for `price (CHF) >=0`, `status` for `status: open`. A bound, a default or a definition is no part of a column's name.
+- **The header names each column as its attribute is named**: `price (CHF)` for `price (CHF) =(10, 20)`, `status` for `status: open`. A rule, a default or a definition is no part of a column's name.
 - **A cell gives its value, without its formula**, as a spreadsheet reads a calculated cell. A divider and a `...` line hold no cells, and stay behind. A line break in a cell (`↵`) goes as a space.
 - **`Ctrl+X` cuts the table**: its cells go to the clipboard, and its lines leave the file.
 - **Whole rows**, selected by their line numbers, copy and cut the same way, without the header. Rows a [filter](#folding-and-filtering) hides go too, since their lines are selected.

@@ -118,47 +118,50 @@ const hasError = (report, re) => report.errors.some((e) => re.test(e.message));
       rc && rc.value === "code ." && !rc.children.some((c) => c.kind === INDIVIDUAL) && !p.nodes.some((n) => n.kind === INDIVIDUAL));
     const derived = makeReport();
     parse(aot("Run Command: code =x"), derived);
-    const escaped = makeReport();
-    const pe = parse(aot("Run Command: code ==x"), escaped);
-    check("parse: a Concept's default is stated, not derived — an '=' opening one is an error; a doubled one is the text",
-      derived.errors.some((e) => /derives the Concept's default/.test(e.message))
-      && !escaped.errors.length && node(pe.root, pe.nodes, "Run Command").value === "code =x");
+    const doubled = makeReport();
+    parse(aot("Run Command: code ==x"), doubled);
+    const inWord = makeReport();
+    const pw = parse(aot("Run Command: code a=x"), inWord);
+    check("parse: a Concept's default is stated, not calculated — an '=' after a space opens a formula, a doubled one too; one inside a word is text",
+      derived.errors.some((e) => /^A Concept's default can't be a formula\./.test(e.message))
+      && doubled.errors.some((e) => /^A Concept's default can't be a formula\./.test(e.message))
+      && !inWord.errors.length && node(pw.root, pw.nodes, "Run Command").value === "code a=x");
   }
 
   // tab character
   {
     const report = makeReport();
     parse("Thing\n\tfoo", report);
-    check("parse: tab character is an error", hasError(report, /^replace the tab in the indentation/));
+    check("parse: tab character is an error", hasError(report, /^Tab used to indent\./));
   }
   // indent not a multiple of 4
   {
     const report = makeReport();
     parse(aot("Thing", "  foo"), report);
-    check("parse: 2-space indent is an error (2 mod 4)", hasError(report, /indent of 2 spaces/));
+    check("parse: 2-space indent is an error (2 mod 4)", hasError(report, /^Indented 2 spaces\./));
   }
   // depth jump with no intermediate parent
   {
     const report = makeReport();
     parse(aot("Thing", "            Deep"), report);
-    check("parse: depth jump 0 -> 3 is an error", hasError(report, /depth jump 0 -> 3/));
+    check("parse: depth jump 0 -> 3 is an error", hasError(report, /^Indented 3 levels deeper than the line above\./));
   }
   // colon with nothing after it
   {
     const report = makeReport();
     parse(aot("Thing", "    weight:"), report);
-    check("parse: empty value after ':' is an error", hasError(report, /0 characters after ':'/));
+    check("parse: empty value after ':' is an error", hasError(report, /^Nothing after '.*:'\./));
   }
   // dash or pipe with no following space
   {
     const report = makeReport();
     parse(aot("Thing", "    -Apple"), report);
-    check("parse: '-Apple' (no space after dash) is an error", hasError(report, /0 spaces after '-'/));
+    check("parse: '-Apple' (no space after dash) is an error", hasError(report, /^Missing space after '-'\./));
   }
   {
     const report = makeReport();
     parse(aot("Otter|size", "Ollie|5"), report);
-    check("parse: a row needs no gutter after its divider", !hasError(report, /0 spaces after/));
+    check("parse: a row needs no gutter after its divider", !hasError(report, /Missing space after/));
   }
   // blank lines are skipped, not numbered
   {
@@ -292,13 +295,15 @@ const hasError = (report, re) => report.errors.some((e) => re.test(e.message));
   {
     const r = makeReport();
     parse(aot("Otter | size", "Ollie | 5 | extra"), r);
-    check("table: more cells than header columns is an error", hasError(r, /but the header names 2 columns/));
+    check("table: more cells than header columns is an error", hasError(r, /; the header has 2\./));
   }
-  // a column names an attribute, and attributes are lowercase
+  // a column names an attribute: a capital is no error, since the editor
+  // lowercases a column as it is typed, and the column is the attribute
   {
     const r = makeReport();
-    parse(aot("Otter | Size", "Ollie | 5"), r);
-    check("table: a capitalised column is an error", hasError(r, /^lowercase column 'Size' — it is capitalised/));
+    const p = parse(aot("Otter | Size", "Ollie | 5"), r);
+    const size = node(p.root, p.nodes, "Size");
+    check("table: a capitalised column is the attribute, and no error", !r.errors.length && size && size.kind === ATTRIBUTE);
   }
   // a header cell is an attribute term, so it carries a (alias) like one
   {
@@ -348,33 +353,38 @@ const hasError = (report, re) => report.errors.some((e) => re.test(e.message));
     check("line form: prose comparisons stay whole values",
       note && note.value === "10 < 20 knots" && note.op === undefined && r.errors.length === 0);
   }
-  // an attribute declaration may carry a constraint, bare line and table
-  // header cell alike; the term (and its alias) parse off cleanly
+  // an attribute declaration may carry a rule, bare line and table header cell
+  // alike; the term (and its alias) parse off cleanly. A comparison is no rule:
+  // `limit >=18` is a name like any other
   {
     const r = makeReport();
     const p = parse(aot(
       "Person",
-      "    age (years) >=18",
-      "    Metric|qty >=1",
+      "    age (years) =@born*2",
+      "    limit >=18",
+      "    Metric|qty =(1, 2)",
       "    A     |2",
     ), r);
     const age = node(p.root, p.nodes, "age");
     const qty = node(p.root, p.nodes, "qty");
-    check("attribute: a bare line's trailing constraint rides on the node",
+    const limit = node(p.root, p.nodes, "limit >=18");
+    check("attribute: a bare line's rule rides on the node",
       age && age.kind === ATTRIBUTE && age.constraints.length === 1
-      && age.constraints[0].op === ">=" && age.constraints[0].formula === "18"
+      && age.constraints[0].op === "==" && age.constraints[0].formula === "@born*2"
       && age.alias === "years" && age.constraints[0].opCol === 4 + "age (years) ".length);
-    check("attribute: a header cell's constraint bounds the column",
+    check("attribute: a header cell's rule holds the column",
       qty && qty.kind === ATTRIBUTE && qty.constraints.length === 1
-      && qty.constraints[0].op === ">=" && qty.constraints[0].formula === "1" && qty.cell === true);
-    check("attribute: constrained declarations parse without errors", r.errors.length === 0);
+      && qty.constraints[0].op === "==" && qty.constraints[0].formula === "(1, 2)" && qty.cell === true);
+    check("attribute: a comparison is part of the name, and no rule",
+      limit && limit.kind === ATTRIBUTE && !limit.constraints);
+    check("attribute: declarations with rules parse without errors", r.errors.length === 0);
   }
   // table findings pin the offending cell, not the whole line
   {
     const r = makeReport();
-    parse(aot("Otter | Size", "Ollie | 5"), r);
-    const e = r.errors.find((x) => /capitalised/.test(x.message));
-    check("table: the capitalised-column error carries its cell's columns",
+    parse(aot("Otter | 2026", "Ollie | 5"), r);
+    const e = r.errors.find((x) => /^Column '2026' must start/.test(x.message));
+    check("table: the column-letter error carries its cell's columns",
       e && e.startCol === 8 && e.endCol === 12);
   }
   // a blank line ends the table, as in org: what follows it is a table of
@@ -402,7 +412,7 @@ const hasError = (report, re) => report.errors.some((e) => re.test(e.message));
   const { root, nodes, errors } = lint(ledger);
   check("table/FD: the ledger table verifies", errors.length === 0);
   check("table/FD: dependencies are inferred across table rows",
-    armstrong.findings(root, nodes).some((f) => /determines 'currency'/.test(f.message) && f.message.includes("country")));
+    armstrong.findings(root, nodes).some((f) => /'currency' always follows from 'country'/.test(f.message)));
 }
 
 // ---------------------------------------------------------------------------
@@ -470,24 +480,24 @@ const hasError = (report, re) => report.errors.some((e) => re.test(e.message));
 
 // Map with non-Map content
 check("verify: a Map with non-Map children is an error",
-  hasError(lintTree(aot("Thing", "    ... omitted", "        leftover")).report, /non-Map children/));
+  hasError(lintTree(aot("Thing", "    ... omitted", "        leftover")).report, /^Nothing can go under a '\.\.\.' line\./));
 
 // 'and' joins two kinds
 check("verify: a Concept containing 'and' is an error",
-  hasError(lintTree(aot("Salt and Pepper")).report, /contains 'and'/));
+  hasError(lintTree(aot("Salt and Pepper")).report, /names two things\./));
 
 // univocity: one Concept name, one prime
 check("verify: the same Concept name defined twice is an error",
-  hasError(lintTree(aot("Dog", "    Animal", "Cat", "    Animal")).report, /Concept 'Animal' defined 2 times/));
+  hasError(lintTree(aot("Dog", "    Animal", "Cat", "    Animal")).report, /'Animal' is defined twice/));
 
 // ambiguity: identical siblings (same name AND value)
 check("verify: identical sibling defaults are an error",
-  hasError(lintTree(aot("Box", "    colour: red", "    colour: red")).report, /repeated under 'Box' with the same value/));
+  hasError(lintTree(aot("Box", "    colour: red", "    colour: red")).report, /is written twice under 'Box'/));
 
 // a sub-Example cannot carry the name of an Example it sits under — whole
 // and part would be one name — in '- ' lines and nested table rows alike
 {
-  const SAME = /has the same name as the Example it sits under/;
+  const SAME = /sits under another '- /;
   const errs = (...lines) => lint(aot(...lines)).errors;
   const child = errs("Thing", "    - Parent", "        - Parent", "        - Other");
   check("verify: a sub-Example named like its parent is an error, on the child",
@@ -511,10 +521,10 @@ check("verify: identical sibling defaults are an error",
     r.generators.length === 2 && r.generators[0].formula === "load_all()" && r.generators[0].parent === r.root
     && r.generators[1].parent.name === "Person" && r.nodes.generators === r.generators);
   check("bare =: a lone '=' is an error",
-    lint(aot("Person", "    =")).errors.some((e) => /'=' stands alone/.test(e.message)));
-  check("bare =: a bound with no attribute is an error, not a Concept",
-    lint(aot('==("a", "b")')).errors.some((e) => /a bound with no attribute/.test(e.message))
-    && !lint(aot('==("a", "b")')).nodes.length);
+    lint(aot("Person", "    =")).errors.some((e) => /^Nothing after '='\./.test(e.message)));
+  const doubled = lint(aot('==("a", "b")'));
+  check("bare =: a doubled '=' opens a bare line too, its Python starting with the second",
+    !doubled.errors.length && !doubled.nodes.length && doubled.generators.length === 1 && doubled.generators[0].formula === '=("a", "b")');
   check("bare =: a pipe on it is its Python's, never a table's",
     lint(aot("=a() | b()", "Other")).errors.length === 0);
 }
@@ -523,34 +533,34 @@ check("verify: identical sibling defaults are an error",
 // Concept name, 'red' and 'RED' one value
 check("verify: Concept names differing only in case are one name (univocity)",
   hasError(lintTree(aot("Dog", "    Animal", "Cat", "    ANIMAL")).report,
-    /defined 2 times.*names differ only in case/));
+    /is defined twice \('.+' and '.+' count as one name\)/));
 check("verify: sibling defaults differing only in value case are identical",
   hasError(lintTree(aot("Box", "    colour: red", "    colour: RED")).report,
-    /repeated under 'Box' with the same value/));
+    /is written twice under 'Box'/));
 // what stands at the top level is said to be there: the top has no name to quote
 check("verify: identical siblings at the top level are said to be at the file's top level",
-  hasError(lintTree(aot("colour: red", "colour: red")).report, /repeated at the file's top level with the same value/));
+  hasError(lintTree(aot("colour: red", "colour: red")).report, /'colour: red' is written twice at the file's top level/));
 check("verify: two numbers on one attribute at the top level are said to be there",
-  hasError(lintTree(aot("n: 1", "n: 2")).report, /'n' is set to '1' and '2' at the file's top level/));
+  hasError(lintTree(aot("n: 1", "n: 2")).report, /'n' at the file's top level is both '1' and '2'/));
 check("verify: an Example at the top level and one under a Concept are one name, said without quoting the top",
-  hasError(lintTree(aot("- X", "Foo", "    - X")).report, /under 'Foo' and at the file's top level, which is above everything in the file/));
+  hasError(lintTree(aot("- X", "Foo", "    - X")).report, /under 'Foo' and again at the file's top level, which is above it/));
 check("verify: a numbering prefix never makes a second name ('2. Animal' duplicates 'Animal')",
-  hasError(lintTree(aot("Dog", "    Animal", "Cat", "    2. Animal")).report, /defined 2 times/));
+  hasError(lintTree(aot("Dog", "    Animal", "Cat", "    2. Animal")).report, /is defined twice/));
 check("verify: sibling slots differing only in case still share a signature",
   lintTree(aot("Shape", "    Circle", "        colour: red", "    Disc", "        colour: RED"))
-    .report.warnings.some((w) => /shares its slots with a sibling under 'Shape'/.test(w.message)));
+    .report.warnings.some((w) => /have the same attributes, so nothing tells them apart\. .*under 'Shape'/.test(w.message)));
 
 // a duplicate names two places, so it reports at both — each finding
 // carrying the other's location as related information
 {
   const both = lintTree(aot("Dog", "    Animal", "Cat", "    Animal"))
-    .report.errors.filter((e) => /Concept 'Animal' defined 2 times/.test(e.message));
+    .report.errors.filter((e) => /'Animal' is defined twice/.test(e.message));
   check("verify: both duplicate definitions error, each related to the other",
     both.length === 2
     && both[0].related && both[0].related.length === 1 && both[0].related[0].line === both[1].line
     && both[1].related && both[1].related.length === 1 && both[1].related[0].line === both[0].line);
   const twins = lintTree(aot("Person", "    - Socrates", "    Greek", "        - socrates"))
-    .report.errors.filter((e) => /^rename one, or keep just one — Example/.test(e.message));
+    .report.errors.filter((e) => /^'- .*' is listed /.test(e.message));
   check("verify: one name under a Concept and a kind of it reports at both, each related to the other",
     twins.length === 2 && twins.every((e) => e.related && e.related.length === 1)
     && twins[0].related[0].line === twins[1].line && twins[1].related[0].line === twins[0].line);
@@ -559,25 +569,25 @@ check("verify: sibling slots differing only in case still share a signature",
 // an identifier resolves to exactly one target: shared aliases, self-aliases
 // and an alias that names another Concept (a duplicate identity) are all errors
 check("verify: two Concepts sharing an alias is an error",
-  hasError(lintTree(aot("Automobile (Auto)", "Vehicle (Auto)")).report, /also the alias of 'Automobile'/));
+  hasError(lintTree(aot("Automobile (Auto)", "Vehicle (Auto)")).report, /both use the alias '\(Auto\)'/));
 check("verify: an alias repeating its own Concept's name is an error",
-  hasError(lintTree(aot("Car (car)")).report, /repeats the Concept's own name/));
+  hasError(lintTree(aot("Car (car)")).report, /is the same as the name\./));
 check("verify: an alias naming another Concept is a duplicate-identity error",
-  hasError(lintTree(aot("Car", "Auto (Car)")).report, /is the name of another Concept.*one duplicated identity/));
+  hasError(lintTree(aot("Car", "Auto (Car)")).report, /is already a Concept \(line \d+\), so it can't be an alias/));
 
 // One name is one Example of a Concept, and of every Concept above it. Under
 // Concepts neither of which is above the other, two Examples may share a name.
 {
   const named = (...lines) => lintTree(aot(...lines)).report.errors
-    .filter((e) => /^rename one, or keep just one — Example/.test(e.message));
+    .filter((e) => /^'- .*' is listed /.test(e.message));
   check("names: one name twice under one Concept is an error at both",
     named("Person", "    - Socrates", "    - Plato", "    - Socrates").length === 2);
   check("names: case and numbering set no two names apart",
-    named("Person", "    - Socrates", "    - 2. socrates").some((e) => /spelled '- Socrates' there/.test(e.message)));
+    named("Person", "    - Socrates", "    - 2. socrates").some((e) => /written '- Socrates' there/.test(e.message)));
   const kind = named("Person", "    - Socrates", "    Greek", "        age", "        - Socrates");
   check("names: one name under a Concept and under a kind of it is an error, saying which is above",
-    kind.length === 2 && kind.some((e) => /under 'Greek' and under 'Person', which 'Greek' is a kind of/.test(e.message))
-    && kind.some((e) => /under 'Person' and under 'Greek', a kind of 'Person'/.test(e.message)));
+    kind.length === 2 && kind.some((e) => /under 'Greek' and again under 'Person', which is above it/.test(e.message))
+    && kind.some((e) => /under 'Person' and again under 'Greek', a kind of 'Person'/.test(e.message)));
   check("names: the same name under Concepts neither above the other is two things",
     named("Planet", "    - Mercury", "Element", "    - Mercury").length === 0);
   check("names: ...and under two kinds of one Concept, which are not above each other",
@@ -593,8 +603,8 @@ check("verify: an alias naming another Concept is a duplicate-identity error",
     && named("Order|price", "A|1", "B|2", "A|3").length === 2);
   const part = lintTree(aot("Thing", "    - A", "        - A", "        - B")).report.errors;
   check("names: a sub-Example named as the Example it sits under keeps its own finding, said once",
-    part.filter((e) => /has the same name as the Example it sits under/.test(e.message)).length === 1
-    && !part.some((e) => /^rename one, or keep just one — Example/.test(e.message)));
+    part.filter((e) => /sits under another '- /.test(e.message)).length === 1
+    && !part.some((e) => /^'- .*' is listed /.test(e.message)));
 }
 
 // a data row's first cell names its Example, so an empty one is an error —
@@ -609,14 +619,14 @@ check("verify: an alias naming another Concept is a duplicate-identity error",
     "    |y",
   ));
   check("table: a row with an empty first cell is an error",
-    hasError(plain.report, /empty first cell/));
+    hasError(plain.report, /^This row has no name\./));
   const cookie = lintTree(aot(
     "Note|d <10>",
     "A   |a rather",
     "    |long note",
   ));
   check("table: '<10>' declares no width, so the empty first cell is still the error",
-    hasError(cookie.report, /empty first cell/));
+    hasError(cookie.report, /^This row has no name\./));
   const a = cookie.nodes.find((n) => n.name === "A");
   const d = a && a.children.find((c) => c.name === "d <10>");
   check("table: the cell keeps its own value — nothing joins across two rows",
@@ -625,37 +635,37 @@ check("verify: an alias naming another Concept is a duplicate-identity error",
 
 // plural Concept (warning)
 check("verify: a plural Concept name warns",
-  lintTree(aot("Animals")).report.warnings.some((w) => /appears plural/.test(w.message)));
+  lintTree(aot("Animals")).report.warnings.some((w) => /looks plural\./.test(w.message)));
 
 // an accepted word (lint's third argument, fed by the editor's Quick Fix via
 // aot.acceptedWords) is not read as plural
 check("verify: an accepted word is not flagged plural",
-  !lint(aot("Animals"), new Set(["animals"])).warnings.some((w) => /appears plural/.test(w.message)));
+  !lint(aot("Animals"), new Set(["animals"])).warnings.some((w) => /looks plural\./.test(w.message)));
 
 // a possessive is not a plural: the 's says whose the idea is, not how many
 // there are, so it comes off before the number is judged
 check("verify: a possessive Concept name is not read as plural",
-  !lintTree(aot("Aristotle's")).report.warnings.some((w) => /appears plural/.test(w.message)));
+  !lintTree(aot("Aristotle's")).report.warnings.some((w) => /looks plural\./.test(w.message)));
 
 // and taking it off catches the plural possessive pluralize misses whole
 // ("Farmers'" is not a word it knows; "Farmers" is)
 check("verify: a plural possessive still warns",
-  lintTree(aot("Farmers'")).report.warnings.some((w) => /appears plural/.test(w.message)));
+  lintTree(aot("Farmers'")).report.warnings.some((w) => /looks plural\./.test(w.message)));
 
 // the Quick Fix accepts the word as written, apostrophe and all
 check("verify: an accepted possessive is not flagged plural",
-  !lint(aot("Farmers'"), new Set(["farmers'"])).warnings.some((w) => /appears plural/.test(w.message)));
+  !lint(aot("Farmers'"), new Set(["farmers'"])).warnings.some((w) => /looks plural\./.test(w.message)));
 
 // a plural is a word with a singular to use instead. One that is the same either
 // way has none, and pluralize calls it both; so it does every word its rules, being
 // English, cannot read: another script's, or one ending in an accent
 for (const name of ["名前", "Цена", "שם", "Café", "Information", "Series", "Contact Information"]) {
   check(`verify: '${name}' has no other singular, so it is not read as plural`,
-    !lintTree(aot(name)).report.warnings.some((w) => /appears plural/.test(w.message)));
+    !lintTree(aot(name)).report.warnings.some((w) => /looks plural\./.test(w.message)));
 }
 for (const name of ["People", "Categories", "Cafés", "Bank Accounts"]) {
   check(`verify: '${name}' has a singular of its own, so it still warns`,
-    lintTree(aot(name)).report.warnings.some((w) => /appears plural/.test(w.message)));
+    lintTree(aot(name)).report.warnings.some((w) => /looks plural\./.test(w.message)));
 }
 
 // no attribute's name means anything to the checks: 'actual' and 'target' are
@@ -667,20 +677,20 @@ check("verify: no name is special — 'actual' without 'target' is an attribute 
 // more than eight sub-Concepts (warning)
 check("verify: more than eight sub-Concepts warns",
   lintTree(aot("Genus", "    Aa", "    Bb", "    Cc", "    Dd", "    Ee", "    Ff", "    Gg", "    Hh", "    Ii"))
-    .report.warnings.some((w) => /9 sub-Concepts/.test(w.message)));
+    .report.warnings.some((w) => /has 9 sub-Concepts; the limit is 8/.test(w.message)));
 
 // exactly one sub-Concept (warning)
 check("verify: a lone sub-Concept warns (the kind is its subtype)",
-  lintTree(aot("Genus", "    Species")).report.warnings.some((w) => /1 sub-Concept/.test(w.message)));
+  lintTree(aot("Genus", "    Species")).report.warnings.some((w) => /has only one sub-Concept/.test(w.message)));
 
 // exactly one sub-Example (warning)
 check("verify: a lone sub-Example warns",
-  lintTree(aot("Group", "    - Parent", "        - Child")).report.warnings.some((w) => /1 sub-Example/.test(w.message)));
+  lintTree(aot("Group", "    - Parent", "        - Child")).report.warnings.some((w) => /has only one Example under it/.test(w.message)));
 
 // differentia: two sub-Concepts told apart by position only (warning)
 check("verify: sibling sub-Concepts with identical slots warn",
   lintTree(aot("Drink", "    Coffee", "        temperature: hot", "    Tea", "        temperature: hot"))
-    .report.warnings.some((w) => /shares its slots with a sibling/.test(w.message)));
+    .report.warnings.some((w) => /have the same attributes, so nothing tells them apart/.test(w.message)));
 
 // a clean tree raises nothing in verify
 check("verify: a well-formed tree yields no errors",
@@ -713,7 +723,7 @@ check("verify: a well-formed tree yields no errors",
 // both Time and Duration; Duration declares only its differentiae, so its own
 // facts never repeat Time's, but what it inherits makes it a Time.
 {
-  const twoKinds = (r) => r.errors.filter((e) => /facts satisfy two/.test(e.message));
+  const twoKinds = (r) => r.errors.filter((e) => /is both a '.+' and a '/.test(e.message));
   const chain = lint(aot(
     "Time",
     "    result",
@@ -746,7 +756,7 @@ check("verify: a well-formed tree yields no errors",
   ));
   const found = twoKinds(duck);
   check("subsumption: two unrelated kinds are still caught",
-    found.length === 1 && found[0].line === 9 && /'Swimmer' and a 'Flyer'/.test(found[0].message));
+    found.length === 1 && found[0].line === 9 && /both a 'Swimmer' and a 'Flyer'/.test(found[0].message));
 }
 
 // ---------------------------------------------------------------------------
@@ -767,8 +777,8 @@ check("verify: a well-formed tree yields no errors",
   check("hint/clash: twins fixture verifies", errors.length === 0);
   const content = godel.clashes(root, nodes).findings.filter((f) => f.kind === "content");
   check("hint/clash: identical-content twins raise a content clash", content.length >= 1);
-  check("hint/clash: message names the identical attributes and values",
-    content.some((f) => f.message.includes("identical attributes and values")));
+  check("hint/clash: message says the two are identical",
+    content.some((f) => / are identical\. Merge them, or add something that tells them apart\.$/.test(f.message)));
 
   // distinct content -> no content clash
   const distinct = lint(aot("Left", "    - A", "        h: tall", "Right", "    - B", "        h: short"));
@@ -918,7 +928,7 @@ check("verify: a well-formed tree yields no errors",
   check("hint/FD: sales fixture verifies", errors.length === 0);
   const fd = armstrong.findings(root, nodes);
   check("hint/FD: 'currency' is flagged derivable from 'country'",
-    fd.some((f) => /determines 'currency'/.test(f.message) && f.message.includes("country")));
+    fd.some((f) => /'currency' always follows from 'country'/.test(f.message)));
 
   // one-to-one attributes collapse to a single equivalence hint
   const twins = aot(
@@ -934,7 +944,7 @@ check("verify: a well-formed tree yields no errors",
     "        label: Gamma",
   );
   const t = lint(twins);
-  const eq = armstrong.findings(t.root, t.nodes).filter((f) => /vary one-to-one/.test(f.message) && f.message.includes("code"));
+  const eq = armstrong.findings(t.root, t.nodes).filter((f) => /always change together/.test(f.message) && f.message.includes("code"));
   check("hint/FD: equivalent attributes reported once", eq.length === 1);
 }
 
@@ -977,9 +987,9 @@ check("verify: a well-formed tree yields no errors",
   const m = lint(misfiled);
   const mr = suggest(m.root, m.nodes);
   check("hint/FCA: drift flags Goldfish filed under Bird",
-    mr.findings.some((f) => /^drift: move it under .* — '- Goldfish' carries/.test(f.message) && f.message.includes("filed under 'Bird'")));
+    mr.findings.some((f) => /^'- Goldfish' has every attribute the Examples of .* share, but it is filed under 'Bird'\./.test(f.message)));
   check("hint/FCA: exhaustion flags Sponge matching no Concept at the file's top level",
-    mr.findings.some((f) => /^exhaustion: add the kind .* — the file's top level divides into \{ Fish, Bird \}/.test(f.message) && f.message.includes("- Sponge")));
+    mr.findings.some((f) => /fits none of the kinds at the file's top level \(Fish, Bird\)\./.test(f.message) && f.message.includes("- Sponge")));
 
   // fewer than two Examples: nothing to analyse
   const tiny = lint(aot("Solo", "    - Only"));
@@ -996,7 +1006,7 @@ check("verify: a well-formed tree yields no errors",
     "Loop B",
     "    partner loop a",
   ));
-  const cycles = looped.errors.filter((e) => /^dependency cycle:/.test(e.message));
+  const cycles = looped.errors.filter((e) => / leads back to itself: /.test(e.message));
   check("lint: a mutual dependency is two errors, counted in V", cycles.length === 2 && looped.errors.length === 2);
   const redundant = lint(aot(
     "Alpha",
@@ -1009,28 +1019,35 @@ check("verify: a well-formed tree yields no errors",
   ));
   check("lint: a transitively implied direct edge is a warning, not in V",
     redundant.errors.length === 0
-      && redundant.warnings.some((w) => /^redundant dependency:/.test(w.message) && w.line === 3));
+      && redundant.warnings.some((w) => / repeats what .* already gives\./.test(w.message) && w.line === 3));
   const recursive = lint(aot("Node", "    parent node", "    label"));
   check("lint: recursion (an attribute of one's own kind) raises nothing",
-    !recursive.errors.some((e) => /dependency/.test(e.message))
-      && !recursive.warnings.some((w) => /dependency/.test(w.message)));
+    !recursive.errors.some((e) => /leads back to itself|repeats what/.test(e.message))
+      && !recursive.warnings.some((w) => /leads back to itself|repeats what/.test(w.message)));
 }
 
-// '=' defines on a declaration, a header cell or a bare line; a literal '=' in
-// a value is doubled
+// '=' defines on a declaration, a header cell or a bare line; there is no
+// escape for one, so a space then '=' always opens a formula
 {
   const header = lint(aot("Invoice|price|vat =@price*0.2", "A      |100  |20"));
   const vat = header.nodes.find((n) => n.name === "vat" && n.cell && n.kind === 3);
   check("lint: '=' on a header cell is the column's definition, not part of its name",
     header.errors.length === 0 && vat && vat.constraints && vat.constraints[0].op === "==" && vat.constraints[0].formula === "@price*0.2");
   const doubled = lint(aot("Invoice|price|vat ==@price*0.2", "A      |100  |20"));
-  check("lint: '==' on a header cell defines nothing: it is part of the cell's name",
-    !doubled.nodes.some((n) => n.name === "vat") && !doubled.nodes.some((n) => n.constraints && n.constraints.length));
-  const values = lint(aot("Note", "    - A", "        text: a == b", "        plain: a \\= b"));
-  check("lint: a doubled '=' in a value reads as one, and a backslash is only a backslash",
+  const dvat = doubled.nodes.find((n) => n.name === "vat" && n.cell && n.kind === 3);
+  check("lint: '==' is no escape: on a header cell it opens the rule, whose Python starts with the second '='",
+    dvat && dvat.constraints && dvat.constraints[0].formula === "=@price*0.2");
+  const prose = lint(aot("Invoice|price|note = some words", "A      |100  |x"));
+  const note = prose.nodes.find((n) => n.name === "note" && n.kind === 3);
+  check("lint: a rule that is no Python is still the rule, and the parse says nothing of it",
+    prose.errors.length === 0 && note && note.constraints && note.constraints[0].formula === "some words");
+  const values = lint(aot("Note", "    - A", "        text: a == b", "        plain: a \\= b", "        word: a=b", "        bent: a ≡ b"));
+  const of = (name) => values.nodes.find((n) => n.name === name);
+  check("lint: a doubled '=' in a value opens its formula; a backslash, an '=' inside a word and a '≡' are text",
     values.errors.length === 0
-    && values.nodes.find((n) => n.name === "text").value === "a = b" && values.nodes.find((n) => n.name === "text").formula === undefined
-    && values.nodes.find((n) => n.name === "plain").value === "a \\= b");
+    && of("text").value === "a" && of("text").formula === "= b"
+    && of("plain").value === "a \\= b" && of("plain").formula === undefined
+    && of("word").value === "a=b" && of("bent").value === "a ≡ b" && of("bent").formula === undefined);
 }
 
 // --- the parent column (1.13): a table nests through it, never by indent -------
@@ -1044,18 +1061,25 @@ check("verify: a well-formed tree yields no errors",
     ok.of("Child 1") === "Parent" && ok.of("Child 2") === "Parent" && ok.of("Parent") === "Thing" && ok.r.errors.length === 0);
   check("parent column: it is structure, not an attribute — no node, no value",
     !ok.r.nodes.some((n) => n.name === "parent") && ok.r.nodes.find((n) => n.name === "Thing").parentColumns.length === 1);
+  // the first parent column says where each row sits; a second is a column like any other
+  const twice = parentsOf(aot("Thing  |...|parent (thing)|parent (thing)", "Parent |   |              |", "Child 1|   |Parent        |Other", "Other  |   |              |"));
+  check("parent column: a second one is no error, and an ordinary column; the first files the rows",
+    twice.r.errors.length === 0 && twice.of("Child 1") === "Parent"
+    && twice.r.nodes.find((n) => n.name === "Thing").parentColumns.length === 1
+    && twice.r.nodes.some((n) => n.kind === ATTRIBUTE && n.name === "parent")
+    && twice.r.nodes.some((n) => n.kind === DEFAULT && n.name === "parent" && n.value === "Other"));
   const fwd = parentsOf(aot("Thing  |parent (thing)", "Child 1|Parent", "Parent |"));
   check("parent column: a parent written below its child is still its parent",
     fwd.of("Child 1") === "Parent" && fwd.r.errors.length === 0);
   const same = parentsOf(aot("Thing|parent (thing)", "X    |", "X    |X"));
   check("parent column: a child named like its parent is filed under it, and meets the whole-and-part rule",
     same.r.nodes.filter((n) => n.kind === 0)[1].parent === same.r.nodes.filter((n) => n.kind === 0)[0]
-    && same.r.errors.some((e) => /same name as the Example it sits under/.test(e.message)));
+    && same.r.errors.some((e) => /sits under another '- /.test(e.message)));
   const bad = parentsOf(aot("Thing|parent (thing)", "A    |Nobody", "B    |B", "C    |D", "D    |C"));
   check("parent column: a name no row carries, a row naming itself and a circle are errors, each row left a row of the Concept",
-    bad.r.errors.some((e) => e.line === 2 && /no row of this table is called 'Nobody'/.test(e.message) && e.startCol === 6 && e.endCol === 12)
-    && bad.r.errors.some((e) => e.line === 3 && /names itself as its parent/.test(e.message))
-    && bad.r.errors.filter((e) => /go round in a circle/.test(e.message)).length === 2
+    bad.r.errors.some((e) => e.line === 2 && /^No row is called 'Nobody'\./.test(e.message) && e.startCol === 6 && e.endCol === 12)
+    && bad.r.errors.some((e) => e.line === 3 && /is its own parent\./.test(e.message))
+    && bad.r.errors.filter((e) => /^Parents go in a circle: /.test(e.message)).length === 2
     && ["A", "B", "C", "D"].every((n) => bad.of(n) === "Thing"));
   const alias = parentsOf(aot("1. Thing (stuff)|parent (stuff)", "A               |", "B               |A"));
   check("parent column: its (alias) may be any name the Concept answers to, numbering aside", alias.of("B") === "A");
@@ -1063,7 +1087,7 @@ check("verify: a well-formed tree yields no errors",
   check("parent column: a 'parent' typed by another Concept is an attribute like any other",
     plain.of("Rex") === "Dog" && plain.r.nodes.some((n) => n.kind === 1 && n.name === "parent" && n.value === "Ann"));
   const noDefault = lint(aot("Thing|parent (thing): X", "A    |"));
-  check("parent column: it takes no default, and says so", noDefault.errors.some((e) => /gives the parent column a default/.test(e.message)));
+  check("parent column: it takes no default, and says so", noDefault.errors.some((e) => /^The parent column can't have a default\./.test(e.message)));
   const chi = lint(aot("Thing  |parent (thing)", "Child 1|Parent", "Parent |"));
   const child = chi.nodes.find((n) => n.name === "Child 1"), parent = chi.nodes.find((n) => n.name === "Parent");
   check("parent column: a child written above its parent is still numbered under it (chi divisible)",
@@ -1136,10 +1160,10 @@ check("verify: a well-formed tree yields no errors",
     [...OPENERS, "名前"].every((t) => kindOf(`${t}: 太郎`) === CONCEPT && nameOf(`${t}: 太郎`) === t));
   check("characters: a name in brackets is a name, and brackets behind one an alias",
     nameOf("(draft)") === "(draft)" && nameOf("(draft): x") === "(draft)" && nameOf("Trip (journey)") === "Trip" && nameOf("(Old) Trip (way)") === "(Old) Trip");
-  const bound = lint(["Thing", "    ête >=1", "    価格 >=1", "    Price >=1", ""].join("\n"));
-  check("characters: a bound is an attribute's, so only a lowercase term has one",
+  const bound = lint(["Thing", "    ête =@x*2", "    価格 =@x*2", "    Price =@x*2", ""].join("\n"));
+  check("characters: a rule is an attribute's, so only a lowercase term has one; a Concept's '=' is its formula",
     bound.nodes.filter((n) => n.kind === ATTRIBUTE && n.constraints).map((n) => n.name).join() === "ête"
-    && bound.nodes.filter((n) => n.kind === CONCEPT).map((n) => n.name).join() === "Thing,価格 >=1,Price >=1");
+    && bound.nodes.filter((n) => n.kind === CONCEPT).map((n) => `${n.name}${n.formula ? " =" + n.formula : ""}`).join() === "Thing,価格 =@x*2,Price =@x*2");
   const headers = ["€ Price: EUR|cost", "# Orders: 0|cost", "日本語: EUR|cost", "@Home: x|cost", "1. Trip: EUR|cost", "Trip: EUR|cost"];
   check("characters: a table's header states a default behind any of them",
     headers.every((h) => {
@@ -1151,22 +1175,23 @@ check("verify: a well-formed tree yields no errors",
   check("characters: a lowercase term with a pipe in its value is still a value, and an Example's line an Example",
     kindOf("rule: a | b") === DEFAULT && kindOf("ête: a | b") === DEFAULT && kindOf("- Ann: x|y") === INDIVIDUAL);
   const shouty = lint(["Thing|Цена", "A|1", ""].join("\n"));
-  check("alphabets: a capitalised column is told to lowercase in any alphabet",
-    shouty.errors.some((e) => /lowercase column 'Цена'/.test(e.message)));
+  check("alphabets: a capitalised column is the attribute in any alphabet, and no error",
+    !shouty.errors.length && shouty.nodes.some((n) => n.kind === ATTRIBUTE && n.name === "Цена"));
   const columns = (header) => lint([header, `A${"|1".repeat(header.split("|").length - 1)}`, ""].join("\n")).errors.map((e) => e.message);
   check("characters: a column starts with a lowercase letter, and one that does not is told so",
     ["2026", "% margin", "€ price", "# orders", "名前", "_x", "(old)"].every((c) => {
       const said = columns(`Trip|${c}`);
-      return said.length === 1 && said[0] === `start column '${c}' with a lowercase letter — '${[...c][0]}' counts as a capital, and a table column names an attribute of 'Trip', which starts lowercase`;
+      return said.length === 1 && said[0] === `Column '${c}' must start with a lowercase letter. Put a word in front, as in 'year 2026'.`;
     }), columns("Trip|2026"));
-  check("characters: one that states a default or a bound too",
-    columns("Trip|3d volume: 5").length === 1 && /^start column '3d volume' /.test(columns("Trip|3d volume: 5")[0])
-    && columns("Trip|2026 >=1").length === 1 && /^start column '2026' /.test(columns("Trip|2026 >=1")[0]));
+  check("characters: one that states a default or a rule too",
+    columns("Trip|3d volume: 5").length === 1 && /^Column '3d volume' must /.test(columns("Trip|3d volume: 5")[0])
+    && columns("Trip|2026 =1").length === 1 && /^Column '2026' must /.test(columns("Trip|2026 =1")[0]));
   check("characters: the same columns written with their word first are columns like any other",
     columns("Trip|year 2026|margin %|volume 3d|ête|price (zar)|...").length === 0);
   const low = lint(["ête|size", "A|1", ""].join("\n"));
-  check("alphabets: a lowercase first header cell is an error in any alphabet",
-    low.errors.some((e) => /first header cell/.test(e.message)));
+  check("alphabets: a lowercase first header cell names the Concept in any alphabet, and no error",
+    !low.errors.length && low.nodes.some((n) => n.kind === CONCEPT && n.name === "ête")
+    && low.nodes.some((n) => n.kind === INDIVIDUAL && n.name === "A"));
   const row = lint(["Trip|cost", "10:30 Standup|5", "Éclair|6", "3D Print|7", ""].join("\n"));
   check("alphabets: a row name opening with a number or a capital of any alphabet stays a row, colon and all",
     row.errors.length === 0 && row.nodes.filter((n) => n.kind === INDIVIDUAL).map((n) => n.name).join() === "10:30 Standup,Éclair,3D Print");
@@ -1193,7 +1218,7 @@ check("verify: a well-formed tree yields no errors",
     two.errors.length === 0 && two.nodes.filter((n) => n.kind === MAP).length === 2);
   const orphan = lint(["Trip", "    ... Hotel", "        cost: 10", ""].join("\n"));
   check("'...' line: a parent taken out with its child left behind is the Map error",
-    orphan.errors.some((e) => /move those lines out from under it/.test(e.message)));
+    orphan.errors.some((e) => /^Nothing can go under a '\.\.\.' line\./.test(e.message)));
   const shallow = lint(["Trip", "    Pet|age", "    Rex|3", "... rest", "Other", ""].join("\n"));
   check("'...' line: one shallower than the rows still ends the table",
     shallow.errors.length === 0 && shallow.nodes.find((n) => n.kind === MAP).parent === shallow.root);
@@ -1203,14 +1228,14 @@ check("verify: a well-formed tree yields no errors",
 // a tab: a value or a name holds none, and the indentation is still the indent's
 // ---------------------------------------------------------------------------
 {
-  const tabError = (r) => r.errors.filter((e) => /^replace the tab with a space — /.test(e.message));
+  const tabError = (r) => r.errors.filter((e) => / contains a tab\. Replace it with a space\.$/.test(e.message));
   const inValue = lint(["Thing", "    note: one\ttwo", ""].join("\n"));
   check("tab: inside a value it is an error, squiggled on the tab",
     tabError(inValue).length === 1 && tabError(inValue)[0].startCol === 13 && tabError(inValue)[0].endCol === 14
-    && /the value 'one⇥two' of 'note'/.test(tabError(inValue)[0].message));
+    && /^'one⇥two' contains a tab\./.test(tabError(inValue)[0].message));
   const inRow = lint(["Thing|note", "A|one\ttwo", "B\tC|x", ""].join("\n"));
   check("tab: inside a table cell and an Example's name likewise",
-    tabError(inRow).length === 2 && tabError(inRow).some((e) => /Example 'B⇥C'/.test(e.message)));
+    tabError(inRow).length === 2 && tabError(inRow).some((e) => /^'B⇥C' contains a tab\./.test(e.message)));
   const pasted = lint(["Name\tAge", "Ann\t30", ""].join("\n"));
   check("tab: tab-separated lines pasted outside a table are flagged, so the Quick Fix can make them a table",
     tabError(pasted).length === 2);
@@ -1218,7 +1243,7 @@ check("verify: a well-formed tree yields no errors",
   check("tab: inside a formula it is Python's own, and no error", tabError(inFormula).length === 0);
   const leading = lint(["Thing", "\tfoo", ""].join("\n"));
   check("tab: in the indentation it is still an error, and reads as a level",
-    leading.errors.some((e) => /tab in the indentation/.test(e.message)) && leading.nodes.find((n) => n.name === "foo").depth === 1);
+    leading.errors.some((e) => /^Tab used to indent\./.test(e.message)) && leading.nodes.find((n) => n.name === "foo").depth === 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -1235,8 +1260,9 @@ check("verify: a well-formed tree yields no errors",
   quick("a long line of mixed operators", "x " + ">= <= = ".repeat(1200) + "\n");
   quick("a bound made of a long reference", "x =@" + "a ".repeat(2000) + "\n");
   quick("a paragraph at the left margin", "Word " + Array.from({ length: 1600 }, (_, i) => `word${i}`).join(" ") + "\nOther\n");
-  const chained = lint(["Thing", "    age >=18 <=65", ""].join("\n")).nodes.find((n) => n.name === "age");
-  check("pathological line: an ordinary chain still reads as bounds", chained && chained.constraints.length === 2);
+  const ruled = lint(["Thing", "    age =@born*2 if @born else 0", ""].join("\n")).nodes.find((n) => n.name === "age");
+  check("pathological line: an ordinary rule still reads as one, whole", ruled && ruled.constraints.length === 1
+    && ruled.constraints[0].formula === "@born*2 if @born else 0");
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nall passed");

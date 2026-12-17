@@ -41,7 +41,7 @@
 // Pure: no vscode, no I/O. The caller parses, applies, and places the cursor.
 
 const { KIND, INDENT } = require("./linter");
-const { isRowText, isRowAt, splitCell, splitConstraint, readValue, numberless, sortOrder, startsLower } = require("./table");
+const { isRowText, isRowAt, splitCell, splitConstraint, numberless, sortOrder, startsLower } = require("./table");
 const { lastLineOf } = require("./derive");
 
 const { INDIVIDUAL, DEFAULT, CONCEPT, ATTRIBUTE } = KIND;
@@ -430,7 +430,7 @@ function shiftDepth(g, dir) {
 function sortRows(g) {
   const sibs = subRowsOf(g.row.parent, g.lines);
   if (sibs.length < 2) return null;
-  const sortKey = (r) => readValue(splitCell(cellText(g, r, g.col)).value);
+  const sortKey = (r) => splitCell(cellText(g, r, g.col)).value;
   const { order } = sortOrder(sibs.map(sortKey));
   const sorted = order.map((i) => sibs[i]);
   const slots = sibs.map(blockOf);

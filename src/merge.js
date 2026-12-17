@@ -453,7 +453,7 @@ function merge(baseText, oursText, theirsText) {
   // an error neither side had is no merge this can vouch for.
   const had = new Set([...ours.errors, ...theirs.errors].map(errorKind));
   const brought = result.errors.find((e) => !had.has(errorKind(e)));
-  if (brought) return fallback(`the merge would bring an error neither side had — ${brought.message}`);
+  if (brought) return fallback(`Merging would create a new error: ${brought.message}`);
 
   // the arithmetic: every node, prime by prime, theirs where theirs changed
   // it, else ours (a conflict keeps ours until the markers say otherwise).

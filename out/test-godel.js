@@ -53,7 +53,7 @@ const override = [
   const report = overrides(root, nodes);
   check(
     "override: '- Coffee' overrides inherited temperature cold -> hot",
-    report.findings.some((f) => /override: '- Coffee'/.test(f.message) && f.message.includes("hot") && f.message.includes("cold")),
+    report.findings.some((f) => /^'- Coffee' changes 'temperature' from the inherited 'cold' to 'hot'\.$/.test(f.message)),
   );
   check("'- Water' inherits, no override reported", !report.findings.some((f) => f.message.includes("Water")));
 }
@@ -101,7 +101,7 @@ const clash = [
   check("clash: both report, each related to the other",
     pair.length === 2 && pair[0].line === tall.line && pair[1].line === high.line
     && pair[0].related[0].line === high.line && pair[1].related[0].line === tall.line
-    && pair.every((f) => /^clash:/.test(f.message) && f.message.includes("identical attributes and values")));
+    && pair.every((f) => / are identical\. Merge them, or add something that tells them apart\.$/.test(f.message)));
 }
 
 // 4) valuation: an absent attribute has exponent 0, a present one >= 1
@@ -265,21 +265,21 @@ const aot = (...lines) => lines.join("\n");
     grid.some((h) => h.kind === "hoist" && h.attr === "currency" && h.value === "EUR"));
   const dead = hoistsOf("Drink", "    temperature: cold", "    Tea", "        temperature: hot", "    Soup", "        temperature: warm");
   check("hoists: a default every child overrides is dead",
-    dead.length === 1 && dead[0].kind === "dead" && dead[0].line === 2 && /never in force/.test(dead[0].message));
+    dead.length === 1 && dead[0].kind === "dead" && dead[0].line === 2 && /so it is never used\./.test(dead[0].message));
   const replace = hoistsOf("Drink", "    temperature: cold", "    Tea", "        temperature: hot", "    Soup", "        temperature: hot");
   check("hoists: a dead default the children agree on offers to replace it",
-    replace.length === 1 && replace[0].kind === "hoist" && replace[0].replaces === "cold" && /which no child keeps/.test(replace[0].message));
+    replace.length === 1 && replace[0].kind === "hoist" && replace[0].replaces === "cold" && /, in place of '.+: cold', and delete it from the children\./.test(replace[0].message));
   const mixedKinds = hoistsOf("Vehicle", "    Car", "        wheels: 4", "    - Herbie", "        wheels: 4");
   check("hoists: Concepts and Examples together are everything under the parent",
-    mixedKinds.length === 1 && /holds for everything under 'Vehicle'/.test(mixedKinds[0].message));
+    mixedKinds.length === 1 && /^Every child of 'Vehicle' says /.test(mixedKinds[0].message));
   const atRoot = hoistsOf("Car", "    wheels: 4", "Van", "    wheels: 4");
   check("hoists: at the file's top level, said on the first child's line, with no name for the top",
     atRoot.length === 1 && atRoot[0].line === 2 && atRoot[0].parent.line === 0
-    && /once at the file's top level and drop it from each line there — every top-level line sets it/.test(atRoot[0].message)
+    && /^Every top-level line says '.+'\. Write it once at the file's top level and delete it from those lines\./.test(atRoot[0].message)
     && !/''/.test(atRoot[0].message));
   const deadAtRoot = hoistsOf("wheels: 3", "Car", "    wheels: 4", "Van", "    wheels: 6");
   check("hoists: a top-level default every top-level line overrides is said to be at the top level",
-    deadAtRoot.some((h) => h.kind === "dead" && /'wheels: 3' at the file's top level is overridden by every top-level line/.test(h.message)));
+    deadAtRoot.some((h) => h.kind === "dead" && /^Every top-level line overrides 'wheels: 3', so it is never used\./.test(h.message)));
   const several = hoistsOf("Drink", "    temperature: cold", "    Tea", "        temperature: hot", "    Soup", "        temperature: warm",
     "Vehicle", "    Car", "        wheels: 4", "    Van", "        wheels: 4");
   check("hoists: several, in line order", several.map((h) => `${h.kind}@${h.line}`).join() === "dead@2,hoist@7");
@@ -303,7 +303,7 @@ const aot = (...lines) => lines.join("\n");
   const found = G.twins([a, b], "a.aot");
   check("twins: one content under two names in two files, on this file's side, the peer related",
     found.length === 1 && found[0].line === 1 && found[0].other.name === "Dog" && found[0].related[0].file === "b.aot"
-    && /'Hound' and 'Dog' \(b\.aot:1\) carry exactly the same attributes and values/.test(found[0].message));
+    && /^'Hound' and 'Dog' \(b\.aot:1\) are identical\./.test(found[0].message));
   check("twins: not the same name", !G.twins([a, doc("b.aot", "Hound", "    legs: 4", "    sound: bark")], "a.aot").length);
   check("twins: not an alias", !G.twins([doc("a.aot", "Hound (dog)", "    legs: 4", "    sound: bark"), b], "a.aot").length);
   check("twins: not an alias, whichever side writes it", !G.twins([a, doc("b.aot", "Dog (hound)", "    legs: 4", "    sound: bark")], "a.aot").length);
@@ -390,7 +390,7 @@ const aot = (...lines) => lines.join("\n");
 
     const plain = node("shop.aot");
     check("verify.js: a value every child sets is a warning on a file that verifies",
-      plain.status === 0 && /shop\.aot:\d+: warning: write 'hull: wood' once under 'Boat' and drop it from each child — every child of 'Boat' sets it/.test(plain.stdout) && /V = 0: true/.test(plain.stdout));
+      plain.status === 0 && /shop\.aot:\d+: warning: Every child of 'Boat' says 'hull: wood'\. Write it once on 'Boat' and delete it from the children\./.test(plain.stdout) && /V = 0: true/.test(plain.stdout));
 
     // numbered alone, each file gives its attributes its own primes: one
     // content, two numbers. The registry makes it one number everywhere.
@@ -412,11 +412,11 @@ const aot = (...lines) => lines.join("\n");
     fs.rmSync(path.join(dir, "broken.aot"));
     check("verify.js --workspace: two names for one content in two files are warned of, from both sides, and fail nothing",
       ws.status === 0 && /Concept 'Lantern' is written in 2 places/.test(ws.stdout)
-      && /shop\.aot:5  warning: rename one to the other.* — 'Toaster' and 'Grill' \(depot\.aot:5\) carry exactly the same attributes and values/.test(ws.stdout)
-      && /depot\.aot:5  warning: rename one to the other.* — 'Grill' and 'Toaster' \(shop\.aot:5\)/.test(ws.stdout));
+      && /shop\.aot:5  warning: 'Toaster' and 'Grill' \(depot\.aot:5\) are identical\./.test(ws.stdout)
+      && /depot\.aot:5  warning: 'Grill' and 'Toaster' \(shop\.aot:5\) are identical\./.test(ws.stdout));
     check("verify.js --workspace: a file with errors is compared too, its twin said from both sides",
-      /broken\.aot:1  warning: rename one to the other.* — 'Heater' and 'Toaster' \(shop\.aot:5\)/.test(ws.stdout)
-      && /shop\.aot:5  warning: rename one to the other.* — 'Toaster' and 'Heater' \(broken\.aot:1\)/.test(ws.stdout), ws.stdout);
+      /broken\.aot:1  warning: 'Heater' and 'Toaster' \(shop\.aot:5\) are identical\./.test(ws.stdout)
+      && /shop\.aot:5  warning: 'Toaster' and 'Heater' \(broken\.aot:1\) are identical\./.test(ws.stdout), ws.stdout);
 
     const rec = node("--workspace", ".", "--reconcile");
     check("verify.js --workspace --reconcile: the shared Concept's notes are written",

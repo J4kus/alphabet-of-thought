@@ -43,7 +43,7 @@ Some words you need throughout:
 | `... 4 more in bank recon.aot:14` | A **maintained note**: how many of a Concept's Examples other files list, and where. [The editor keeps it](#one-concept-in-several-files) |
 | `Human (Natural Person)` | An **alias**: a second name for the same idea. On an attribute, the Concept that types it |
 | `20 =@price*0.2` | A **formula** behind the value it computes |
-| `age >=18` | A **rule** every value of the attribute is held to |
+| `status =("draft", "sent")` | A **rule** every value of the attribute is held to |
 | `=load_all()` | A **bare formula**: several Concepts written at once. No node of the model |
 
 - **Four Space Level.** Each level is exactly four spaces. A tab in the indentation, a name or a value is an error; a tab inside a formula is the formula's own.
@@ -54,7 +54,7 @@ Some words you need throughout:
 - **Caseless Script.** A script with no capitals (Japanese, Arabic, Hebrew) names Concepts alone: `名前: 太郎` is a Concept and its default.
 - **Number Prefix.** `1. ` or `1.1 ` in front of a name is presentation, and the name reads without it everywhere. **Number Kept Whole:** `- 35` and `3 Body Problem` keep their names, since a number without its dot is no prefix.
 - **Comment Mark.** `...` is the comment mark, so `Ctrl+/` takes a line out of the model as a Map, and puts it back.
-- **Doubled Equals.** In a value, `==` after a space is a literal `=`: `note: a == b` reads `a = b`. Any run reads one shorter (`a === b` is `a == b`), and the line keeps what you typed. `a=b` inside a word never needed it.
+- **Equals Opens Formula.** An `=` at the start of a value or after a space opens its formula. One inside a word (`a=b`) is text. **Backtick Text:** so is one between a pair of backticks, so `` `20 =@price*0.2` `` shows the syntax as it is written. **Inert Equals:** data the editor writes, a paste or a formula's result, has each such `=` written `≡`, as a pipe is written `¦`.
 - **Any Language.** Names and values work in any language. The extension's messages and dictionaries stay English: `Ctrl+.` turns the spelling checks off.
 
 ### Tables
@@ -74,7 +74,7 @@ Other  |              |7  |
 Here `max age: 90` is `Thing`'s, and the divider groups rows.
 
 - **Dividing Pipe.** One pipe between each pair of cells, none at either end, so a table is as wide as its content.
-- **Header Row.** The first row: its first cell names the Concept, and the rest are its attributes. **Data Row:** every later row is an Example named by its first cell, and each further cell is its value for that column. **Empty Cell:** an empty cell asserts nothing.
+- **Header Row.** The first row: its first cell names the Concept, and the rest are its attributes. **Header Case:** as you type in it, the first cell's first letter becomes a capital and each column's name lowercase, as their lines are written. Only the name changes: a default, a rule and an alias stay as typed. **Data Row:** every later row is an Example named by its first cell, and each further cell is its value for that column. **Empty Cell:** an empty cell asserts nothing.
 - **Closing Pipe.** A table with no attributes closes its rows instead: `Alice|`. Otherwise it would read as plain lines.
 - **Typed Header.** One row on its own is a header whose rows are still to come, never an error.
 - **Header Default.** `Currency: EUR|symbol` gives the Concept its default, and `Order|tax rate: 0.2` gives the column one. Stated, never calculated.
@@ -200,7 +200,7 @@ Tests: `out/test-units.js` (hierarchy, conversion, formats, the repository's uni
 
 ## Check the model
 
-*In the model: Check Model Consistency.* Every contradiction found, shown where it stands, with the fix said first. The editor, `verify.js` and `check.js` run the same checks. [The checks](checks.md) explains each rule at length, under the same numbers. Errors and warnings are numbered separately.
+*In the model: Check Model Consistency.* Every contradiction found, shown where it stands, saying what is wrong and what to do. The editor, `verify.js` and `check.js` run the same checks. [The checks](checks.md) explains each rule at length, under the same numbers. Errors and warnings are numbered separately.
 
 ### How a finding shows
 
@@ -214,7 +214,7 @@ Tests: `out/test-units.js` (hierarchy, conversion, formats, the repository's uni
 | **Formula Findings** | Under the source `formula`: failures, broken rules, replaced values | No |
 | **Flip Findings** | Why a flip stopped, on the exact line. Gone at the next edit | No |
 
-- **Fix First.** Every message reads `<fix> — <why>`: `replace the tab with a space — the value … holds a tab`. A Python error is passed on as Python wrote it.
+- **Problem First.** Every message says what is wrong, then what to do, in a sentence or two of plain words: `'one⇥two' contains a tab. Replace it with a space.` The reasons behind a rule are in [the checks](checks.md), not in its message. A formula's own error is shown as Python wrote it, with nothing in front.
 - **Both Places.** A finding that names two places squiggles at both, each pointing at the other. **Related Link:** the other Concept, the rest of a loop, the broken rule or the failed formula is under Related, and the first is also a link on the finding's own line.
 - **Every Error At Once.** Every check runs on a file with errors, so fixing one never uncovers another.
 - **Cell Pinned.** A table finding squiggles on its cell, not the whole line.
@@ -238,11 +238,11 @@ Tests: `out/test-units.js` (hierarchy, conversion, formats, the repository's uni
 | 5 | **No Empty Value** | `weight:` with nothing after the colon, on a line, a Concept's default or a header's. `weight` alone is fine |
 | 7 | **Map Holds Maps** | A `...` line with any child that isn't one |
 | 8 | **No And In Concept** | The word `and` in a Concept's name: two kinds under one name. `Andrew` is fine |
-| 12 | **Well Placed Formula** | A definition that doesn't read as Python (`note = some words`), a derived default, an empty `=` on a Concept or attribute, a lone `=`, or a bound with no attribute (`==("a", "b")`) |
+| 12 | **Well Placed Formula** | A derived default, an empty `=` on a Concept or attribute, or a lone `=`. A definition that is no Python (`note = some words`) fails when the file calculates |
 | 26 | **Number Has One Value** | Two different numbers on one attribute of one node: `discount: 10%` and `discount: 15%`. Several texts stay allowed |
 | 27 | **Unit Readable** | A factor, offset or exponent that is no plain number, a factor or exponent of 0, a unit's format with no `#`, a mark of more than one word, no one word to answer to, or two units answering to one word |
-| | **Header Concept Named** | A table's first header cell empty, or opening with a lowercase letter |
-| | **Column Lowercase** | A column that starts with anything but a lowercase letter: write `size`, `year 2026`, `margin %`. A formula or a paste that brings a column called `2026` writes this error into the file |
+| | **Header Concept Named** | A table's first header cell empty. A lowercase one names the Concept, and the editor capitalises it as you type |
+| | **Column Lowercase** | A column that starts with no letter at all: write `year 2026`, `margin %`. A capital is no error, since the editor lowercases a column's name as you type. A formula or a paste that brings a column called `2026` writes this error into the file |
 | | **Row Name Written** | A row whose first cell is empty |
 | | **Row Fits Header** | A row with more cells than the header names |
 | | **One Default Per Concept** | A default on the Concept's line and another in its table's header |
@@ -285,6 +285,9 @@ Tests: `out/test-units.js` (hierarchy, conversion, formats, the repository's uni
 - **Open Concept.** A Concept with a Map child is open, and excused from these checks. Delete the Map and they return.
 - **Two Attribute Genus.** A derived kind rests on at least two declared attributes, since one shared word is coincidence.
 - **Prime Ancestry.** Each line gets a prime, and a number: its prime times its parent's number. So asking whether one idea is a kind of another is a division, and their nearest common kind a greatest common divisor ([queries](#queries)).
+- **Move Under Kind.** The lightbulb on a misfiling moves the Concept under the kind its facts name: last under it, above the `...` lines that end it and never inside its table, with everything under it, re-indented. One edit, one undo.
+- **File Under Kinds.** **AOT: File Every Concept Under Its Kind** moves every misfiled Concept, reading the file again after each move, so a flat list of Concepts becomes the tree their facts describe. `verify.js --refile` does the same and writes the file. A Concept whose facts satisfy two kinds stays where it is, and a moved Concept keeps the lines it now inherits.
+- **Justification.** Each of these errors, and drift (rule 17), says what it rests on, under Related with the kind first: the kind's definition, each fact with the line that gives it to the Concept. A fact is stated there, inherited from a kind above, the Concept an attribute is typed by, the kind a value's Example is filed under, or a word of the Concept's name. Drift lists what the kind's Examples all carry, each on the drifting Example's own line or cell. `verify.js`, `check.js` and `--where` print the same lines under the finding. A rule on a fact's line is said to be no part of the definition, since the reasoner reads no rule: two kinds told apart only by their rules read as one.
 
 ### Examples
 
@@ -304,6 +307,7 @@ Tests: `out/test-units.js` (hierarchy, conversion, formats, the repository's uni
 - **Drift** needs both sides to assert something of their own: inherited attributes don't count, and a home that declares nothing reports none. A Map on either side (`...`, or `- ...`) excuses it. Deleting the Map brings it back.
 - **Open Vocabulary.** A Concept listing no Examples holds no value to a list. A number never misses a list of names (`maximum pool: 1`), and a truth value never nominates (`present in: False`).
 - **Any Length.** The row checks run on a file of any length, each row hashed once.
+- **Move To Its Concept.** The lightbulb on drift moves the Example in the form its new Concept is written in: a row of its table, which gains a column for a value it lacks, or a `- ` line after the last Example, with a line for each value. An Example with parts, a row under another row, and a row one formula defines are not moved from one form to the other, and nothing moves onto a name the Concept already lists.
 
 ```aot
 Mammal
@@ -324,7 +328,7 @@ Bird
 | # | Rule | What triggers it |
 |---|---|---|
 | 25 | **Parent Cell Names A Row** | A `parent` cell naming no row, its own row, or a circle of rows |
-| 25 | **One Parent Column** | A second parent column, or one with a default or a bound |
+| 25 | **One Parent Column** | A parent column with a default or a formula. A second one is an ordinary column |
 | 25 | **One Note Column** | A second `...` column |
 | 28 | **Column Is A Variable** | Two or more columns named after values: numbers, dates, or Examples of one Concept (`jan\|feb` where `Month` lists them). One such column is often chance. The values belong in one column |
 | 29 | **One Variable Per Column** | A name joining two with `and`, `&` or `/` (`height and weight`), or five filled cells each joining a word and a number that both vary (`m_14`, `f_25`). A ratio holding numbers (`cost/unit`) is one variable |
@@ -439,26 +443,25 @@ Tests: `out/test-derive.js`, `out/test-table.js`, `out/test-totals.js`, `out/tes
 *In the model: Hold Value To Rule.* A rule stands once, on the attribute, and holds every value it takes.
 
 ```aot
-Order|price|qty >=1|discount <=@max discount|status =("draft", "sent")
-A    |100  |2      |5%                      |draft
-B    |40   |3      |10%                     |sent
-    max discount: 10%
+Order|price|vat =@price*0.2|discount =(5%, 10%, @max discount)|status =("draft", "sent")
+A    |100  |20             |5%                                |draft
+B    |40   |8              |10%                               |sent
+    max discount: 15%
 ```
 
 | Feature | Declared as | Holds |
 |---|---|---|
-| **Attribute Bound** | `age >=18` | Every value of the attribute: its Concept's Examples, its table's cells, the whole subtree. A nearer declaration shadows an outer one |
-| **Header Bound** | `Order\|qty >=1` | Every cell of the column |
-| **Chained Bound** | `age >=18 <=65` | Both ways |
-| **Python Bound** | `cap <=@price*1.5`, `start <=date(2026, 12, 31)` | Anything Python can say. References resolve per value, and dates compare as dates |
+| **Attribute Rule** | `status =("draft", "sent")` | Every value of the attribute: its Concept's Examples, its table's cells, the whole subtree. A nearer declaration shadows an outer one |
+| **Header Rule** | `Order\|qty =(1, 2, 3)` | Every cell of the column |
+| **Python Rule** | `discount =(5%, 10%, @max discount)` | Anything Python can say. References resolve per value, so each row reads its own |
 | **Allowed Values** | `status =("draft", "sent")` | Membership. A tuple, list or set fills nothing in |
-| **Collection Order** | `>=(1, 9)` | A value meeting any member |
 | **Definition** | `vat =@price*0.2` | The one value it computes, written into every value with no formula of its own |
-| **Unit In Rule** | `distance (km) <=500` | A plain number in the column's unit. Anywhere else the unit is written: `distance <=500 km` |
+| **Unit In Rule** | `discount (%) =10` | One plain number is in the column's unit. A list writes its units: `distance (km) =(100 km, 500 km)` |
 
 - **Breach Warning.** A breach is a warning on the value, naming the rule, never in `V`. It stands until the value is edited or calculates again. **Broken Bound:** a rule that can't compute is one error, on its clause.
-- **Empty Value Free.** An empty value is held to nothing. **Value Bound Ignored:** `age: 25 >=18` is just the value `25 >=18`.
-- **Prose Name.** `speed > none noted` is only a name, since the right side doesn't read as Python. `age >= 18 years` is a rule.
+- **Empty Value Free.** An empty value is held to nothing.
+- **Comparison Is Name.** `>=`, `<=`, `>` and `<` make no rule: `age >=18` is an attribute named `age >=18`, and `age: 25 >=18` the value `25 >=18`. A limit is a list of the values allowed, or a column that calculates whether each row keeps it, `within limit =@discount <= @max discount`.
+- **Whatever Follows The Equals.** The rule is everything after the `=`, Python or not. One that is no Python fails when the file calculates, and its error says why.
 - **File Rule.** A rule holds the rows of its own file only. The same Concept's rows elsewhere aren't held to it.
 - **Checked On Calculation.** A file's rules are checked together when it calculates, and only where a value or an input changed.
 
@@ -559,7 +562,7 @@ Tests: `out/test-recalc.js`, `out/test-pool.js`, `out/test-python.js`, `out/test
 | **Run Hover** | `Calculated 2026-09-23 16:04:11 in 12 ms · python 3.13.0 · pandas 2.2.2`, kept across restarts |
 | **Stale Fade** | A value older than its formula is faded until it calculates |
 | **Written Table Tint** | A table a formula wrote is tinted |
-| **Replaced Value** | A warning on a number a formula replaced: `find out where '99,999' came from`, until it is edited or the file closes |
+| **Replaced Value** | A warning on a number a formula replaced: `The cell said '99,999', but its formula gives '35,000'`, until it is edited or the file closes |
 | **Two Writers** | A warning on a bare line returning a Concept another place writes |
 
 **Short Number.** The file keeps every digit, and the screen shows the first useful ones. With the cursor in the cell, on hover and in a copy, you see them all. `aot.shortNumbers` turns it off.
@@ -633,13 +636,13 @@ Tests: `out/test-recalc.js`, `out/test-pool.js`, `out/test-python.js`, `out/test
 *In the model: Park Formula Store.*
 
 ```aot
-Invoice|price >=0|vat                Invoice|price|vat
-INV-1  |100      |20 =@price*0.2  ⇄  INV-1  |100  |20
+Invoice|price|vat =@price*0.2     Invoice|price|vat
+INV-1  |100  |20               ⇄  INV-1  |100  |20
 ```
 
 - **Park Key.** `` Ctrl+Shift+` `` takes every formula and rule out of the data, and the same key puts them back. **Fresh Run First:** everything calculates first, so what parks is current. **Narrowed Grid:** the tables align to their data.
 - **Formulas Store File.** They go to `aot.files/<file>.formulas`, with the versions that computed them. **Store Is State:** the file is parked while its store exists. Commit it, and review it like code.
-- **Addresses.** **Example Address** `@Invoice@vat@INV-1`. **Concept Address** `@Invoice@tax rate`, or `@Sales` for a Concept's own formula. **Nested Address** adds a segment per Example. **Constraint Address** `@Person@age: >=18`. **Bare Line Address** `@=Sales@Region: =load_all()`, coming home above the first Concept beneath it, `^` marking one it didn't write. **Bare Line Stays:** one with no Concept beneath it stays in the file.
+- **Addresses.** **Example Address** `@Invoice@vat@INV-1`. **Concept Address** `@Invoice@tax rate`, or `@Sales` for a Concept's own formula. **Nested Address** adds a segment per Example. **Constraint Address** `@Order@status: ==("draft", "sent")`, in the store's own spelling. **Bare Line Address** `@=Sales@Region: =load_all()`, coming home above the first Concept beneath it, `^` marking one it didn't write. **Bare Line Stays:** one with no Concept beneath it stays in the file.
 - **Parked Rule Checked.** A parked rule still holds its values, in the editor and `check.js`, not in `verify.js`. A parked definition still defines. **Value Only Cell:** a cell holding only a formula parks, leaving its value.
 - **Nothing Invented.** A parked formula that names nothing any more is deleted with the store when the rest come home. The status bar says how many, and which.
 - **Parked Tint.** Parked values and attributes are tinted (`aot.parkedValueMarks`), so a computed number never looks typed. **Parked Hover:** the formula, its address, and a click to put them back.
@@ -720,9 +723,10 @@ Tests: `out/test-cellpaste.js`, `out/test-extension.js` (*copy and paste*).
 | Feature | Key | Does |
 |---|---|---|
 | **Move Column** | `Alt+←` / `Alt+→` | Moves the column, header and all, or every column the selection touches |
+| **Trade Name Column** | `Alt+←` on the second column, `Alt+→` on the first | The two trade places: the other column names the Concept and the rows, and the names become a column, each header cell cased for what it now is. Not with a parent column, or a formula in either column |
 | **Move Row** | `Alt+↑` / `Alt+↓` | Moves the row, or every selected row, over a divider into the next group. The selection follows |
 | **Insert Column** | `Alt+Shift+→` | An empty column to the right of the cursor's, as many as the selection spans |
-| **Delete Column** | `Alt+Shift+←` | The cursor's column. The name column is never moved, copied or deleted by a column key |
+| **Delete Column** | `Alt+Shift+←` | The cursor's column. The name column is never copied or deleted by a column key |
 | **Insert Row Below** | `Alt+Shift+↓` | An empty row below, as many as the selection spans |
 | **Delete Row** | `Alt+Shift+↑` | The row, and every row whose parents lead back to it |
 | **Copy Row**, **Copy Column** | `Ctrl+Alt+`arrow | Copies the whole row above or below itself, its parent cell kept, or the whole column beside itself |
@@ -1067,6 +1071,7 @@ Tests: `out/test-filepaste.js`, `out/test-extension.js` (*4c*).
 - **Whole File.** `node verify.js file.aot` gives every finding with its line, a verdict on `V`, and exits 0 only when the file verifies. **Every Finding:** nothing waits here. **Units From Repository:** it reads the units the repository's other files write, as the editor does.
 - **No Code Run.** Python never starts. **Uncalculated Count:** it says what it left, `8 formulas and 2 rules not calculated here — run check.js`. **What Is In Front:** a parked file is judged on the values it carries.
 - **Workspace Check.** `--workspace [dir]` lists every Concept written in more than one file, and exits 1 on a contradiction. **Workspace Twins:** it prints one content under two names, which never changes the exit code. **Workspace Reconcile:** `--reconcile` writes the agreement in first. **Registry Write:** `--primes` writes `aot.files/godel.tsv`.
+- **Refile.** `--refile` moves every misfiled Concept under its kind, as [File Under Kinds](#kinds) does, writes the file, then checks it. A second run changes nothing.
 
 ### Queries
 
@@ -1085,6 +1090,9 @@ Tests: `out/test-filepaste.js`, `out/test-extension.js` (*4c*).
 | **Overrides** | `--overrides` | Every node overriding an inherited default |
 | **Dependencies** | `--fd` | Every dependency between columns the Examples bear out, with its confidence |
 | **Depends** | `--depends X` | Everything X depends on, and every chain, each hop with its attribute and line |
+| **Where** | `--where X` | Where X belongs by its facts: its kind and why (the [justification](#kinds)), the Concepts that belong under it, and the Examples that fit it |
+| **Where New** | `--where ["Name"] "fact" …` | The same for a Concept not written yet, read as if it were. Nothing is written |
+| **Facts** | `--facts [X]` | Each Example's kinds, and every value in force, with where it came from and the formula and rules over it |
 | **Suggest** | `--suggest` | The FCA audit: drift, gaps and overlaps, the groupings the data proposes, and the Concepts it confirms |
 | **Diff** | `--diff old new` | What was added, removed, changed, renamed or moved. An unclear pairing counts as removed and added |
 | **Diff Revision** | `--diff-rev HEAD~1 file.aot` | The same, against a git revision |
@@ -1116,7 +1124,7 @@ Tests: `out/test-check.js`, `out/test-mistakes.js` (eighteen plausible mistakes:
 | Reshaping | Move Column/Row `Alt+`arrow, Insert Column to the Right `Alt+Shift+→`, Insert Row Below `Alt+Shift+↓`, Delete Column/Row `Alt+Shift+←`/`↑`, Copy Row/Column `Ctrl+Alt+`arrow, Copy Cell `Ctrl+Alt+Shift+`arrow, Cut Cell (no key), Insert/Delete Cells, Rows or Columns `Ctrl+Shift+=`/`Ctrl+-`, Fill Down `Ctrl+D`, Fill Right `Ctrl+R`, Copy the Formula/Value from the Cell Above `Ctrl+'`/`Ctrl+Shift+'`, Nest Row Under the Row Above, Lift Row Out of Its Parent Row, Create Table from Selected Lines |
 | Views | Sort Rows by Column at Cursor `Ctrl+Alt+S`, Filter the Table by This Column `Ctrl+Shift+L`, Show Every Row Again, Flip Concept Between Table and Free Text `Ctrl+Alt+T` or `Ctrl+K T` |
 | Totals and formulas | AutoSum the Column `Alt+=`, Summarise Column, Copy Formula Down the Column, Copy Formula Across the Row, Copy Formula to Sibling Examples, Define the Column by Its Formula, Calculate Now `F9`, Recalculate Everything `Ctrl+Alt+F9`, Stop Calculating, Park / Unpark Formulas and Constraints `` Ctrl+Shift+` ``, Show Python Environment, Set Up Python Environment (uv) |
-| The model | Add Example to Concept, Rename Concept, Keep Two Concept Names Apart, Move a Value Every Child States Up to Its Parent, Set Attribute Value Everywhere, Reconcile Concepts Across Files, Copy File at Cursor into aot.files, Set Up Git Merge for .aot Files |
+| The model | Add Example to Concept, Rename Concept, Keep Two Concept Names Apart, Move a Value Every Child States Up to Its Parent, File Every Concept Under Its Kind, Set Attribute Value Everywhere, Reconcile Concepts Across Files, Copy File at Cursor into aot.files, Set Up Git Merge for .aot Files |
 | Anywhere | Insert Today's Date `Ctrl+;`, Insert the Current Time `Ctrl+Shift+;`, Turn Spelling Checks On or Off, Show Findings Waiting While You Write |
 
 ### Settings
@@ -1235,6 +1243,8 @@ The [change log](../CHANGELOG.md) has every detail.
 | Formulas one after another | until 1.16 | Those that take a while run at once |
 | A formula writing its result again after an undo, which `Ctrl+Z` never got past | until 1.16 | It waits for the next edit or `F9` |
 | `==` for a definition, and `\=` for a literal `=` | until 1.13 | `=` defines, and `==` in a value is a literal `=` |
+| `==` for a literal `=` in a value | until 1.16 | No escape. A space then `=` opens a formula, and data the editor writes holds `≡` |
+| Comparison rules: `age >=18`, `age >=18 <=65`, `cap <=@price*1.5` | until 1.16 | A list of the values allowed, or a column that calculates whether a limit is kept |
 | Allowed values as `or(...)` | until 1.12 | `status =("draft", "sent")` |
 | Type rules: `birth date is date` | until 1.6 | An ordinary attribute name |
 | A broken rule as an error | until 1.6 | A warning |
@@ -1264,7 +1274,7 @@ The [change log](../CHANGELOG.md) has every detail.
 
 ## How it is tested
 
-`npm test` runs thirty plain Node scripts. Each prints `PASS` or `FAIL`, and the run stops at the first file that fails. To see every failure, run the scripts one by one. Scripts that need Python, `uv` or `git` skip themselves when they're missing.
+`npm test` runs thirty-one plain Node scripts. Each prints `PASS` or `FAIL`, and the run stops at the first file that fails. To see every failure, run the scripts one by one. Scripts that need Python, `uv` or `git` skip themselves when they're missing.
 
 | Script | Holds |
 |---|---|
@@ -1275,6 +1285,7 @@ The [change log](../CHANGELOG.md) has every detail.
 | `out/test-extension.js` | The editor end to end, against a stand-in for VS Code |
 | `out/test-filepaste.js`, `out/test-cellpaste.js`, `out/test-filters.js` | Pasting, and the filter |
 | `out/test-fca.js`, `out/test-godel.js`, `out/test-armstrong.js`, `out/test-tidy.js`, `out/test-synonyms.js` | The FCA audit, Gödel numbers, dependencies, tidy data, and two names for one idea |
+| `out/test-refile.js` | Moving a Concept or an Example where its facts say, the justification each finding of the reasoner and drift carries, `--where`, `--facts` and `--refile` |
 | `out/test-repo.js`, `out/test-merge.js` | Reconciling across files, and merging through a real git |
 | `out/test-hold.js`, `out/test-urls.js` | Findings that wait, and links |
 | `out/test-messages.js`, `out/test-readme.js` | Every message's form, and the README and every link in the docs |
@@ -1287,4 +1298,4 @@ The [change log](../CHANGELOG.md) has every detail.
 ## Known gaps
 
 - [`docs/edit-loop.png`](edit-loop.png), the picture in [The checks](checks.md), still shows the measurement warning that went in 1.16.
-- The README's example of an agent's edit no longer matches its model, so `out/test-readme.js` fails on it.
+- Eight links point to example files deleted in 1.16: `examples/units.aot`, from [Formulas](formulas.md) and the CHANGELOG, and the two accounting files, from [Working in a team](team.md), [Repository layout](repository.md) and the CHANGELOG. `out/test-readme.js` fails on them.

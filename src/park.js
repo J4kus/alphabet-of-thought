@@ -21,9 +21,9 @@
 // as a grid row or as a `- ` line. A table and a `- ` list are one idea in
 // two spellings, so one address serves both.
 //
-// The constraints go with them. A bound (`age >=18`) or a definition
-// (`vat ==@price*0.2`) on an attribute declaration is written once, but it
-// is written *on the name* — in a header cell it widens the column's title
+// The constraints go with them. A rule (`status =("draft", "sent")`) or a
+// definition (`vat =@price*0.2`) on an attribute declaration is written once,
+// but it is written *on the name* — in a header cell it widens the column's title
 // exactly as a formula widens its cells — so a file read for its data is
 // clearer without it. Unlike a derivation, though, a bound computes nothing
 // that could be written in its place: taking it out of the file would
@@ -34,7 +34,9 @@
 // value it no longer matches is reported, and recomputes once it is home.
 //
 // A stored entry says which it is by how it opens: a derivation with one
-// '=', a constraint with its operator — `==`, `<=`, `>=`, `<` or `>`.
+// '=', a constraint with the store's own `==`. A comparison parked while
+// comparisons were rules (`>=18`) is neither: it comes home as written, and
+// reads as part of the attribute's name, as one written in the file now does.
 //
 // Pure: no I/O, no vscode. Shared by the extension and anything that wants to
 // park from the command line.
@@ -84,7 +86,7 @@ function addressOf(node) {
 const columnName = (cell) => columnTerm(cell || "");
 
 // A stored entry that is a constraint rather than a derivation.
-const isConstraintEntry = (formula) => /^(==|<=|>=|<|>)/.test(String(formula || "").trim());
+const isConstraintEntry = (formula) => /^==/.test(String(formula || "").trim());
 
 // A constraint chain spelled two ways. A declaration writes its definition
 // `=` (`vat =@price*0.2`); the store writes it `==`, as every stored bound has
@@ -642,7 +644,7 @@ function parkedSpans(lines, nodes, parked) {
 // file:
 //
 //     @Invoice@vat@INV-1: =@price*@tax rate
-//     @Person@age: >=18 <=65
+//     @Order@status: ==("draft", "sent")
 //
 // The leading notice is not decoration. A file whose derivations are parked
 // looks, to anything that does not know about this store, like a file of
@@ -695,8 +697,9 @@ function parkedConstraints(nodes, parked) {
     if (!isConstraintEntry(entry.formula)) continue;
     const decl = declAt(nodes, entry.address);
     if (!decl) continue;
+    // quoted as the declaration wrote it, `=`: the store's `==` is its own
     const chain = splitConstraint("_ " + entry.formula, STORED_OPS).constraints
-      .map((c) => ({ op: c.op, formula: c.formula }));
+      .map((c) => ({ op: c.op, opText: "=", formula: c.formula }));
     if (chain.length) out.set(decl, (out.get(decl) || []).concat(chain));
   }
   return out;

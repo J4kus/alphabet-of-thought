@@ -52,7 +52,7 @@ const parsed = (text) => {
 {
   const text = aot(
     "Order",
-    "    age >=18 <=65",
+    "    age =@born*2",
     '    status =("draft", "sent")',
     "    - A",
     "        age: 30",
@@ -65,20 +65,21 @@ const parsed = (text) => {
   const at = (line) => spans.filter((s) => s.line === line).map((s) => lines[line - 1].slice(s.startCol, s.endCol));
   check("derivationSpans: a line-form value's derivation, from its '=' to the end",
     at(6).join("|") === "=@price*0.2");
-  check("derivationSpans: each bound of a chain is its own constraint span",
-    at(2).join("|") === ">=18|<=65" && spans.filter((s) => s.line === 2).every((s) => s.constraint));
+  check("derivationSpans: a rule is one constraint span, from its '=' to its end",
+    at(2).join("|") === "=@born*2" && spans.filter((s) => s.line === 2).every((s) => s.constraint));
   check("derivationSpans: a collection bound is one span, its inner operator no divider",
     at(3).join("|") === '=("draft", "sent")');
-  check("derivationSpans: prose is no bound, so no span",
+  check("derivationSpans: a comparison is prose, so no span",
     at(8).length === 0 && at(5).length === 0);
 
   const age = nodes.find((n) => n.line === 5);
   const held = constraintOf(age);
   check("constraintOf: a value is held by the declaration above its Example",
-    held && held.a.line === 2 && held.constraints.map((c) => c.op + c.formula).join(" ") === ">=18 <=65");
+    held && held.a.line === 2 && held.constraints.map((c) => c.op + c.formula).join(" ") === "==@born*2");
   const status = nodes.find((n) => n.line === 3);
-  check("definitionOf: a '==' clause is found; whether it names one value is the run's to say",
-    definitionOf(status) === '("draft", "sent")' && definitionOf(nodes.find((n) => n.line === 2)) === null);
+  check("definitionOf: a rule's clause is found; whether it names one value is the run's to say",
+    definitionOf(status) === '("draft", "sent")' && definitionOf(nodes.find((n) => n.line === 2)) === "@born*2"
+    && definitionOf(nodes.find((n) => n.line === 8)) === null);
 }
 
 // An Example under an attribute is an Example *of that attribute* — the
@@ -259,20 +260,20 @@ const parsed = (text) => {
   check("flipForm: flipping the table back gives the lines it was written from",
     backAgain.form === "lines" && backAgain.text === lineForm);
 
-  // an attribute's (alias) and its constraint belong to the declaration, so
-  // the header cell carries both and only the alias reaches a value line
+  // an attribute's (alias) and its rule belong to the declaration, so the
+  // header cell carries both and only the alias reaches a value line
   const suffixed = aot(
     "Life Event",
     "    beneficiary (person)",
-    "    age >=18",
+    "    age =(18, 20, 30)",
     "    - Socrates Birth",
     "        beneficiary (person): Socrates",
     "        age: 20",
   );
   const suffixedTable = flip(suffixed, "Life Event");
-  check("flipForm: a column header keeps the attribute's (alias) and its constraint",
-    suffixedTable.text.includes("beneficiary (person)|age >=18"));
-  check("flipForm: a constraint never lands on a value line, an alias does",
+  check("flipForm: a column header keeps the attribute's (alias) and its rule",
+    suffixedTable.text.includes("beneficiary (person)|age =(18, 20, 30)"));
+  check("flipForm: a rule never lands on a value line, an alias does",
     flip(suffixedTable.text, "Life Event").text === suffixed);
 
   // what a row cannot hold stands under the table, and is still the Concept's
@@ -681,12 +682,15 @@ const parsed = (text) => {
   const fam = lint(family.join("\n"));
   check("hoists: a value every sub-Example states stays theirs — an Example lends nothing, so nothing moves onto it",
     !hoists(fam.root, fam.nodes).some((h) => h.parent.name === "Parent"));
-  // a fact moved up keeps its '=' as written: the model's value is written
-  // back the way the file must hold it, never as a derivation
-  const escaped = run(["Box", "    - A", "        note: a == b", "    - B", "        note: a == b", "    - C", "        note: a == b"], 1, "note", "a = b");
-  const reread = escaped && lint(escaped.join("\n")).nodes.find((n) => n.name === "note" && n.parent.name === "Box");
-  check("hoistOps: a fact holding a literal '=' lands escaped, and reads as itself",
-    escaped && escaped[1] === "    note: a == b" && reread && reread.value === "a = b" && reread.formula === undefined);
+  // a fact moved up is written back the way the file must hold it, never as a
+  // formula: an '=' that would open one lands as '≡'
+  const bent = ["Box", "    - A", "        note: a ≡ b", "    - B", "        note: a ≡ b", "    - C", "        note: a ≡ b"];
+  const kept = run(bent, 1, "note", "a ≡ b");
+  const reread = kept && lint(kept.join("\n")).nodes.find((n) => n.name === "note" && n.parent.name === "Box");
+  const inert = run(bent, 1, "note", "a = b");
+  check("hoistOps: a fact holding '≡' lands as it is, and one that would open a formula lands with '≡'",
+    kept && kept[1] === "    note: a ≡ b" && reread && reread.value === "a ≡ b" && reread.formula === undefined
+    && inert && inert[1] === "    note: a ≡ b");
   const nested = ["Payment|parent (payment)|currency|amount", "P1     |                |EUR     |10", "P1a    |P1              |EUR     |5",
     "P2     |                |EUR     |20", "P3     |                |EUR     |30"];
   const liftedGrid = ["Payment|parent (payment)|amount", "P1     |                |10",
@@ -747,16 +751,15 @@ const parsed = (text) => {
     hscope.cellAt("tax rate", 0) === "0.2" && hscope.cellAt("tax rate", 1) === "0.1");
 }
 
-// a link covers the value as written: an escaped '=' is two characters on
-// the line though the model reads it as one
+// a link covers the value as written, a '≡' in it included
 {
   const { resolve } = require("../src/crosslinks");
-  const lines = ["Rule", "    - x = y", "Check", "    rule", "    - First", "        rule: x == y", "    Check|rule", "    Second|x == y"];
+  const lines = ["Rule", "    - x ≡ y", "Check", "    rule", "    - First", "        rule: x ≡ y", "    Check|rule", "    Second|x ≡ y"];
   const { root, nodes } = lint(lines.join("\n"));
   const links = resolve(lines.join("\n"), root, nodes).filter((l) => l.connection === "default-is-a-Example");
   const span = (l) => lines[l.line - 1].slice(l.startCol, l.endCol);
-  check("links: a value holding a literal '=' links across its whole written text, in line form and in a cell",
-    links.length === 2 && links.every((l) => span(l) === "x == y"));
+  check("links: a value holding a '≡' links across its whole written text, in line form and in a cell",
+    links.length === 2 && links.every((l) => span(l) === "x ≡ y"));
 }
 
 // the parent column links: each cell to the row it names, the column's
@@ -840,10 +843,10 @@ const parsed = (text) => {
   };
   const repeated = blockers("Order", "    - A1", "        tag: red", "        tag: blue");
   check("flip stops: an attribute with two values on one Example, on both its lines",
-    repeated.map((b) => b.line).join() === "3,4" && /^keep one value for 'tag' on 'A1' before flipping — /.test(repeated[0].message));
+    repeated.map((b) => b.line).join() === "3,4" && /^Can't flip: 'A1' has 2 values for 'tag', and a cell holds one\./.test(repeated[0].message));
   const listed = blockers("Order", "    status", "        - draft", "        - sent", "    - A1", "        status: draft");
   check("flip stops: an attribute listing its values on lines, with the bound to write instead",
-    listed.length === 1 && listed[0].line === 2 && listed[0].message.startsWith(`write 'status =("draft", "sent")' on one line before flipping — `));
+    listed.length === 1 && listed[0].line === 2 && listed[0].message === `Can't flip: 'status' lists its values on separate lines. Write them on one line first: 'status =("draft", "sent")'.`);
   check("flip goes ahead: an attribute repeated with one value loses nothing",
     !blockers("Order", "    - A1", "        tag: red", "        tag: red").length);
   check("flip goes ahead: an allowed-values list no Example gives a value",

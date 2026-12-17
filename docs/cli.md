@@ -29,6 +29,10 @@ The flags turn the arithmetic into queries:
 | `--near X [k]` | The `k` nearest ideas by content distance, with the slots that differ |
 | `--fd` | The full set of inferred functional dependencies, including the covariations, provisional findings, and transitively implied ones (tagged `[implied by …]`). The only place they are reported |
 | `--depends X` | A Concept's declared dependencies, direct and transitive, then **every chain** out of it, each hop with the attribute that carries it and the line that declares it |
+| `--where X` | Where a Concept belongs by its facts: the kind to file it under, the Concepts whose facts put them under it, and the Examples that fit it. See [Asking the reasoner](#asking-the-reasoner) |
+| `--where ["Name"] "fact" …` | The same for a Concept not written yet. Its facts are attribute lines, `"cheese topping"` or `"size: large"`, read as if it stood at the file's top level. The file is not changed |
+| `--facts [X]` | What holds for every Example, or for X: the kinds it is filed under, and each value in force, with where it came from and the formula and rules over it |
+| `--refile` | Moves every misfiled Concept under the kind its facts name, as **AOT: File Every Concept Under Its Kind** does, writes the file, then checks it |
 | `--diff old new` | Version diff as factorisation comparison: added, removed, and changed nodes per attribute — and **renamed** and **moved** ones recognised, when the pairing is unambiguous, so a renamed Concept is one finding rather than everything under it removed and added again. It compares values and structure, so a changed rule or formula does not show: `git diff` shows those |
 | `--diff-rev REV file` | The same, against the file as it stood at a git revision (`--diff-rev HEAD~1 "examples/godel.aot"`) |
 | `--suggest` | The FCA audit, plus the positive report the editor never shows: which Concepts the Examples' attributes *confirm* |
@@ -39,20 +43,95 @@ The flags turn the arithmetic into queries:
 
 Three views are CLI-exclusive: `--suggest`'s `confirmed` line (the lattice agreeing with your tree is worth seeing, but it is not a squiggle), the `--fd` dependencies (nothing else reports them), and the full `--clashes` set (the editor surfaces only the strong case).
 
+## Why it holds
+
+Under an error of the [subsumption reasoner](checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify) (rules 13–16) or a drift (rule 17), `verify.js` and `check.js` print what the verdict rests on: the kind, and each fact of its definition with the line that gives it to the Concept.
+
+```
+$ node verify.js menu.aot
+menu.aot:10: error: file it under 'Cheesy Pizza', or give it a differentia they lack — 'Hawaiian Pizza' declares every attribute that defines 'Cheesy Pizza', yet it is filed under 'Pizza': by its definition 'Hawaiian Pizza' is a Cheesy Pizza
+    line 4: 'Cheesy Pizza' is defined by these 3 facts
+    line 10: 'Pizza' — a word of the name 'Hawaiian Pizza'
+    line 11: 'cheese topping' — stated here
+    line 12: 'melted' — stated here
+
+13 nodes, 12 edges, largest prime 41, violations V = 1
+subsumption: 3 derived is-a edges, hierarchy inconsistent
+V = 0: FALSE
+```
+
+Each of these lines starts with four spaces and `line N:`, so a script reading the `file:line: error:` lines passes over them. The editor shows the same lines under Related.
+
+## Asking the reasoner
+
+The [subsumption reasoner](checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify) holds the written tree to the facts each Concept states. Three flags put it to work for you, or for an agent about to change a file.
+
+**`--where`** says where a Concept belongs. Name one the file writes, or give the facts of one it doesn't yet, its name first if it has one:
+
+```
+$ node verify.js menu.aot --where "Hawaiian Pizza"
+'Hawaiian Pizza' (line 10), filed under 'Pizza'
+=> file it under 'Cheesy Pizza' (line 4): its facts take in that Concept's whole definition
+   'Cheesy Pizza' is defined by these 3 facts:
+     line 10: 'Pizza' — a word of the name 'Hawaiian Pizza'
+     line 11: 'cheese topping' — stated here
+     line 12: 'melted' — stated here
+   kinds that belong under it by their facts: none
+   Examples that fit it: none
+$ node verify.js menu.aot --where "Calzone Pizza" "cheese topping" "melted" "folded"
+a Concept named 'Calzone Pizza' stating cheese topping, melted, folded
+=> file it under 'Cheesy Pizza' (line 4): its facts take in that Concept's whole definition
+   'Cheesy Pizza' is defined by these 3 facts:
+     'Pizza' — a word of the name 'Calzone Pizza'
+     'cheese topping' — stated in the query
+     'melted' — stated in the query
+   kinds that belong under it by their facts: none
+   Examples that fit it: none
+```
+
+A name counts as it does when written: `Calzone Pizza` names `Pizza`, so it is a kind of `Pizza`. Under the answer is why: the kind's definition, each fact with the line that gives it, as under the reasoner's errors (see [Why it holds](#why-it-holds)). A fact the query states has no line in the file, so it is said to be the query's. When the facts satisfy two kinds, neither under the other, it says so and gives each kind's definition, and it says when no kind takes them in. It writes nothing.
+
+**`--refile`** writes the answer in. Every misfiled Concept with one kind to go to moves there, last under it and re-indented, the file is written, and then it is checked:
+
+```
+$ node verify.js menu.aot --refile
+menu.aot: moved 'Hawaiian Pizza' under 'Cheesy Pizza' (it was under 'Pizza')
+1 Concept moved, and menu.aot written
+```
+
+So an agent can write its Concepts flat, at the file's top level, and let the reasoner build the tree. A Concept whose facts satisfy two kinds stays where it is, and a second run changes nothing.
+
+**`--facts`** prints what holds for each Example, which a reader would otherwise work out from the tree:
+
+```
+$ node verify.js Company.aot --facts "Kite 2026"
+- Kite 2026   (line 18)
+    kinds: Contract ▸ Standard Contract
+    customer: Kite
+    annual value: $20,000
+    discount: 15% — rule 'discount =(10%, 15%, @max discount)' (line 12)
+    net: $17,000 — formula 'net =@annual value*(1-@discount)' (line 13)
+    max discount: 20% — from 'Standard Contract' (line 19)
+
+1 Example
+```
+
+A value is the Example's own unless it says where it came from: a kind above it, or the default of the Concept that types it. Nothing is calculated, so a value is what the file says, and [`check.js`](#the-calculating-check) is what holds it to its formula.
+
 ## The calculating check
 
 `verify.js` judges what a file says, and runs nothing. `check.js` goes on and calculates. This is [the README's model](../README.md#an-agent-edits-it) with the agent's row added:
 
 ```
 $ node check.js Company.aot
-Company.aot:18: error: add it as an Example of 'Customer', or use one already listed — 'Wren' is not an Example of Concept 'Customer': its Examples are Acme, Kite
+Company.aot:19: error: 'Wren' is not listed under 'Customer' (Acme, Kite). Pick one of those, or add 'Wren' to 'Customer'.
 check.js runs the formulas in these files and any Python they name, with your permissions.
-Company.aot:18: error: change the value, or the formula — '$99,999' is written here, and its formula gives '$35,000'
-Company.aot:18: error: change the value, or the bound — '30%' breaks 'discount <=@max discount': it is not <= 0.2
+Company.aot:19: error: '$99,999' is written here, but its formula gives '$35,000'. Change the value, or the formula.
+Company.aot:19: error: '30%' breaks the rule 'discount =(10%, 15%, @max discount)': it is not one of 0.1, 0.15, 0.2. Change the value, or the rule.
 
 1 file: violations V = 0, 0 contradictions between files, 1 value naming no row
-formulas: 5 calculated, 0 failed, 1 differ from what is written, 0 not written yet
-rules: 8 values checked, 1 broken, 0 could not be checked
+formulas: 3 calculated, 0 failed, 1 differ from what is written, 0 not written yet
+rules: 6 values checked, 1 broken, 0 could not be checked
 3 problems
 $ echo $?
 1

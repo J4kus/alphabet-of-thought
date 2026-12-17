@@ -393,7 +393,7 @@ for (const d of diags.slice(0, 3)) {
 // must be advisory — a spelling nudge or an unlisted value. Both are gaps in
 // the prose or the model, never a verdict on it, so neither counts in V.
 const advisoryOnly = hintsD.every((d) =>
-  / is not in the dictionary/.test(d.message) || / is not an Example of Concept /.test(d.message));
+  / is not in the dictionary\./.test(d.message) || / is not listed under '/.test(d.message));
 console.log(errorsD.length === 0 && advisoryOnly
   ? "PASS (reference file verifies; hints are advisory only)"
   : "UNEXPECTED COUNT");
@@ -433,7 +433,7 @@ console.log(errorsD.length === 0 && advisoryOnly
   vscode.workspace.textDocuments.push(docM); // so a config-change re-lint reaches it
   vscode.workspace._open(docM);
   const mDiags = published.get(docM.uri.toString()) || [];
-  const clashErr = mDiags.find((d) => /^clash:/.test(d.message));
+  const clashErr = mDiags.find((d) => / are identical\. Merge them/.test(d.message));
   console.log(clashErr && clashErr.severity === vscode.DiagnosticSeverity.Error
     && !mDiags.some((d) => /table of (its|their) own/.test(d.message))
     ? "PASS (clash publishes as error; a column fixing another is no finding)"
@@ -445,9 +445,9 @@ console.log(errorsD.length === 0 && advisoryOnly
   const docT = makeDoc("c:\\repo\\Tidy.aot", more);
   vscode.workspace._open(docT);
   const tDiags = published.get(docT.uri.toString()) || [];
-  const joined = tDiags.find((d) => /^split 'height and weight' into two attributes/.test(d.message));
+  const joined = tDiags.find((d) => /^'height and weight' is two attributes in one\./.test(d.message));
   console.log(joined && joined.severity === vscode.DiagnosticSeverity.Error
-    && !tDiags.some((d) => /table of (its|their) own|derive the other/.test(d.message))
+    && !tDiags.some((d) => /table of (its|their) own|calculate the other from it/.test(d.message))
     ? "PASS (tidy data publishes as an error; one column fixing another, three repeats confirming it, is no finding)"
     : "UNEXPECTED tidy mapping " + JSON.stringify(tDiags.map((d) => [d.severity, d.message.slice(0, 40)])));
 
@@ -458,8 +458,8 @@ console.log(errorsD.length === 0 && advisoryOnly
   const bDiags = published.get(docB.uri.toString()) || [];
   const errs = bDiags.filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
   console.log(errs.some((d) => /Growth and Retention/.test(d.message))
-    && errs.some((d) => /^clash:/.test(d.message))
-    && errs.some((d) => /^split 'height and weight'/.test(d.message))
+    && errs.some((d) => / are identical\. Merge them/.test(d.message))
+    && errs.some((d) => /^'height and weight' is two attributes/.test(d.message))
     ? "PASS (all errors at once: a file's other error hides neither the clash nor Tidy Data)"
     : "UNEXPECTED hidden findings " + JSON.stringify(errs.map((d) => d.message.slice(0, 40))));
 }
@@ -599,7 +599,7 @@ const listed = [
   const { unlistedValues } = require("../src/crosslinks");
   const text = [
     "Person",
-    "    name    |alias",
+    "    Person  |alias",
     "    Socrates|Paul",
     "Integer",
     "    - 1",
@@ -622,9 +622,9 @@ const listed = [
   const james = at("James");
   const jamesOk = james && james.line === 12 && james.concept.name === "Person"
     && james.startCol === text.split("\n")[11].indexOf("James")
-    && /^add it as an Example of 'Person', or use one already listed — 'James' is not an Example of Concept 'Person': its Examples are Socrates/.test(james.message);
+    && /^'James' is not listed under 'Person' \(Socrates\)\. Pick one of those, or add 'James' to 'Person'\.$/.test(james.message);
   const fiveOk = at("5") && at("5").concept.name === "Integer"
-    && /its Examples are 1, 35/.test(at("5").message);
+    && /^'5' is not listed under 'Integer' \(1, 35\)\./.test(at("5").message);
   console.log(jamesOk && fiveOk && found.length === 2
     ? "PASS (unlisted values: the misses hint; truth values, measurements, open vocabularies and derived values stay quiet)"
     : "UNEXPECTED unlisted values " + JSON.stringify(found.map((f) => `${f.line}:${f.value}`)));
@@ -770,6 +770,96 @@ const listed = [
     : "UNEXPECTED addExample " + JSON.stringify({ lines, sel: editor.selection.a, status: vscode.window._status }));
 })();
 
+// 4b2) a misfiled Concept and a drifting Example: the lightbulb moves each
+// under the kind its facts name (src/refile.js), and AOT: File Every Concept
+// Under Its Kind does it for every Concept in the file, as one edit.
+(async () => {
+  const menu = ["Pizza", "    base", "    topping", "    Cheesy Pizza", "        cheese topping", "        melted",
+    "    Vegetarian Pizza", "        meat free", "        vegetable topping",
+    "    Hawaiian Pizza", "        cheese topping", "        melted", "        fruit"];
+  const file = "c:\\repo\\Menu.aot";
+  const docM = makeDoc(file, menu.join("\n"));
+  vscode.workspace._open(docM);
+  const misfiled = (published.get(docM.uri.toString()) || []).find((d) => /^'Hawaiian Pizza' has every attribute of 'Cheesy Pizza', so it is a kind of /.test(d.message));
+  const fix = misfiled && codeActionsProvider.provideCodeActions(docM, misfiled.range, { diagnostics: [misfiled] })
+    .find((f) => f.command && f.command.command === "aot.moveUnder");
+  console.log(fix && fix.title === "Move 'Hawaiian Pizza' under 'Cheesy Pizza'" && fix.isPreferred
+    && JSON.stringify(fix.command.arguments) === JSON.stringify([docM.uri.toString(), 10, "concept", 4, "Cheesy Pizza"])
+    ? "PASS (misfiling: the lightbulb moves the Concept under the kind its facts name)"
+    : "UNEXPECTED misfiling lightbulb " + JSON.stringify({ diags: (published.get(docM.uri.toString()) || []).map((d) => d.message), fix: fix && [fix.title, fix.command.arguments] }));
+
+  // why it is misfiled, under the message: the kind, then each fact with the
+  // line that gives it, the kind's line the link the message carries
+  const placeOfR = (r) => `${r.location.range.start.line + 1}${r.location.range.start.character ? `:${r.location.range.start.character}-${r.location.range.end.character}` : ""} ${r.message}`;
+  const whyM = misfiled && (misfiled.relatedInformation || []).map(placeOfR);
+  console.log(JSON.stringify(whyM) === JSON.stringify([
+    "4 'Cheesy Pizza' is defined by these 3 facts",
+    "10 'Pizza' — a word of the name 'Hawaiian Pizza'",
+    "11 'cheese topping' — stated here",
+    "12 'melted' — stated here",
+  ]) && misfiled.code && misfiled.code.value === "line 4"
+    ? "PASS (misfiling: its related information says why, the kind first and linked from the message)"
+    : "UNEXPECTED misfiling why " + JSON.stringify({ whyM, code: misfiled && misfiled.code }));
+
+  // (the status each command sets is not checked: the blocks of this file run
+  // side by side, and another's message can land in between)
+  const lines = menu.slice();
+  const editor = { document: liveDoc(file, lines), selection: new vscode.Selection(0, 0, 0, 0), edit: editInPlace(lines), revealRange: () => {} };
+  const before = vscode.window.activeTextEditor;
+  vscode.window.activeTextEditor = editor;
+  if (fix) await plainCommands.get("aot.moveUnder")(...fix.command.arguments);
+  const movedText = lines.join("\n");
+  // the same lightbulb again, the file changed since: nothing moves
+  vscode.window.activeTextEditor = editor;
+  if (fix) await plainCommands.get("aot.moveUnder")(...fix.command.arguments);
+  vscode.window.activeTextEditor = before;
+  console.log(movedText === ["Pizza", "    base", "    topping", "    Cheesy Pizza", "        cheese topping", "        melted",
+    "        Hawaiian Pizza", "            cheese topping", "            melted", "            fruit",
+    "    Vegetarian Pizza", "        meat free", "        vegetable topping"].join("\n")
+    && lines.join("\n") === movedText
+    ? "PASS (misfiling: the move lands last under the kind, re-indented, and a stale one moves nothing)"
+    : "UNEXPECTED misfiling move " + JSON.stringify({ lines }));
+
+  // a stale squiggle, or another tool's, offers no move
+  const ghost = { source: "aot", message: "'Pizza' has every attribute of 'Nowhere', so it is a kind of 'Nowhere', but it is written at the file's top level. Move it under 'Nowhere', or give 'Nowhere' an attribute 'Pizza' lacks.", range: new vscode.Range(0, 0, 0, 5) };
+  const foreign = misfiled && Object.assign({}, misfiled, { source: "other" });
+  console.log(!codeActionsProvider.provideCodeActions(docM, ghost.range, { diagnostics: [ghost, foreign].filter(Boolean) })
+    .some((f) => f.command && f.command.command === "aot.moveUnder")
+    ? "PASS (misfiling: a stale squiggle, or another tool's, offers no move)"
+    : "UNEXPECTED stale misfiling action");
+
+  const zoo = ["Mammal|feeds milk", "Dog   |yes", "Cat   |yes", "", "Bird|has wings|feeds milk", "Sparrow|yes|", "Bat    |yes|yes"];
+  const docZ = makeDoc("c:\\repo\\Zoo.aot", zoo.join("\n"));
+  vscode.workspace._open(docZ);
+  const drift = (published.get(docZ.uri.toString()) || []).find((d) => /^'- Bat' has every attribute the Examples of 'Mammal' share/.test(d.message));
+  const fixZ = drift && codeActionsProvider.provideCodeActions(docZ, drift.range, { diagnostics: [drift] })
+    .find((f) => f.command && f.command.command === "aot.moveUnder");
+  console.log(fixZ && fixZ.title === "Move 'Bat' under 'Mammal'"
+    && JSON.stringify(fixZ.command.arguments) === JSON.stringify([docZ.uri.toString(), 7, "example", 1, "Mammal"])
+    ? "PASS (drift: the lightbulb moves the Example under the Concept whose Examples it matches)"
+    : "UNEXPECTED drift lightbulb " + JSON.stringify({ diags: (published.get(docZ.uri.toString()) || []).map((d) => d.message), fix: fixZ && fixZ.title }));
+  const whyZ = drift && (drift.relatedInformation || []).map(placeOfR);
+  console.log(JSON.stringify(whyZ) === JSON.stringify([
+    "1 the Examples of 'Mammal' all carry this one attribute",
+    "7:12-15 'feeds milk: yes' — stated here",
+  ])
+    ? "PASS (drift: its related information says why, each attribute on the row's own cell)"
+    : "UNEXPECTED drift why " + JSON.stringify(whyZ));
+
+  const flat = ["Animal", "    breathes", "    moves", "Mammal", "    breathes", "    moves", "    feeds milk", "    has fur"];
+  const flatEditor = { document: liveDoc("c:\\repo\\Flat.aot", flat), selection: new vscode.Selection(0, 0, 0, 0), edit: editInPlace(flat), revealRange: () => {} };
+  vscode.window.activeTextEditor = flatEditor;
+  await plainCommands.get("aot.fileUnderKinds")();
+  const filedText = flat.join("\n");
+  vscode.window.activeTextEditor = flatEditor;
+  await plainCommands.get("aot.fileUnderKinds")();
+  vscode.window.activeTextEditor = before;
+  console.log(filedText === ["Animal", "    breathes", "    moves", "    Mammal", "        breathes", "        moves", "        feeds milk", "        has fur"].join("\n")
+    && flat.join("\n") === filedText
+    ? "PASS (File Every Concept Under Its Kind: every misfiled Concept moved as one edit, and nothing the second time)"
+    : "UNEXPECTED file under kinds " + JSON.stringify({ flat }));
+})();
+
 // 4c) aot.copyFileIntoRepo: a cited file living outside the repo is copied
 // into aot.files and the value rewritten to name the copy.
 (async () => {
@@ -856,7 +946,7 @@ const listed = [
   console.log(`registered ${registeredCommands.size} table command(s)`);
   const lines4 = [
     "Otter",
-    "    name | size",
+    "    otter | Size",
     "    Ollie | 5",
   ];
   const doc4 = liveDoc("c:\repo\World.aot", lines4);
@@ -870,7 +960,7 @@ const listed = [
   Promise.resolve().then(() => {
     const applied = lines4.slice();
     // the cell it lands on is selected, the caret after its last character
-    const ok = lines4[0] === "Otter" && lines4[1] === "    name |size"
+    const ok = lines4[0] === "Otter" && lines4[1] === "    Otter|size"
       && lines4[2] === "    Ollie|5"
       && editor.selection.active.line === 2 && editor.selection.anchor.character === 10 && editor.selection.active.character === 11;
     // 53 table and formula commands, plus Ctrl+Alt+F9's fresh calculation —
@@ -880,7 +970,7 @@ const listed = [
     // being edited, Ctrl+A, F2, Escape, Delete and Ctrl+Enter over a range, and
     // free text's Tab and Shift+Tab from the spaces in front of a line
     console.log(ok && registeredCommands.size === 78
-      ? "PASS (table editor: 78 commands; Tab aligns and moves to the next cell)"
+      ? "PASS (table editor: 78 commands; Tab aligns, cases the header and moves to the next cell)"
       : "UNEXPECTED table editor " + JSON.stringify({ n: registeredCommands.size, applied, sel: editor.selection.a }));
   });
 }
@@ -1023,7 +1113,7 @@ const listed = [
   await registeredCommands.get("aot.toggleTableForm")(editor);
   const said = (publishedByName.get("aot-flip") || new Map()).get(doc.uri.toString()) || [];
   const stopped = !edited && said.length === 2 && said[0].severity === vscode.DiagnosticSeverity.Error
-    && /^keep one value for 'tag' on 'A1' before flipping/.test(said[0].message) && said[0].range.a[0] === 2;
+    && /^Can't flip: 'A1' has 2 values for 'tag'/.test(said[0].message) && said[0].range.a[0] === 2;
   vscode.workspace._changed({ document: doc, contentChanges: [] });
   const cleared = !(publishedByName.get("aot-flip").get(doc.uri.toString()) || []).length;
   console.log(stopped && cleared
@@ -1275,7 +1365,7 @@ const listed = [
 (async () => {
   const rows = ["Order|region|price|net =@price*2"];
   for (let i = 0; i < 2600; i++) rows.push(`Row ${i}|North|${i}|${i * 2}${i === 2599 ? " =@price*2" : ""}`);
-  rows.push("    limit >=18");
+  rows.push("    limit =(18, 65)");
   const long = makeDoc("c:\\repo\\LongColours.aot", rows.join("\n"));
   long.version = 1;
   const cancel = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) };
@@ -1552,7 +1642,7 @@ if (process.platform === "win32" || process.platform === "darwin") {
   vscode.workspace._aotCreated({ fsPath: bPath });
   const docA = makeDoc(aPath, aText);
   vscode.workspace._open(docA);
-  const twin = (published.get(docA.uri.toString()) || []).find((d) => /^rename one to the other.* — 'Hound' and 'Mutt' \(Pound\.aot:1\) carry exactly the same attributes and values/.test(d.message));
+  const twin = (published.get(docA.uri.toString()) || []).find((d) => /^'Hound' and 'Mutt' \(Pound\.aot:1\) are identical\./.test(d.message));
   const twinFixes = twin ? codeActionsProvider.provideCodeActions(docA, twin.range, { diagnostics: [twin] }) : [];
   console.log(twin && twin.severity === vscode.DiagnosticSeverity.Warning
     && (twin.relatedInformation || []).some((r) => /Pound\.aot/.test(r.location.uri.toString()))
@@ -1576,7 +1666,7 @@ if (process.platform === "win32" || process.platform === "darwin") {
   fs.writeFileSync(vPath, vText);
   const docV = makeDoc(vPath, vText);
   vscode.workspace._open(docV);
-  const hoistD = (published.get(docV.uri.toString()) || []).find((d) => /^write 'wheels: 4' once under 'Vehicle' and drop it from each child — every child of 'Vehicle' sets it/.test(d.message));
+  const hoistD = (published.get(docV.uri.toString()) || []).find((d) => /^Every child of 'Vehicle' says 'wheels: 4'\. Write it once on 'Vehicle' and delete it from the children\./.test(d.message));
   const moveUp = hoistD && codeActionsProvider.provideCodeActions(docV, hoistD.range, { diagnostics: [hoistD] })
     .find((f) => f.command && f.command.command === "aot.hoistValue");
   console.log(hoistD && hoistD.severity === vscode.DiagnosticSeverity.Warning
@@ -1588,7 +1678,7 @@ if (process.platform === "win32" || process.platform === "darwin") {
   fs.writeFileSync(dPath, dText);
   const docD = makeDoc(dPath, dText);
   vscode.workspace._open(docD);
-  const deadD = (published.get(docD.uri.toString()) || []).find((d) => /^keep just 'temperature', or drop the line — 'Drink' sets 'temperature: cold' but every child overrides it/.test(d.message));
+  const deadD = (published.get(docD.uri.toString()) || []).find((d) => /^Every child of 'Drink' overrides 'temperature: cold', so it is never used\./.test(d.message));
   const keepJust = deadD && codeActionsProvider.provideCodeActions(docD, deadD.range, { diagnostics: [deadD] })
     .find((f) => f.command && f.command.command === "aot.hoistValue");
   console.log(deadD && keepJust && keepJust.title === "Keep just 'temperature'" && !keepJust.isPreferred
@@ -1596,7 +1686,7 @@ if (process.platform === "win32" || process.platform === "darwin") {
     ? "PASS (hoists: a default no child keeps warns, with 'keep just the attribute' on the lightbulb)"
     : "UNEXPECTED dead default " + JSON.stringify({ diags: (published.get(docD.uri.toString()) || []).map((d) => d.message), fix: keepJust && keepJust.title }));
   // a squiggle the document no longer bears out, or another tool's, offers nothing
-  const ghost = { source: "aot", message: "write 'x: 1' once under 'Ghost' and drop it from each child — every child of 'Ghost' sets it (lines 2, 4), …", range: new vscode.Range(0, 0, 0, 5) };
+  const ghost = { source: "aot", message: "Every child of 'Ghost' says 'x: 1'. Write it once on 'Ghost' and delete it from the children.", range: new vscode.Range(0, 0, 0, 5) };
   const foreign = Object.assign({}, hoistD, { source: "other" });
   console.log(!codeActionsProvider.provideCodeActions(docV, ghost.range, { diagnostics: [ghost, foreign] })
     .some((f) => f.command && f.command.command === "aot.hoistValue")
@@ -1971,7 +2061,7 @@ async function deletedFilesLeave() {
     const clash = () => {
       pin();
       vscode.workspace._open(docA);
-      return (published.get(docA.uri.toString()) || []).some((d) => /sets 'role' to 'analyst' here but 'bookkeeper'/.test(d.message));
+      return (published.get(docA.uri.toString()) || []).some((d) => /'role' on '.+' is 'analyst' here but 'bookkeeper'/.test(d.message));
     };
     vscode.workspace._open(docB); // B stands in a tab
     const before = clash();
@@ -2089,7 +2179,7 @@ async function referenceLinks() {
       "Bolt |40   |8              |=@price/@Order@price@Acme",
       "Deal",
       "    max discount: 20%",
-      "    discount <=@max discount",
+      "    discount =(@max discount, 10%)",
       "    tax: =@Rate@value@VAT",
       "    - Big",
       "        discount: 10%",
@@ -2219,10 +2309,10 @@ async function chainLinks() {
     // location, and the first of them the link the finding's own line carries
     const twice = makeDoc("c:\\repo\\Twice.aot", ["Thing", "    size", "Other", "Thing", "    size"].join("\n"));
     vscode.workspace._open(twice);
-    const dup = (published.get(twice.uri.toString()) || []).find((d) => /^give all but one 'Thing'/.test(d.message));
+    const dup = (published.get(twice.uri.toString()) || []).find((d) => /^'Thing' is defined twice/.test(d.message));
     const loop = makeDoc("c:\\repo\\Loop.aot", ["Hen", "    egg: Egg", "Egg", "    hen: Hen"].join("\n"));
     vscode.workspace._open(loop);
-    const cycle = (published.get(loop.uri.toString()) || []).find((d) => /^dependency cycle:/.test(d.message));
+    const cycle = (published.get(loop.uri.toString()) || []).find((d) => / leads back to itself: /.test(d.message));
     console.log(dup && dup.relatedInformation && dup.relatedInformation.length === 1 && dup.code && /^line \d$/.test(dup.code.value) && dup.code.target
       && cycle && (cycle.relatedInformation || []).length === 1 && cycle.code && /^line [24]$/.test(cycle.code.value)
       ? "PASS (findings: a finding carries its partner as a related location, and as the link on its own line)"
@@ -2904,12 +2994,12 @@ async function tableCopied() {
   const before = vscode.window.activeTextEditor;
   const FIXTURE = [
     "Shop",
-    "    Deal|price (CHF) >=0|qty|net|status: open",
-    "    Acme|100            |2  |200|",
+    "    Deal|price (CHF) =(7, 40, 100)|qty|net|status: open",
+    "    Acme|100                      |2  |200|",
     "    ... the big one",
-    "    ----+---------------+---+---+------------",
-    "    Bolt|40             |5  |200|shut",
-    "    Kite|7              |1  |7 =@price*@qty|",
+    "    ----+-------------------------+---+---+------------",
+    "    Bolt|40                       |5  |200|shut",
+    "    Kite|7                        |1  |7 =@price*@qty|",
     "    max qty: 9",
   ];
   let nth = 0;
@@ -3223,7 +3313,7 @@ async function firstSubtypeLeftAlone() {
     editor.selection = new vscode.Selection(line, ch, line, ch);
     vscode.window._selectionChanged({ textEditor: editor, selections: [editor.selection] });
   };
-  const lone = () => (published.get(doc.uri.toString()) || []).some((d) => /has 1 sub-Concept/.test(d.message));
+  const lone = () => (published.get(doc.uri.toString()) || []).some((d) => /has only one sub-Concept/.test(d.message));
   try {
     vscode.window.activeTextEditor = editor;
     vscode.workspace._open(doc);
@@ -3258,13 +3348,13 @@ async function identicalRowsFix() {
   const textDocs = vscode.workspace.textDocuments;
   vscode.workspace.textDocuments = [...textDocs, doc];
   try {
-    const twin = (published.get(doc.uri.toString()) || []).find((d) => /^give one a value that tells them apart/.test(d.message) && d.range.start.line === 2);
+    const twin = (published.get(doc.uri.toString()) || []).find((d) => / have the same values \(/.test(d.message) && d.range.start.line === 2);
     const fixes = twin ? codeActionsProvider.provideCodeActions(doc, twin.range, { diagnostics: [twin] }) : [];
     const own = fixes.find((f) => f.command && f.command.command === "aot.markOpen" && f.command.arguments[2] === "row");
     const under = fixes.find((f) => f.command && f.command.command === "aot.markOpen" && f.command.arguments[2] === "parent");
     if (own) await plainCommands.get("aot.markOpen")(...own.command.arguments);
     const marked = doc.lines[0].endsWith("|...") && /\|\.\.\.$/.test(doc.lines[2]) && !/\.\.\./.test(doc.lines[1]);
-    const after = lint(doc.lines.join("\n")).warnings.filter((w) => /^give one a value/.test(w.message)).length === 0;
+    const after = lint(doc.lines.join("\n")).warnings.filter((w) => / have the same values \(/.test(w.message)).length === 0;
     console.log(twin && own && under && /Add '\.\.\.' under 'Payment'/.test(under.title) && marked && after
       ? "PASS (identical rows: the lightbulb marks the row with '...' in a '...' column, or puts one under the table, and the warning goes)"
       : "UNEXPECTED identical rows fix " + JSON.stringify({ twin: twin && twin.message, fixes: fixes.map((f) => f.title), lines: doc.lines }));
@@ -3359,8 +3449,8 @@ async function foldAndFilter() {
   for (let i = 0; i < 25; i++) many.push(`R${i}|0`);
   const tabbed = makeDoc("c:\\repo\\Many.aot", ["Thing", ...Array.from({ length: 25 }, (_, i) => `    note ${i}: a\tb`)].join("\n"));
   vscode.workspace._open(tabbed);
-  const rolled = (published.get(tabbed.uri.toString()) || []).filter((d) => /^replace the tab with a space/.test(d.message));
-  console.log(rolled.length === 1 && /and 24 more like it/.test(rolled[0].message) && rolled[0].relatedInformation.length === 10
+  const rolled = (published.get(tabbed.uri.toString()) || []).filter((d) => / contains a tab\. Replace it with a space\./.test(d.message));
+  console.log(rolled.length === 1 && /\(Also on 24 more lines: see Related\.\)$/.test(rolled[0].message) && rolled[0].relatedInformation.length === 10
     ? "PASS (findings: twenty or more with one fix are one, its own message whole, the first others under Related)"
     : "UNEXPECTED roll-up " + JSON.stringify(rolled.map((d) => d.message.slice(-60))));
 }
@@ -3474,13 +3564,13 @@ async function hoistAndReconcile() {
   const docS = makeDoc("c:\repo\Twain.aot", twain);
   vscode.workspace._open(docS);
   const sDiags = published.get(docS.uri.toString()) || [];
-  const synonym = sDiags.find((d) => /'Client' and 'Customer'.*two words for one idea/.test(d.message));
+  const synonym = sDiags.find((d) => /'Client' and 'Customer'.*may mean the same thing\./.test(d.message));
   console.log(synonym && synonym.severity === vscode.DiagnosticSeverity.Warning
     ? "PASS (synonyms: two words for one idea warn, advisory and never in V)"
     : "UNEXPECTED synonym diagnostics " + JSON.stringify(sDiags.map((d) => d.message)));
-  console.log(sDiags.filter((d) => /two words for one idea/.test(d.message)).length === 2
+  console.log(sDiags.filter((d) => /may mean the same thing\./.test(d.message)).length === 2
     ? "PASS (synonyms: the pair reports at both of its places)"
-    : "UNEXPECTED synonym sides " + sDiags.filter((d) => /two words for one idea/.test(d.message)).length);
+    : "UNEXPECTED synonym sides " + sDiags.filter((d) => /may mean the same thing\./.test(d.message)).length);
 
   const fixes = codeActionsProvider.provideCodeActions(docS, synonym.range, { diagnostics: [synonym] });
   const rename = fixes.find((f) => /^Rename '/.test(f.title));
@@ -3494,7 +3584,7 @@ async function hoistAndReconcile() {
   configStore.distinctConcepts = ["Customer|Client"];
   vscode.workspace._open(docS);
   const after = published.get(docS.uri.toString()) || [];
-  console.log(!after.some((d) => /two words for one idea/.test(d.message))
+  console.log(!after.some((d) => /may mean the same thing\./.test(d.message))
     ? "PASS (synonyms: a pair declared distinct is never raised again, in either order)"
     : "UNEXPECTED synonym after dismissal " + JSON.stringify(after.map((d) => d.message)));
   delete configStore.distinctConcepts;
@@ -3515,7 +3605,7 @@ async function hoistAndReconcile() {
   vscode.workspace._open(doc);
   const diags = published.get(doc.uri.toString()) || [];
   const hint = diags.find((d) => /is not in the dictionary/.test(d.message));
-  const plural = diags.find((d) => /appears plural/.test(d.message));
+  const plural = diags.find((d) => /looks plural\./.test(d.message));
   const titles = (context, range) => codeActionsProvider.provideCodeActions(doc, range, context).map((f) => f.title);
   const onWord = titles({ diagnostics: [hint] }, hint.range);
   const onPlural = titles({ diagnostics: [plural] }, plural.range);
@@ -3532,14 +3622,14 @@ async function hoistAndReconcile() {
   plainCommands.get("aot.toggleSpelling")();
   const off = configStore.spellingHints === false;
   vscode.workspace._open(doc);
-  const quiet = (published.get(doc.uri.toString()) || []).filter((d) => /is not in the dictionary|appears plural/.test(d.message));
+  const quiet = (published.get(doc.uri.toString()) || []).filter((d) => /is not in the dictionary|looks plural\./.test(d.message));
   const backOn = titles({ diagnostics: [], triggerKind: vscode.CodeActionTriggerKind.Invoke }, elsewhere);
   console.log(off && !quiet.length && backOn.includes("Turn on spelling checks") && !backOn.includes("Turn off spelling checks")
     ? "PASS (spelling: turned off, the hints and the plural guess stop, and Ctrl+. offers the way back)"
     : "UNEXPECTED spelling off " + JSON.stringify({ off, quiet: quiet.map((d) => d.message), backOn }));
   plainCommands.get("aot.toggleSpelling")();
   vscode.workspace._open(doc);
-  const again = (published.get(doc.uri.toString()) || []).filter((d) => /is not in the dictionary|appears plural/.test(d.message)).length === 2;
+  const again = (published.get(doc.uri.toString()) || []).filter((d) => /is not in the dictionary|looks plural\./.test(d.message)).length === 2;
   console.log(configStore.spellingHints === true && again
     ? "PASS (spelling: turned back on, both return)"
     : "UNEXPECTED spelling on " + JSON.stringify(configStore.spellingHints));
@@ -3601,7 +3691,7 @@ async function hoistAndReconcile() {
   const doc = makeDoc("c:\\repo\\Books.aot", text);
   vscode.workspace._open(doc);
   const diags = published.get(doc.uri.toString()) || [];
-  console.log(!diags.some((d) => /^clash: /.test(d.message))
+  console.log(!diags.some((d) => / are identical\. Merge them/.test(d.message))
     ? "PASS (name identity: differently named Examples with one content do not clash)"
     : "UNEXPECTED ledger clash " + JSON.stringify(diags.map((d) => d.message)));
   const flip = codeActionsProvider.provideCodeActions(doc, new vscode.Range(1, 2, 1, 2), { diagnostics: [] })
@@ -4059,14 +4149,14 @@ async function hoistAndReconcile() {
     "Order",
     "    Order | price | total",
     "    A     | 10    | 15 =@price*2",
-    "    age >=18",
+    "    age =(18, 65)",
   ].join("\n");
   const doc8 = makeDoc("c:\repo\Calc.aot", calc);
   const { tokens } = semanticProvider.provideDocumentSemanticTokens(doc8);
   const pyToks = tokens.filter((t) => t[3] === 3);
   console.log(pyToks.length === 2 && pyToks[0][0] === 2 && pyToks[0][1] === 23 && pyToks[0][2] === 9
-    && pyToks[1][0] === 3 && pyToks[1][1] === 8 && pyToks[1][2] === 4
-    ? "PASS (derivation: '=@price*2' and the bound '>=18' carry the Python colour)"
+    && pyToks[1][0] === 3 && pyToks[1][1] === 8 && pyToks[1][2] === 9
+    ? "PASS (derivation: '=@price*2' and the rule '=(18, 65)' carry the Python colour)"
     : "UNEXPECTED python tokens " + JSON.stringify(tokens));
 
   vscode.workspace._open(doc8);
@@ -4697,8 +4787,8 @@ late(3200, async () => {
   vscode.window.activeTextEditor = editor;
   vscode.workspace._open(doc);
   const diagsOf = () => published.get(doc.uri.toString()) || [];
-  const plural = () => diagsOf().some((d) => /appears plural/.test(d.message));
-  const lone = () => diagsOf().some((d) => /has 1 sub-Concept/.test(d.message));
+  const plural = () => diagsOf().some((d) => /looks plural\./.test(d.message));
+  const lone = () => diagsOf().some((d) => /has only one sub-Concept/.test(d.message));
   const settle = () => new Promise((r) => setTimeout(r, 400)); // past the 300 ms debounce
   const moveTo = (line, ch) => {
     editor.selection = new vscode.Selection(line, ch, line, ch);
@@ -4790,7 +4880,7 @@ late(3200, async () => {
   vscode.workspace._open(docA);
   const diagsOf = () => published.get(docA.uri.toString()) || [];
   const hint = diagsOf().find((d) => d.message.includes("'pakage'"));
-  const plural = diagsOf().find((d) => /appears plural/.test(d.message));
+  const plural = diagsOf().find((d) => /looks plural\./.test(d.message));
   const actions = codeActionsProvider.provideCodeActions(docA, hint && hint.range,
     { diagnostics: [hint, plural].filter(Boolean) });
   const acceptSpelt = actions.find((a) => a.title === "Accept 'pakage' (add to aot.acceptedWords)");
@@ -4812,7 +4902,7 @@ late(3200, async () => {
 
   await plainCommands.get("aot.acceptWord")(...acceptSpelt.command.arguments);
   await plainCommands.get("aot.acceptWord")(...acceptPlural.command.arguments);
-  const cleared = !diagsOf().some((d) => d.message.includes("'pakage'") || /appears plural/.test(d.message));
+  const cleared = !diagsOf().some((d) => d.message.includes("'pakage'") || /looks plural\./.test(d.message));
   console.log(cleared && configStore.acceptedWords.join(",") === "pakage,people"
     ? "PASS (accept: the words join aot.acceptedWords and both findings clear)"
     : "UNEXPECTED accept round trip " + JSON.stringify({ store: configStore.acceptedWords, diags: diagsOf().map((d) => d.message) }));
@@ -4992,21 +5082,22 @@ setTimeout(async () => {
       : { ok: false, error: `NeedsConsent: ${path.basename(p)} has not been allowed to run here`, consent: { path: p, digest } };
   };
   const finance = path.join(root, "tools", "finance.py");
-  // a constraint's bound, for the few the tests write: a number, a tuple of
-  // allowed words, or twice a referenced value
+  // a rule, for the few the tests write: a number, a tuple of allowed words or
+  // numbers, or twice a referenced value
   const fakeCheck = (it) => {
     const num = (s) => Number(String(s).replace(/[$,]/g, ""));
     let bound;
     if (/^\d+$/.test(it.code)) bound = Number(it.code);
     else if (it.code === '("draft", "sent")') bound = ["draft", "sent"];
+    else if (it.code === "(21, 30)") bound = [21, 30];
     else if (it.code === "_aot_ref(0)*2") bound = num(it.targets[0].text) * 2;
     else if (it.code === "_aot_ref(0)*0.2") bound = num(it.targets[0].text) * 0.2;
     else if (it.code === "_aot_ref(0)-1") bound = num(it.targets[0].text) - 1;
     else return { ok: false, error: `NameError: name '${it.code}' is not defined` };
     const v = it.value === "" ? null : Number.isNaN(num(it.value)) ? it.value : num(it.value);
-    const rel = { "==": (a, b) => a === b, ">=": (a, b) => a >= b, "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">": (a, b) => a > b }[it.rel];
+    const rel = { "==": (a, b) => a === b }[it.rel];
     const many = Array.isArray(bound) ? bound : null;
-    const out = { ok: true, holds: (many || [bound]).some((b) => rel(v, b)), bound: many ? "one of " + many.map((x) => `'${x}'`).join(", ") : String(bound) };
+    const out = { ok: true, holds: (many || [bound]).some((b) => rel(v, b)), bound: many ? "one of " + many.map((x) => (typeof x === "number" ? String(x) : `'${x}'`)).join(", ") : String(bound) };
     if (it.rel === "==" && !many) out.define = { kind: "number", value: bound };
     return out;
   };
@@ -5068,7 +5159,7 @@ setTimeout(async () => {
       case "_aot_ref(0)*0.2": return { ok: true, result: { kind: "number", value: Number(req.targets[0].text) * 0.2 }, ms: 1 };
       case "_aot_ref(0)-1": return { ok: true, result: { kind: "number", value: Number(req.targets[0].text) - 1 }, ms: 1 };
       case "_aot_ref(0)*2": return { ok: true, result: { kind: "number", value: Number(String(req.targets[0].text).replace(/,/g, "")) * 2 }, ms: 1 };
-      case '("draft", "sent")': return { ok: true, many: true, ms: 1 };
+      case '("draft", "sent")': case "(21, 30)": return { ok: true, many: true, ms: 1 };
       case "_aot_ref(0).sum()": return { ok: true, result: { kind: "number", value: req.targets[0].values.reduce((n, v) => n + Number(v), 0) }, ms: 1 };
       case "third()": return { ok: true, result: { kind: "number", text: "0.3333333333333333" }, ms: 1 };
       case "whole()": return { ok: true, result: { kind: "number", text: "12345" }, ms: 1 };
@@ -5206,7 +5297,7 @@ setTimeout(async () => {
     // off by default: nothing runs, nothing starts, and the note says so
     vscode.workspace._open(f.doc);
     const infoFirst = pyFindings(f.doc).filter((d) => d.severity === vscode.DiagnosticSeverity.Information);
-    console.log(infoFirst.length === 8 && infoFirst.every((d) => /^turn on formulas to calculate it — not calculated yet \(aot\.python\.enabled is off\)$/.test(d.message))
+    console.log(infoFirst.length === 8 && infoFirst.every((d) => /^Not calculated yet\. Turn on formulas \(aot\.python\.enabled\) to calculate it\.$/.test(d.message))
       && infoFirst.every((d) => d.source === "formula")
       ? "PASS (python: with formulas off, each one not yet calculated says so, in a collection of its own)"
       : "UNEXPECTED python notes " + JSON.stringify(pyFindings(f.doc).map((d) => d.message)));
@@ -5318,8 +5409,8 @@ setTimeout(async () => {
     const badLine = L.indexOf("    bad: =boom()");
     const failedD = findings.find((d) => d.range.a[0] === badLine);
     const skippedD = findings.find((d) => d.range.a[0] === badLine + 1);
-    console.log(all.failed === 2 && failedD && failedD.severity === vscode.DiagnosticSeverity.Error && failedD.message === "fix this formula — 'boom' isn't a known name"
-      && skippedD && skippedD.severity === vscode.DiagnosticSeverity.Warning && skippedD.message === "fix what it reads — it did not calculate: @Report@bad failed"
+    console.log(all.failed === 2 && failedD && failedD.severity === vscode.DiagnosticSeverity.Error && failedD.message === "'boom' isn't a known name"
+      && skippedD && skippedD.severity === vscode.DiagnosticSeverity.Warning && skippedD.message === "Not calculated, because @Report@bad failed. Fix that first."
       ? "PASS (python: the failure is an error on its own line, in plain words; what reads it says why it did not calculate)"
       : "UNEXPECTED failure findings " + JSON.stringify(findings.map((d) => [d.range.a[0], d.severity, d.message])));    console.log(lint(f.text()).errors.length === 0
       ? "PASS (python: the file Python wrote still verifies — V is unchanged)"
@@ -5353,12 +5444,12 @@ setTimeout(async () => {
       const rec = { source: hash("f()"), at: new Date().toISOString(), ms: 3 };
       const running = pyRunNote(h, { state: "running", source: hash("f()") }, rec);
       const failed = pyRunNote(h, { state: "error", source: hash("f()"), message: "'f' isn't a known name", raw: "NameError: f", traceback: "Traceback: f" }, rec);
-      const skipped = pyRunNote(h, { state: "skipped", source: hash("f()"), message: "not run — @x failed" }, rec);
+      const skipped = pyRunNote(h, { state: "skipped", source: hash("f()"), message: "Not calculated, because @x failed. Fix that first." }, rec);
       const well = pyRunNote(h, { state: "ok", source: hash("f()"), ms: 3 }, rec);
       const editedNote = pyRunNote({ source: "g()" }, undefined, rec);
       console.log(running.label === null && failed.label === "✗ 'f' isn't a known name"
         && /^NameError: f\nTraceback: f\nlast calculated [^\n]+$/.test(failed.tooltip)
-        && skipped.label === "– did not calculate" && /^not run — @x failed\nlast calculated [^\n]+$/.test(skipped.tooltip)
+        && skipped.label === "– did not calculate" && /^Not calculated, because @x failed\. Fix that first\.\nlast calculated [^\n]+$/.test(skipped.tooltip)
         && well.label === null && /^calculated [^\n]+ · 3 ms$/.test(well.tooltip)
         && editedNote.label === null && /^last calculated [^\n]+, before this edit$/.test(editedNote.tooltip)
         ? "PASS (python inlay: only a failure and what it held up have a label, in plain words with the traceback behind them)"
@@ -5369,11 +5460,11 @@ setTimeout(async () => {
       const row = (...notes) => combinedRunNote(notes);
       const busy = row(cell("a", { state: "ok" }), cell("b", { state: "running" }));
       const broke = row(cell("a", { state: "error", message: long, at }));
-      const notRun = row(cell("a", { state: "ok" }), cell("b", { state: "skipped", at, label: "– did not calculate", tooltip: "not run — @x failed" }));
+      const notRun = row(cell("a", { state: "ok" }), cell("b", { state: "skipped", at, label: "– did not calculate", tooltip: "Not calculated, because @x failed. Fix that first." }));
       const plain = row(cell("a", { state: "ok" }), cell("b", { state: "ok" }));
       console.log(busy.label === null && busy.tooltip === "a: ok\nb: running"
         && broke.label.startsWith("✗ a: ValueError: xxx") && broke.label.includes("…") && broke.label.length < 75
-        && notRun.label === `– b did not calculate · ${ranAt(at)}` && /^b: – did not calculate\n {4}not run — @x failed$/m.test(notRun.tooltip)
+        && notRun.label === `– b did not calculate · ${ranAt(at)}` && /^b: – did not calculate\n {4}Not calculated, because @x failed\. Fix that first\.$/m.test(notRun.tooltip)
         && plain.label === null
         ? "PASS (python inlay: a row's one inlay leads with its worst news, and with none it is not there)"
         : "UNEXPECTED row notes " + JSON.stringify([busy, broke, notRun, plain].map((x) => x.label)));
@@ -5401,8 +5492,8 @@ setTimeout(async () => {
     vscode.workspace._open(f.doc);
     const stillSaid = pyFindings(f.doc).map((d) => d.message);
     console.log(/Last calculated \d{4}-\d\d-\d\d \d\d:\d\d:\d\d in 3 ms\./.test(afterClose)
-      && stillSaid.includes("fix this formula — 'boom' isn't a known name")
-      && stillSaid.includes("fix what it reads — it did not calculate: @Report@bad failed")
+      && stillSaid.includes("'boom' isn't a known name")
+      && stillSaid.includes("Not calculated, because @Report@bad failed. Fix that first.")
       ? "PASS (python: when a formula last calculated, and what failed, outlast the session)"
       : "UNEXPECTED after close " + JSON.stringify({ afterClose, stillSaid }));
 
@@ -5422,7 +5513,7 @@ setTimeout(async () => {
     const manualEdit = pyFindings(f.doc).find((d) => d.range.a[0] === 1);
     delete configStore.calculation;
     console.log(faded.some((d) => d.range.a[0] === 1) && !plainEdit
-      && manualEdit && manualEdit.message === "press F9 to calculate it — edited since it last calculated" && manualEdit.severity === vscode.DiagnosticSeverity.Information
+      && manualEdit && manualEdit.message === "Edited since it last calculated. Press F9 to calculate it." && manualEdit.severity === vscode.DiagnosticSeverity.Information
       ? "PASS (python: an edited formula's old value fades; only in manual calculation does it also say to press F9)"
       : "UNEXPECTED edited note " + JSON.stringify({ faded: faded.length, plainEdit: plainEdit && plainEdit.message, manualEdit: manualEdit && manualEdit.message }));
     f.set(f.text().replace(" =math.factorial(10) + 0", " =math.factorial(10)"));
@@ -5512,7 +5603,7 @@ setTimeout(async () => {
     vscode.workspace._open(g.doc);
     const gNotes = pyFindings(g.doc);
     delete configStore.calculation;
-    console.log(gNotes.some((d) => d.range.a[0] === 1 && /^press F9 to calculate it — something it reads changed since it last calculated$/.test(d.message)) && !gNotes.some((d) => d.range.a[0] === 2)
+    console.log(gNotes.some((d) => d.range.a[0] === 1 && /^Something it reads changed since it last calculated\. Press F9 to calculate it\.$/.test(d.message)) && !gNotes.some((d) => d.range.a[0] === 2)
       ? "PASS (python: a module changing puts out of date the formulas that name it, and no other)"
       : "UNEXPECTED staleness after a module change " + JSON.stringify(gNotes.map((d) => [d.range.a[0], d.message])));
     const askedAgain = vscode.window._warnings.length;
@@ -5590,7 +5681,7 @@ setTimeout(async () => {
     // with no derivation at all
     const c = live(path.join(root, "Staff.aot"), [
       "Staff",
-      "    age >=18",
+      "    age =(21, 30)",
       '    status =("draft", "sent")',
       "    grade =@level*2",
       "    - Ann",
@@ -5610,12 +5701,12 @@ setTimeout(async () => {
     const W = vscode.DiagnosticSeverity.Warning;
     console.log(checkedRun.broken === 2 && checkedRun.defined === 2
       && c.lines()[8] === "        grade: 6" && c.lines()[13] === "        grade: 2,408"
-      && cf().some((d) => d.range.a[0] === 10 && d.severity === W && /^change the value, or the bound — '15' breaks 'age >=18': it is not >= 18$/.test(d.message))
-      && cf().some((d) => d.range.a[0] === 6 && d.severity === W && /^change the value, or the bound — 'void' breaks 'status =\("draft", "sent"\)': it is not one of 'draft', 'sent'$/.test(d.message))
+      && cf().some((d) => d.range.a[0] === 10 && d.severity === W && /^'15' breaks the rule 'age =\(21, 30\)': it is not one of 21, 30\. Change the value, or the rule\.$/.test(d.message))
+      && cf().some((d) => d.range.a[0] === 6 && d.severity === W && /^'void' breaks the rule 'status =\("draft", "sent"\)': it is not one of 'draft', 'sent'\. Change the value, or the rule\.$/.test(d.message))
       // and the `grade: 5` somebody typed, replaced, says so
-      && cf().some((d) => d.range.a[0] === 13 && d.severity === W && /^find out where '5' came from — its formula gives 2,408/.test(d.message))
+      && cf().some((d) => d.range.a[0] === 13 && d.severity === W && /^The cell said '5', but its formula gives '2,408'/.test(d.message))
       && cf().filter((d) => d.severity === W).length === 3
-      ? "PASS (constraints: F9 checks every bound, warns a breach on its value, and fills what a '==' defines)"
+      ? "PASS (constraints: F9 checks every rule, warns a breach on its value, and fills what a rule defines)"
       : "UNEXPECTED constraint run " + JSON.stringify({ checkedRun, lines: c.lines(), findings: cf().map((d) => [d.range.a, d.message]) }));
     // the master check: one count of everything wrong with the file in front of you
     {
@@ -5643,7 +5734,7 @@ setTimeout(async () => {
     // a replaced value's warning goes when its cell is edited
     c.set(c.text().replace("        grade: 2,408", "        grade: 2,409"));
     vscode.workspace._open(c.doc);
-    console.log(!cf().some((d) => /find out where/.test(d.message))
+    console.log(!cf().some((d) => /^The cell said '/.test(d.message))
       ? "PASS (constraints: a replaced value's warning goes when the cell is edited)"
       : "UNEXPECTED replaced warning " + JSON.stringify(cf().map((d) => d.message)));
     c.set(c.text().replace("        grade: 2,409", "        grade: 2,408"));
@@ -5652,10 +5743,10 @@ setTimeout(async () => {
     console.log(!cf().some((d) => d.range.a[0] === 10) && cf().some((d) => d.range.a[0] === 6)
       ? "PASS (constraints: an edit to a flagged value retires its warning until the next run)"
       : "UNEXPECTED stale constraint finding " + JSON.stringify(cf().map((d) => [d.range.a, d.message])));
-    c.set(c.text().replace("    age >=18", "    age >=nobody"));
+    c.set(c.text().replace("    age =(21, 30)", "    age =nobody"));
     await run(c, 0);
-    console.log(cf().some((d) => d.range.a[0] === 1 && d.severity === vscode.DiagnosticSeverity.Error && /^fix the bound 'age >=nobody' — it failed: 'nobody' isn't a known name$/.test(d.message))
-      && cf().filter((d) => /age >=nobody/.test(d.message)).length === 1
+    console.log(cf().some((d) => d.range.a[0] === 1 && d.severity === vscode.DiagnosticSeverity.Error && /^The rule 'age =nobody' could not be checked: 'nobody' isn't a known name\.$/.test(d.message))
+      && cf().filter((d) => /age =nobody/.test(d.message)).length === 1
       ? "PASS (constraints: a bound that fails is one error, on the clause that wrote it)"
       : "UNEXPECTED failing bound " + JSON.stringify(cf().map((d) => [d.range.a, d.message])));
 
@@ -5906,12 +5997,12 @@ setTimeout(async () => {
         && twoHint && twoHint.label === "ⓘ 'Gen Own' left to its own formula"
         && /left alone: Gen Own — its own formula writes its rows/.test(twoHint.tooltip)
         && twoFindings.length === 1 && twoFindings[0].severity === vscode.DiagnosticSeverity.Warning
-        && twoFindings[0].message === "return it from one place only — this line returns 'Gen Own', which has a formula of its own: that one writes its rows, and this line leaves it alone"
+        && twoFindings[0].message === "'Gen Own' has its own formula, so this line's 'Gen Own' is ignored. Return it from one place only."
         && !pyFindings(g.doc).some((d) => /^fix this formula/.test(d.message))
         ? "PASS (python: a Concept with its own formula is left to it — the bare line writes the rest, succeeds, and warns that two places return it)"
         : "UNEXPECTED bare = conflict " + JSON.stringify({ G, hint: twoHint && [twoHint.label, twoHint.tooltip], findings: pyFindings(g.doc).map((d) => [d.severity, d.message]) }));
       console.log(ext._test.leftAloneMessage(["Fleet", "Depot", "Yard"])
-        === "return each from one place only — this line returns 'Fleet', 'Depot' and 'Yard', which have formulas of their own: those write their rows, and this line leaves them alone"
+        === "'Fleet', 'Depot' and 'Yard' have their own formulas, so what this line returns for them is ignored. Return each from one place only."
         ? "PASS (python: several Concepts left to their own formulas are named in one warning)"
         : "UNEXPECTED left-alone wording " + JSON.stringify(ext._test.leftAloneMessage(["Fleet", "Depot", "Yard"])));
       // the tables a bare line wrote are tinted as Python's, with a hover naming the line
@@ -6205,7 +6296,7 @@ setTimeout(async () => {
       {
         const { Undo, Redo } = vscode.TextDocumentChangeReason;
         const uncalculated = () => /formulas not calculated/.test(ext._test.checkStatusOf(x.doc).text);
-        const replaced = () => pyFindings(x.doc).filter((d) => /find out where/.test(d.message)).length;
+        const replaced = () => pyFindings(x.doc).filter((d) => /^The cell said '/.test(d.message)).length;
         cursor(2, 0); // in no cell a formula writes
         change(3, 1, "9");
         await settle();
@@ -6534,7 +6625,7 @@ setTimeout(async () => {
         const crashed = await registeredCommands.get("aot.recomputeFormulas")(c2.editor);
         const crashFinding = pyFindings(c2.doc).find((d) => d.range.a[0] === 2);
         console.log(c2.lines()[1] === "    a: 2 =1+1" && c2.lines()[3] === "    c: 3,628,800 =math.factorial(10)" && crashed.failed === 1 && spawns === spawnsAtCrash + 2
-          && crashFinding && /^fix this formula — /.test(crashFinding.message)
+          && crashFinding && !/^fix this formula/.test(crashFinding.message) && /exited/.test(crashFinding.message)
           ? "PASS (calculation: a formula that crashes its session is that formula's failure, and the rest go on in a fresh one)"
           : "UNEXPECTED crash " + JSON.stringify({ crashed, lines: c2.lines(), findings: pyFindings(c2.doc).map((d) => d.message) }));
         const atCrash = evals();

@@ -60,11 +60,14 @@ function defineUnitsFrom(entries) {
 }
 
 // How many formulas and rules a file carries that a check of its text alone says
-// nothing about: { formulas, rules }.
+// nothing about: { formulas, rules }. A rule that lists the values an attribute
+// may take (`status =("draft", "sent")`) is a rule, though it runs as a formula
+// does; any other `=` on an attribute calculates its values, and is formulas.
+const lists = (formula) => /^[([{]/.test(String(formula || "").trim());
 function uncalculated(nodes, lines) {
   return {
-    formulas: python.calcHosts(nodes, lines).length,
-    rules: nodes.filter((n) => n.kind === KIND.ATTRIBUTE && n.constraints && n.constraints.some((c) => c.op !== "==")).length,
+    formulas: python.calcHosts(nodes, lines).filter((h) => !(h.defined && lists(h.source))).length,
+    rules: nodes.filter((n) => n.kind === KIND.ATTRIBUTE && n.constraints && n.constraints.some((c) => lists(c.formula))).length,
   };
 }
 

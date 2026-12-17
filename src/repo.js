@@ -236,9 +236,8 @@ function findings(file, all, opts) {
         if (!note) continue;
         warnings.push({
           line: note.line,
-          message: `run 'AOT: Reconcile Concepts Across Files', or turn aot.autoReconcile back on to have the note removed on save `
-            + `— '${occ.node.name}' keeps a '...' note saying where the rest of its Examples live, but no other file `
-            + `lists '${occ.node.name}' any more, so the note is stale`,
+          message: `This '...' note is out of date: no other file lists '${occ.node.name}' now. `
+            + "Run 'Reconcile Concepts Across Files' to remove it.",
           related: [],
         });
       }
@@ -262,10 +261,8 @@ function findings(file, all, opts) {
           if (String(ours.value).trim().toLowerCase() === String(theirs.value).trim().toLowerCase()) continue;
           errors.push({
             line: ours.line,
-            message: `pick the value that is right and set it everywhere, or qualify one of the two Concepts `
-              + `if they are different ideas — '${occ.node.name}' sets '${ours.name}' to '${ours.value}' here but `
-              + `'${theirs.value}' in ${path.basename(p.file)}:${theirs.line}, and one name must mean one thing, `
-              + `so a Concept cannot carry two values for one attribute`,
+            message: `'${ours.name}' on '${occ.node.name}' is '${ours.value}' here but '${theirs.value}' in `
+              + `${path.basename(p.file)}:${theirs.line}. Make them match, or rename one if they are different things.`,
             related: [where(p)],
           });
           break; // one report per attribute, naming the first peer that differs
@@ -287,10 +284,8 @@ function findings(file, all, opts) {
             if (String(ours.value).trim().toLowerCase() === String(theirs.value).trim().toLowerCase()) continue;
             errors.push({
               line: ours.line,
-              message: `pick the value that is right and write it in both, or rename one of the two if they are different things — `
-                + `'${ex.name}' of '${occ.node.name}' sets '${ours.name}' to '${ours.value}' here but `
-                + `'${theirs.value}' in ${path.basename(p.file)}:${theirs.line}, and one name is one thing, `
-                + `so it cannot carry two values for one attribute`,
+              message: `'${ours.name}' of '${ex.name}' is '${ours.value}' here but '${theirs.value}' in `
+                + `${path.basename(p.file)}:${theirs.line}. Make them match, or rename one if they are different things.`,
               related: [{ file: p.file, line: theirs.line, message: `'${ex.name}' also written here` }],
             });
             reported = true;
@@ -307,9 +302,8 @@ function findings(file, all, opts) {
           if (!theirGenus || theirGenus === ourGenus) continue;
           errors.push({
             line: occ.node.line,
-            message: `move one, or qualify one of the two names — '${occ.node.name}' is filed under `
-              + `'${occ.node.parent.name}' here but '${p.node.parent.name}' in ${path.basename(p.file)}:${p.node.line}, `
-              + `and a Concept is one kind, so it cannot be a kind of two things`,
+            message: `'${occ.node.name}' is under '${occ.node.parent.name}' here but under '${p.node.parent.name}' in `
+              + `${path.basename(p.file)}:${p.node.line}. Move one so they match, or rename one.`,
             related: [where(p)],
           });
           break;
@@ -322,9 +316,7 @@ function findings(file, all, opts) {
       if (want && (!have || have.name !== want)) {
         warnings.push({
           line: have ? have.line : occ.node.line,
-          message: `run 'AOT: Reconcile Concepts Across Files', or turn aot.autoReconcile back on to have the note kept true on save `
-            + `— '${occ.node.name}' lists ${examplesOf(occ.node).length} of its Examples here and the rest `
-            + `live elsewhere, so the '...' should read '${want}'`,
+          message: `This '...' note should read '... ${want}'. Run 'Reconcile Concepts Across Files' to update it.`,
           related: peers.map(where),
         });
       }

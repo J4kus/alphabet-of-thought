@@ -8,6 +8,50 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 Every feature, and what is not elegant about it: [docs/features.md](docs/features.md).
 
+- **Messages say what is wrong, then what to do.** Every finding is a sentence or two of plain words that quote your own text: `'one⇥two' contains a tab. Replace it with a space.`, where it read `replace the tab with a space — the value 'one⇥two' of 'note' holds a tab, which shows as blank space here and splits it in two wherever a tab divides cells, as in a spreadsheet`. The theory behind a rule (primes, `V`, "expected 0", differentia, Reflexivity) is no longer in its message: [the checks](docs/checks.md) explains each rule. See [How a finding shows](docs/features.md#how-a-finding-shows).
+  - The labels in front are gone: `drift:`, `exhaustion:`, `clash:`, `dependency:`, `override:`.
+  - Every lightbulb that reads a message back reads the new text: accepting a word, adding an unlisted value, renaming a synonym or a twin, moving a fact up, keeping just an attribute, reconciling, moving a misfiled Concept or Example, and the rest.
+  - Moving a fact up and keeping just an attribute now work at the file's top level too.
+  - Twenty findings alike are one, whose message ends `(Also on 24 more lines: see Related.)`, where it ended `— and 24 more like it`. Findings are alike when they say the same thing of different names or numbers.
+  - `check.js` says `'$99,999' is written here, but its formula gives '$35,000'. Change the value, or the formula.`, and the rest of its findings likewise.
+  - *Breaking:* a script or an agent's instructions that match message text need the new wording.
+
+- **Rules are `=` alone: `>=`, `<=`, `>` and `<` are gone.** A rule lists the values allowed, `status =("draft", "sent")`, or defines them, `vat =@price*0.2`. See [Rules](docs/features.md#rules).
+  - *Breaking:* `age >=18` is an attribute named `age >=18`, and nothing holds its values. A limit is a list that may read an assumption, `discount =(10%, 15%, @max discount)`, or a column that calculates whether it is kept, `within limit =@discount <= @max discount`.
+  - *Breaking:* a comparison parked in `aot.files` comes home as written, as part of the attribute's name.
+  - The README's model holds a discount to `=(10%, 15%, @max discount)`, where it held it under `@max discount`, and Enterprise Contract's limit is 30%, where it was 35%.
+  - `verify.js` counts a list of allowed values as a rule, and `check.js` no longer counts each value it checks as a formula.
+  - *Consequence:* `--facts` and the reasoner's notes quote a list of allowed values as the rule over a value, since no other kind is left.
+  - *Consequence:* a list of plain numbers on a column with a unit is not in that unit. Write the units, `distance (km) =(100 km, 500 km)`. One plain number still is: `discount (%) =10`.
+- **`==` no longer writes a literal `=`.** An `=` at the start of a value or after a space opens its formula, a second one included. One inside a word is text, and so is one between a pair of backticks: `` `20 =@price*0.2` `` shows the syntax as written. See [Lines and names](docs/features.md#lines-and-names).
+  - Data the editor writes, a paste or a formula's result, holds `≡` where an `=` would open a formula, as a pipe in it is written `¦`. A name gets the same, where its `=`, `<` and `>` were made full-width.
+  - *Breaking:* a value written with `==` (`note: a == b`) is now the value `a` and the formula `= b`, which fails. Put it between backticks, or write `≡`.
+  - A line opening with `==` is a bare formula line, where it was an error.
+- **An attribute's `=` is its definition, Python or not.** `note = some words` on a bare attribute was an error saying it didn't read as Python. Now it is the definition, and Python's own error comes when the file calculates.
+- **A table's header writes its own case.** As you type in a header, the first cell's first letter becomes a capital and each column's name lowercase, as their lines are written. Only the name changes: a default, a rule and an alias stay as typed. `Tab` and the other table keys case it too. See [Tables](docs/features.md#tables).
+  - A lowercase first header cell and a capitalised column are no longer errors, in a file the editor hasn't touched either: the first cell names the Concept and the column the attribute. A column that starts with no letter, `2026`, still is.
+  - A table flipped to lines writes a capitalised column as an attribute's line.
+  - *Consequence:* a header `name|age` from before 1.9 names a Concept, `Name` once typed in, where it was an error.
+- **`Alt+←` on the second column, or `Alt+→` on the first, makes the other column name the table.** The two trade places: `Person|city|age` becomes `City|person|age`, its rows named by their cities. With a parent column, or a formula in either column, nothing moves and the status bar says why. See [Reshaping a table](docs/features.md#reshaping-a-table).
+  - *Consequence:* a row's old name is a value now, so an `@` path that named the row by it names nothing.
+- **A second parent column is an ordinary column.** The first says where each row sits. A second was an error.
+- **A formula's error is the error alone**: `'boom' isn't a known name`, where it read `fix this formula — 'boom' isn't a known name`. In the editor and in `check.js`.
+
+- **A misfiled Concept moves where its facts say, from its lightbulb.** `Hawaiian Pizza`, which states every attribute that defines `Cheesy Pizza` but is filed under `Pizza` (error 13), offers **Move 'Hawaiian Pizza' under 'Cheesy Pizza'**: its lines go last under `Cheesy Pizza`, re-indented, as one edit and one undo. An Example carrying the attributes another Concept's Examples share (drift, error 17) offers the same, and lands in the form its new Concept is written in: a row of its table, or a `- ` line with a line for each value. See [Kinds](docs/features.md#kinds).
+  - **AOT: File Every Concept Under Its Kind** moves every misfiled Concept at once, so a flat list of Concepts becomes the tree their facts describe. `node verify.js file.aot --refile` does the same from the command line, writes the file, then checks it.
+  - A Concept whose facts satisfy two kinds (error 14) is not moved: which kind it is, is yours to say.
+  - *Consequence:* a moved Concept keeps the lines it now inherits, such as `base` under `Cheesy Pizza`, which `Pizza` already gives it. Nothing is taken out.
+  - *Consequence:* a table an Example moves into gains a column for a value it has no column for. An Example with parts, or with lines under its values, has no row to become, so it is not moved into a table.
+- **`verify.js --where` asks the reasoner where a Concept belongs.** Give it the name of a Concept in the file, or a name and the facts of one you have not written yet, and it says which kind to file it under, which Concepts would belong under it, and which Examples already fit it. An agent can ask before it adds a Concept, instead of guessing. See [The command line](docs/cli.md#asking-the-reasoner).
+- **`verify.js --facts` prints what holds for every Example**: the kinds it is filed under, and each value in force, with where it came from and the formula and the rules over it. `--facts X` prints one Example, or the Examples under one Concept. Nothing is calculated, so an agent reads what a file says without working inheritance out itself.
+- **Each finding of the reasoner says why.** A misfiled Concept, a Concept of two kinds, two Concepts with one definition, a loop of kinds and a drifting Example (errors 13–17) list what the verdict rests on: the kind, then each fact of its definition with the line that gives it. A fact is stated there, inherited from a kind above, the Concept an attribute is typed by, the kind a value's Example is filed under, or a word of the name: `'Pizza' — a word of the name 'Hawaiian Pizza'`. In the editor these are the finding's Related lines, the kind first. `verify.js`, `check.js` and `--where` print them under it. See [The checks](docs/checks.md#errors--red-squiggle-counted-in-v-the-file-does-not-verify).
+  - A rule on a fact's line is said to be no part of the definition: `'discount' — stated here; its rule '=(10%, 20%)' is not part of the definition`. Two kinds told apart only by their rules read as one, and the error now shows why.
+  - A line stating a value (`fur: yes`) is said once, as the value, though it gives the bare attribute too.
+  - *Consequence:* `verify.js` and `check.js` print a line more for each fact under these errors. Each starts with four spaces and `line N:`, so a script reading the `file:line: error:` lines passes over them.
+- **A misfiled Concept at the file's top level says so.** Since a file's name stopped being a Concept, the finding read `yet it is filed under ''`. It now reads `yet it is written at the file's top level`.
+- **The README puts the four kinds of line and the four rationales in one square**, worked in the same two ways: go deep from the Examples, or from Motivation, then go across along eight one-way arrows, two on each side. Internal and external are Aristotle's *present in*, and ends and means his *said of*. See [Two ways to work](README.md#two-ways-to-work), and a worked walk in [Starting a model](docs/language.md#starting-a-model).
+- **The LLM guide is gone.** `docs/llm.md`, with its rules to paste, is deleted: give an agent [the language](docs/language.md) to read.
+
 - **A file's name means nothing.** It was the file's root Concept: `Human.aot` could not start with a `Human` line (error 6), and an attribute called `human` in any file of the repository was typed by that file. Now the name is no Concept, and nothing reads it. See [File format](docs/language.md#file-format).
   - A file may start with a line of its own name. Error 6 is gone, and its number is not given to another rule.
   - Nothing links to a file's name, from that file or another, and `@` followed by it reaches nothing. To link to a subject, write its line.
@@ -30,7 +74,7 @@ Every feature, and what is not elegant about it: [docs/features.md](docs/feature
   - *Consequence:* a Python file loads in each process that uses it, so what it does as it loads happens in each. `aot.python.maxMemoryMb` is for each process too.
 - **A formula that is calculating says so in the file**: it is underlined, and its line ends in `⟳ calculating · 3 s`. One whose turn has not come says `waiting to calculate`. It shows after a quarter of a second, and so does the status bar's count, which took half a second.
 - **The CSV mirror is gone. A table goes to Excel and back by copy and paste.** See [Copying to and from Excel](docs/tables.md#copying-to-and-from-excel).
-  - **`Ctrl+A` in a table, then `Ctrl+C`, copies it as tab-separated cells**, which Excel pastes cell for cell. The header names each column as its attribute is named (`price (CHF)` for `price (CHF) >=0`), and each cell gives its value without its formula. Whole rows selected by their line numbers copy the same way. They copied as the lines' text, pipes and all, which Excel put in one column.
+  - **`Ctrl+A` in a table, then `Ctrl+C`, copies it as tab-separated cells**, which Excel pastes cell for cell. The header names each column as its attribute is named (`price (CHF)` for `price (CHF) =(10, 20)`), and each cell gives its value without its formula. Whole rows selected by their line numbers copy the same way. They copied as the lines' text, pipes and all, which Excel put in one column.
   - **`Ctrl+A`, then `Ctrl+X`, cuts the table**: its cells go to the clipboard, and its lines leave the file.
   - **Pasted back into a `.aot`, a copy made here is what was copied**: on a line of its own, the lines as written, formulas, dividers and `...` lines included; over a table's cells, those cells with their formulas.
   - Cells copied from Excel paste as a table, or into a table's cells, as before.

@@ -12,6 +12,11 @@
 //
 // The caret itself is the third. What is typed starts at the cell's left, and
 // the next character goes to its right, whatever the redraw does around them.
+//
+// The header is drawn as the editor writes it (table.caseHeader): a letter
+// typed in its first cell's first place is a capital, and one typed in a
+// column's name lowercase, as it is typed. A cased letter is as long as the one
+// typed, so the caret keeps its place.
 // VS Code moves a caret by the edits about it, so the typed line is edited on
 // either side of the caret, never across it (typedEdits).
 //
@@ -64,6 +69,7 @@ function retype(lines, line, caret) {
     inCell = Math.max(0, caret - typed.start);
   }
   const own = row.cells.length;
+  table.caseHeader(block);
   const drawn = table.render(block);
   const ds = table.dividers(drawn[r]);
   if (own - 1 < ds.length) drawn[r] = drawn[r].slice(0, ds[own - 1]).replace(/\s+$/, "");

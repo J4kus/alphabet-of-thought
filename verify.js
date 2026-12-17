@@ -13,13 +13,17 @@
 //     node verify.js --diff-rev REV file.aot             (the same, against the file as it stood at a git revision)
 //     node verify.js --merge %O %A %B %P                  (git merge driver: merge by meaning, markers per attribute)
 //     node verify.js file.aot --suggest                  (FCA: audit the tree against the concept lattice)
+//     node verify.js file.aot --where "X"                (where a Concept belongs by its facts)
+//     node verify.js file.aot --where ["Name"] "fact" …  (where a Concept with these facts would go, and what fits it)
+//     node verify.js file.aot --facts [X]                (every Example's kinds and values in force, with sources, formulas and rules)
+//     node verify.js file.aot --refile                   (every misfiled Concept moved under its kind, the file written, then checked)
 //     node verify.js --workspace [dir]                   (repo: shared Concepts, contradictions; exit 1 if any)
 //     node verify.js --workspace [dir] --reconcile       (repo: write the agreement in first, then check)
 //     node verify.js --workspace [dir] --primes          (repo: extend and write the stable Gödel numbers, aot.files/godel.tsv)
 
 const fs = require("fs");
 const path = require("path");
-const { lint, gcd, KIND } = require("./src/linter");
+const { lint, tree: parseTree, gcd, KIND } = require("./src/linter");
 const { suggest } = require("./src/fca");
 const godel = require("./src/godel");
 const armstrong = require("./src/armstrong");
@@ -27,6 +31,9 @@ const table = require("./src/table");
 const derive = require("./src/derive");
 const repo = require("./src/repo");
 const gates = require("./src/gates");
+const refile = require("./src/refile");
+const { whereOf, counted } = require("./src/subsumption");
+const { factsOf, examplesOf } = require("./src/facts");
 const { unlistedValues } = require("./src/crosslinks");
 const { walkAot, repoRootOf } = gates;
 
@@ -38,6 +45,14 @@ function find(root, nodes, name) {
     process.exit(2);
   }
   return match;
+}
+
+// A finding, and under it the lines its verdict rests on when it carries them
+// (the reasoner's and the row audit's justification), as the editor shows
+// them under the error.
+function said(file, level, f) {
+  console.log(`${file}:${f.line}: ${level}: ${f.message}`);
+  for (const w of f.why || []) console.log(`    line ${w.line}: ${w.message}`);
 }
 
 function pathOf(node) {
@@ -78,7 +93,7 @@ function readFile(f) {
 function main() {
   const args = process.argv.slice(2);
   if (!args.length) {
-    console.error("usage: node verify.js <file.aot> [--ask X Y | --genus X Y | --number X | --godel X | --clashes | --overrides | --find \"a: v\" | --common X Y | --near X | --fd | --depends X | --diff old.aot new.aot | --suggest] | --diff-rev REV file.aot | --workspace [dir] [--reconcile] [--primes]");
+    console.error("usage: node verify.js <file.aot> [--ask X Y | --genus X Y | --number X | --godel X | --clashes | --overrides | --find \"a: v\" | --common X Y | --near X | --fd | --depends X | --where X | --where [\"Name\"] \"fact\" … | --facts [X] | --refile | --diff old.aot new.aot | --suggest] | --diff-rev REV file.aot | --workspace [dir] [--reconcile] [--primes]");
     process.exit(2);
   }
 
@@ -204,7 +219,7 @@ function main() {
       // merge only moved is still that side's
       const had = new Set([...lint(oursText).errors, ...lint(theirsText).errors].map(semantic.errorKind));
       for (const e of lint(line.text).errors) {
-        if (!had.has(semantic.errorKind(e))) console.error(`${shown}:${e.line}: the merge brought an error neither side had — ${e.message}`);
+        if (!had.has(semantic.errorKind(e))) console.error(`${shown}:${e.line}: merging created a new error: ${e.message}`);
       }
       process.exit(0);
     }
@@ -272,7 +287,22 @@ function main() {
     console.error("usage: node verify.js <file.aot> [flags] — the file name must come first");
     process.exit(2);
   }
-  const text = readFile(file);
+  let text = readFile(file);
+  // --refile: every misfiled Concept filed under the kind its facts name, the
+  // file written, and then checked as it now stands (refile.fileEveryConcept)
+  if (args.includes("--refile")) {
+    const { text: filed, moves } = refile.fileEveryConcept(text);
+    for (const m of moves) {
+      console.log(`${file}: moved '${m.name}' under '${m.to}' (it was ${m.from ? `under '${m.from}'` : "at the file's top level"})`);
+    }
+    if (moves.length) {
+      fs.writeFileSync(file, filed);
+      console.log(`${moves.length} Concept${moves.length === 1 ? "" : "s"} moved, and ${file} written\n`);
+      text = filed;
+    } else {
+      console.log("every Concept is filed under the kind its facts name\n");
+    }
+  }
   // the units the repository writes itself are every file's, as in the editor:
   // read off each file of the repository this one sits in, or off this one alone;
   // this file's own come last, so they win, as a file's own names always do
@@ -378,7 +408,7 @@ function main() {
   }
   if (args.includes("--fd")) {
     // the file's own errors first, then the dependencies all the same
-    for (const { line, message } of errors) console.log(`${file}:${line}: error: ${message}`);
+    for (const f of errors) said(file, "error", f);
     if (errors.length) console.log("");
     const fds = armstrong.findings(root, nodes);
     // --fd is the one place the dependencies are reported: no check in the
@@ -419,9 +449,114 @@ function main() {
     }
     return;
   }
+  if ((i = args.indexOf("--where")) !== -1) {
+    // where a Concept belongs by its facts: one written in the file, by its
+    // name alone, or one described by its facts, with a name first if it has
+    // one — read by the reasoner exactly as if it were written
+    const terms = args.slice(i + 1).filter((a) => !a.startsWith("--")).map((t) => t.trim()).filter(Boolean);
+    if (!terms.length) {
+      console.error("usage: node verify.js <file.aot> --where \"Concept\"   or   --where [\"Name\"] \"fact\" [\"fact\" …]");
+      process.exit(2);
+    }
+    const named = table.startsLower(terms[0]) ? null : terms[0];
+    const facts = named ? terms.slice(1) : terms;
+    const notFact = facts.find((f) => !table.startsLower(f));
+    if (notFact) {
+      console.error(`'${notFact}' is no fact — a fact is an attribute line, written lowercase: 'cheese topping', 'size: large'`);
+      process.exit(2);
+    }
+    const nameKey = (s) => table.numberless(s).trim().toLowerCase();
+    const written = named && nodes.find((n) => n.kind === KIND.CONCEPT && nameKey(n.name) === nameKey(named));
+    if (written && facts.length) {
+      console.error(`'${written.name}' is written already (line ${written.line}) — give its name alone to ask where it belongs, or another name to ask about a new Concept`);
+      process.exit(2);
+    }
+    if (named && !written && !facts.length) {
+      console.error(`no Concept named '${named}' in the file — give the facts of a new one after its name`);
+      process.exit(2);
+    }
+    let asked = { root, nodes, q: written };
+    if (!written) {
+      // the Concept the query describes, written below the file's last line
+      const lines = text.split(/\r?\n/);
+      const parsed = parseTree([...lines, "", named || "?", ...facts.map((f) => `    ${f}`)].join("\n"));
+      asked = { ...parsed, q: parsed.nodes.find((n) => n.kind === KIND.CONCEPT && n.line === lines.length + 2) };
+    }
+    const w = whereOf(asked.root, asked.nodes, asked.q);
+    if (!w) {
+      console.error("could not read that as a Concept");
+      process.exit(2);
+    }
+    const at = (n) => `'${n.name}' (line ${n.line})`;
+    const filed = (n) => {
+      let p = n.parent;
+      while (p && p.kind === KIND.INDIVIDUAL) p = p.parent;
+      return p && p !== asked.root ? `filed under '${p.name}'` : "at the file's top level";
+    };
+    console.log(written ? `${at(written)}, ${filed(written)}`
+      : `a Concept ${named ? `named '${named}' ` : ""}stating ${facts.join(", ")}`);
+    if (!w.kinds.length) console.log("=> it is a kind of no Concept written here: no definition here is wholly among its facts");
+    else if (w.kinds.length > 1) console.log(`=> it is a kind of ${w.kinds.map((g) => at(g[0])).join(" and of ")}, neither of which is the other: a Concept names one kind, so give it the facts of one, or split it`);
+    else if (w.placed) console.log(`=> it is a kind of ${w.kinds[0].map(at).join(" or ")}, where it is filed`);
+    else console.log(`=> file it under ${w.kinds[0].map(at).join(" or ")}: its facts take in that Concept's whole definition`);
+    // why: each kind's definition, every fact with the line that gives it —
+    // a line past the file's last is the query's own, and has no number
+    const fileLines = text.split(/\r?\n/).length;
+    w.kinds.forEach((group, k) => {
+      const facts = w.because[k];
+      console.log(`   '${group[0].name}' is defined by ${counted(facts.length, "fact")}:`);
+      for (const f of facts) {
+        console.log(f.line <= fileLines ? `     line ${f.line}: ${f.message}` : `     ${f.message.replace(/ — stated here$/, " — stated in the query")}`);
+      }
+    });
+    if (w.same.length) console.log(`   the same definition as ${w.same.map(at).join(", ")}: nothing tells them apart`);
+    const why = {
+      open: "it is open ('...'), so its facts file nothing under it",
+      vacuous: "it adds no fact to the kind above it",
+      thin: "a kind rests on at least two facts, and it states fewer",
+    }[w.asKind];
+    console.log(`   kinds that belong under it by their facts: ${why ? `none — ${why}`
+      : w.under.length ? w.under.map((c) => `${at(c)}, ${filed(c)}`).join("; ") : "none"}`);
+    const SHOWN = 20;
+    const fits = w.examples.slice(0, SHOWN).map((e) => `'- ${e.name}' (line ${e.line})`).join(", ");
+    console.log(`   Examples that fit it: ${w.examples.length
+      ? `${fits}${w.examples.length > SHOWN ? `, and ${w.examples.length - SHOWN} more` : ""}` : "none"}`);
+    return;
+  }
+  if ((i = args.indexOf("--facts")) !== -1) {
+    // what holds for each Example, or for the Examples of one Concept, or one
+    // Example: its kinds, and every value in force with where it came from
+    // and the formula and rules over it
+    const name = args.slice(i + 1).filter((a) => !a.startsWith("--")).join(" ").trim();
+    let examples = examplesOf(root, nodes);
+    if (name) {
+      const x = find(root, nodes, name);
+      const under = (e) => { for (let p = e.parent; p; p = p.parent) if (p === x) return true; return false; };
+      examples = x.kind === KIND.INDIVIDUAL ? [x] : examples.filter(under);
+    }
+    const lines = text.split(/\r?\n/);
+    const source = (n) => (n === root ? "the file's top level" : `'${n.name}'`);
+    for (const { node, kinds, values } of factsOf(root, nodes, lines, examples)) {
+      console.log(`- ${node.name}   (line ${node.line})`);
+      console.log(`    kinds: ${kinds.length ? kinds.map((k) => k.name).join(" ▸ ") : "none — at the file's top level"}`);
+      if (!values.length) console.log("    (no values)");
+      for (const v of values) {
+        const notes = [];
+        if (v.typeDefault) notes.push(`the default of ${source(v.from)} (line ${v.fromLine})`);
+        else if (v.value === null) notes.push(v.own ? "declared here" : `declared on ${source(v.from)} (line ${v.fromLine})`);
+        else if (!v.own) notes.push(`from ${source(v.from)} (line ${v.fromLine})`);
+        if (v.formula) notes.push(`formula '${v.formula.text}' (line ${v.formula.line})`);
+        for (const r of v.rules) notes.push(`rule '${r.text}' (line ${r.line})`);
+        console.log(`    ${v.attr}: ${v.value === null ? "(no value)" : v.value}${notes.length ? ` — ${notes.join("; ")}` : ""}`);
+      }
+      console.log("");
+    }
+    console.log(`${examples.length} Example${examples.length === 1 ? "" : "s"}`);
+    return;
+  }
   if (args.includes("--suggest")) {
     // the file's own errors first, then the lattice all the same
-    for (const { line, message } of errors) console.log(`${file}:${line}: error: ${message}`);
+    for (const f of errors) said(file, "error", f);
     if (errors.length) console.log("");
     const report = suggest(root, nodes);
     if (report.tooFew) {
@@ -435,17 +570,17 @@ function main() {
       console.log(`confirmed: ${report.confirmed.length} Concept${report.confirmed.length === 1 ? " is" : "s are"} exactly the grouping${report.confirmed.length === 1 ? "" : "s"} the Examples' attributes support: ${report.confirmed.join(", ")}`);
     }
     // drift and exhaustion are errors counted in V, not advisories
-    for (const { line, message } of report.findings) console.log(`${file}:${line}: error: ${message}`);
+    for (const f of report.findings) said(file, "error", f);
     console.log(`\nFCA audit: V = ${report.findings.length}${report.findings.length ? "" : " — the audit finds no violations"}${errors.length ? `; the file's other errors: ${errors.length}` : ""}`);
     process.exit(report.findings.length || errors.length ? 1 : 0);
   }
 
-  for (const { line, message } of errors) console.log(`${file}:${line}: error: ${message}`);
+  for (const f of errors) said(file, "error", f);
   // Derivations and constraint bounds are Python, and this never runs
   // Python: a CI job that verified a pull request by running its code would
   // run whatever its author wrote. What the values say is the text's;
   // check.js and the editor's calculation are what compute and check them.
-  for (const { line, message } of deepErrors) console.log(`${file}:${line}: error: ${message}`);
+  for (const f of deepErrors) said(file, "error", f);
   for (const { line, message } of warnings) console.log(`${file}:${line}: warning: ${message}`);
   for (const { line, message } of depWarnings) console.log(`${file}:${line}: warning: ${message}`);
   // a value naming a row nothing lists is a gap in the model: said, not counted

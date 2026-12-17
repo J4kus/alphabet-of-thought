@@ -2135,10 +2135,7 @@ def _alternatives(v):
     return None
 
 
-_OPS = {
-    "==": lambda a, b: a == b, "<=": lambda a, b: a <= b, ">=": lambda a, b: a >= b,
-    "<": lambda a, b: a < b, ">": lambda a, b: a > b,
-}
+_OPS = {"==": lambda a, b: a == b}
 
 
 def _as_text(v):
@@ -2148,11 +2145,11 @@ def _as_text(v):
 
 
 def _holds(rel, value, bound, column=None):
-    """Whether a value keeps a bound: as the two are, else — a number held to
+    """Whether a value keeps a rule: as the two are, else — a number held to
     text, say — as the text each is written as. Two numbers whose units do not go
     together are an error, which no reading as text may hide. `column` is the
-    unit of a column whose bound is a number written straight, which is then in
-    that unit: `distance (km) <=500`, `discount (%) <=35`."""
+    unit of a column whose rule is a number written straight, which is then in
+    that unit: `discount (%) =(5, 10)`."""
     a, b = _scalar(value), _scalar(bound)
     if isinstance(b, str):
         s = b.strip()

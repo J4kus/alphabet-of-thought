@@ -642,15 +642,97 @@ function nextRow(block, row, col) {
 }
 
 // The first column is no attribute: its header cell names the Concept and
-// each row's cell names that row's Example. So the column keys never move,
-// delete or copy it, and a column inserted from it goes in just after it — the
-// names always stay first.
+// each row's cell names that row's Example. So the column keys never delete or
+// copy it, and a column inserted from it goes in just after it — the names
+// always stay first. Moving it is the one exception (namesTrade): the first
+// two columns trade places, and the other column becomes the one that names.
+
+// --- the header's case ---------------------------------------------------------
+// A table's first header cell names a Concept and every other one an
+// attribute, so the editor writes each as its line would be written: the
+// Concept's first letter a capital, an attribute's name all lowercase. Only the
+// name changes: a default, a formula, a rule and an (alias) stay as written. A
+// letter whose other case is a different length (`ß` is `SS`) is left alone, so
+// a cell never grows or shrinks under the cursor. A name that opens with no
+// letter at all (`2026`) has no case to change.
+function casedConcept(text) {
+  const t = String(text || "");
+  if (!startsLower(t)) return t;
+  const first = String.fromCodePoint(t.codePointAt(0));
+  const upper = first.toUpperCase();
+  return upper.length === first.length ? upper + t.slice(first.length) : t;
+}
+function casedColumn(text) {
+  const t = String(text || "");
+  if (!t || t === "...") return t;
+  const colon = defaultColon(t);
+  let end = colon !== -1 ? colon : (() => { const c = splitConstraint(t); return c.eq !== -1 ? c.eq : t.length; })();
+  const open = aliasOpen(t.slice(0, end).trimEnd());
+  if (open !== -1) end = open;
+  const name = t.slice(0, end);
+  const lower = name.toLowerCase();
+  return lower !== name && lower.length === name.length ? lower + t.slice(end) : t;
+}
+
+// The block's header cased as above, in place: true when a cell changed.
+function caseHeader(block) {
+  const head = headerIndex(block);
+  if (head === -1) return false;
+  const cells = block.rows[head].cells;
+  let changed = false;
+  cells.forEach((cell, k) => {
+    const cased = k === 0 ? casedConcept(cell) : casedColumn(cell);
+    if (cased !== (cell || "")) { cells[k] = cased; changed = true; }
+  });
+  return changed;
+}
+
+// A header line cased as above, its spacing kept: each cell's text replaced
+// where it stands, which the same length makes exact.
+function casedHeaderLine(line) {
+  let out = String(line);
+  cells(out).forEach((cell, k) => {
+    const cased = k === 0 ? casedConcept(cell.text) : casedColumn(cell.text);
+    if (cased !== cell.text) out = out.slice(0, cell.col) + cased + out.slice(cell.col + cell.text.length);
+  });
+  return out;
+}
+
+// Alt+← on the second column, or Alt+→ on the first: the two trade places. The
+// column that was an attribute names the Concept and the rows now, and the
+// Concept's names become its first attribute, each header cell cased for what
+// it has become (`Person|city` turns `City|person`). Refused, with what stands in
+// the way, where the trade would change what a cell does rather than where it
+// stands: a formula, which in the first column calculates a whole row or writes
+// the table, and anywhere else one value or one column; and a parent column,
+// whose cells name rows by names the trade takes away.
+function namesTrade(block) {
+  const head = headerIndex(block);
+  if (head === -1 || widthsOf(block).length < 2) return null;
+  padRows(block);
+  const header = block.rows[head].cells;
+  if (header[1] === "...") return { refused: "the '...' column marks what a row leaves out, and names nothing" };
+  if (parentColumnOf(header) !== -1) return { refused: "the parent column names its rows by the names the first column holds" };
+  if (lineDerivation(header[0] || "") || splitConstraint(header[1] || "").eq !== -1) {
+    return { refused: "a header cell has a formula, which would do something else in the other column" };
+  }
+  const formula = block.rows.some((r, i) => i > head && !r.sep
+    && (splitCell(r.cells[0] || "").eq !== -1 || splitCell(r.cells[1] || "").eq !== -1));
+  if (formula) return { refused: "a cell has a formula, which would do something else in the other column" };
+  for (const r of block.rows) if (!r.sep) [r.cells[0], r.cells[1]] = [r.cells[1], r.cells[0]];
+  caseHeader(block);
+  return true;
+}
 
 // M-left / M-right: carry the cursor's column left or right.
 function moveColumn(block, row, col, dir) {
   const numCols = widthsOf(block).length;
   const other = col + dir;
-  if (col < 1 || col >= numCols || other < 1 || other >= numCols) return null;
+  if (col < 0 || col >= numCols || other < 0 || other >= numCols) return null;
+  if (col === 0 || other === 0) {
+    const traded = namesTrade(block);
+    return traded === true ? { row, col: other } : traded;
+  }
   padRows(block);
   for (const r of block.rows) {
     if (!r.sep) [r.cells[col], r.cells[other]] = [r.cells[other], r.cells[col]];
@@ -748,12 +830,20 @@ function moveRows(block, span, dir) {
 }
 
 // Alt+← / Alt+→ over several columns: they move together past the column
-// beyond them. The name column stays first.
+// beyond them. The name column moves only with one other, as namesTrade has
+// them trade places: a span of one column, the first or the second.
 function moveColumns(block, span, dir) {
   const { left, right } = spanBounds(span);
   const numCols = widthsOf(block).length;
   const other = dir < 0 ? left - 1 : right + 1;
-  if (left < 1 || other < 1 || other >= numCols) return null;
+  if (left < 0 || other < 0 || other >= numCols) return null;
+  if (left === 0 || other === 0) {
+    if (left !== right) return null;
+    const traded = namesTrade(block);
+    if (traded !== true) return traded;
+    const range = shifted(span, 0, dir);
+    return { row: range.active.row, col: range.active.col, range };
+  }
   padRows(block);
   for (const r of block.rows) {
     if (r.sep) continue;
@@ -950,7 +1040,7 @@ function sortRows(block, row, col, span) {
   const cols = [];
   if (span) for (let c = Math.min(span.anchor.col, span.active.col); c <= Math.max(span.anchor.col, span.active.col); c++) cols.push(c);
   if (cols.length < 2) cols.splice(0, cols.length, col);
-  const key = (c) => (r) => readValue(splitCell((r.cells[c] || "").trim()).value);
+  const key = (c) => (r) => splitCell((r.cells[c] || "").trim()).value;
   let moved = false, descending = false;
   for (const [a, b] of runs) {
     if (a === b) continue;
@@ -1378,168 +1468,93 @@ function fromCells(grid) {
   return render({ indent: "", rows: [header, ...body].map((row) => ({ sep: false, cells: row })) });
 }
 
-// --- derivations and constraints --------------------------------------------
-// A value may be derived: `20 =@price*0.2` keeps the value first and its
-// derivation after it — Python, run when the file calculates (python.js). An attribute
-// may be constrained — `age >=18` on a bare attribute line or a table header
-// cell — and every value it takes is held to the bound, also Python, checked
-// when the derivations run. Nothing here evaluates either: this is the
+// --- formulas and rules ------------------------------------------------------
+// A value may be calculated: `20 =@price*0.2` keeps the value first and its
+// formula after it — Python, run when the file calculates (python.js). An
+// attribute may carry one rule, `=` and what follows it on a bare attribute
+// line or a table header cell: a formula every value of the attribute is
+// (`vat =@price*0.2`), or the values it may take (`status =("draft", "sent")`),
+// held when the formulas run. Nothing here evaluates either: this is the
 // grammar that finds them in the text.
 
-// A value may hold a literal '=' by doubling it: `note: a == b` is the value
-// 'a = b', not a derivation of 'a'. Only an '=' standing where a derivation
-// could open needs it — at the start of the value or after a space — and
-// there any run of them is read one shorter, so `a === b` is 'a == b' and
-// `==x` is '=x'; an '=' inside a word (`a=b`) never opened anything and is
-// always itself. splitCell needs no rule for it: a run of two or more never
-// opens a derivation, which leaves exactly one step — shorten the runs when
-// a value is read *as data* (the model, the evaluator, a sort key) and leave
-// them in the text, which is what every rewrite path copies verbatim.
-// readValue is that step; call it wherever a value becomes meaning rather
-// than characters.
-const readValue = (text) => String(text)
-  .replace(/(^|\s)(={2,})/g, (m, lead, run) => lead + run.slice(1));
+// An `=` at the start of a value or after a space starts its formula. Two
+// kinds stay text: one inside a word (`a=b`), and one inside a pair of
+// backticks, so `` `20 =@price*0.2` `` shows the syntax it names. Data the
+// editor writes — what Python returns, what a spreadsheet's paste brings,
+// every fact a quick fix moves — must not turn into a formula that runs, so
+// each `=` of it that would start one is written `≡` instead, as a pipe in data
+// is written `¦`: the value then reads `x ≡ 5`, and data never becomes code. A
+// tab becomes a space on the way in: a value holds none (linter noTabs).
+const INERT_EQUALS = "≡";
 
-// readValue's inverse: a value as the file must write it so that it reads
-// back as itself — every run of '=' at its start or after a space one
-// longer, so none of them can open a derivation. What Python returns, what a
-// spreadsheet's paste brings and every fact a quick fix moves is written through here: data
-// never becomes code.
-// A tab becomes a space on the way in: a value holds none (linter noTabs).
-const writtenValue = (value) => String(value == null ? "" : value)
-  .replace(/\t/g, " ")
-  .replace(/(^|\s)(=+)/g, (m, lead, run) => lead + run + "=");
+// Each place in `text` an `=` would open a formula, in order: at the start or
+// after a space, and not between a pair of backticks — an odd number of them
+// before it, and one after it to close the pair. `ops` are the openers looked
+// for, longest first where one starts another.
+function* openers(text, ops = ["="]) {
+  let ticks = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "`") { ticks++; continue; }
+    if (i > 0 && text[i - 1] !== " ") continue;
+    const op = ops.find((o) => text.startsWith(o, i));
+    if (!op) continue;
+    if (ticks % 2 === 1 && text.indexOf("`", i + 1) !== -1) continue; // inside backticks: text
+    yield { at: i, op };
+  }
+}
 
-// Split a cell (or line-form value) into its value and its '=' derivation:
-// eq is the index of the '=' (the cell's start, or following a space), -1
-// when the cell is a plain value. The scan is left-to-right and skips
-// '==', so a comparison inside the Python ('=1 if @a == 3 else 0') never
-// splits the cell. The value comes back as written — escapes and all — because
-// most callers put it straight back on the line; read it with readValue.
-// Values carry derivations only — constraints live on the attribute
-// declaration (splitConstraint) and validate the values.
+// `text` with each `=` that would open a formula written `≡`.
+const inertEquals = (text) => {
+  const t = String(text);
+  let out = "", from = 0;
+  for (const { at } of openers(t)) { out += t.slice(from, at) + INERT_EQUALS; from = at + 1; }
+  return out + t.slice(from);
+};
+const writtenValue = (value) => inertEquals(String(value == null ? "" : value).replace(/\t/g, " "));
+
+// Split a cell (or line-form value) into its value and its '=' formula: eq is
+// the index of the '=' (the cell's start, or following a space), -1 when the
+// cell is a plain value. The scan is left-to-right and stops at the first one,
+// so an `=` inside the Python ('=1 if @a == 3 else 0') never splits the cell
+// again. Values carry formulas only — a rule lives on the attribute's
+// declaration (splitConstraint) and holds the values.
 function splitCell(text) {
   if (!text) return { value: text || "", eq: -1, op: null };
-  for (let i = 0; i < text.length; i++) {
-    if (i > 0 && text[i - 1] !== " ") continue;
-    if (text[i] !== "=" || text[i + 1] === "=") continue;
-    return { value: text.slice(0, i).trim(), eq: i, op: "=" };
-  }
+  for (const { at } of openers(text)) return { value: text.slice(0, at).trim(), eq: at, op: "=" };
   return { value: text, eq: -1, op: null };
 }
 
-// The constraint operators an attribute declaration may carry. `=` defines:
-// one value it computes is what every value of the attribute is, a
-// collection the values it may take. Longest first, so `<=` and `>=` are
-// never read as an `=` with something in front of it.
-const CONSTRAINT_OPS = ["<=", ">=", "=", "<", ">"];
-// the operators of a chain as the .formulas store spells it (park.js), where
-// a definition is `==` so it never reads as a value's derivation
-const STORED_OPS = ["==", "<=", ">=", "<", ">"];
-// the operator a clause means: a definition is an equality, spelled as Python
-// spells one
-const meaningOf = (op) => (op === "=" ? "==" : op);
-// the operator standing at `i`, if one does: an `=` with another behind it is
-// no definition, so `size ==4` is a name and never a bound of `=4`
-const operatorAt = (text, i, ops) => {
-  const op = ops.find((o) => text.startsWith(o, i));
-  return op === "=" && text[i + 1] === "=" ? undefined : op;
-};
+// The operator an attribute's rule opens with: `=`. The .formulas store
+// (park.js) spells it `==`, so a stored rule never reads as a value's formula
+// filed at the same `@Concept@attr`; that spelling is the store's alone.
+const CONSTRAINT_OPS = ["="];
+const STORED_OPS = ["=="];
 
-// Split an attribute declaration into its term and its constraints —
-// comparison bounds such as `age >=18`, `cap <=@price*1.5`, a definition
-// `vat =@price*0.2`, or several chained on the one declaration:
-// `age >=18 <=65` bounds the attribute both ways. Returns { value (the
-// term), eq (index the first clause starts, -1 for none), op, formula (the
-// first bound, for the callers that only name the clause), constraints:
-// [{ op, opText, formula, eq }] } — `op` the operator meant (an equality is
-// always "=="), `opText` the one written. A bound is Python, and only
-// believed when its right side reads as an expression (pyshape.js), so a
-// prose term such as 'speed > none noted' stays a plain name. `ops` is
-// STORED_OPS for a chain read from the store.
+// Split an attribute declaration into its term and its rule: `vat =@price*0.2`
+// is the term `vat` and the formula `@price*0.2`, `status =("draft", "sent")`
+// the term `status` and the values it may take. The rule opens at the first `=`
+// standing at the start or after a space, outside backticks, and everything
+// after it is the rule's own, whatever it reads as: one that is no Python
+// fails when the file calculates, and says so there. Returns { value (the
+// term), eq (the index the rule starts at, -1 for none), op, formula,
+// constraints: [{ op, opText, formula, eq }] } — `op` the operator meant,
+// always "==" (an equality, spelled as Python spells one), `opText` the one
+// written. A rule with nothing after its `=` is none. `ops` is STORED_OPS for
+// a rule read from the store.
 //
-// This runs on every line of every keystroke's parse, and a line of nothing but
-// operators (`x = = = = …`, 3 KB of it took 12 s) makes each one a candidate
-// with every later one a place to split. A real declaration has a handful, so
-// the search gives up past MAX_CHAIN operators, and a line past MAX_DECLARATION
-// characters is no declaration at all.
-const MAX_CHAIN = 32;
+// This runs on every line of every keystroke's parse, so a line past
+// MAX_DECLARATION characters is no declaration at all.
 const MAX_DECLARATION = 4000;
 function splitConstraint(text, ops = CONSTRAINT_OPS) {
-  if (!text || text.length > MAX_DECLARATION) return { value: text || "", eq: -1, op: null, formula: "", constraints: [] };
-  let tried = 0;
-  for (let i = 0; i < text.length; i++) {
-    if (i > 0 && text[i - 1] !== " ") continue;
-    const op = operatorAt(text, i, ops);
-    if (!op) continue;
-    if (++tried > MAX_CHAIN) break;
-    const constraints = chainOf(text, i, ops);
-    if (constraints) {
-      return {
-        value: text.slice(0, i).trim(), eq: i,
-        op: constraints[0].op, formula: constraints[0].formula, constraints,
-      };
-    }
-    i += op.length - 1; // an unaccepted candidate is skipped whole
+  const none = { value: text || "", eq: -1, op: null, formula: "", constraints: [] };
+  if (!text || text.length > MAX_DECLARATION) return none;
+  for (const { at, op: opText } of openers(text, ops)) {
+    const formula = text.slice(at + opText.length).trim();
+    if (!formula) return none;
+    const constraints = [{ op: "==", opText, formula, eq: at }];
+    return { value: text.slice(0, at).trim(), eq: at, op: "==", formula, constraints };
   }
-  return { value: text, eq: -1, op: null, formula: "", constraints: [] };
-}
-
-// Whether a segment stands whole on its own: its brackets and its strings
-// close. Text cut off inside either is a fragment, whatever else it holds.
-function standsWhole(text) {
-  let depth = 0, quote = null;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quote) {
-      if (ch === "\\") i++;
-      else if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "'" || ch === "\"") quote = ch;
-    else if (ch === "(" || ch === "[" || ch === "{") depth++;
-    else if ((ch === ")" || ch === "]" || ch === "}") && --depth < 0) return false;
-  }
-  return depth === 0 && !quote;
-}
-
-// The bounds chained from `from` (which indexes an operator) to the end of
-// the text: each further space-preceded operator whose preceding segment
-// stands as an expression of its own starts a new bound — so 'age >=18 <=65'
-// carries two, while an operator inside a bound's own Python (a string, a
-// bracket) never splits it. Answers null when a segment fails to read as an
-// expression; the caller then treats the text as prose.
-function chainOf(text, from, ops) {
-  const constraints = [];
-  let opAt = from;
-  let op = operatorAt(text, opAt, ops);
-  let segStart = opAt + op.length;
-  let met = 0;
-  for (let j = segStart; j <= text.length; j++) {
-    let next = null;
-    const boundary = j === text.length;
-    if (!boundary) {
-      if (text[j - 1] !== " ") continue;
-      next = operatorAt(text, j, ops);
-      if (!next) continue;
-      if (++met > MAX_CHAIN) return null;
-    }
-    const seg = text.slice(segStart, boundary ? text.length : j).trim();
-    // Mid-text, a cut inside a string or a bracket is the middle of the
-    // bound already being read, never a new one, so '=("a > b",)' keeps its
-    // quoted operator.
-    if (!seg || !readsAsExpression(seg) || (!boundary && !standsWhole(seg))) {
-      if (boundary) return null; // every bound must read as an expression
-      continue;                  // an operator inside the bound, not a new one
-    }
-    constraints.push({ op: meaningOf(op), opText: op, formula: seg, eq: opAt });
-    if (boundary) return constraints;
-    opAt = j;
-    op = next;
-    segStart = j + op.length;
-    j = segStart - 1; // resume the scan right after the new operator
-  }
-  return null;
+  return none;
 }
 
 // A value's kind: a date (ISO `YYYY-MM-DD`, optionally with a time) reads
@@ -1876,7 +1891,7 @@ function tableReader(rows, header, registry, outer) {
   const numCols = rows.reduce((n, r) => Math.max(n, r.cells.length), header ? header.length : 0);
   const raw = (r, c) => {
     if (c < 1 || c > numCols) throw new Error(`there is no column @${c}`);
-    return readValue(splitCell(r.cells[c - 1] || "").value);
+    return splitCell(r.cells[c - 1] || "").value;
   };
   const gridName = (r) => splitCell((r.cells && r.cells[0]) || "").value;
   // the outer key of a grid column (else a key passed through), null when
@@ -2114,14 +2129,12 @@ function tablesOf(lines, { headerOnly = false } = {}) {
 // Alt+Enter in Excel — is held as this character. No row is split.
 const LINE_BREAK = "↵";
 
-// A name that must not read as code or as anything but a name: its operators
-// made full-width, and any colon too, since one in a header cell would state a
-// default and one before a row's first pipe make the line a value.
+// A name that must not read as code or as anything but a name: each `=` that
+// would start a formula written `≡`, as a value's is (writtenValue), and any
+// colon made full-width, since one in a header cell would state a default and
+// one before a row's first pipe make the line a value.
 function inertName(s) {
-  const t = String(s);
-  const code = splitConstraint(t).eq !== -1 || splitCell(t).eq !== -1;
-  const plain = code ? t.replace(/[<>=]/g, (c) => ({ "<": "＜", ">": "＞", "=": "＝" })[c]) : t;
-  return plain.replace(/:/g, "：");
+  return inertEquals(String(s)).replace(/:/g, "：");
 }
 
 // A new row's name as the first cell of a row must hold it, so a spreadsheet's
@@ -2290,6 +2303,7 @@ module.exports = {
   moveRows, moveColumns, insertRows, deleteRows, insertColumns, deleteColumns, shiftCells, copyFormulaDown, copyFormulaAcross, columnDefinition, defineColumn,
   demoteRow, promoteRow, parentsOf, branchOf, breaksOf, notesOf, rowsBetween,
   headerTerm, isParentColumn, parentColumnOf, parentHeader, PARENT_TERM,
+  caseHeader, casedHeaderLine, namesTrade,
   copyCell, moveCell, copyRow, copyColumn, carried,
   jumpCell, cornerCell, fill, fillDown, fillRight, copyFormulaFromAbove, copyValueFromAbove,
   columnTerm, columnAlias, defaultColon, withUnit, writtenForm,
@@ -2297,7 +2311,7 @@ module.exports = {
   cleanName, tablesOf, updateTable, LINE_BREAK, inertName, rowName,
   splitCell, splitConstraint, STORED_OPS, formatValue, formatNumberText, shortNumber,
   longestMatch, numericValue, tableCtx, tableReader,
-  readValue, writtenValue,
+  writtenValue, INERT_EQUALS,
   valueType, isDateValue, referenceNames, referenceNamesFrom, dataRowsOf,
   mergeRegistries, enclosingScope,
   numberless, lineDerivation,

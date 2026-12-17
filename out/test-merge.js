@@ -120,7 +120,7 @@ const BASE = aot(
   const two = aot("P", "    A", "        x: 1");
   const r4 = merge(two, two + "\n    B\n        y: 2", two.replace("    A", "    B"));
   check("fallback: a merge that would bring an error neither side had — one name, two Concepts",
-    /^the merge would bring an error neither side had — give all but one 'B' a distinguishing qualifier, or merge them — Concept 'B' defined 2 times/.test(r4.fallback || ""));
+    /^Merging would create a new error: 'B' is defined twice\./.test(r4.fallback || ""));
   // the numbers catch what the text does not: ours links Dog to Owner by an
   // attribute's name, theirs renames Owner — the link would quietly break
   const linked = aot("Owner", "    name: Ann", "Pet", "    Dog", "        sound: bark");
@@ -144,9 +144,9 @@ const GRID = aot("Order|price|qty", "A    |10   |1", "B    |20   |2");
   const concept = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("Order|price|qty", "Purchase|price|qty"));
   check("merge: the table's Concept renamed in its header, a cell changed on the other side",
     concept.clean && concept.text === aot("Purchase|price|qty", "A       |10   |1", "B       |20   |9"));
-  const bound = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("Order|price|qty", "Order|price|qty >=1"));
+  const bound = merge(GRID, GRID.replace("B    |20   |2", "B    |20   |9"), GRID.replace("Order|price|qty", "Order|price|qty =(1, 2, 9)"));
   check("merge: a column's header changed on one side, a cell on the other",
-    bound.clean && bound.text === aot("Order|price|qty >=1", "A    |10   |1", "B    |20   |9"));
+    bound.clean && bound.text === aot("Order|price|qty =(1, 2, 9)", "A    |10   |1", "B    |20   |9"));
   const column = merge(GRID, GRID, aot("Order|price|qty|note", "A    |10   |1  |x", "B    |20   |2  |"));
   check("fallback: a column added is an edit it hands back to git", /a column of 'Order' was added or removed/.test(column.fallback || ""));
   const lined = aot("Order", "    price", "    - A", "        price: 10", "        qty: 1", "    - B", "        price: 20");
@@ -328,7 +328,7 @@ function commandLine() {
       lineClean.status === 0 && lineClean.text === far.replace("sound: bark", "sound: woof").replace("sound: hoot", "sound: who") && !lineClean.stderr);
     const twinBirds = three(far, far + "\n    Bird\n        sound: tweet", far.replace("    Pet", "    Pet").replace("Pet\n", "Pet\n    Bird\n        sound: chirp\n"));
     check("--merge: an error the line merge brought that neither side had is said",
-      twinBirds.status === 0 && /the merge brought an error neither side had — give all but one 'Bird' a distinguishing qualifier, or merge them — Concept 'Bird' defined 2 times/.test(twinBirds.stderr));
+      twinBirds.status === 0 && /merging created a new error: 'Bird' is defined twice\./.test(twinBirds.stderr));
     const meaning = three(BASE, BASE.replace("    Dog", "    Hound"), BASE.replace("sound: bark", "sound: woof"));
     check("--merge: where the line merge conflicts and the meaning does not, merged by meaning",
       meaning.status === 0 && meaning.text === BASE.replace("    Dog", "    Hound").replace("sound: bark", "sound: woof") && /merged by meaning/.test(meaning.stderr));

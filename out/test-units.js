@@ -278,12 +278,12 @@ check("bound: a number with its unit reads as a bound", ["500 km", "$5,000", "30
   const errorsOf = (...lines) => lint(lines.join("\n")).errors.map((e) => e.message);
   const bad = errorsOf("Money", "    format: CHF", "    factor: ten", "    Cent", "        factor: 0", "        offset: lots", "        exponent: 0");
   check("lint: a factor that is no number is an error, and says so",
-    bad.some((m) => /^write the factor as a plain number, as in 'factor: 1000' or 'factor: 5\/9' — the factor of 'Money' is 'ten'/.test(m)), bad);
-  check("lint: so is an offset", bad.some((m) => /^write the offset as a plain number, as in 'offset: -32' or 'offset: 5\/9' — the offset of 'Cent' is 'lots'/.test(m)), bad);
+    bad.some((m) => /^'factor' must be a number, not 'ten'\. Write e\.g\. 'factor: 1000' or 'factor: 5\/9'\.$/.test(m)), bad);
+  check("lint: so is an offset", bad.some((m) => /^'offset' must be a number, not 'lots'\. Write e\.g\. 'offset: -32' or 'offset: 5\/9'\.$/.test(m)), bad);
   check("lint: a factor or an exponent of 0 is worth nothing",
-    bad.some((m) => /^write what one 'Cent' is worth, or drop the line — a factor of 0/.test(m)) && bad.some((m) => /^write the scale's rate, or drop the line — an exponent of 0/.test(m)), bad);
+    bad.some((m) => /^'factor: 0' makes every 'Cent' value zero\. Write what one 'Cent' is worth, or delete the line\.$/.test(m)) && bad.some((m) => /^'exponent: 0' makes every '.+' value the same\. Write the scale's rate, or delete the line\.$/.test(m)), bad);
   check("lint: a unit's format with no # is an error, and says so",
-    bad.some((m) => /^put a '#' where the number goes, as in 'CHF #' or '# km' — the format of 'Money' is 'CHF'/.test(m)), bad);
+    bad.some((m) => /^The format 'CHF' has no '#'\. Add '#' where the number goes, as in 'CHF #' or '# km'\.$/.test(m)), bad);
   check("lint: a format with no # on a Concept that is no unit is its own business",
     errorsOf("Document", "    format: PDF", "    - Report").length === 0, errorsOf("Document", "    format: PDF", "    - Report"));
   check("lint: a factor may be whole, grouped, a fraction, a decimal or below zero",
@@ -291,12 +291,12 @@ check("bound: a number with its unit reads as a bound", ["500 km", "$5,000", "30
     errorsOf("Money", "    format: CHF #", "    Rappen (Rp)", "        factor: 0.01", "    Grand", "        factor: 1,000", "    Half", "        factor: 1/2", "    Debt", "        factor: -1"));
   const spaced = errorsOf("Effort", "    format: # FTE days", "    Person Day", "        factor: 1/220", "    Week (wk)", "        factor: 1/44");
   check("lint: a unit answers to one word, or no value could name it",
-    spaced.some((m) => /^give it a one-word alias, as in 'Person Day \(pd\)' — a value's unit is the one word after its number, so '5 Person Day' would read as text$/.test(m)), spaced);
+    spaced.some((m) => /^A unit must be one word after the number, and 'Person Day' isn't\. Add a one-word alias, as in 'Person Day \(pd\)'\.$/.test(m)), spaced);
   check("lint: and so is the mark its format writes behind the number",
-    spaced.some((m) => /^write the mark behind the number as one word, as in '# FTEdays' — /.test(m)) && spaced.length === 2, spaced);
+    spaced.some((m) => /^The unit after the number must be one word, and 'FTE days' isn't\. Write e\.g\. '# FTEdays'\.$/.test(m)) && spaced.length === 2, spaced);
   const twice = lint(["Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "Duration", "    format: # h", "    Minute (M)", "        factor: 1/60"].join("\n")).errors;
   check("lint: two units answering to one word, case aside, is an error with a place to go",
-    twice.length === 1 && /^rename one, or give it another alias — 'Minute' and 'Length' both answer to 'm'/.test(twice[0].message) && twice[0].related[0].line === 1, twice.map((e) => e.message));
+    twice.length === 1 && /^'Minute' and 'Length' both answer to 'm', so '5 m' is unclear\. Rename one, or change its alias\.$/.test(twice[0].message) && twice[0].related[0].line === 1, twice.map((e) => e.message));
   const lone = lint(["Length", "    format: # m", "    Kilometre (km)", "        factor: 1000", "Animal", "    Dog", "        - Rex"].join("\n"));
   check("lint: a first with one unit under it divides in two, itself and that one; any other lone subtype is told",
     !lone.warnings.some((w) => w.loneSubtype && w.loneSubtype.concept === "Length") && lone.warnings.some((w) => w.loneSubtype && w.loneSubtype.concept === "Animal"), lone.warnings.map((w) => w.message));
@@ -503,22 +503,22 @@ async function engine({ interpreter, pandas }) {
     check("column: typed by the Concept, a plain number is written and read by its format", (r.out.get("@Read@wide") || {}).text === "1,005 m", r.out && r.out.get("@Read@wide"));
   }
   {
-    const text = [...UNITS, "Trip", "    distance (km) <=500", "    discount (%) <=35", "    - A", "        distance: 120", "        discount: 30", "    - B", "        distance: 600", "        discount: 40"].join("\n");
+    const text = [...UNITS, "Trip", "    distance (km) =(120 km, 300 km)", "    discount (%) =(30%, 35%)", "    - A", "        distance: 120", "        discount: 30", "    - B", "        distance: 600", "        discount: 40"].join("\n");
     const r = await calc(session, text);
     const verdict = (v) => r.rules.find((x) => x.value === v);
-    check("rule: a number written straight is in the column's unit", verdict("120").ok && verdict("120").holds && verdict("600").ok && !verdict("600").holds, r.rules);
+    check("rule: a plain number in a column with a unit is held in that unit to a list that writes it", verdict("120").ok && verdict("120").holds && verdict("600").ok && !verdict("600").holds, r.rules);
     check("rule: and a percent column's in percent", verdict("30").holds && !verdict("40").holds, r.rules);
   }
   {
-    const r = await calc(session, ["Trip", "    distance <=500", "    - A", "        distance: 120 km"].join("\n"));
-    check("rule: a plain bound over a unit says write the unit", r.rules[0].ok === false && /write the unit on 500/.test(r.rules[0].error), r.rules);
-    const with_unit = await calc(session, ["Trip", "    distance <=500 km", "    - A", "        distance: 120 km", "    - B", "        distance: 600 km"].join("\n"));
-    check("rule: a bound with its unit", with_unit.rules[0].holds === true && with_unit.rules[1].holds === false, with_unit.rules);
-    const conv = await calc(session, ["Trip", "    distance <=500 km", "    - A", "        distance: 400 mi"].join("\n"));
-    check("rule: converted before it is held", conv.rules[0].holds === false, conv.rules);
-    const cap = await calc(session, ["Cap", "    price <=CHF 500", "    - Low", "        price: CHF 400", "    - High", "        price: CHF 600"].join("\n"));
+    const r = await calc(session, ["Trip", "    distance =(500, 120)", "    - A", "        distance: 120 km"].join("\n"));
+    check("rule: a plain number in a rule over a unit says write the unit", r.rules[0].ok === false && /write the unit on 500/.test(r.rules[0].error), r.rules);
+    const with_unit = await calc(session, ["Trip", "    distance =(120 km, 300 km)", "    - A", "        distance: 120 km", "    - B", "        distance: 600 km"].join("\n"));
+    check("rule: a rule with its unit", with_unit.rules[0].holds === true && with_unit.rules[1].holds === false, with_unit.rules);
+    const conv = await calc(session, ["Trip", "    distance =(1000 m, 5 km)", "    - A", "        distance: 1 km"].join("\n"));
+    check("rule: converted before it is held", conv.rules[0].holds === true, conv.rules);
+    const cap = await calc(session, ["Cap", "    price =(CHF 400, CHF 500)", "    - Low", "        price: CHF 400", "    - High", "        price: CHF 600"].join("\n"));
     const held = (v) => cap.rules.find((x) => x.value === v);
-    check("rule: a bound in the repository's unit", held("CHF 400") && held("CHF 400").holds === true && held("CHF 600") && held("CHF 600").holds === false, cap.rules);
+    check("rule: a rule in the repository's unit", held("CHF 400") && held("CHF 400").holds === true && held("CHF 600") && held("CHF 600").holds === false, cap.rules);
   }
 
   // roll-ups and inheritance
