@@ -12,7 +12,7 @@ TODO.md
 # leftovers of this working copy
 .tmp-check/**
 smoke-tmp.js
-alpha old*.png
+old/**
 # the token experiment's tokenizer is installed on demand (--no-save) and is
 # large; it must never ride along in the vsix even when it is present
 node_modules/gpt-tokenizer/**

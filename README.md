@@ -30,9 +30,11 @@ Customer
 Contract
     discount =(10%, 15%, @max discount)
     net =@annual value*(1-@discount)
+
     Enterprise Contract|customer|annual value|discount|net
     Acme 2026          |Acme    |$100,000    |30%     |$70,000
         max discount: 30%
+    
     Standard Contract|customer|annual value|discount|net
     Kite 2026        |Kite    |$20,000     |15%     |$17,000
         max discount: 20%

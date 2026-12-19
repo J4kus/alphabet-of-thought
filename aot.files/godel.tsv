@@ -1114,6 +1114,13 @@ v	case	117	`age >=18`, on a bare attribute line
 v	case	118	`cap
 v	case	119	`note
 v	case	120	`rows
+v	case	121	`... =load()`
+v	case	122	`Run Command: code =x`
+v	case	123	`Sales =`
+v	case	124	`a = b`
+v	case	125	`cap =@price*(2`, on a bare attribute line
+v	case	126	`note = some words`, on a bare attribute line
+v	case	127	`rows =f()`
 v	change log entry	2	1.3.0
 v	characters	2	lowercase
 v	chart	2	aot.files/rationale graph.chart.Example.png
@@ -1883,6 +1890,8 @@ v	syntax	24	`is alive`
 v	syntax	25	`parent (thing)`
 v	syntax	26	`¦`
 v	syntax	27	`↵`
+v	syntax	28	`=load_all()`
+v	syntax	29	`status =("draft", "sent")`
 v	tag	2	green
 v	tag	3	red
 v	tail	2	long
@@ -4306,6 +4315,7 @@ v	written	27	a formula of the removed spreadsheet language
 v	written	28	a pipe outside every bracket
 v	written	29	nothing after the colon or in the cell
 v	written	30	one line, one expression
+v	written	31	`=load_all()`
 v	youngest	2	
 v	youngest	3	10
 v	parcels	2	12
@@ -4694,6 +4704,7 @@ v	address	17	before parking
 v	address	18	one segment per Example, outermost first
 v	address	19	putting the formulas back
 v	address	20	the store existing
+v	address	21	`@Order@status: ==("draft", "sent")`
 v	answers	2	Ctrl+click and F12 on a crosslink or a reference
 v	answers	3	Examples after a pipe or a space
 v	answers	4	F2
@@ -4831,6 +4842,9 @@ v	catches	22	a terminal node nobody has valued
 v	catches	23	an outcome left out, or counted twice
 v	catches	24	two stories drawn as one
 v	catches	25	a column opening with anything but a lowercase letter, as `Size` or `2026`
+v	catches	26	a column opening with no letter at all, as `2026`; a capital is no error
+v	catches	27	a derived default, an empty formula on a Concept or attribute, or a lone equals sign; a definition that is no Python fails when calculated
+v	catches	28	a table's first header cell empty; a lowercase one names the Concept
 v	category	2	Python computing the value in front of it
 v	category	3	Python every value of the attribute is held to
 v	category	4	Python writing several Concepts; no idea of the model
@@ -5044,6 +5058,13 @@ v	declared as	13	a bound that cannot compute
 v	declared as	14	a rule in one file
 v	declared as	15	an empty value
 v	declared as	16	every bound of a file
+v	declared as	17	`Order¦qty =(1, 2, 3)`
+v	declared as	18	`discount (%) =10`
+v	declared as	19	`discount =(5%, 10%, @max discount)`
+v	declared as	20	`note = some words`
+v	declared as	21	`status =("draft", "sent")`
+v	declared as	22	`status: void` under `status =("draft", "sent")`
+v	declared as	23	every rule of a file
 v	declares	2	Programming Languages, Linters and Data Science
 v	declares	3	VS Code 1.84 or later
 v	declares	4	`aot`, the aliases alphabet of thought and aot, the extension .aot
@@ -5287,6 +5308,11 @@ v	holds	31	the version allowed, for Show Changes to compare
 v	holds	32	when each formula last calculated, in how long, with which versions
 v	holds	33	Yes
 v	holds	34	a chart, an image or a screenshot, named after its place
+v	holds	35	an attribute named `age >=18`: a comparison makes no rule, and a limit is a list of the values allowed
+v	holds	36	anything Python can say, its references resolved per value, so each row reads its own
+v	holds	37	every value the attribute takes: its Concept's Examples, its table's cells and the whole subtree; a nearer declaration shadows an outer one
+v	holds	38	one plain number in the column's unit; a list writes its units, as in `distance (km) =(100 km, 500 km)`
+v	holds	39	the rule, Python or not; one that is no Python fails when the file calculates, saying why
 v	hovered	2	`N more` of a maintained note
 v	hovered	3	a Concept or anything linking to it
 v	hovered	4	a Concept's or an Example's name
@@ -5346,6 +5372,10 @@ v	implements	40	line-form formulas, constraints, the reference registry, Example
 v	implements	41	several formulas at once: which runs in which process, and how a result reaches the formulas that read it
 v	implements	42	the editor: every provider, command, key, notice and status bar item, the calculation's editor half, copy and paste, and the watchers
 v	implements	43	the table grammar, the table editor's operations, a cell's value and formula apart, the short form of a number, and a spreadsheet's cells as a table
+v	implements	44	moving a misfiled Concept or a drifting Example where its facts say: the lightbulb on rules 13 and 17, File Every Concept Under Its Kind and verify.js --refile
+v	implements	45	the formal concept analysis audit, error rules 17 to 19, why a drift holds, and verify.js --suggest
+v	implements	46	the subsumption reasoner, error rules 13 to 16, why each finding holds, and where a Concept belongs by its facts for verify.js --where
+v	implements	47	what holds for each Example, for verify.js --facts: its kinds, and every value in force with its source, formula and rules
 v	indexes	2	each parsed once, so links and checks reach across files; `node_modules`, `.git` and `aot.files` skipped
 v	indexes	3	found wherever it is
 v	indexes	4	inside a folder only by its resolved relative path, so a sibling sharing a prefix is never inside
@@ -5528,6 +5558,7 @@ v	key	168	a click on a value, a name or a header cell
 v	key	169	a table copied here, pasted
 v	key	170	cells copied in Excel, Google Sheets or LibreOffice, pasted outside a table
 v	key	171	rows selected by their line numbers, then Ctrl+C or Ctrl+X
+v	key	172	Alt+Left on the second column, Alt+Right on the first
 v	layer	2	asked first
 v	layer	3	held at start
 v	layer	4	what may run
@@ -5698,6 +5729,7 @@ v	means	104	uncertain, the group is called nightbirds in English
 v	means	105	woodpecker-shaped
 v	means	106	new jaws
 v	means	107	old jaws
+v	means	108	as a header is typed, the first cell's first letter a capital and each column's name lowercase; a default, a rule and an alias stay as typed
 v	measurement count	2	24
 v	measurement count	3	23
 v	merged as	2	`*.aot merge=aot` and `aot.files/godel.tsv merge=union` in `.gitattributes`, and the driver `node "<extension>/verify.js" --merge %O %A %B %P` in the local git config, with Node on PATH
@@ -5978,6 +6010,8 @@ v	reads	12	a script with no capitals, as Japanese or Arabic, as Concepts alone: 
 v	reads	13	any first character but a lowercase letter as a Concept, on a line or in a table's first cell: `2026`, `% Margin`, `€ Price`, `(Draft)`
 v	reads	14	each level of nesting as exactly four spaces; a tab in the indentation, a name or a value is an error, and one in a formula the formula's own
 v	reads	15	a top-level line as one with no parent; the file's name means nothing, so `Human.aot` may start with `Human`
+v	reads	16	an equals sign at the start of a value or after a space opens its formula; one inside a word, or between backticks, is text
+v	reads	17	data the editor writes holds `≡` where an equals sign would open a formula, as a pipe it holds is `¦`
 v	reference	2	`@35`
 v	reference	3	`@Acme`
 v	reference	4	`@Integer@is prime`
@@ -6047,6 +6081,7 @@ v	reshapes	24	the whole column, header and every value, beside it
 v	reshapes	25	the whole row above or below, its parent cell kept so it lands as a sibling
 v	reshapes	26	whole rows above or whole columns to the left; otherwise a list to shift down or right, or insert an entire row or column
 v	reshapes	27	an empty column to the right of the cursor's, as many as the selection spans
+v	reshapes	28	the two trade places: the other column names the Concept and the rows, each header cell cased for what it now is; not with a parent column or a formula
 v	returns	2	a Figure, Axes, PIL image or image bytes written as a picture
 v	returns	3	a Python file of the repository by its path
 v	returns	4	a number with a unit, or one read from `"5 km"`
@@ -6259,6 +6294,7 @@ v	shows	19	the file read again after a pause twice its last reading, from 300 ms
 v	shows	20	the other Concept, the rest of a loop, the broken rule or the failed formula under Related, the first also a link on the finding's own line
 v	shows	21	the reasons a flip stopped, in a collection of their own, cleared by the next edit
 v	shows	22	twenty or more findings sharing a rule and a fix as one, ending `and 24 more like it`, ten under Related; every count stays true
+v	shows	23	every message saying what is wrong, then what to do, in a sentence or two of plain words
 v	shows as	2	`'su' isn't a known name`, `division by zero`, read plainly
 v	shows as	3	`Calculated 2026-09-23 16:04:11 in 12 ms · python 3.13.0 · pandas 2.2.2`, kept across restarts
 v	shows as	4	`– did not calculate · 16:04`
@@ -6319,6 +6355,7 @@ v	spots	4	a second `...` column
 v	spots	5	a second parent column, or one carrying a default or a bound
 v	spots	6	a value naming no Example of its column's Concept while each of its parts does
 v	spots	7	two or more columns named after values of one variable: numbers, dates, or Examples of one Concept
+v	spots	8	a parent column carrying a default or a formula; a second one is an ordinary column
 v	stage	2	Linux, macOS
 v	stage	3	Set Up Python Environment
 v	stage	4	`uv lock`
